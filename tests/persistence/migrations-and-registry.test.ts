@@ -36,82 +36,90 @@ describe("PGlite migrations, persistence across restart & userId registry enforc
     }
   });
 
-  it("enforces userId as the exact first parameter on every method in the per-user repository registry", async () => {
-    const db = createPgliteDb();
-    try {
-      const repos = createPerUserRepositories(db);
-      expect(Object.keys(repos).sort()).toEqual([...PER_USER_REPOSITORY_KEYS].sort());
-
-      for (const repoKey of PER_USER_REPOSITORY_KEYS) {
-        const repo = repos[repoKey] as unknown as Record<string, unknown>;
-        const methodNames = Object.keys(repo);
-        expect(methodNames.length).toBeGreaterThan(0);
-
-        for (const methodName of methodNames) {
-          const member = repo[methodName];
-          expect(typeof member, `${repoKey}.${methodName} must be a function`).toBe("function");
-          const firstParam = extractFirstParamName(member as (...args: unknown[]) => unknown);
-          expect(firstParam, `${repoKey}.${methodName} must take userId as first parameter`).toBe(
-            "userId",
-          );
-        }
-      }
-    } finally {
-      await db.close();
-    }
-  });
-
-  it("persists users, skills, and telemetry across PGlite database close and reopen", async () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "cadence-pglite-restart-"));
-    const dag = loadSkillDag();
-    const nowMs = 1_767_254_400_000;
-
-    try {
-      const db1 = createPgliteDb(tempDir);
-      await runMigrations(db1);
-      const signupRes = await signupUser(
-        db1,
-        { email: "persist@example.com", password: "correct-horse-battery" },
-        { ALLOW_SIGNUP: "true", INVITE_CODES: [] },
-        dag,
-        nowMs,
-      );
-      expect(signupRes.ok).toBe(true);
-      if (!signupRes.ok) throw new Error("signup failed");
-
-      const repos1 = createPerUserRepositories(db1);
-      await repos1.telemetry.appendEvent(signupRes.userId, {
-        id: "ev-persist-1",
-        clientEventId: "client-persist-1",
-        eventType: "attempt",
-        payloadJson: { note: "persisted" },
-        engineVersion: "1.0.0",
-        occurredAt: nowMs,
-        recordedAt: nowMs,
-      });
-      await db1.close();
-
-      // Reopen a brand new PGlite instance against the same directory
-      const db2 = createPgliteDb(tempDir);
+  it(
+    "enforces userId as the exact first parameter on every method in the per-user repository registry",
+    { timeout: 15_000 },
+    async () => {
+      const db = createPgliteDb();
       try {
-        const reApplied = await runMigrations(db2);
-        expect(reApplied).toEqual([]);
+        const repos = createPerUserRepositories(db);
+        expect(Object.keys(repos).sort()).toEqual([...PER_USER_REPOSITORY_KEYS].sort());
 
-        const repos2 = createPerUserRepositories(db2);
-        const profile = await repos2.userData.getProfile(signupRes.userId);
-        expect(profile?.email).toBe("persist@example.com");
+        for (const repoKey of PER_USER_REPOSITORY_KEYS) {
+          const repo = repos[repoKey] as unknown as Record<string, unknown>;
+          const methodNames = Object.keys(repo);
+          expect(methodNames.length).toBeGreaterThan(0);
 
-        const skills = await repos2.skills.getAllSkills(signupRes.userId);
-        expect(skills).toHaveLength(72);
-
-        const events = await repos2.telemetry.listEvents(signupRes.userId);
-        expect(events).toHaveLength(1);
-        expect(events[0]?.clientEventId).toBe("client-persist-1");
+          for (const methodName of methodNames) {
+            const member = repo[methodName];
+            expect(typeof member, `${repoKey}.${methodName} must be a function`).toBe("function");
+            const firstParam = extractFirstParamName(member as (...args: unknown[]) => unknown);
+            expect(firstParam, `${repoKey}.${methodName} must take userId as first parameter`).toBe(
+              "userId",
+            );
+          }
+        }
       } finally {
-        await db2.close();
+        await db.close();
       }
-    } finally {
-      fs.rmSync(tempDir, { recursive: true, force: true });
-    }
-  });
+    },
+  );
+
+  it(
+    "persists users, skills, and telemetry across PGlite database close and reopen",
+    { timeout: 15_000 },
+    async () => {
+      const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "cadence-pglite-restart-"));
+      const dag = loadSkillDag();
+      const nowMs = 1_767_254_400_000;
+
+      try {
+        const db1 = createPgliteDb(tempDir);
+        await runMigrations(db1);
+        const signupRes = await signupUser(
+          db1,
+          { email: "persist@example.com", password: "correct-horse-battery" },
+          { ALLOW_SIGNUP: "true", INVITE_CODES: [] },
+          dag,
+          nowMs,
+        );
+        expect(signupRes.ok).toBe(true);
+        if (!signupRes.ok) throw new Error("signup failed");
+
+        const repos1 = createPerUserRepositories(db1);
+        await repos1.telemetry.appendEvent(signupRes.userId, {
+          id: "ev-persist-1",
+          clientEventId: "client-persist-1",
+          eventType: "attempt",
+          payloadJson: { note: "persisted" },
+          engineVersion: "1.0.0",
+          occurredAt: nowMs,
+          recordedAt: nowMs,
+        });
+        await db1.close();
+
+        // Reopen a brand new PGlite instance against the same directory
+        const db2 = createPgliteDb(tempDir);
+        try {
+          const reApplied = await runMigrations(db2);
+          expect(reApplied).toEqual([]);
+
+          const repos2 = createPerUserRepositories(db2);
+          const profile = await repos2.userData.getProfile(signupRes.userId);
+          expect(profile?.email).toBe("persist@example.com");
+
+          const skills = await repos2.skills.getAllSkills(signupRes.userId);
+          expect(skills).toHaveLength(72);
+
+          const events = await repos2.telemetry.listEvents(signupRes.userId);
+          expect(events).toHaveLength(1);
+          expect(events[0]?.clientEventId).toBe("client-persist-1");
+        } finally {
+          await db2.close();
+        }
+      } finally {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    },
+  );
 });

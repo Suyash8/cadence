@@ -1,0 +1,1065 @@
+{
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "mcq.dsa.01",
+      "domain": "dsa",
+      "subskill_id": "ah.frequency_maps",
+      "question": "What is the expected time and extra space complexity of checking if two strings of length N are anagrams using a hash map?",
+      "options": [
+        "O(N) time, O(N) space",
+        "O(N log N) time, O(1) space",
+        "O(N^2) time, O(1) space",
+        "O(log N) time, O(N) space"
+      ],
+      "correct_index": 0,
+      "rationale": "Counting character frequencies in one pass and decrementing in a second pass runs in O(N) expected time and O(min(N, |alphabet|)) space.",
+      "irt": { "a": 3.0, "b": -2.0, "c": 0.25 },
+      "median_response_time_ms": 30000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.02",
+      "domain": "dsa",
+      "subskill_id": "ah.prefix_sums",
+      "question": "When counting subarrays summing to K in an array containing negative integers, why does a sliding window fail while prefix-sum hashing succeeds?",
+      "options": [
+        "Expanding or shrinking the window does not change the sum monotonically when negatives exist",
+        "Prefix sums require the input array to be sorted first",
+        "Hash maps cannot store negative keys",
+        "Sliding window only works on strings"
+      ],
+      "correct_index": 0,
+      "rationale": "With negative values, extending the right pointer can decrease the sum and shrinking the left pointer can increase it, breaking monotonicity.",
+      "irt": { "a": 3.0, "b": -0.5, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.03",
+      "domain": "dsa",
+      "subskill_id": "ah.in_place_ops",
+      "question": "Which two-step transformation rotates an N x N matrix 90 degrees clockwise in-place?",
+      "options": [
+        "Transpose across main diagonal, then reverse each row",
+        "Reverse each row, then reverse the entire matrix",
+        "Transpose across anti-diagonal, then reverse each row",
+        "Swap top and bottom halves only"
+      ],
+      "correct_index": 0,
+      "rationale": "Transposing swaps (r, c) -> (c, r), and reversing each row maps (c, r) -> (c, N - 1 - r), which is a 90-degree clockwise rotation.",
+      "irt": { "a": 3.0, "b": 0.0, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.04",
+      "domain": "dsa",
+      "subskill_id": "ah.grouping_encoding",
+      "question": "When grouping anagrams of lowercase English strings of max length K across N strings, which canonical key avoids O(K log K) sorting per word?",
+      "options": [
+        "A 26-element character count tuple",
+        "XOR of all ASCII character codes",
+        "Length of the string alone",
+        "Sum of character ASCII codes"
+      ],
+      "correct_index": 0,
+      "rationale": "Two strings are anagrams iff their 26-letter frequency vectors match; XOR and sums collide on distinct multisets.",
+      "irt": { "a": 3.0, "b": -0.8, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.05",
+      "domain": "dsa",
+      "subskill_id": "tp.converging",
+      "question": "In Container With Most Water, why is moving the pointer with the smaller height guaranteed not to miss the global optimum?",
+      "options": [
+        "Any narrower container bounded by the smaller height has strictly less area",
+        "The taller line always doubles when moved",
+        "Moving the taller pointer always increases width",
+        "Heights are sorted in non-decreasing order"
+      ],
+      "correct_index": 0,
+      "rationale": "Width shrinks on every step; keeping the shorter wall limits height to at most that wall, so moving the shorter pointer is the only chance for a larger area.",
+      "irt": { "a": 3.0, "b": 0.2, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.06",
+      "domain": "dsa",
+      "subskill_id": "tp.fast_slow_partition",
+      "question": "In the Dutch National Flag 3-way partition (0, 1, 2) with pointers low, mid, high, why do we NOT increment mid after swapping nums[mid] with nums[high]?",
+      "options": [
+        "The element swapped in from high has not been inspected yet",
+        "high points to a guaranteed 1",
+        "low must always equal mid",
+        "Incrementing mid would skip index 0"
+      ],
+      "correct_index": 0,
+      "rationale": "Everything before mid is already inspected (0s and 1s), whereas the element arriving from high is unexamined and must be checked on the next iteration.",
+      "irt": { "a": 3.0, "b": 0.6, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.07",
+      "domain": "dsa",
+      "subskill_id": "sw.fixed",
+      "question": "What data structure computes the maximum of every contiguous window of size K in O(N) total time?",
+      "options": [
+        "A decreasing monotonic deque storing indices",
+        "A min-heap storing all window elements without lazy deletion",
+        "A balanced BST queried at every shift",
+        "A prefix maximum array"
+      ],
+      "correct_index": 0,
+      "rationale": "Each index enters and leaves the monotonic deque at most once, giving O(N) amortized time.",
+      "irt": { "a": 3.0, "b": 0.4, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.08",
+      "domain": "dsa",
+      "subskill_id": "sw.variable_longest",
+      "question": "In Longest Repeating Character Replacement, why do we never need to decrement maxFreq when shrinking the left pointer?",
+      "options": [
+        "Only a strictly larger maxFreq can yield a valid window longer than the best length found so far",
+        "maxFreq always equals the window length",
+        "Alphabet size is unbounded",
+        "Shrinking left automatically increases maxFreq"
+      ],
+      "correct_index": 0,
+      "rationale": "Since windowLength - maxFreq <= k determines validity, a smaller maxFreq cannot beat the already-recorded maximum window width.",
+      "irt": { "a": 3.0, "b": 1.4, "c": 0.25 },
+      "median_response_time_ms": 55000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.09",
+      "domain": "dsa",
+      "subskill_id": "st.matching_simulation",
+      "question": "How does Min Stack support push, pop, top, and getMin in O(1) worst-case time?",
+      "options": [
+        "Store pairs (value, current_min) or maintain a parallel monotonic min stack",
+        "Sort the stack on every push",
+        "Scan the array inside getMin",
+        "Use a hash map of element counts"
+      ],
+      "correct_index": 0,
+      "rationale": "Each stack frame remembers the minimum value at or below it, keeping all four operations O(1) worst-case.",
+      "irt": { "a": 3.0, "b": -1.4, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.10",
+      "domain": "dsa",
+      "subskill_id": "st.monotonic",
+      "question": "To find the next strictly warmer temperature for every day in O(N) time, what invariant should the stack maintain from bottom to top?",
+      "options": [
+        "Strictly or non-increasing temperatures (indices whose warmer day is unresolved)",
+        "Strictly increasing temperatures",
+        "Sorted by index modulo K",
+        "Alternating peaks and valleys"
+      ],
+      "correct_index": 0,
+      "rationale": "When a warmer day arrives, it resolves all cooler days at the top of the non-increasing stack.",
+      "irt": { "a": 3.0, "b": -0.3, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.11",
+      "domain": "dsa",
+      "subskill_id": "bs.classic_boundaries",
+      "question": "Why should mid be computed as lo + (hi - lo) // 2 instead of (lo + hi) // 2 in fixed-width integer languages?",
+      "options": [
+        "To prevent signed 32-bit integer overflow when lo + hi exceeds INT_MAX",
+        "To make the loop terminate one step earlier",
+        "To handle floating-point indices",
+        "To avoid division by 2"
+      ],
+      "correct_index": 0,
+      "rationale": "If lo and hi are both > INT_MAX / 2, lo + hi overflows before dividing by 2.",
+      "irt": { "a": 3.0, "b": -1.7, "c": 0.25 },
+      "median_response_time_ms": 30000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.12",
+      "domain": "dsa",
+      "subskill_id": "bs.rotated_modified",
+      "question": "In a rotated sorted array with distinct elements, how do you decide which half to discard at mid?",
+      "options": [
+        "Check whether nums[lo] <= nums[mid] to identify the sorted half, then check if target lies inside it",
+        "Always compare target with nums[0] only",
+        "Always discard the left half if nums[mid] > target",
+        "Check whether mid is even or odd"
+      ],
+      "correct_index": 0,
+      "rationale": "At least one side of mid is guaranteed strictly sorted; testing if target falls inside that sorted range safely eliminates half the search space.",
+      "irt": { "a": 3.0, "b": 0.3, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.13",
+      "domain": "dsa",
+      "subskill_id": "bs.answer_space",
+      "question": "In Median of Two Sorted Arrays of lengths M and N (M <= N), what is the time complexity of binary searching the partition cut in the smaller array?",
+      "options": ["O(log(min(M, N)))", "O(M + N)", "O(log(M * N)^2)", "O(M log N)"],
+      "correct_index": 0,
+      "rationale": "Binary searching the split point i in [0, M] determines j = (M + N + 1)//2 - i in O(1), yielding O(log(min(M, N))) time.",
+      "irt": { "a": 3.0, "b": 1.6, "c": 0.25 },
+      "median_response_time_ms": 50000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.14",
+      "domain": "dsa",
+      "subskill_id": "ll.cycle_merge",
+      "question": "In Floyd's cycle-finding algorithm, once fast and slow meet inside a cycle, how do you locate the cycle entry node in O(1) extra space?",
+      "options": [
+        "Reset one pointer to head and advance both 1 step at a time until they meet",
+        "Advance fast 3 steps at a time from the meeting point",
+        "Count list nodes from tail to head",
+        "Reverse the cycle in place"
+      ],
+      "correct_index": 0,
+      "rationale": "The distance from head to cycle entry equals the distance (mod cycle length) from the meeting node to cycle entry.",
+      "irt": { "a": 3.0, "b": 0.7, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.15",
+      "domain": "dsa",
+      "subskill_id": "tr.bst",
+      "question": "Why is checking only left.val < node.val < right.val at each node insufficient to validate a Binary Search Tree?",
+      "options": [
+        "A node deep in the left subtree could still exceed an ancestor's upper bound",
+        "BSTs cannot have leaf nodes on the right",
+        "Inorder traversal is O(N^2)",
+        "Duplicate values are always allowed in left children"
+      ],
+      "correct_index": 0,
+      "rationale": "Every node in a left subtree must be strictly less than all ancestors for which it sits on the left branch; range bounds (low, high) enforce this.",
+      "irt": { "a": 3.0, "b": -0.7, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.16",
+      "domain": "dsa",
+      "subskill_id": "tr.path_recursion",
+      "question": "In Binary Tree Maximum Path Sum, what value must the recursive DFS helper return to its parent?",
+      "options": [
+        "node.val + max(0, leftGain, rightGain)",
+        "node.val + leftGain + rightGain",
+        "max(leftGain, rightGain) only",
+        "The global maximum path sum seen anywhere"
+      ],
+      "correct_index": 0,
+      "rationale": "A path continuing upward through the parent cannot split into both left and right branches at the current node, so it returns at most one downward branch.",
+      "irt": { "a": 3.0, "b": 1.1, "c": 0.25 },
+      "median_response_time_ms": 50000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.17",
+      "domain": "dsa",
+      "subskill_id": "hp.top_k",
+      "question": "What is the time complexity of finding the K largest elements out of N items using a min-heap of size K?",
+      "options": ["O(N log K)", "O(N log N)", "O(K log N)", "O(N * K)"],
+      "correct_index": 0,
+      "rationale": "Maintaining a size-K min-heap across N elements performs at most O(log K) work per element.",
+      "irt": { "a": 3.0, "b": -1.1, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.18",
+      "domain": "dsa",
+      "subskill_id": "hp.two_heaps",
+      "question": "When streaming numbers with two heaps to query the median in O(1), which invariant keeps the median accessible at the heap tops?",
+      "options": [
+        "A max-heap for the smaller half and a min-heap for the larger half differing in size by at most 1",
+        "Two min-heaps of equal size",
+        "One max-heap and one FIFO queue",
+        "A min-heap for the smaller half and max-heap for the larger half"
+      ],
+      "correct_index": 0,
+      "rationale": "Max-heap top gives the largest of the lower half and min-heap top gives the smallest of the upper half.",
+      "irt": { "a": 3.0, "b": 0.5, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.19",
+      "domain": "dsa",
+      "subskill_id": "bt.subsets_perms",
+      "question": "How do you avoid duplicate subsets in Subsets II when the input contains duplicate numbers?",
+      "options": [
+        "Sort the array and skip nums[i] when i > start && nums[i] == nums[i - 1] at the same recursion level",
+        "Sort the array and skip any duplicate anywhere in the recursion tree",
+        "Keep only even-indexed elements",
+        "Reverse the array before DFS"
+      ],
+      "correct_index": 0,
+      "rationale": "Skipping repeated values only among siblings at the same depth (i > start) allows picking duplicates across deeper levels while preventing identical branches.",
+      "irt": { "a": 3.0, "b": 0.8, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.20",
+      "domain": "dsa",
+      "subskill_id": "gr.topo_sort",
+      "question": "In Kahn's topological sort, how do you detect that a directed graph contains a cycle?",
+      "options": [
+        "Fewer than V vertices are popped from the zero-indegree queue before it empties",
+        "A vertex has out-degree 0",
+        "The graph has more edges than vertices",
+        "Any vertex starts with indegree > 1"
+      ],
+      "correct_index": 0,
+      "rationale": "Vertices inside or reachable from a directed cycle never reach indegree 0, so the processed count is strictly less than V.",
+      "irt": { "a": 3.0, "b": -0.2, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.21",
+      "domain": "dsa",
+      "subskill_id": "gr.shortest_path",
+      "question": "Why does standard Dijkstra's algorithm fail on graphs with negative edge weights?",
+      "options": [
+        "Once a node is popped as settled, a later path through a negative edge could still shorten its distance",
+        "A min-heap cannot store negative numbers",
+        "Dijkstra requires the graph to be a tree",
+        "BFS visits nodes in alphabetical order"
+      ],
+      "correct_index": 0,
+      "rationale": "Dijkstra's greedy finality relies on non-negative weights ensuring path lengths never decrease as edges are added.",
+      "irt": { "a": 3.0, "b": 0.1, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.22",
+      "domain": "dsa",
+      "subskill_id": "gr.union_find",
+      "question": "What is the amortized per-operation time complexity of Union-Find with both path compression and union by rank/size?",
+      "options": [
+        "O(alpha(N)) — inverse Ackermann, effectively constant",
+        "O(log N)",
+        "O(sqrt(N))",
+        "O(N)"
+      ],
+      "correct_index": 0,
+      "rationale": "Combining path compression and union by rank achieves O(alpha(N)) amortized time per operation.",
+      "irt": { "a": 3.0, "b": 0.9, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.23",
+      "domain": "dsa",
+      "subskill_id": "dp.knapsack",
+      "question": "In 1D space-optimized 0/1 Knapsack (each item used at most once), which loop order over capacity w prevents reusing the same item multiple times?",
+      "options": [
+        "Iterate capacity w descending from W down to weight[i]",
+        "Iterate capacity w ascending from weight[i] up to W",
+        "Iterate w in random order",
+        "Loop over w outside the item loop ascending"
+      ],
+      "correct_index": 0,
+      "rationale": "Iterating descending ensures dp[w - weight[i]] still reflects the previous item row rather than the current item already included.",
+      "irt": { "a": 3.0, "b": 1.2, "c": 0.25 },
+      "median_response_time_ms": 50000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.24",
+      "domain": "dsa",
+      "subskill_id": "dp.state_machine_interval",
+      "question": "In Burst Balloons (interval DP on range (l, r)), why do we choose which balloon k is burst LAST rather than FIRST?",
+      "options": [
+        "The neighbors of k when burst last are fixed as l and r, keeping subproblems (l, k) and (k, r) independent",
+        "Bursting last always gives zero coins",
+        "Greedy choice works if burst last",
+        "Sorting balloons removes interval overlap"
+      ],
+      "correct_index": 0,
+      "rationale": "If k is burst first, the left and right subarrays become adjacent and dependent; if k is burst last, all balloons inside (l, k) and (k, r) are gone first.",
+      "irt": { "a": 3.0, "b": 1.9, "c": 0.25 },
+      "median_response_time_ms": 60000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.25",
+      "domain": "dsa",
+      "subskill_id": "gi.intervals",
+      "question": "To find the minimum number of intervals to remove so the rest do not overlap, how should intervals be sorted for the greedy pass?",
+      "options": [
+        "Ascending by end time",
+        "Descending by start time",
+        "Ascending by interval length",
+        "Descending by end time"
+      ],
+      "correct_index": 0,
+      "rationale": "Keeping the interval that finishes earliest leaves maximum room for subsequent intervals.",
+      "irt": { "a": 3.0, "b": -0.4, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dsa.26",
+      "domain": "dsa",
+      "subskill_id": "tb.bit_ops",
+      "question": "What does the bitwise expression n & (n - 1) compute for a positive integer n?",
+      "options": [
+        "Clears the lowest set bit (rightmost 1-bit) of n",
+        "Sets the lowest zero bit of n",
+        "Doubles n",
+        "Reverses all bits of n"
+      ],
+      "correct_index": 0,
+      "rationale": "Subtracting 1 flips the rightmost 1 and all trailing 0s; ANDing with n clears that lowest set bit.",
+      "irt": { "a": 3.0, "b": -1.5, "c": 0.25 },
+      "median_response_time_ms": 30000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.01",
+      "domain": "sql",
+      "subskill_id": "sql.select_filter",
+      "question": "In SQL logical query processing, in what order are FROM, WHERE, GROUP BY, HAVING, SELECT, and ORDER BY evaluated?",
+      "options": [
+        "FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY",
+        "SELECT -> FROM -> WHERE -> GROUP BY -> HAVING -> ORDER BY",
+        "FROM -> SELECT -> WHERE -> GROUP BY -> ORDER BY -> HAVING",
+        "WHERE -> FROM -> GROUP BY -> SELECT -> HAVING -> ORDER BY"
+      ],
+      "correct_index": 0,
+      "rationale": "FROM builds the row source, WHERE filters rows before grouping, GROUP BY/HAVING aggregate, SELECT projects aliases, and ORDER BY sorts the output.",
+      "irt": { "a": 3.0, "b": -1.6, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.02",
+      "domain": "sql",
+      "subskill_id": "sql.joins",
+      "question": "Why does putting `AND e.active = true` in the WHERE clause instead of the ON clause break a LEFT JOIN?",
+      "options": [
+        "Rows from the left table with no match have e.active AS NULL, which WHERE filters out, turning it into an INNER JOIN",
+        "SQL forbids predicates on the right table inside ON",
+        "ON filters only apply after GROUP BY",
+        "LEFT JOIN ignores WHERE clauses"
+      ],
+      "correct_index": 0,
+      "rationale": "WHERE runs after the join produces NULL-padded unmatched left rows, discarding them whenever e.active = true is tested in WHERE.",
+      "irt": { "a": 3.0, "b": 0.2, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.03",
+      "domain": "sql",
+      "subskill_id": "sql.aggregation_groupby",
+      "question": "What is the difference between COUNT(*) and COUNT(col) in SQL?",
+      "options": [
+        "COUNT(*) counts all rows including NULLs; COUNT(col) counts only rows where col IS NOT NULL",
+        "COUNT(*) ignores duplicate rows; COUNT(col) counts duplicates",
+        "COUNT(col) fails if col is indexed",
+        "They are always identical"
+      ],
+      "correct_index": 0,
+      "rationale": "COUNT(expr) skips NULL values of expr, whereas COUNT(*) counts every row in the group.",
+      "irt": { "a": 3.0, "b": -1.3, "c": 0.25 },
+      "median_response_time_ms": 30000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.04",
+      "domain": "sql",
+      "subskill_id": "sql.aggregation_groupby",
+      "question": "Which clause filters aggregated groups rather than individual input rows?",
+      "options": ["HAVING", "WHERE", "ON", "LIMIT"],
+      "correct_index": 0,
+      "rationale": "WHERE filters rows before GROUP BY; HAVING filters groups after aggregation.",
+      "irt": { "a": 3.0, "b": -1.8, "c": 0.25 },
+      "median_response_time_ms": 25000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.05",
+      "domain": "sql",
+      "subskill_id": "sql.subqueries_cte",
+      "question": "Why can `WHERE x NOT IN (SELECT y FROM t)` unexpectedly return zero rows when `t.y` contains a NULL?",
+      "options": [
+        "`x NOT IN (1, NULL)` evaluates to `x <> 1 AND x <> NULL` which yields UNKNOWN (false in WHERE)",
+        "NOT IN throws a syntax error on NULLs",
+        "Subqueries automatically drop non-NULL rows",
+        "SQL treats NULL as 0 in NOT IN"
+      ],
+      "correct_index": 0,
+      "rationale": "Three-valued logic makes `x <> NULL` UNKNOWN; ANDing with UNKNOWN prevents any row from passing WHERE, whereas NOT EXISTS avoids this.",
+      "irt": { "a": 3.0, "b": 0.8, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.06",
+      "domain": "sql",
+      "subskill_id": "sql.subqueries_cte",
+      "question": "In PostgreSQL, how do you reference the recursive term inside a `WITH RECURSIVE` CTE?",
+      "options": [
+        "Union a non-recursive anchor query with a recursive query that joins the CTE name itself",
+        "Write a WHILE loop inside SELECT",
+        "Use a TRIGGER on the CTE",
+        "Pass a lambda function to RECURSE()"
+      ],
+      "correct_index": 0,
+      "rationale": "A recursive CTE has an anchor term combined via UNION/UNION ALL with a recursive term referencing the CTE name.",
+      "irt": { "a": 3.0, "b": 0.4, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.07",
+      "domain": "sql",
+      "subskill_id": "sql.window_functions",
+      "question": "For tied scores (100, 100, 90) ordered DESC, what ranks do RANK() and DENSE_RANK() assign to 90?",
+      "options": [
+        "RANK() = 3, DENSE_RANK() = 2",
+        "RANK() = 2, DENSE_RANK() = 3",
+        "RANK() = 3, DENSE_RANK() = 3",
+        "RANK() = 2, DENSE_RANK() = 2"
+      ],
+      "correct_index": 0,
+      "rationale": "RANK() leaves gaps after ties (1, 1, 3), while DENSE_RANK() produces consecutive ranks without gaps (1, 1, 2).",
+      "irt": { "a": 3.0, "b": -0.3, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.08",
+      "domain": "sql",
+      "subskill_id": "sql.window_functions",
+      "question": "In `SUM(val) OVER (ORDER BY day)`, why do rows with identical `day` values get summed together under the default frame?",
+      "options": [
+        "The default frame with ORDER BY is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, which includes peer ties",
+        "Window functions ignore ORDER BY",
+        "SUM() always uses ROWS BETWEEN 1 PRECEDING AND CURRENT ROW",
+        "PostgreSQL sorts ties randomly and averages them"
+      ],
+      "correct_index": 0,
+      "rationale": "Without an explicit ROWS clause, ORDER BY defaults to RANGE, grouping equal ORDER BY peer rows into the same frame.",
+      "irt": { "a": 3.0, "b": 1.4, "c": 0.25 },
+      "median_response_time_ms": 50000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.09",
+      "domain": "sql",
+      "subskill_id": "sql.set_ops_null",
+      "question": "What does `NULL = NULL` evaluate to in standard SQL WHERE predicates, and which operator compares NULLs safely as equal?",
+      "options": [
+        "Evaluates to UNKNOWN; use `IS NOT DISTINCT FROM`",
+        "Evaluates to TRUE; use `==`",
+        "Evaluates to FALSE; use `COALESCE` only",
+        "Throws a runtime type error"
+      ],
+      "correct_index": 0,
+      "rationale": "Equality with NULL yields UNKNOWN in three-valued logic; `IS NOT DISTINCT FROM` treats two NULLs as equal.",
+      "irt": { "a": 3.0, "b": -0.6, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.10",
+      "domain": "sql",
+      "subskill_id": "sql.set_ops_null",
+      "question": "What is the performance and behavioral difference between UNION and UNION ALL?",
+      "options": [
+        "UNION removes duplicate rows via sort/hash; UNION ALL appends all rows without deduplication",
+        "UNION ALL sorts the output; UNION does not",
+        "UNION ALL removes NULLs; UNION keeps them",
+        "They have identical execution plans"
+      ],
+      "correct_index": 0,
+      "rationale": "UNION performs duplicate elimination, whereas UNION ALL streams both result sets directly.",
+      "irt": { "a": 3.0, "b": -1.1, "c": 0.25 },
+      "median_response_time_ms": 30000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.11",
+      "domain": "sql",
+      "subskill_id": "sql.dml_constraints",
+      "question": "In PostgreSQL `INSERT ... ON CONFLICT (id) DO UPDATE`, what does the special `EXCLUDED` row represent?",
+      "options": [
+        "The proposed row values from the INSERT statement that conflicted with an existing row",
+        "The deleted row removed prior to insert",
+        "The previous committed row already in the table",
+        "A NULL placeholder row"
+      ],
+      "correct_index": 0,
+      "rationale": "`EXCLUDED` holds the incoming row candidate from INSERT, while the table name refers to the existing row.",
+      "irt": { "a": 3.0, "b": 0.5, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.12",
+      "domain": "sql",
+      "subskill_id": "sql.indexing_plans",
+      "question": "Given a composite B-tree index on `(user_id, created_at)`, which query is LEAST likely to use that B-tree index efficiently?",
+      "options": [
+        "WHERE created_at > '2026-01-01' (without constraining user_id)",
+        "WHERE user_id = 42 AND created_at > '2026-01-01'",
+        "WHERE user_id = 42 ORDER BY created_at DESC",
+        "WHERE user_id = 42"
+      ],
+      "correct_index": 0,
+      "rationale": "Standard B-tree composite indexes follow the leftmost-prefix rule; skipping the leading column `user_id` prevents a direct range scan on `created_at`.",
+      "irt": { "a": 3.0, "b": 0.0, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.13",
+      "domain": "sql",
+      "subskill_id": "sql.indexing_plans",
+      "question": "What enables PostgreSQL to execute an `Index Only Scan` instead of an `Index Scan`?",
+      "options": [
+        "All queried columns are in the index (or INCLUDE) and the visibility map shows pages are all-visible",
+        "The table has fewer than 100 rows",
+        "enable_seqscan is set to off",
+        "The table has no primary key"
+      ],
+      "correct_index": 0,
+      "rationale": "Index-only scans avoid heap fetches when every needed column is in the index and the visibility map confirms MVCC visibility.",
+      "irt": { "a": 3.0, "b": 1.6, "c": 0.25 },
+      "median_response_time_ms": 50000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.14",
+      "domain": "sql",
+      "subskill_id": "sql.dml_constraints",
+      "question": "What happens when a table has `CREATE UNIQUE INDEX idx ON users(email) WHERE deleted_at IS NULL` and you insert two rows with the same email where one has `deleted_at = 100` and the other has `deleted_at IS NULL`?",
+      "options": [
+        "Both rows succeed because the partial unique index only enforces uniqueness among rows where deleted_at IS NULL",
+        "The second insert fails with a unique violation",
+        "PostgreSQL deletes the soft-deleted row automatically",
+        "NULL is treated as duplicate of 100"
+      ],
+      "correct_index": 0,
+      "rationale": "A partial unique index excludes rows not matching its WHERE predicate, allowing soft-deleted history alongside one active record.",
+      "irt": { "a": 3.0, "b": 1.1, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.01",
+      "domain": "core_cs",
+      "subskill_id": "os.processes_threads",
+      "question": "What is shared among threads of the same process that is NOT shared across separate processes by default?",
+      "options": [
+        "Virtual address space (heap, globals, file descriptors)",
+        "CPU register set and stack pointer",
+        "Per-thread call stack",
+        "Thread-local instruction pointer"
+      ],
+      "correct_index": 0,
+      "rationale": "Threads share the process virtual address space and open file descriptors while each thread maintains its own stack and CPU registers.",
+      "irt": { "a": 3.0, "b": -1.8, "c": 0.25 },
+      "median_response_time_ms": 30000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.02",
+      "domain": "core_cs",
+      "subskill_id": "os.memory_virtual",
+      "question": "What is the role of the Translation Lookaside Buffer (TLB) in virtual memory?",
+      "options": [
+        "A fast hardware cache mapping virtual page numbers to physical frame numbers",
+        "A disk swap partition for evicted pages",
+        "A kernel lock protecting page tables",
+        "A user-space garbage collector"
+      ],
+      "correct_index": 0,
+      "rationale": "The TLB caches recent virtual-to-physical page translations so address translation avoids multi-level page table walks on every memory access.",
+      "irt": { "a": 3.0, "b": -0.9, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.03",
+      "domain": "core_cs",
+      "subskill_id": "os.sync_deadlocks",
+      "question": "Which set lists the four Coffman conditions that must ALL hold simultaneously for a resource deadlock?",
+      "options": [
+        "Mutual exclusion, hold and wait, no preemption, circular wait",
+        "Starvation, priority inversion, race condition, livelock",
+        "Atomicity, consistency, isolation, durability",
+        "Paging, thrashing, swapping, segmentation"
+      ],
+      "correct_index": 0,
+      "rationale": "Breaking any one of the four Coffman conditions (e.g., global lock ordering to break circular wait) prevents deadlock.",
+      "irt": { "a": 3.0, "b": -0.4, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.04",
+      "domain": "core_cs",
+      "subskill_id": "os.scheduling",
+      "question": "How does Priority Inheritance mitigate priority inversion when a low-priority thread holds a mutex needed by a high-priority thread?",
+      "options": [
+        "Temporarily elevates the low-priority holder to the waiting high-priority thread's priority until it releases the lock",
+        "Terminates the low-priority thread immediately",
+        "Disables hardware interrupts across all cores",
+        "Converts the mutex to a spinlock"
+      ],
+      "correct_index": 0,
+      "rationale": "Raising the lock holder's priority prevents medium-priority threads from preempting it and starving the high-priority waiter.",
+      "irt": { "a": 3.0, "b": 1.0, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.05",
+      "domain": "core_cs",
+      "subskill_id": "os.io_filesystems",
+      "question": "Why does `epoll` scale better than `select` or `poll` for 100,000 mostly idle file descriptors?",
+      "options": [
+        "epoll returns only ready file descriptors in O(ready) without copying and scanning the entire FD set on every wait call",
+        "epoll runs inside the browser",
+        "select only works on UDP sockets",
+        "epoll eliminates TCP handshakes"
+      ],
+      "correct_index": 0,
+      "rationale": "select/poll require O(N) FD array copies and scans per call, while epoll registers interest once in the kernel and collects only ready events.",
+      "irt": { "a": 3.0, "b": 0.7, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.06",
+      "domain": "core_cs",
+      "subskill_id": "dbms.transactions_acid",
+      "question": "How does a Write-Ahead Log (WAL) guarantee Durability without flushing random dirty heap pages synchronously on every commit?",
+      "options": [
+        "Appends sequential redo log records and fsyncs the WAL buffer before acknowledging commit",
+        "Flushes the entire database to S3 on each write",
+        "Holds dirty pages only in L1 CPU cache",
+        "Disables crash recovery"
+      ],
+      "correct_index": 0,
+      "rationale": "Sequential WAL appends + fsync persist committed changes fast; dirty data pages can be flushed lazily because crash recovery replays the WAL.",
+      "irt": { "a": 3.0, "b": -0.1, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.07",
+      "domain": "core_cs",
+      "subskill_id": "dbms.indexing_storage",
+      "question": "Compared to B+Trees, why do LSM-Tree storage engines achieve higher sustained random write throughput?",
+      "options": [
+        "Writes append sequentially to a WAL and an in-memory memtable, deferring random disk I/O to background SSTable compaction",
+        "LSM-Trees never touch disk",
+        "LSM-Trees disable concurrency control",
+        "B+Trees cannot store string keys"
+      ],
+      "correct_index": 0,
+      "rationale": "LSM-Trees convert random mutations into sequential memtable/WAL appends and batched sorted SSTable flushes at the cost of read/compaction amplification.",
+      "irt": { "a": 3.0, "b": 0.6, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.08",
+      "domain": "core_cs",
+      "subskill_id": "dbms.concurrency_control",
+      "question": "Under Snapshot Isolation (without SSI), what anomaly can still occur when two concurrent transactions read overlapping data and write disjoint rows?",
+      "options": [
+        "Write skew",
+        "Dirty read",
+        "Lost update on the same row",
+        "Uncommitted rollback leak"
+      ],
+      "correct_index": 0,
+      "rationale": "Snapshot Isolation prevents dirty reads and same-row lost updates, but disjoint writes violating a shared invariant can cause write skew unless SSI or explicit locking is used.",
+      "irt": { "a": 3.0, "b": 1.6, "c": 0.25 },
+      "median_response_time_ms": 50000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.09",
+      "domain": "core_cs",
+      "subskill_id": "dbms.relational_normalization",
+      "question": "What dependency violation does Third Normal Form (3NF) eliminate beyond 2NF?",
+      "options": [
+        "Transitive functional dependencies of non-key attributes on a candidate key via another non-key attribute",
+        "Repeating comma-separated arrays in one column",
+        "Foreign key constraints",
+        "Composite primary keys"
+      ],
+      "correct_index": 0,
+      "rationale": "3NF requires every non-prime attribute to depend only on candidate keys (no transitive dependencies through non-prime columns).",
+      "irt": { "a": 3.0, "b": -0.5, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.10",
+      "domain": "core_cs",
+      "subskill_id": "dbms.query_execution",
+      "question": "Which join execution strategy is best suited for an equi-join of two large unsorted tables when the smaller table's join keys fit in memory?",
+      "options": [
+        "Hash Join",
+        "Nested Loop Join without indexes",
+        "Cartesian Cross Join",
+        "Index Nested Loop on an unindexed column"
+      ],
+      "correct_index": 0,
+      "rationale": "Hash Join builds an in-memory hash table on the smaller build input and probes it once per row of the larger input in O(M + N) time.",
+      "irt": { "a": 3.0, "b": 0.1, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.11",
+      "domain": "core_cs",
+      "subskill_id": "cn.layers_tcp_ip",
+      "question": "Which protocol maps a known IPv4 address to a link-layer MAC address on a local Ethernet subnet?",
+      "options": ["ARP (Address Resolution Protocol)", "DNS", "BGP", "TLS"],
+      "correct_index": 0,
+      "rationale": "ARP resolves IPv4 addresses to MAC hardware addresses within the local broadcast domain.",
+      "irt": { "a": 3.0, "b": -1.5, "c": 0.25 },
+      "median_response_time_ms": 30000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.12",
+      "domain": "core_cs",
+      "subskill_id": "cn.tcp_mechanics",
+      "question": "Why does the host initiating an active TCP close remain in the TIME_WAIT state for 2*MSL?",
+      "options": [
+        "To ensure the final ACK can be retransmitted if lost and let delayed duplicate segments from the old connection expire",
+        "To keep the TLS certificate valid",
+        "To negotiate UDP fallback",
+        "To flush DNS caches"
+      ],
+      "correct_index": 0,
+      "rationale": "TIME_WAIT prevents late segments from an old connection from corrupting a new connection reusing the same 4-tuple and allows retransmitting a lost final ACK.",
+      "irt": { "a": 3.0, "b": 0.8, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.13",
+      "domain": "core_cs",
+      "subskill_id": "cn.http_tls_dns",
+      "question": "How does HTTP/3 eliminate TCP head-of-line blocking that still affects HTTP/2?",
+      "options": [
+        "Runs multiplexed independent streams over QUIC (UDP) so packet loss on one stream does not stall other streams",
+        "Uses a separate TCP connection per byte",
+        "Removes TLS encryption entirely",
+        "Disables packet retransmission"
+      ],
+      "correct_index": 0,
+      "rationale": "HTTP/2 multiplexes streams onto a single ordered TCP byte stream, so one lost segment stalls all streams; QUIC delivers streams independently over UDP.",
+      "irt": { "a": 3.0, "b": 0.3, "c": 0.25 },
+      "median_response_time_ms": 40000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.14",
+      "domain": "core_cs",
+      "subskill_id": "cn.sockets_io",
+      "question": "In Linux edge-triggered epoll (`EPOLLET`), what bug occurs if a server reads only 1024 bytes when 4096 bytes arrived and returns to `epoll_wait`?",
+      "options": [
+        "epoll_wait will not fire again for the remaining 3072 buffered bytes until new data arrives, stalling the socket",
+        "The kernel automatically closes the socket",
+        "The data is duplicated to all other clients",
+        "EPOLLET switches back to blocking I/O"
+      ],
+      "correct_index": 0,
+      "rationale": "Edge-triggered notifications fire only on state transitions; handlers must drain until EAGAIN/EWOULDBLOCK.",
+      "irt": { "a": 3.0, "b": 1.5, "c": 0.25 },
+      "median_response_time_ms": 50000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.15",
+      "domain": "core_cs",
+      "subskill_id": "conc.threads_locks",
+      "question": "Why should a condition variable `wait()` always be enclosed in a `while (!predicate)` loop rather than an `if (!predicate)` check?",
+      "options": [
+        "To guard against spurious wakeups and another thread consuming the condition before this thread reacquires the mutex",
+        "Because `if` statements cannot be used inside mutex blocks",
+        "Because `wait()` never unlocks the mutex",
+        "To prevent compiler optimization of the loop"
+      ],
+      "correct_index": 0,
+      "rationale": "POSIX and JVM/Go condition waits can wake spuriously or lose a race to another waking thread, so the predicate must always be re-checked.",
+      "irt": { "a": 3.0, "b": -0.2, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.16",
+      "domain": "core_cs",
+      "subskill_id": "conc.atomics_memory_model",
+      "question": "What is the ABA problem in lock-free compare-and-swap (CAS) algorithms?",
+      "options": [
+        "A location changes from A to B and back to A while a thread is preempted, tricking CAS into succeeding despite altered inner structure",
+        "Two threads swap the same value atomically",
+        "CAS fails because of a null pointer",
+        "An atomic variable overflows from positive to negative"
+      ],
+      "correct_index": 0,
+      "rationale": "Value-only CAS checks equality with A and misses intermediate mutations; tagged pointers / version counters or hazard pointers mitigate it.",
+      "irt": { "a": 3.0, "b": 1.3, "c": 0.25 },
+      "median_response_time_ms": 50000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.17",
+      "domain": "core_cs",
+      "subskill_id": "conc.producer_consumer",
+      "question": "In a bounded blocking queue using separate `not_full` and `not_empty` condition variables, what happens if a producer calls `notify_one()` instead of `notify_all()` when using a single shared condition variable?",
+      "options": [
+        "A producer might wake another sleeping producer instead of a consumer, risking deadlock when the buffer is full",
+        "notify_one corrupts memory",
+        "Consumers receive duplicate items",
+        "The queue becomes unbounded"
+      ],
+      "correct_index": 0,
+      "rationale": "Sharing one condition variable across both producers and consumers can cause missed signals unless separate conditions or notify_all are used.",
+      "irt": { "a": 3.0, "b": 0.9, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.18",
+      "domain": "core_cs",
+      "subskill_id": "conc.thread_pools",
+      "question": "How does a work-stealing thread pool reduce contention compared to a single global task queue?",
+      "options": [
+        "Each worker pushes/pops from its own local deque (LIFO) and idle workers steal from the opposite end (FIFO) of another worker's deque",
+        "Workers share a single global spinlock",
+        "Every task spawns a new OS thread",
+        "Tasks are serialized on thread 0"
+      ],
+      "correct_index": 0,
+      "rationale": "Local LIFO improves cache locality without contention, while FIFO stealing balances load across idle workers.",
+      "irt": { "a": 3.0, "b": 1.1, "c": 0.25 },
+      "median_response_time_ms": 45000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.19",
+      "domain": "core_cs",
+      "subskill_id": "lang.memory_model",
+      "question": "In Go, what does escape analysis decide at compile time?",
+      "options": [
+        "Whether a variable can live on a goroutine's stack or must be allocated on the garbage-collected heap",
+        "Whether a goroutine can run on multiple CPU cores",
+        "Whether a channel is buffered",
+        "Whether an interface implements io.Reader"
+      ],
+      "correct_index": 0,
+      "rationale": "If a pointer to a local variable outlives its stack frame (escapes), the Go compiler allocates it on the heap.",
+      "irt": { "a": 3.0, "b": -0.3, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cs.20",
+      "domain": "core_cs",
+      "subskill_id": "lang.runtime_gc",
+      "question": "In Python (CPython), why does CPython still include a cyclic garbage collector in addition to reference counting?",
+      "options": [
+        "Reference counting alone cannot reclaim reference cycles (e.g., A -> B -> A) whose refcounts stay >= 1",
+        "Reference counting only works for integers",
+        "CPython has no stack frames",
+        "Reference counting leaks memory on every function return"
+      ],
+      "correct_index": 0,
+      "rationale": "Objects in unreachable reference cycles retain non-zero reference counts, requiring generational cycle detection to collect.",
+      "irt": { "a": 3.0, "b": -1.0, "c": 0.25 },
+      "median_response_time_ms": 35000,
+      "verified_at": null,
+      "source": "cadence-original"
+    }
+  ]
+}
