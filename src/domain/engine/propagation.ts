@@ -78,6 +78,7 @@ export function propagateFailure(
   isProbeAttempt: boolean,
   triggerEventId: string,
   clock: Clock,
+  preAttemptElo?: number,
 ): { state: EngineState; decisions: EngineDecision[] } {
   const nowMs = clock.nowMs();
   const next = cloneEngineState(state);
@@ -113,8 +114,9 @@ export function propagateFailure(
     return { state: next, decisions: newDecisions };
   }
 
-  // Only fair failures (D <= elo_N + 150) propagate uncertainty backward
-  if (itemDifficulty > failedSkill.elo + PROPAGATION_CONSTANTS.FAIR_FAIL_MARGIN) {
+  // Only fair failures (D <= elo_N + 150) propagate uncertainty backward (use pre-attempt Elo if provided)
+  const referenceElo = preAttemptElo ?? failedSkill.elo;
+  if (itemDifficulty > referenceElo + PROPAGATION_CONSTANTS.FAIR_FAIL_MARGIN) {
     return { state: next, decisions: newDecisions };
   }
 

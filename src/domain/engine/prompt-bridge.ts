@@ -44,7 +44,9 @@ const FORBIDDEN_SKILL_STATE_KEYS = new Set([
 ]);
 
 function hasHtmlTags(text: string): boolean {
-  return /<\/?[a-z][\s\S]*>/i.test(text);
+  return /<\/?(?:script|iframe|img|svg|div|span|p|a|b|i|u|h[1-6]|ul|ol|li|table|tr|td|th|form|input|button|style|link|meta|object|embed|br|hr)\b[^>]*>/i.test(
+    text,
+  );
 }
 
 const PlainTextString = (maxLen: number) =>
@@ -330,17 +332,33 @@ export function compileBridgePrompt(
 
   let profileJson = JSON.stringify(profileObj);
   if (profileJson.length > BRIDGE_CONSTANTS.MAX_PROFILE_CHARS) {
+    const trimmedHighSignal = [...highSignal];
+    while (
+      JSON.stringify({
+        track_id: state.config.track_id,
+        target_language: state.config.target_language,
+        sprint_day: state.sprint_day_counter,
+        high_signal_skills: trimmedHighSignal,
+        unverified_low_signal_count: lowSignalCount + (highSignal.length - trimmedHighSignal.length),
+        trap_signatures: cogProfile.top_trap_tags,
+        axes: cogProfile.axes,
+        fatigue: cogProfile.fatigue_inflection,
+      }).length > BRIDGE_CONSTANTS.MAX_PROFILE_CHARS &&
+      trimmedHighSignal.length > 0
+    ) {
+      trimmedHighSignal.pop();
+    }
     profileObj = {
       track_id: state.config.track_id,
       target_language: state.config.target_language,
       sprint_day: state.sprint_day_counter,
-      high_signal_skills: highSignal,
-      unverified_low_signal_count: lowSignalCount,
+      high_signal_skills: trimmedHighSignal,
+      unverified_low_signal_count: lowSignalCount + (highSignal.length - trimmedHighSignal.length),
       trap_signatures: cogProfile.top_trap_tags,
       axes: cogProfile.axes,
       fatigue: cogProfile.fatigue_inflection,
     };
-    profileJson = JSON.stringify(profileObj).slice(0, BRIDGE_CONSTANTS.MAX_PROFILE_CHARS);
+    profileJson = JSON.stringify(profileObj);
   }
 
   const schemaJson = JSON.stringify(getContentBundleJsonSchema());

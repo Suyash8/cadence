@@ -89,5 +89,14 @@ describe("FSRS-4.5 offline golden vectors & scheduling helpers", () => {
       later,
     );
     expect(ranked[0]?.item_id).toBe("i1");
+
+    // Repeated lapses must never poison stability to 0 or NaN
+    let lapseCard = reviewCard(createEmptyCard("lapse", ["ah.frequency_maps"], t0), 3, t0);
+    for (let i = 1; i <= 50; i += 1) {
+      lapseCard = reviewCard(lapseCard, 1, t0 + i * MS_PER_DAY);
+      expect(Number.isFinite(lapseCard.stability)).toBe(true);
+      expect(lapseCard.stability).toBeGreaterThanOrEqual(0.01);
+      expect(lapseCard.elapsed_days).toBeGreaterThanOrEqual(0);
+    }
   });
 });

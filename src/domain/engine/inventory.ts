@@ -25,9 +25,15 @@ export function detectInventoryGaps(
   const gaps: InventoryGap[] = [];
 
   for (const subskillId of scheduledUnique) {
-    const unseenItems = items.filter(
-      (item) => !seenSet.has(item.id) && item.subskills.includes(subskillId),
-    );
+    const unseenItems = items.filter((item) => {
+      if (seenSet.has(item.id) || !item.subskills.includes(subskillId)) {
+        return false;
+      }
+      if (item.tier_availability && item.tier_availability.length > 0) {
+        return item.tier_availability.includes("T1") || item.tier_availability.includes("T2");
+      }
+      return true;
+    });
     const tierCounts: Partial<Record<EvidenceTier, number>> = {};
     for (const item of unseenItems) {
       for (const tier of item.tier_availability ?? []) {

@@ -149,7 +149,12 @@ function computeFatigueInflection(attempts: readonly AttemptEvent[]): FatigueInf
   let bestPre = 0;
   let bestPost = 0;
 
+  let foundValidSplit = false;
   for (let split = minSide; split <= points.length - minSide; split += 1) {
+    if (points[split - 1]?.minutes === points[split]?.minutes) {
+      continue;
+    }
+    foundValidSplit = true;
     const left = points.slice(0, split);
     const right = points.slice(split);
     const leftMean = left.reduce((acc, p) => acc + p.clean, 0) / left.length;
@@ -164,6 +169,17 @@ function computeFatigueInflection(attempts: readonly AttemptEvent[]): FatigueInf
       bestPre = leftMean;
       bestPost = rightMean;
     }
+  }
+
+  if (!foundValidSplit) {
+    return {
+      status: "insufficient_data",
+      inflection_minutes: null,
+      pre_clean_rate: null,
+      post_clean_rate: null,
+      attempts_count: attempts.length,
+      sessions_count: sessionIds.size,
+    };
   }
 
   return {

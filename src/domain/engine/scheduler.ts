@@ -142,12 +142,19 @@ export function buildDailyPlan(
   const next = cloneEngineState(state);
   const newDecisions: EngineDecision[] = [];
 
-  const dayNumber = next.sprint_day_counter + 1;
+  const existingDayPlan = next.plan_days[localDate];
+  const dayNumber = existingDayPlan ? existingDayPlan.day_number : next.sprint_day_counter + 1;
   const phase: PlanDay["phase"] = dayNumber <= next.config.sprint_days ? "sprint" : "maintenance";
   const baseMinutes =
     phase === "sprint" ? next.config.sprint_daily_minutes : next.config.maintenance_daily_minutes;
   const throttleFactor = clamp(1 - next.throttle_percent / 100, 0.6, 1.0);
-  const isRecoveryDay = options.is_recovery_day ?? false;
+  // Detect idle gap BEFORE updating last_active_local_date
+  const gapDays =
+    next.last_active_local_date !== null
+      ? daysBetweenLocalDates(next.last_active_local_date, localDate)
+      : 0;
+  const autoRecovery = gapDays >= SCHEDULER_CONSTANTS.GAP_RECOVERY_IDLE_DAYS + 1;
+  const isRecoveryDay = options.is_recovery_day ?? autoRecovery;
   const recoveryFactor = isRecoveryDay ? SCHEDULER_CONSTANTS.RECOVERY_LOAD_FACTOR : 1.0;
 
   const totalBudget = Math.max(15, Math.floor(baseMinutes * throttleFactor * recoveryFactor));
@@ -175,13 +182,26 @@ export function buildDailyPlan(
   }
 
   const placedIds = new Set<string>();
+  const carryOverIds = new Set<string>();
   const placedItems: PlanItem[] = [];
   const nextCarryOver: PlanItem[] = [];
 
-  const tryPlace = (planItem: PlanItem, enforceHardCap: boolean): boolean => {
+  const pushCarryOverUnique = (item: PlanItem): void => {
+    if (carryOverIds.has(item.item_id) || placedIds.has(item.item_id)) return;
+    carryOverIds.add(item.item_id);
+    nextCarryOver.push(item);
+  };
+
+  const tryPlace = (
+    planItem: PlanItem,
+    enforceHardCap: boolean,
+    allowBorrowTotal: boolean = false,
+  ): boolean => {
     if (placedIds.has(planItem.item_id)) return false;
     const blockCap = blockBudgets[planItem.block];
-    if (blockUsed[planItem.block] + planItem.expected_minutes > blockCap) return false;
+    if (!allowBorrowTotal && blockUsed[planItem.block] + planItem.expected_minutes > blockCap) {
+      return false;
+    }
     if (totalUsed + planItem.expected_minutes > totalBudget) return false;
     if (
       enforceHardCap &&
@@ -198,10 +218,12 @@ export function buildDailyPlan(
     return true;
   };
 
-  // 1. Mandatory carry-overs (hard prerequisites first)
+  // 1. Mandatory carry-overs (hard prerequisites first; may borrow from totalBudget if block slice is too small)
   const sortedCarryOvers = [...next.carry_over_items].sort(
     (a, b) =>
-      Number(b.is_hard_prereq) - Number(a.is_hard_prereq) || b.priority_value - a.priority_value,
+      Number(b.is_hard_prereq) - Number(a.is_hard_prereq) ||
+      b.priority_value - a.priority_value ||
+      a.item_id.localeCompare(b.item_id),
   );
   for (const carry of sortedCarryOvers) {
     const candidate: PlanItem = {
@@ -209,14 +231,14 @@ export function buildDailyPlan(
       badge: "CARRIED-OVER",
       completed: false,
     };
-    if (!tryPlace(candidate, false)) {
-      nextCarryOver.push(candidate);
+    if (!tryPlace(candidate, false, candidate.mandatory)) {
+      pushCarryOverUnique(candidate);
     }
   }
 
   const seenSet = new Set(next.seen_item_ids);
 
-  // 2. Recovery day warm-up (easy previously CONFIRMED item)
+  // 2. Recovery day warm-up (easy previously CONFIRMED item; allowed to borrow from totalBudget)
   if (isRecoveryDay) {
     const confirmedEasy = items
       .filter(
@@ -242,6 +264,7 @@ export function buildDailyPlan(
           is_hard_prereq: false,
         },
         false,
+        true,
       );
     }
   }
@@ -272,13 +295,16 @@ export function buildDailyPlan(
   // 4. Verify-Remedial block: queued probes + remedial-flagged subskills
   for (const probe of next.probe_queue) {
     if (probe.completed) continue;
-    const probeItems = items.filter(
+    const allMatching = items.filter(
       (it) => !placedIds.has(it.id) && it.subskills.includes(probe.target_subskill_id),
     );
+    const unseenMatching = allMatching.filter((it) => !seenSet.has(it.id));
+    const probeItems = unseenMatching.length > 0 ? unseenMatching : allMatching;
+    const targetElo = next.skills[probe.target_subskill_id]?.elo ?? 1200;
     const chosen = probeItems.sort(
       (a, b) =>
-        Math.abs(a.difficulty_elo - (next.skills[probe.target_subskill_id]?.elo ?? 1200)) -
-        Math.abs(b.difficulty_elo - (next.skills[probe.target_subskill_id]?.elo ?? 1200)),
+        Math.abs(a.difficulty_elo - targetElo) - Math.abs(b.difficulty_elo - targetElo) ||
+        a.id.localeCompare(b.id),
     )[0];
     if (chosen) {
       const candidate: PlanItem = {
@@ -293,8 +319,8 @@ export function buildDailyPlan(
         completed: false,
         is_hard_prereq: true,
       };
-      if (!tryPlace(candidate, true)) {
-        nextCarryOver.push(candidate);
+      if (!tryPlace(candidate, true, true)) {
+        pushCarryOverUnique(candidate);
       }
     }
   }
@@ -606,10 +632,13 @@ export function pullForwardFastTrack(
   clock: Clock,
 ): { state: EngineState; pulledItems: PlanItem[]; decisions: EngineDecision[] } {
   const existingPlan = state.plan_days[localDate];
-  if (existingPlan && existingPlan.pull_forward_count > 0) {
+  const alreadyTriggeredForDate = state.decisions.some(
+    (d) => d.rule_name === "pullForwardFastTrack" && d.trigger_event_id === `fast-track:${localDate}`,
+  );
+  if ((existingPlan && existingPlan.pull_forward_count > 0) || alreadyTriggeredForDate) {
     return {
       state,
-      pulledItems: existingPlan.items.filter((i) => i.badge === "FAST-TRACK"),
+      pulledItems: existingPlan ? existingPlan.items.filter((i) => i.badge === "FAST-TRACK") : [],
       decisions: [],
     };
   }

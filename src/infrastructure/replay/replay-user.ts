@@ -188,6 +188,7 @@ export function applyTelemetryEventToState(
             p.attempt.is_probe_attempt,
             p.attempt.event_id,
             clock,
+            state.skills[s]?.elo,
           ).state;
         }
       } else if (p.attempt.solved && p.inject_probes_on_pass) {

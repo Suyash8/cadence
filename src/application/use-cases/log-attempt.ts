@@ -180,6 +180,7 @@ export class LogAttemptUseCase {
             attemptEvent.is_probe_attempt,
             attemptEvent.event_id,
             clockObj,
+            state.skills[s]?.elo,
           );
           nextState = propRes.state;
           newDecisions.push(...propRes.decisions);
