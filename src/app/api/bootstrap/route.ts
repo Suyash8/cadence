@@ -1,5 +1,6 @@
 // src/app/api/bootstrap/route.ts — Single-Roundtrip, Zero-Transaction Read (< 35ms P95)
 // BUG-10: Returns entitlementSummary, tier-scoped catalogVersion, and pre-projected todayPlan.
+import { capPlanPayload } from "../_lib/cap-plan";
 import { eq } from "drizzle-orm";
 import { getLocalDateKey } from "@/domain/engine";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
@@ -172,7 +173,7 @@ export async function GET(req: Request): Promise<Response> {
         streakDays: stateRow?.streakDays ?? 0,
         confirmedCount: stateRow?.confirmedCount ?? 0,
         overallMasteryPct: Math.round((stateRow?.overallMasteryBp ?? 0) / 100),
-        todayPlan: projectedTodayPlan,
+        todayPlan: capPlanPayload(projectedTodayPlan, entitlement.tier, entitlement.drillsToday),
         recentFailures: stateRow?.recentFailuresTop8 ?? {},
       },
       catalogVersion: `${CATALOG_VERSION_BASE}:${entitlement.tier}`,

@@ -1394,13 +1394,13 @@ function TodayStudioInner() {
       if (res.status === 402) {
         rollback(
           res.data?.message ??
-            "Starter includes 3 drills a day, resetting at 00:00 UTC. Pro removes the cap.",
+            "Starter includes 3 drills a day, resetting when your study day rolls over. Pro removes the cap.",
         );
         setDailyLimitModal({
           open: true,
           message:
             res.data?.message ??
-            "Starter includes 3 drills a day, resetting at 00:00 UTC. Pro removes the cap.",
+            "Starter includes 3 drills a day, resetting when your study day rolls over. Pro removes the cap.",
         });
         return;
       }

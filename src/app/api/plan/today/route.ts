@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { capPlanPayload } from "../../_lib/cap-plan";
+import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { getLocalDateKey } from "@/domain/engine";
 import { users } from "@/infrastructure/db/schema";
 import { buildTodayPlanPayload } from "@/infrastructure/db/today-plan-compact";
@@ -91,7 +93,10 @@ async function handleGet(req: Request): Promise<Response> {
   });
   endState();
 
-  return timing.apply(authedJsonResponse(auth, payload));
+  const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId, nowMs);
+  return timing.apply(
+    authedJsonResponse(auth, capPlanPayload(payload, entitlement.tier, entitlement.drillsToday)),
+  );
 }
 
 export async function GET(req: Request): Promise<Response> {

@@ -270,7 +270,7 @@ async function handlePost(req: Request): Promise<Response> {
             requiredTier: "pro",
             resetsAtIso: drillQuota.resetsAtIso,
             message:
-              "Starter accounts include 3 logged drills per UTC day. Upgrade to Pro for unlimited daily drills.",
+              "Starter accounts include 3 logged drills per day. Upgrade to Pro for unlimited daily drills.",
             upgradeUrl: "/pricing",
           },
           { status: 402 },

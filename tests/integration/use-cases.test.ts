@@ -1,3 +1,4 @@
+import { optionOrder } from "@/domain/engine/option-order";
 import fs from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
@@ -161,7 +162,10 @@ describe("Application use cases & end-to-end replay parity", () => {
           const ans = await diagSandbox.answerMcq({
             userId,
             itemId: step1.item.id,
-            selectedIndex: fullMcq!.correct_index,
+            // Answer in the order the learner is shown, which is shuffled per user.
+            selectedIndex: optionOrder(`${userId}:${fullMcq!.id}`, 4).indexOf(
+              fullMcq!.correct_index,
+            ) as 0 | 1 | 2 | 3,
             responseTimeMs: 12_000,
             clientEventId: "diag-mcq-1",
           });

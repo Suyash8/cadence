@@ -1,6 +1,7 @@
 // src/infrastructure/billing/entitlement-service.ts
 // Server-side entitlement resolution, timing-safe HMAC-SHA256 webhook verification,
 // idempotent payment activation, prepaid stacking, 72h grace period, and AI quota accounting.
+import { getLocalDateKey } from "@/domain/engine/time";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
@@ -109,6 +110,34 @@ export function verifyStripeSignature(
   });
 }
 
+/**
+ * The learner's study day: their time zone and rollover hour, the same definition the planner uses.
+ * Quotas used to reset at UTC midnight, which is mid-morning in India.
+ */
+export async function quotaDay(
+  orm: DrizzleDb,
+  userId: string,
+  nowMs: number,
+): Promise<{ key: string; resetsAtIso: string }> {
+  const [user] = await orm
+    .select({ timezone: users.timezone, rolloverHour: users.rolloverHour })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const zone = user?.timezone ?? "UTC";
+  const rollover = user?.rolloverHour ?? 4;
+  const key = getLocalDateKey(nowMs, zone, rollover);
+  // First minute of the next study day, found by bisection so DST changes need no special case.
+  let low = Math.floor(nowMs / 60_000);
+  let high = low + 49 * 60;
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+    if (getLocalDateKey(mid * 60_000, zone, rollover) === key) low = mid;
+    else high = mid;
+  }
+  return { key, resetsAtIso: new Date(high * 60_000).toISOString() };
+}
+
 export async function getUserEntitlement(
   orm: DrizzleDb,
   userId: string,
@@ -196,10 +225,10 @@ export async function getUserEntitlement(
   );
   const plan = PLAN_CATALOG[effectiveTier];
   const currentYm = new Date(nowMs).toISOString().slice(0, 7);
-  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  const todayKey = (await quotaDay(orm, userId, nowMs)).key;
   const sameMonth = row.quotaPeriodKey === currentYm;
-  const sameDrillDay = row.drillsResetDate === todayUtc;
-  const sameRemoteDay = row.remoteRunsResetDate === todayUtc;
+  const sameDrillDay = (row.drillsResetDate ?? "") >= todayKey;
+  const sameRemoteDay = (row.remoteRunsResetDate ?? "") >= todayKey;
   const trialConsumedAt = row.trialConsumedAt ?? null;
   const trialEndsAt = row.trialEndsAt ?? null;
 
@@ -691,10 +720,7 @@ export async function tryConsumeDailyDrill(
   nowMs = Date.now(),
   options: { existingRowKnown?: boolean } = {},
 ): Promise<{ allowed: boolean; usedAfter: number; resetsAtIso: string }> {
-  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
-  const nextMidnight = new Date(`${todayUtc}T00:00:00.000Z`);
-  nextMidnight.setUTCDate(nextMidnight.getUTCDate() + 1);
-  const resetsAtIso = nextMidnight.toISOString();
+  const { key: todayKey, resetsAtIso } = await quotaDay(orm, userId, nowMs);
 
   try {
     if (!options.existingRowKnown) {
@@ -710,9 +736,9 @@ export async function tryConsumeDailyDrill(
           aiGenerationsUsed: 0,
           aiGenerationsLimit: 0,
           choppedPromptsUsed: 0,
-          quotaPeriodKey: todayUtc.slice(0, 7),
+          quotaPeriodKey: todayKey.slice(0, 7),
           drillsToday: 0,
-          drillsResetDate: todayUtc,
+          drillsResetDate: todayKey,
           remoteRunsToday: 0,
           remoteRunsResetDate: "",
           updatedAt: nowMs,
@@ -723,12 +749,12 @@ export async function tryConsumeDailyDrill(
     const rows = await orm
       .update(userEntitlements)
       .set({
-        drillsResetDate: todayUtc,
-        drillsToday: sql`CASE WHEN ${userEntitlements.drillsResetDate} <> ${todayUtc} THEN 1 ELSE ${userEntitlements.drillsToday} + 1 END`,
+        drillsResetDate: todayKey,
+        drillsToday: sql`CASE WHEN ${userEntitlements.drillsResetDate} < ${todayKey} THEN 1 ELSE ${userEntitlements.drillsToday} + 1 END`,
         updatedAt: nowMs,
       })
       .where(
-        sql`${userEntitlements.userId} = ${userId} AND (${userEntitlements.drillsResetDate} <> ${todayUtc} OR ${userEntitlements.drillsToday} < ${limit})`,
+        sql`${userEntitlements.userId} = ${userId} AND (${userEntitlements.drillsResetDate} < ${todayKey} OR ${userEntitlements.drillsToday} < ${limit})`,
       )
       .returning();
 
@@ -750,7 +776,7 @@ export async function tryConsumeRemoteRun(
   nowMs = Date.now(),
 ): Promise<{ allowed: boolean; usedAfter: number }> {
   if (limit <= 0) return { allowed: false, usedAfter: 0 };
-  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  const { key: todayKey } = await quotaDay(orm, userId, nowMs);
   try {
     await orm
       .insert(userEntitlements)
@@ -764,11 +790,11 @@ export async function tryConsumeRemoteRun(
         aiGenerationsUsed: 0,
         aiGenerationsLimit: 0,
         choppedPromptsUsed: 0,
-        quotaPeriodKey: todayUtc.slice(0, 7),
+        quotaPeriodKey: todayKey.slice(0, 7),
         drillsToday: 0,
         drillsResetDate: "",
         remoteRunsToday: 0,
-        remoteRunsResetDate: todayUtc,
+        remoteRunsResetDate: todayKey,
         updatedAt: nowMs,
       })
       .onConflictDoNothing({ target: userEntitlements.userId });
@@ -776,12 +802,12 @@ export async function tryConsumeRemoteRun(
     const rows = await orm
       .update(userEntitlements)
       .set({
-        remoteRunsResetDate: todayUtc,
-        remoteRunsToday: sql`CASE WHEN ${userEntitlements.remoteRunsResetDate} <> ${todayUtc} THEN 1 ELSE ${userEntitlements.remoteRunsToday} + 1 END`,
+        remoteRunsResetDate: todayKey,
+        remoteRunsToday: sql`CASE WHEN ${userEntitlements.remoteRunsResetDate} < ${todayKey} THEN 1 ELSE ${userEntitlements.remoteRunsToday} + 1 END`,
         updatedAt: nowMs,
       })
       .where(
-        sql`${userEntitlements.userId} = ${userId} AND (${userEntitlements.remoteRunsResetDate} <> ${todayUtc} OR ${userEntitlements.remoteRunsToday} < ${limit})`,
+        sql`${userEntitlements.userId} = ${userId} AND (${userEntitlements.remoteRunsResetDate} < ${todayKey} OR ${userEntitlements.remoteRunsToday} < ${limit})`,
       )
       .returning();
 
@@ -843,12 +869,12 @@ export async function refundRemoteRun(
   userId: string,
   nowMs = Date.now(),
 ): Promise<void> {
-  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  const { key: todayKey } = await quotaDay(orm, userId, nowMs);
   try {
     await orm
       .update(userEntitlements)
       .set({
-        remoteRunsToday: sql`CASE WHEN ${userEntitlements.remoteRunsResetDate} = ${todayUtc} THEN GREATEST(0, ${userEntitlements.remoteRunsToday} - 1) ELSE ${userEntitlements.remoteRunsToday} END`,
+        remoteRunsToday: sql`CASE WHEN ${userEntitlements.remoteRunsResetDate} >= ${todayKey} THEN GREATEST(0, ${userEntitlements.remoteRunsToday} - 1) ELSE ${userEntitlements.remoteRunsToday} END`,
         updatedAt: nowMs,
       })
       .where(eq(userEntitlements.userId, userId));
@@ -906,12 +932,12 @@ export async function refundDailyDrill(
   userId: string,
   nowMs = Date.now(),
 ): Promise<void> {
-  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  const { key: todayKey } = await quotaDay(orm, userId, nowMs);
   try {
     await orm
       .update(userEntitlements)
       .set({
-        drillsToday: sql`CASE WHEN ${userEntitlements.drillsResetDate} = ${todayUtc} THEN GREATEST(0, ${userEntitlements.drillsToday} - 1) ELSE ${userEntitlements.drillsToday} END`,
+        drillsToday: sql`CASE WHEN ${userEntitlements.drillsResetDate} >= ${todayKey} THEN GREATEST(0, ${userEntitlements.drillsToday} - 1) ELSE ${userEntitlements.drillsToday} END`,
         updatedAt: nowMs,
       })
       .where(eq(userEntitlements.userId, userId));
