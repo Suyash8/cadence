@@ -1,5 +1,6 @@
 // src/proxy.ts — Edge Rate Limiter via Upstash Redis REST API (True Sliding Window + Zero DB Writes)
 import { NextRequest, NextResponse } from "next/server";
+import { contentSecurityPolicy } from "./lib/security/csp";
 
 const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
 const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -69,8 +70,21 @@ async function checkUpstashSlidingWindow(
   }
 }
 
+/** Next reads the nonce from the request's CSP header and stamps it on its own scripts. */
+function pageWithNonce(req: NextRequest): NextResponse {
+  const nonce = btoa(crypto.randomUUID());
+  const policy = contentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
+  const headers = new Headers(req.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("content-security-policy", policy);
+  const res = NextResponse.next({ request: { headers } });
+  res.headers.set("content-security-policy", policy);
+  return res;
+}
+
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
+  if (!path.startsWith("/api/")) return pageWithNonce(req);
   if (!UPSTASH_URL || !UPSTASH_TOKEN || path.startsWith("/api/webhooks/")) {
     return NextResponse.next();
   }
@@ -100,5 +114,6 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  // Every API route and page; not build assets, the worker script or files with an extension.
+  matcher: ["/api/:path*", "/((?!api/|_next/|workers/|.*\\..*).*)"],
 };

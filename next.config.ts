@@ -1,18 +1,5 @@
 import type { NextConfig } from "next";
-
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://checkout.razorpay.com https://js.stripe.com https://cdn.jsdelivr.net/pyodide/",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' data: blob: https://api.razorpay.com https://lumberjack.razorpay.com https://api.stripe.com https://cdn.jsdelivr.net/pyodide/",
-  "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://js.stripe.com https://hooks.stripe.com",
-  "worker-src 'self' blob:",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self' https://checkout.stripe.com",
-].join("; ");
+import { contentSecurityPolicy } from "./src/lib/security/csp";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "@node-rs/argon2", "pg", "pyodide"],
@@ -44,13 +31,21 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         ],
+      },
+      // Pages get their policy, with a nonce, from src/proxy.ts.
+      {
+        source: "/api/:path*",
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy() }],
+      },
+      {
+        source: "/workers/:path*",
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy() }],
       },
       // Route-scoped Cross-Origin Isolation for Pyodide SharedArrayBuffer SIGINT
       // Keeps /pricing and /settings/billing free of COEP so Razorpay & Stripe popups never break.

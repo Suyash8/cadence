@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { ThemeScript } from "@/components/theme/ThemeScript";
 import "./globals.css";
@@ -28,7 +29,9 @@ export const metadata: Metadata = {
     "Cadence tracks 140 interview skills across algorithms, SQL and core CS. It rebuilds your daily queue after every attempt and estimates your pass odds from 1,000 simulated hiring loops.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Reading the request header also renders pages per request, which a nonce requires.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="en"
@@ -37,7 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <head>
         <meta name="color-scheme" content="light dark" />
-        <ThemeScript />
+        <ThemeScript nonce={nonce} />
       </head>
       <body>
         <a href="#main-content" className="skip-link">
