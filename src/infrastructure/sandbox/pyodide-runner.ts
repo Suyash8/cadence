@@ -140,7 +140,11 @@ function ensureWorker(): Promise<string | null> {
   // The constructor is reached through an alias on purpose: the bundler rewrites a literal
   // `new Worker(<variable>)` into a static asset import and then fails on the .mjs entry.
   const WorkerConstructor: typeof Worker = Worker;
-  const created = new WorkerConstructor(script);
+  const created = new WorkerConstructor(script, {
+    // Keep server secrets out of the worker's environment. This narrows exposure only; it does
+    // not make the worker a sandbox.
+    env: {},
+  });
   created.unref();
   worker = created;
   ready = new Promise<string | null>((resolve) => {

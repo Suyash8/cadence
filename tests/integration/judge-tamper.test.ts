@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { executeDsaServerJudge } from "../../src/infrastructure/sandbox/server-judge";
+import {
+  executeDsaServerJudge,
+  resolveJudgeBackend,
+} from "../../src/infrastructure/sandbox/server-judge";
 import { gradeCases, valuesMatch } from "../../src/infrastructure/sandbox/judge-grading";
 
 const spec = { entry_fn: "solve", comparator: "exact" as const, time_limit_ms: 4000 };
@@ -45,4 +48,12 @@ describe("learner code cannot grade itself", () => {
     );
     expect(result.verdict).not.toBe("PASS");
   }, 60_000);
+});
+
+describe("the in-process backend in production", () => {
+  it("is refused unless explicitly allowed", () => {
+    const env = { JUDGE_BACKEND: "wasm", NODE_ENV: "production" };
+    expect(resolveJudgeBackend(env).backend).toBe("disabled");
+    expect(resolveJudgeBackend({ ...env, ALLOW_UNSAFE_WASM_JUDGE: "true" }).backend).toBe("wasm");
+  });
 });

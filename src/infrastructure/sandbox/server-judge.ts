@@ -74,6 +74,11 @@ export function resolveJudgeBackend(env: Record<string, string | undefined> = pr
   if (explicit === "wasm" || explicit === "wasm_pyodide" || explicit === "pyodide") {
     // In-process WebAssembly. No host, no container, no URL: it either has the pyodide package or
     // it is not usable, and probeJudgeBackend reports which.
+    // It runs learner code inside the app process, and a Python import hook is not a security
+    // boundary: the code can reach process.env. Production has to opt in knowingly.
+    if (env.NODE_ENV === "production" && env.ALLOW_UNSAFE_WASM_JUDGE !== "true") {
+      return { backend: "disabled", url: "", apiKey: "" };
+    }
     return { backend: "wasm", url: "", apiKey: "" };
   }
 
