@@ -518,3 +518,33 @@
   background-color: var(--surface-sunk);
   border-radius: var(--r-md);
 }
+
+/* Unlayered Card styles need an explicit page layout, not a display utility. */
+.cd-card.cd-today-mission {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.cd-today-mission__copy {
+  min-width: 0;
+}
+
+.cd-today-mission__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-3);
+}
+
+@media (max-width: 47.99rem) {
+  .cd-card.cd-today-mission {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .cd-today-mission__actions {
+    grid-column: 1 / -1;
+  }
+}

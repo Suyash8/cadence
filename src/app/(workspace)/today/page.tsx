@@ -1492,7 +1492,7 @@ function TodayStudioInner() {
           </div>
         </div>
         <div className="border-b border-line bg-ground px-4 py-2">
-          <Card variant="plain" dense className="flex flex-wrap items-center gap-3">
+          <Card variant="plain" dense className="cd-today-mission">
             <MasteryRing
               valuePct={progressRatio * 100}
               size={52}
@@ -1503,7 +1503,7 @@ function TodayStudioInner() {
                 {completedCount}/{totalCount}
               </span>
             </MasteryRing>
-            <div className="min-w-0 flex-1">
+            <div className="cd-today-mission__copy">
               <div className="flex items-center gap-1.5 text-micro font-extrabold text-action-text">
                 <span className="cd-badge__dot" aria-hidden="true" />
                 <span>
@@ -1511,12 +1511,12 @@ function TodayStudioInner() {
                   {totalCount - completedCount === 1 ? "drill" : "drills"} remaining
                 </span>
               </div>
-              <h2 className="m-0 truncate text-h3 text-ink">{datedPlan.headline}</h2>
+              <h2 className="m-0 text-h3 text-ink">{datedPlan.headline}</h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="cd-today-mission__actions">
               <Link
                 href="/roadmap"
-                className="hidden text-caption text-ink-muted no-underline hover:text-action-text sm:inline"
+                className="text-caption text-ink-muted no-underline hover:text-action-text"
               >
                 Open the full skill graph
               </Link>
