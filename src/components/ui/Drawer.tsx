@@ -4,6 +4,7 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFocusTrap } from "./useFocusTrap";
 
 export function Drawer({
   open,
@@ -24,17 +25,8 @@ export function Drawer({
   footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  React.useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const panelRef = React.useRef<HTMLElement | null>(null);
+  useFocusTrap(open, panelRef, onClose, { trapFocus: modal });
 
   if (!open) return null;
 
@@ -49,7 +41,10 @@ export function Drawer({
         />
       )}
       <aside
-        role="complementary"
+        ref={panelRef}
+        tabIndex={-1}
+        role={modal ? "dialog" : "complementary"}
+        aria-modal={modal ? "true" : undefined}
         aria-label={title}
         className={cn(
           "fixed z-[var(--z-drawer)] flex flex-col border-[var(--border-hairline)] bg-[var(--bg-elevated)] shadow-[var(--shadow-drawer)]",

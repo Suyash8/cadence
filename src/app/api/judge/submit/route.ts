@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { canAccessNodeTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
+import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { judgeSubmissions, timerSessions } from "@/infrastructure/db/schema";
 import {
@@ -13,7 +14,12 @@ import {
   type ServerJudgeSpec,
   type ServerJudgeTestCase,
 } from "@/infrastructure/sandbox/server-judge";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import {
+  authedJsonResponse,
+  enforceApiRateLimit,
+  parseJsonBody,
+  requireAuth,
+} from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const JudgeSubmitSchema = z
@@ -31,6 +37,13 @@ export async function POST(req: Request): Promise<Response> {
   const ctx = await resolveAppContext(req);
   const auth = await requireAuth(req, ctx, { mutate: true });
   if (!auth.ok) return auth.response;
+
+  const limited = await enforceApiRateLimit(
+    ctx,
+    buildApiRateLimitKey("judge_submit", auth.session.userId),
+    30,
+  );
+  if (limited) return limited;
 
   const parsed = await parseJsonBody(req, JudgeSubmitSchema);
   if (!parsed.ok) return parsed.response;

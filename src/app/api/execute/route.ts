@@ -13,7 +13,7 @@ import {
   probeJudgeBackend,
   resolveJudgeBackend,
 } from "@/infrastructure/sandbox/server-judge";
-import { authedJsonResponse, jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const ExecuteBodySchema = z
@@ -39,16 +39,29 @@ export function getConfiguredPistonUrl(): string {
   return backend === "disabled" ? "" : url;
 }
 
+let cachedProbe: { value: Awaited<ReturnType<typeof probeJudgeBackend>>; expiresAt: number } | null =
+  null;
+
 export async function checkPistonAvailability(
   _pistonBase?: string,
   timeoutMs = 2000,
 ) {
-  return probeJudgeBackend(process.env, timeoutMs);
+  const now = Date.now();
+  if (cachedProbe && cachedProbe.expiresAt > now) {
+    return cachedProbe.value;
+  }
+  const value = await probeJudgeBackend(process.env, timeoutMs);
+  cachedProbe = { value, expiresAt: now + 30_000 };
+  return value;
 }
 
-export async function GET(): Promise<Response> {
+export async function GET(req: Request): Promise<Response> {
+  const ctx = await resolveAppContext(req);
+  const auth = await requireAuth(req, ctx, { mutate: false });
+  if (!auth.ok) return auth.response;
+
   const status = await checkPistonAvailability();
-  return jsonResponse(status);
+  return authedJsonResponse(auth, status);
 }
 
 export async function POST(req: Request): Promise<Response> {

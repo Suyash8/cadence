@@ -295,7 +295,7 @@ function PracticeHubInner() {
           ) : (
             <div className="overflow-hidden rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left">
+                <table className="w-full min-w-[540px] border-collapse text-left">
                   <thead className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                     <tr className="h-9">
                       <th className="px-4 type-micro text-[var(--text-muted)]">Skill</th>

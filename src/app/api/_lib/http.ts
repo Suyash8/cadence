@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { verifyCsrfAndOrigin } from "@/infrastructure/auth/csrf";
 import { PostgresRateLimiter } from "@/infrastructure/auth/rate-limiter";
+import { pruneExpiredSessions } from "@/infrastructure/auth/session";
 import {
   formatSessionCookie,
   getSessionCookieName,
@@ -25,6 +26,8 @@ export function authedJsonResponse(
   return jsonResponse(body, status, headers);
 }
 
+let pruneCounter = 0;
+
 export async function enforceApiRateLimit(
   ctx: AppContext,
   key: string,
@@ -32,6 +35,14 @@ export async function enforceApiRateLimit(
 ): Promise<Response | null> {
   const nowMs = ctx.clock.nowMs();
   const limiter = new PostgresRateLimiter(ctx.db);
+  pruneCounter = (pruneCounter + 1) % 50;
+  if (pruneCounter === 0) {
+    // Opportunistically prune expired rate-limit rows and sessions so tables stay bounded
+    await Promise.allSettled([
+      limiter.pruneExpired(nowMs),
+      pruneExpiredSessions(ctx.db, nowMs),
+    ]);
+  }
   const status = await limiter.check(key, nowMs, maxRequests);
   if (!status.allowed) {
     return jsonResponse({ error: "Too many requests. Please wait and try again." }, 429, {

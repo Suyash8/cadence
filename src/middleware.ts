@@ -3,7 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
 const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-const TRUSTED_PROXY_HOPS = Math.max(0, Number(process.env.TRUSTED_PROXY_HOPS ?? "1") || 1);
+const TRUSTED_PROXY_HOPS = Math.max(
+  0,
+  Math.min(10, Number(process.env.TRUSTED_PROXY_HOPS ?? "1") || 1),
+);
 
 function extractClientIp(req: NextRequest): string {
   const xff = req.headers.get("x-forwarded-for");

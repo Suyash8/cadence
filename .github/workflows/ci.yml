@@ -54,6 +54,9 @@ jobs:
       - name: Validate Docker Compose config
         run: docker compose config > /dev/null
 
+      - name: Build production Docker image
+        run: docker build -t cadence-ci:test .
+
   postgres-integration:
     runs-on: ubuntu-latest
     services:

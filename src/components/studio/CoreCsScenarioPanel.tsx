@@ -2,13 +2,30 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Kbd } from "@/components/ui/Kbd";
 import type { FsrsGrade, FsrsPreviewOption } from "@/lib/ux/fsrsPreview";
 import type { CoreCsCardDto } from "@/app/_components/WorkspaceContext";
 import { FsrsBar } from "./FsrsBar";
+
+function renderInlineMarkdown(text: string) {
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={i}
+          className="rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[0.88em] text-[var(--text-ink)]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <Fragment key={i}>{part}</Fragment>;
+  });
+}
 
 export function CoreCsScenarioPanel({
   card,
@@ -60,7 +77,9 @@ export function CoreCsScenarioPanel({
             <span className="font-mono text-[11px] text-[var(--text-muted)]">{skillName}</span>
           </div>
 
-          <h1 className="type-h2 m-0 text-[var(--text-ink)] leading-[1.45]">{card.prompt}</h1>
+          <h1 className="type-h2 m-0 text-[var(--text-ink)] leading-[1.45]">
+            {renderInlineMarkdown(card.prompt)}
+          </h1>
 
           <div className="space-y-1.5">
             <label
@@ -97,7 +116,7 @@ export function CoreCsScenarioPanel({
               <div className="space-y-1.5">
                 <div className="type-micro text-[var(--brand-text)]">STRUCTURED RUBRIC</div>
                 <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
-                  {card.answer}
+                  {renderInlineMarkdown(card.answer)}
                 </p>
               </div>
 
@@ -133,7 +152,7 @@ export function CoreCsScenarioPanel({
                           >
                             {isChecked && <Check size={11} strokeWidth={2.5} />}
                           </span>
-                          <span>{pt}</span>
+                          <span>{renderInlineMarkdown(pt)}</span>
                         </button>
                       );
                     })}

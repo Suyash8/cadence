@@ -203,7 +203,7 @@ export default function ProfileReadinessPage() {
     for (let i = 111; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const mins = byDate.get(key) ?? 0;
       const level: 0 | 1 | 2 | 3 | 4 =
         mins === 0 ? 0 : mins < 20 ? 1 : mins < 45 ? 2 : mins < 75 ? 3 : 4;

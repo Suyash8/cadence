@@ -56,8 +56,8 @@ function LoginForm() {
     setSubmitting(false);
     if (!res.ok || !res.data) {
       if (res.status === 429) {
-        setRateLimitSec(18);
-        setError("Too many requests in 60 seconds. Wait 18s — local SQL and editor still work.");
+        setRateLimitSec(15);
+        setError("Too many sign-in attempts. Please wait a moment and try again.");
       } else {
         setError(res.error ?? WORKSPACE_COPY["err.authInvalid"]);
       }

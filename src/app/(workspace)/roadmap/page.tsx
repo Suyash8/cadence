@@ -60,10 +60,10 @@ interface PositionedNode {
   status: HumanSkillStatus;
 }
 
-const NODE_W = 168;
-const NODE_H = 58;
-const COL_GAP = 48;
-const ROW_GAP = 16;
+const NODE_W = 216;
+const NODE_H = 66;
+const COL_GAP = 64;
+const ROW_GAP = 20;
 
 function computeTopologicalLayout(
   nodes: DagNodeDto[],
@@ -679,10 +679,10 @@ function RoadmapDagInner() {
           })}
         </div>
 
-        {/* Bottom-Left 160x96px Minimap */}
+        {/* Bottom-Right 160x96px Minimap (non-overlapping on desktop) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none hidden md:block absolute bottom-4 left-4 h-[96px] w-[160px] rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-2 shadow-[var(--shadow-card)]"
+          className="pointer-events-none hidden lg:block absolute bottom-4 right-4 h-[96px] w-[160px] rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-2 shadow-[var(--shadow-card)]"
         >
           <div className="type-micro text-[9px] text-[var(--text-muted)] mb-1">
             {allNodes.length}-NODE OVERVIEW · {Math.round(zoom * 100)}%

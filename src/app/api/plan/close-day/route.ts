@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth, serverErrorResponse } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const CloseDayBodySchema = z
@@ -21,13 +21,20 @@ export async function POST(req: Request): Promise<Response> {
   const parsed = await parseJsonBody(req, CloseDayBodySchema);
   if (!parsed.ok) return parsed.response;
 
-  const b = parsed.data;
-  const result = await ctx.closeDayRebalance.execute({
-    userId: auth.session.userId,
-    ...(b.localDate !== undefined ? { localDate: b.localDate } : {}),
-    ...(b.buildNextDayPlan !== undefined ? { buildNextDayPlan: b.buildNextDayPlan } : {}),
-    ...(b.clientEventId !== undefined ? { clientEventId: b.clientEventId } : {}),
-  });
+  try {
+    const b = parsed.data;
+    const result = await ctx.closeDayRebalance.execute({
+      userId: auth.session.userId,
+      ...(b.localDate !== undefined ? { localDate: b.localDate } : {}),
+      ...(b.buildNextDayPlan !== undefined ? { buildNextDayPlan: b.buildNextDayPlan } : {}),
+      ...(b.clientEventId !== undefined ? { clientEventId: b.clientEventId } : {}),
+    });
 
-  return authedJsonResponse(auth, result);
+    return authedJsonResponse(auth, result);
+  } catch (err) {
+    return serverErrorResponse(req, err, {
+      code: "PLAN_CLOSE_DAY_ERROR",
+      publicMessage: "Failed to close the day plan.",
+    });
+  }
 }

@@ -12,7 +12,7 @@ import { ThemeToggle } from "./_components/ThemeToggle";
 
 const PROOF_METRICS = [
   { value: "120", label: WORKSPACE_COPY["proof.stat1"], sub: "61 DSA · 15 SQL · 44 Core CS" },
-  { value: "36", label: WORKSPACE_COPY["proof.stat2"], sub: "Real PostgreSQL (PGlite WASM)" },
+  { value: "43", label: WORKSPACE_COPY["proof.stat2"], sub: "Real PostgreSQL (PGlite WASM)" },
   { value: "1,000", label: WORKSPACE_COPY["proof.stat3"], sub: "Monte Carlo pass odds" },
   { value: "3", label: WORKSPACE_COPY["proof.stat4"], sub: "Starter · Pro · Elite (UPI & USD)" },
 ] as const;
@@ -59,6 +59,22 @@ export default async function HomePage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <details className="relative md:hidden">
+              <summary className="list-none inline-flex h-8 items-center rounded-[6px] border border-[var(--border-hairline)] px-2.5 text-[12px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] cursor-pointer">
+                Menu
+              </summary>
+              <div className="absolute right-0 mt-2 w-44 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-modal)] z-50 flex flex-col gap-0.5 text-[13px]">
+                <a href="#engine" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Engine</a>
+                <a href="#skill-graph" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Skill Graph</a>
+                <Link href="/pricing" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Pricing</Link>
+                <Link href="/terms" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Terms</Link>
+                <Link href="/privacy" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Privacy</Link>
+                <Link href="/refund" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Refunds</Link>
+                {!hasSession && (
+                  <Link href="/login" className="rounded px-2.5 py-1.5 font-medium text-[var(--text-ink)] hover:bg-[var(--bg-hover)] no-underline">Sign in</Link>
+                )}
+              </div>
+            </details>
             <ThemeToggle />
             {hasSession ? (
               <Link

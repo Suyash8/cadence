@@ -17,7 +17,7 @@ const EnvSchema = z
     ),
     TRUSTED_PROXY_HOPS: z.preprocess(
       (v) => (v === "" ? undefined : v),
-      z.coerce.number().int().min(0).max(10).default(0),
+      z.coerce.number().int().min(0).max(10).default(1),
     ),
     APP_URL: z.string().url().default("http://localhost:3000"),
     COOKIE_SECURE: BooleanString.optional(),

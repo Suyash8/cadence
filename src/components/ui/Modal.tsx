@@ -4,6 +4,7 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFocusTrap } from "./useFocusTrap";
 
 export function Modal({
   open,
@@ -26,24 +27,9 @@ export function Modal({
 }) {
   const titleId = React.useId();
   const descId = React.useId();
-  const prevFocusRef = React.useRef<HTMLElement | null>(null);
   const panelRef = React.useRef<HTMLDivElement | null>(null);
 
-  React.useEffect(() => {
-    if (!open) return;
-    prevFocusRef.current = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      prevFocusRef.current?.focus();
-    };
-  }, [open, onClose]);
+  useFocusTrap(open, panelRef, onClose, { trapFocus: true });
 
   if (!open) return null;
 
