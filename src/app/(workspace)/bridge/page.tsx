@@ -258,26 +258,23 @@ export default function BridgeHubPage() {
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <ArrowLeftRight size={19} strokeWidth={1.75} className="text-ink" />
-          <h1 className="text-xl font-semibold tracking-tight m-0 text-ink">
+          <h1 className="text-2xl font-semibold tracking-tight m-0 text-ink">
             Custom Packs (Bring Your AI)
           </h1>
         </div>
-        <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
+        <p className="text-sm text-muted m-0">
           Use ChatGPT, Claude, or any assistant you already pay for to generate fresh problems and
-          flashcards tailored to your weak spots.
+          flashcards tailored to your exact weak spots — with zero API keys required.
         </p>
       </div>
 
       {/* Step 1: Pick a Topic or Suggestion */}
       <section className="cadence-card p-5 space-y-4">
         <div className="flex items-center gap-2.5">
-          <span
-            className="w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold"
-            style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
-          >
+          <span className="w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold bg-brand text-white">
             1
           </span>
-          <h2 className="text-base font-semibold m-0">Choose what to generate</h2>
+          <h2 className="text-base font-semibold m-0 text-ink">Choose what to generate</h2>
         </div>
 
         {data.detectedGaps.length > 0 && (
@@ -288,18 +285,15 @@ export default function BridgeHubPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => void handleGenerate({ trigger: gap.trigger, scope: gap.scope })}
-                className="text-left p-3.5 rounded-lg border cursor-pointer transition-colors space-y-1"
-                style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+                className="text-left p-3.5 rounded-lg border border-hairline bg-surface hover:border-hairline-strong cursor-pointer transition-colors space-y-1"
               >
-                <div className="text-xs font-semibold" style={{ color: "var(--accent-text)" }}>
+                <div className="text-xs font-semibold text-accent">
                   {formatBridgeTrigger(gap.trigger)}
                 </div>
-                <div className="text-sm font-medium">
+                <div className="text-sm font-medium text-ink">
                   {skillNameMap.get(gap.scope) ?? gap.scope}
                 </div>
-                <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-                  {gap.reason}
-                </div>
+                <div className="text-xs text-muted">{gap.reason}</div>
               </button>
             ))}
           </div>
@@ -329,30 +323,30 @@ export default function BridgeHubPage() {
       </section>
 
       {/* Step 2: Send to ChatGPT or Claude */}
-      <section className="cadence-card p-5 space-y-4" style={{ opacity: openStep2 ? 1 : 0.7 }}>
+      <section className={`cadence-card p-5 space-y-4 ${openStep2 ? "opacity-100" : "opacity-70"}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span
-              className="w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold"
-              style={{
-                backgroundColor: openStep2 ? "var(--brand-fill)" : "var(--bg-subtle)",
-                color: openStep2 ? "var(--brand-fill-ink)" : "var(--text-muted)",
-              }}
+              className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold ${
+                openStep2 ? "bg-brand text-white" : "bg-subtle text-muted"
+              }`}
             >
               2
             </span>
-            <h2 className="text-base font-semibold m-0">Copy & open in your AI assistant</h2>
+            <h2 className="text-base font-semibold m-0 text-ink">
+              Copy &amp; open in your AI assistant
+            </h2>
           </div>
           {compiled && (
-            <span className="text-xs font-mono-tabular" style={{ color: "var(--text-muted)" }}>
+            <span className="cadence-badge cadence-badge-neutral font-mono-tabular">
               ~{compiled.estimated_tokens} tokens
             </span>
           )}
         </div>
 
-        <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-          We automatically strip your email, name, and account ID. Only anonymous skill levels go in
-          the prompt.
+        <p className="text-sm text-muted m-0">
+          Your email, name, and account ID are automatically stripped. Only anonymous skill levels
+          go into the prompt.
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -371,7 +365,7 @@ export default function BridgeHubPage() {
             onClick={() => void handleCopyAndOpen("https://chatgpt.com/", "ChatGPT")}
             className="cadence-btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
           >
-            Copy & Open in ChatGPT
+            Copy &amp; Open in ChatGPT
             <ExternalLink size={13} strokeWidth={1.75} />
           </button>
           <button
@@ -380,7 +374,7 @@ export default function BridgeHubPage() {
             onClick={() => void handleCopyAndOpen("https://claude.ai/new", "Claude")}
             className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
           >
-            Copy & Open in Claude
+            Copy &amp; Open in Claude
             <ExternalLink size={13} strokeWidth={1.75} />
           </button>
         </div>
@@ -390,18 +384,14 @@ export default function BridgeHubPage() {
             <button
               type="button"
               onClick={() => setShowRawPrompt((v) => !v)}
-              className="inline-flex items-center gap-1 text-xs bg-transparent border-0 cursor-pointer p-0"
-              style={{ color: "var(--text-muted)" }}
+              className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink bg-transparent border-0 cursor-pointer p-0"
             >
               <Wrench size={12} />
               {showRawPrompt ? "Hide generated prompt" : "Inspect generated prompt"}
               {showRawPrompt ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
             {showRawPrompt && (
-              <pre
-                className="mt-2 p-3 rounded-lg border text-xs font-mono-tabular overflow-x-auto max-h-64 whitespace-pre-wrap"
-                style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
-              >
+              <pre className="mt-2 p-3.5 rounded-lg border border-hairline bg-canvas text-xs font-mono-tabular overflow-x-auto max-h-64 whitespace-pre-wrap text-ink">
                 {compiled.prompt}
               </pre>
             )}
@@ -414,15 +404,13 @@ export default function BridgeHubPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span
-              className="w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold"
-              style={{
-                backgroundColor: bundleText.trim() ? "var(--brand-fill)" : "var(--bg-subtle)",
-                color: bundleText.trim() ? "var(--brand-fill-ink)" : "var(--text-muted)",
-              }}
+              className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold ${
+                bundleText.trim() ? "bg-brand text-white" : "bg-subtle text-muted"
+              }`}
             >
               3
             </span>
-            <h2 className="text-base font-semibold m-0">Paste response & import</h2>
+            <h2 className="text-base font-semibold m-0 text-ink">Paste response &amp; import</h2>
           </div>
           <button
             type="button"
@@ -453,12 +441,7 @@ export default function BridgeHubPage() {
         {importErrors.length > 0 && (
           <div
             role="alert"
-            className="p-3 rounded-lg border text-xs space-y-1"
-            style={{
-              backgroundColor: "var(--weak-soft)",
-              borderColor: "var(--status-weak)",
-              color: "var(--status-weak)",
-            }}
+            className="p-3.5 rounded-lg border border-weak bg-weak-soft text-weak text-xs space-y-1"
           >
             <div className="font-semibold">Couldn&apos;t validate this response:</div>
             <ul className="m-0 pl-4 space-y-0.5">
@@ -470,30 +453,56 @@ export default function BridgeHubPage() {
         )}
 
         {diffPreview && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              { label: "New Problems", count: diffPreview.diff.added_items.length },
-              { label: "Flashcards", count: diffPreview.diff.added_cards.length },
-              { label: "New Topics", count: diffPreview.diff.added_nodes.length },
-              { label: "Plan Boosts", count: diffPreview.diff.added_plan_hints.length },
-            ].map((card) => (
-              <div
-                key={card.label}
-                className="p-3 rounded-lg border text-center"
-                style={{
-                  backgroundColor: "var(--confirmed-soft)",
-                  borderColor: "var(--status-confirmed)",
-                }}
-              >
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { label: "New Problems", count: diffPreview.diff.added_items.length },
+                { label: "Flashcards", count: diffPreview.diff.added_cards.length },
+                { label: "New Topics", count: diffPreview.diff.added_nodes.length },
+                { label: "Plan Boosts", count: diffPreview.diff.added_plan_hints.length },
+              ].map((card) => (
                 <div
-                  className="text-xl font-bold font-mono-tabular"
-                  style={{ color: "var(--status-confirmed)" }}
+                  key={card.label}
+                  className="p-3 rounded-lg border border-confirmed bg-confirmed-soft text-center"
                 >
-                  +{card.count}
+                  <div className="text-xl font-bold font-mono-tabular text-confirmed">
+                    +{card.count}
+                  </div>
+                  <div className="text-xs font-medium text-ink">{card.label}</div>
                 </div>
-                <div className="text-xs font-medium">{card.label}</div>
+              ))}
+            </div>
+
+            {(diffPreview.diff.added_items.length > 0 ||
+              diffPreview.diff.added_cards.length > 0 ||
+              diffPreview.diff.added_nodes.length > 0) && (
+              <div className="cadence-surface-panel p-3.5 space-y-2 text-xs">
+                <div className="font-semibold text-ink">Validated items ready to import</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {diffPreview.diff.added_items.map((id) => (
+                    <span key={id} className="cadence-badge cadence-badge-brand font-mono-tabular">
+                      {id}
+                    </span>
+                  ))}
+                  {diffPreview.diff.added_cards.map((id) => (
+                    <span
+                      key={id}
+                      className="cadence-badge cadence-badge-confirmed font-mono-tabular"
+                    >
+                      {id}
+                    </span>
+                  ))}
+                  {diffPreview.diff.added_nodes.map((id) => (
+                    <span
+                      key={id}
+                      className="cadence-badge cadence-badge-neutral font-mono-tabular"
+                    >
+                      {id}
+                    </span>
+                  ))}
+                </div>
               </div>
-            ))}
+            )}
           </div>
         )}
 
@@ -505,7 +514,7 @@ export default function BridgeHubPage() {
             className="cadence-btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5"
           >
             <CheckCircle2 size={14} strokeWidth={1.75} />
-            Validate & Preview
+            Validate &amp; Preview
           </button>
           <button
             type="button"

@@ -1,26 +1,28 @@
 "use client";
 
 import {
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   CalendarCheck,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Circle,
   Code2,
   ExternalLink,
   FastForward,
   Flag,
+  Lightbulb,
   MoreHorizontal,
   RefreshCw,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
+import { getPatternPlaybook } from "../../_components/pattern-playbooks";
 import { PhaseTimer, type TimerSessionDto } from "../../_components/PhaseTimer";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { SqlDrillRunner } from "../../_components/SqlDrillRunner";
@@ -69,8 +71,10 @@ const BLOCK_ORDER: ReadonlyArray<"recall" | "core" | "verify_remedial" | "timed_
 const QUICK_FAILURE_TAGS = FAILURE_TAG_ORDER.slice(0, 6);
 
 function TodayWorkspace() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const requestedItemId = searchParams.get("item");
+  const requestedSkillId = searchParams.get("skill");
   const {
     me,
     authLoading,
@@ -88,9 +92,9 @@ function TodayWorkspace() {
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [scratchpads, setScratchpads] = useState<Record<string, string>>({});
-  const [showScratchpad, setShowScratchpad] = useState(false);
+  const [dsaTab, setDsaTab] = useState<"playbook" | "editor">("playbook");
+  const [customLang, setCustomLang] = useState<EditorLanguage | null>(null);
   const [showStudyAnswer, setShowStudyAnswer] = useState(false);
-  const [showStudyGuide, setShowStudyGuide] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowRef = useRef<HTMLDivElement | null>(null);
 
@@ -122,6 +126,7 @@ function TodayWorkspace() {
     return () => document.removeEventListener("mousedown", onDocClick);
   }, [overflowOpen]);
 
+  // Handle ?item=... or ?skill=... deep links from Roadmap, Profile ROI cards, or Skill DAG
   useEffect(() => {
     if (requestedItemId) {
       setSelectedItemId(requestedItemId);
@@ -129,12 +134,26 @@ function TodayWorkspace() {
       return;
     }
     const items = planToday?.plan?.items ?? [];
+    if (requestedSkillId) {
+      const inPlan = items.find((i) => i.subskills.includes(requestedSkillId));
+      if (inPlan) {
+        setSelectedItemId(inPlan.item_id);
+        setOutcomeMode("none");
+        return;
+      }
+      const inCatalog = catalog?.items.find((i) => i.subskills.includes(requestedSkillId));
+      if (inCatalog) {
+        setSelectedItemId(inCatalog.id);
+        setOutcomeMode("none");
+        return;
+      }
+    }
     if (items.length === 0) return;
     setSelectedItemId((prev) => {
       if (prev) return prev;
       return items.find((i) => !i.completed)?.item_id ?? items[0]?.item_id ?? null;
     });
-  }, [requestedItemId, planToday]);
+  }, [requestedItemId, requestedSkillId, planToday, catalog]);
 
   const plan = planToday?.plan ?? null;
   const activeCatalogItem = selectedItemId ? catalogItemMap.get(selectedItemId) : undefined;
@@ -154,7 +173,8 @@ function TodayWorkspace() {
   );
 
   const editorLang: EditorLanguage =
-    activeCatalogItem?.domain === "sql" ? "sql" : (me?.profile.target_language ?? "python");
+    customLang ??
+    (activeCatalogItem?.domain === "sql" ? "sql" : (me?.profile.target_language ?? "python"));
   const scratchpad = selectedItemId ? (scratchpads[selectedItemId] ?? "") : "";
 
   const selectItem = useCallback((id: string) => {
@@ -163,9 +183,7 @@ function TodayWorkspace() {
     setHintsUsed(0);
     setSelectedTags([]);
     setMatchedExternalAc(null);
-    setShowScratchpad(false);
     setShowStudyAnswer(false);
-    setShowStudyGuide(false);
   }, []);
 
   const selectNextUnfinished = useCallback(
@@ -452,14 +470,21 @@ function TodayWorkspace() {
     recentFailureDays: activeRecentFailure?.daysAgo ?? null,
   });
 
+  const activePlaybook = getPatternPlaybook(activePrimarySubskillId);
+  const activeNode = catalog?.dagNodes.find((n) => n.id === activePrimarySubskillId);
+  const prereqNames = (activeNode?.prerequisites ?? []).map((id) => skillNameMap.get(id) ?? id);
   const promoteWrapUp = progressPct >= 80 && !plan?.closed;
+
+  const requestedSkillItems = requestedSkillId
+    ? (catalog?.items.filter((i) => i.subskills.includes(requestedSkillId)).slice(0, 4) ?? [])
+    : [];
 
   return (
     <div className="space-y-5">
       {/* Slim 48px Top Bar with 2px full-bleed progress line */}
       <div className="relative h-12 flex items-center justify-between gap-4 border-b border-hairline pb-1">
         <div className="flex items-baseline gap-2.5 min-w-0">
-          <h1 className="text-lg font-semibold tracking-tight m-0 text-ink shrink-0">
+          <h1 className="text-xl font-semibold tracking-tight m-0 text-ink shrink-0">
             Day {summary?.dayNumber ?? plan?.day_number ?? 1} of{" "}
             {summary?.sprintDays ?? me?.profile.sprint_days ?? 15}
           </h1>
@@ -534,20 +559,54 @@ function TodayWorkspace() {
         {/* 2px Progress Line along bottom edge */}
         <div className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-transparent">
           <div
-            className="h-full transition-[width] duration-300"
-            style={{
-              width: `${progressPct}%`,
-              backgroundColor: progressPct >= 100 ? "var(--status-confirmed)" : "var(--brand-fill)",
-            }}
+            className={`h-full transition-[width] duration-300 ${
+              progressPct >= 100 ? "bg-confirmed" : "bg-brand"
+            }`}
+            style={{ width: `${progressPct}%` }}
           />
         </div>
       </div>
 
+      {/* Focused Skill Deep-Link Banner (from Profile ROI cards or Skill DAG) */}
+      {requestedSkillId && (
+        <div className="cadence-surface-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="cadence-badge cadence-badge-brand">Focused skill</span>
+            <span className="font-semibold text-ink">
+              {skillNameMap.get(requestedSkillId) ?? requestedSkillId}
+            </span>
+            {requestedSkillItems.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pl-1">
+                {requestedSkillItems.map((it) => (
+                  <button
+                    key={it.id}
+                    type="button"
+                    aria-pressed={selectedItemId === it.id}
+                    onClick={() => selectItem(it.id)}
+                    className="cadence-pill text-xs py-0.5 px-2.5"
+                  >
+                    {it.title}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => router.replace("/today")}
+            aria-label="Clear focused skill"
+            className="p-1 rounded text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       {/* Inline detected LeetCode AC prompt */}
       {matchedExternalAc && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-md border border-hairline bg-surface text-xs">
+        <div className="cadence-surface-panel flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs">
           <span className="inline-flex items-center gap-2 text-ink">
-            <span className="cadence-dot" style={{ backgroundColor: "var(--status-confirmed)" }} />
+            <span className="cadence-dot bg-confirmed" />
             Detected accepted solve for <strong>{matchedExternalAc.title}</strong>
           </span>
           <button
@@ -563,7 +622,7 @@ function TodayWorkspace() {
 
       {/* Subtle quick-tag bar for newly synced solves */}
       {recentSynced.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-md border border-hairline bg-surface text-xs">
+        <div className="cadence-surface-panel flex flex-wrap items-center gap-2 px-3.5 py-2 text-xs">
           <span className="text-muted">Quick-tag synced solve:</span>
           {recentSynced.slice(0, 1).map((s) => (
             <div key={s.submissionId} className="flex flex-wrap items-center gap-1.5">
@@ -588,8 +647,8 @@ function TodayWorkspace() {
         {/* Flat Borderless Queue */}
         <section className="lg:col-span-5" aria-label="Today's queue">
           {!plan || allItems.length === 0 ? (
-            <div className="py-12 text-center space-y-3 border border-hairline rounded-lg">
-              <div className="text-sm font-medium text-ink">Nothing queued for today</div>
+            <div className="cadence-card py-12 px-6 text-center space-y-3">
+              <div className="text-sm font-semibold text-ink">Nothing queued for today</div>
               <p className="text-xs text-muted m-0">
                 Add extra practice or run the diagnostic to build your queue.
               </p>
@@ -616,7 +675,7 @@ function TodayWorkspace() {
                 if (items.length === 0) return null;
                 return (
                   <div key={blockKey}>
-                    <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted px-2 pb-1.5 m-0">
+                    <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted px-2 pb-1.5 m-0">
                       {formatBlockTitle(blockKey)}
                     </h2>
                     <ul className="list-none m-0 p-0 divide-y divide-hairline border-t border-b border-hairline">
@@ -625,11 +684,11 @@ function TodayWorkspace() {
                         const isSelected = selectedItemId === item.item_id;
                         const skillId = meta?.subskills[0] ?? item.subskills[0] ?? "";
                         const skillName = skillNameMap.get(skillId) ?? "General";
-                        const dotColor = item.completed
-                          ? "var(--status-confirmed)"
+                        const dotClass = item.completed
+                          ? "bg-confirmed"
                           : item.badge === "VERIFY-PROBE" || item.badge === "REMEDIAL"
-                            ? "var(--status-provisional)"
-                            : "var(--border-strong)";
+                            ? "bg-provisional"
+                            : "bg-hairline-strong";
 
                         return (
                           <li
@@ -649,8 +708,7 @@ function TodayWorkspace() {
                                 <CheckCircle2
                                   size={15}
                                   strokeWidth={2}
-                                  className="shrink-0"
-                                  style={{ color: "var(--status-confirmed)" }}
+                                  className="shrink-0 text-confirmed"
                                 />
                               ) : (
                                 <Circle
@@ -672,10 +730,7 @@ function TodayWorkspace() {
                                   {meta?.title ?? item.item_id}
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                                  <span
-                                    className="cadence-dot"
-                                    style={{ backgroundColor: dotColor }}
-                                  />
+                                  <span className={`cadence-dot ${dotClass}`} />
                                   <span className="truncate">{skillName}</span>
                                 </div>
                               </div>
@@ -707,24 +762,21 @@ function TodayWorkspace() {
         <section className="lg:col-span-7" aria-label="Active focus pane">
           {selectedItemId ? (
             activeCoreCsCard ? (
-              /* Core CS Concept Study & Recall Card (NOT a coding question) */
-              <div className="border border-hairline rounded-lg bg-elevated overflow-hidden">
+              /* Core CS Concept Study & Recall Card */
+              <div className="cadence-card overflow-hidden">
                 <div className="p-5 space-y-4 border-b border-hairline">
                   <div className="flex items-center justify-between gap-2 text-xs text-muted">
                     <span className="inline-flex items-center gap-2">
                       <span
-                        className="cadence-dot"
-                        style={{
-                          backgroundColor: activePlanItem?.completed
-                            ? "var(--status-confirmed)"
-                            : "var(--accent-text)",
-                        }}
+                        className={`cadence-dot ${
+                          activePlanItem?.completed ? "bg-confirmed" : "bg-brand"
+                        }`}
                       />
                       <span>{activePrimarySkillName}</span>
                     </span>
-                    <span className="font-medium text-ink inline-flex items-center gap-1">
-                      <BookOpen size={13} strokeWidth={1.75} />
-                      Concept Study &amp; Recall
+                    <span className="cadence-badge cadence-badge-neutral">
+                      <BookOpen size={12} strokeWidth={1.75} />
+                      Concept Recall
                     </span>
                   </div>
 
@@ -741,10 +793,10 @@ function TodayWorkspace() {
                       className="cadence-btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5"
                     >
                       <BookOpen size={14} strokeWidth={1.75} />
-                      Show Study Answer &amp; Key Points
+                      Reveal Study Answer &amp; Key Points
                     </button>
                   ) : (
-                    <div className="rounded-md border border-hairline bg-surface p-4 space-y-3">
+                    <div className="cadence-surface-panel p-4 space-y-3">
                       <div className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Study Notes
                       </div>
@@ -762,7 +814,6 @@ function TodayWorkspace() {
                   )}
                 </div>
 
-                {/* Recall grading bar */}
                 <div className="px-5 py-3.5 bg-surface flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <button
@@ -796,15 +847,12 @@ function TodayWorkspace() {
                 </div>
               </div>
             ) : activeSqlDrill ? (
-              /* Inline SQL Sandbox Drill (NOT a LeetCode coding timer) */
+              /* Inline SQL Sandbox Drill */
               <div className="space-y-3">
-                <div className="border border-hairline rounded-lg bg-elevated p-4 space-y-1.5">
+                <div className="cadence-card p-4 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs text-muted">
-                    <span
-                      className="cadence-dot"
-                      style={{ backgroundColor: "var(--accent-text)" }}
-                    />
-                    <span>{activePrimarySkillName} · Interactive SQL Drill</span>
+                    <span className="cadence-dot bg-brand" />
+                    <span>{activePrimarySkillName} · Interactive SQL Sandbox</span>
                   </div>
                   <p className="text-xs text-muted m-0">{coachingNote}</p>
                 </div>
@@ -828,26 +876,34 @@ function TodayWorkspace() {
                 />
               </div>
             ) : (
-              <div className="border border-hairline rounded-lg bg-elevated overflow-hidden">
-                {/* Top: Title, coaching note, CTA, inline timer */}
+              /* Upgraded DSA Focus Workbench with Pattern Playbook + In-App IDE */
+              <div className="cadence-card overflow-hidden">
+                {/* Top Header + CTA + Inline Timer */}
                 <div className="p-5 space-y-4 border-b border-hairline">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2 text-xs text-muted">
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                         <span
-                          className="cadence-dot"
-                          style={{
-                            backgroundColor: activePlanItem?.completed
-                              ? "var(--status-confirmed)"
-                              : "var(--accent-text)",
-                          }}
+                          className={`cadence-dot ${
+                            activePlanItem?.completed ? "bg-confirmed" : "bg-brand"
+                          }`}
                         />
-                        <span>{activePrimarySkillName}</span>
-                        {activeCatalogItem?.url && activeCatalogItem.verified_at === null && (
-                          <span title="External link not yet live-checked" className="inline-flex">
-                            <ShieldAlert size={12} strokeWidth={1.75} />
+                        <span className="font-medium text-ink">{activePrimarySkillName}</span>
+                        {activeCatalogItem && (
+                          <span className="font-mono-tabular text-[11px] text-muted">
+                            · ~{activeCatalogItem.par_minutes}m target
                           </span>
                         )}
+                        {developerMode &&
+                          activeCatalogItem?.url &&
+                          activeCatalogItem.verified_at === null && (
+                            <span
+                              title="External link not yet live-checked"
+                              className="inline-flex"
+                            >
+                              <ShieldAlert size={12} strokeWidth={1.75} />
+                            </span>
+                          )}
                       </div>
                       <h2 className="text-lg font-semibold tracking-tight m-0 text-ink">
                         {activeCatalogItem?.title ?? selectedItemId}
@@ -869,7 +925,7 @@ function TodayWorkspace() {
                         }}
                         className="cadence-btn-primary px-3.5 py-2 text-xs no-underline inline-flex items-center gap-1.5 shrink-0"
                       >
-                        Open on LeetCode
+                        Open Problem
                         <ExternalLink size={13} strokeWidth={1.75} />
                       </a>
                     )}
@@ -887,99 +943,102 @@ function TodayWorkspace() {
                   </div>
                 </div>
 
-                {/* Study Guide Panel (prerequisites & key concepts) */}
-                {(() => {
-                  const node = catalog?.dagNodes.find((n) => n.id === activePrimarySubskillId);
-                  const prereqNames = (node?.prerequisites ?? []).map(
-                    (id) => skillNameMap.get(id) ?? id,
-                  );
-                  const studyCards = (catalog?.coreCsCards ?? [])
-                    .filter((c) => c.subskill_id === activePrimarySubskillId)
-                    .slice(0, 3);
-                  return (
-                    <div className="border-b border-hairline">
-                      <button
-                        type="button"
-                        onClick={() => setShowStudyGuide((v) => !v)}
-                        className="w-full px-5 py-2.5 flex items-center justify-between bg-transparent border-0 cursor-pointer text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <BookOpen size={14} strokeWidth={1.75} />
-                          Study guide &amp; prerequisites
-                        </span>
-                        {showStudyGuide ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                      </button>
-                      {showStudyGuide && (
-                        <div className="px-5 pb-4 space-y-3 text-xs">
-                          {prereqNames.length > 0 && (
-                            <div className="space-y-1">
-                              <div className="font-medium text-ink">Builds on:</div>
-                              <div className="flex flex-wrap gap-1.5">
-                                {prereqNames.map((p) => (
-                                  <span
-                                    key={p}
-                                    className="px-2 py-0.5 rounded border border-hairline bg-surface text-muted"
-                                  >
-                                    {p}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                          {studyCards.length > 0 ? (
-                            <div className="space-y-2">
-                              {studyCards.map((sc) => (
-                                <div
-                                  key={sc.id}
-                                  className="p-3 rounded-md border border-hairline bg-surface space-y-1"
-                                >
-                                  <div className="font-medium text-ink">{sc.prompt}</div>
-                                  <div className="text-muted">{sc.answer}</div>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-muted m-0">
-                              Need a concept refresher or walkthrough for {activePrimarySkillName}?{" "}
-                              <Link href="/bridge" className="text-accent underline">
-                                Generate a custom study pack
-                              </Link>
-                              .
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* Middle: Collapsible Scratchpad */}
-                <div className="border-b border-hairline">
+                {/* Inner Workbench Tabs: Pattern Playbook vs Code Workspace */}
+                <div className="cadence-tablist px-3 bg-surface" role="tablist">
                   <button
                     type="button"
-                    onClick={() => setShowScratchpad((v) => !v)}
-                    className="w-full px-5 py-2.5 flex items-center justify-between bg-transparent border-0 cursor-pointer text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors"
+                    role="tab"
+                    aria-selected={dsaTab === "playbook"}
+                    onClick={() => setDsaTab("playbook")}
+                    className="cadence-tab"
                   >
-                    <span className="inline-flex items-center gap-2">
-                      <Code2 size={14} strokeWidth={1.75} />
-                      Notes &amp; scratchpad
-                    </span>
-                    {showScratchpad ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    <Lightbulb size={14} strokeWidth={1.75} />
+                    Pattern Playbook
                   </button>
-                  {showScratchpad && (
-                    <div className="px-5 pb-4">
-                      <CodeEditor
-                        value={scratchpad}
-                        language={editorLang}
-                        onChange={(nextVal) =>
-                          setScratchpads((prev) => ({ ...prev, [selectedItemId]: nextVal }))
-                        }
-                        ariaLabel="Problem scratchpad editor"
-                        minHeight={180}
-                      />
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={dsaTab === "editor"}
+                    onClick={() => setDsaTab("editor")}
+                    className="cadence-tab"
+                  >
+                    <Code2 size={14} strokeWidth={1.75} />
+                    Code Workspace
+                  </button>
                 </div>
+
+                {dsaTab === "playbook" ? (
+                  <div className="p-5 space-y-4 border-b border-hairline text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-semibold text-sm text-ink">
+                        {activePlaybook.patternName}
+                      </div>
+                      <span className="cadence-badge cadence-badge-neutral font-mono-tabular">
+                        {activePlaybook.complexity}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="cadence-surface-panel p-3 space-y-1">
+                        <div className="font-semibold text-ink">When to reach for it</div>
+                        <p className="text-muted m-0 leading-relaxed">{activePlaybook.whenToUse}</p>
+                      </div>
+                      <div className="cadence-surface-panel p-3 space-y-1">
+                        <div className="font-semibold text-ink">Core invariant</div>
+                        <p className="text-muted m-0 leading-relaxed">{activePlaybook.invariant}</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="font-semibold text-ink">Reference skeleton</div>
+                      <pre className="m-0 p-3.5 rounded-lg border border-hairline bg-surface font-mono-tabular text-xs overflow-x-auto text-ink leading-relaxed">
+                        {activePlaybook.template}
+                      </pre>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="font-semibold text-ink inline-flex items-center gap-1.5">
+                        <AlertTriangle size={13} className="text-provisional" />
+                        Common interview traps
+                      </div>
+                      <ul className="m-0 pl-4 space-y-1 text-muted">
+                        {activePlaybook.traps.map((trap, i) => (
+                          <li key={i}>{trap}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {prereqNames.length > 0 && (
+                      <div className="pt-2 border-t border-hairline flex flex-wrap items-center gap-1.5">
+                        <span className="text-muted font-medium">Builds on:</span>
+                        {prereqNames.map((p) => (
+                          <span key={p} className="cadence-badge cadence-badge-neutral">
+                            {p}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="p-5 border-b border-hairline space-y-3">
+                    <CodeEditor
+                      value={scratchpad}
+                      language={editorLang}
+                      onLanguageChange={(nextLang) => setCustomLang(nextLang)}
+                      onReset={() =>
+                        setScratchpads((prev) => ({
+                          ...prev,
+                          [selectedItemId]: activePlaybook.template,
+                        }))
+                      }
+                      onChange={(nextVal) =>
+                        setScratchpads((prev) => ({ ...prev, [selectedItemId]: nextVal }))
+                      }
+                      ariaLabel="Problem code workspace"
+                      minHeight={240}
+                    />
+                  </div>
+                )}
 
                 {/* Bottom: 1-row sticky completion bar */}
                 <form onSubmit={handleFormSubmit} className="px-5 py-3.5 bg-surface space-y-3">
@@ -1097,7 +1156,7 @@ function TodayWorkspace() {
               </div>
             )
           ) : (
-            <div className="py-12 text-center text-sm text-muted border border-hairline rounded-lg">
+            <div className="cadence-card py-12 text-center text-sm text-muted">
               Select a problem from your queue.
             </div>
           )}

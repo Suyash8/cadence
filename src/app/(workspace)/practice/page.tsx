@@ -159,7 +159,6 @@ function PracticeLabWorkspace() {
     void refreshPractice();
   }, [refreshPractice]);
 
-  // Select initial items from catalog
   useEffect(() => {
     if (!catalog) return;
     if (!selectedSqlId && catalog.sqlDrills[0]) {
@@ -255,77 +254,137 @@ function PracticeLabWorkspace() {
     }
   }
 
-  async function gradeRecallCard(card: PracticeCardEntryDto, grade: "again" | "good" | "easy") {
-    const solved = grade !== "again";
-    const hintsUsed = grade === "again" ? 2 : 0;
+  const gradeRecallCard = useCallback(
+    async (card: PracticeCardEntryDto, grade: "again" | "good" | "easy") => {
+      const solved = grade !== "again";
+      const hintsUsed = grade === "again" ? 2 : 0;
 
-    // Optimistic removal from due list
-    setPractice((prev) =>
-      prev
-        ? {
-            ...prev,
-            dueRecallItems: prev.dueRecallItems.filter((c) => c.item_id !== card.item_id),
-            stats: { ...prev.stats, dueCount: Math.max(0, prev.stats.dueCount - 1) },
+      setPractice((prev) =>
+        prev
+          ? {
+              ...prev,
+              dueRecallItems: prev.dueRecallItems.filter((c) => c.item_id !== card.item_id),
+              stats: { ...prev.stats, dueCount: Math.max(0, prev.stats.dueCount - 1) },
+            }
+          : prev,
+      );
+      setRevealRecall(false);
+      pushToast({
+        title: grade === "again" ? "Queued to review again soon" : "Memory refreshed",
+        description: card.item_title,
+        tone: grade === "again" ? "info" : "success",
+      });
+
+      const res = await apiFetch("/api/attempts", {
+        method: "POST",
+        body: {
+          clientEventId: makeClientEventId(`recall-${card.item_id}`),
+          itemId: card.item_id,
+          tier: "T3",
+          solved,
+          hintsUsed,
+          elapsedMinutes: 5,
+          timed: false,
+          failureTags: solved ? [] : ["concept_gap"],
+        },
+      });
+      if (!res.ok) {
+        pushToast({ title: res.error ?? "Could not save review", tone: "error" });
+      }
+      void refreshPractice();
+    },
+    [pushToast, refreshPractice],
+  );
+
+  const gradeCoreCsCard = useCallback(
+    async (grade: "again" | "good" | "easy") => {
+      if (!activeCsCard) return;
+      const solved = grade !== "again";
+      const idx = filteredCsCards.findIndex((c) => c.id === activeCsCard.id);
+      const nextCard = filteredCsCards[(idx + 1) % Math.max(1, filteredCsCards.length)];
+      if (nextCard) setSelectedCsId(nextCard.id);
+      setCsRevealed(false);
+
+      pushToast({
+        title: solved ? "Card reviewed" : "We'll bring this card back soon",
+        tone: solved ? "success" : "info",
+      });
+
+      const res = await apiFetch("/api/attempts", {
+        method: "POST",
+        body: {
+          clientEventId: makeClientEventId(`cs-${activeCsCard.id}`),
+          itemId: activeCsCard.id,
+          tier: "T3",
+          solved,
+          hintsUsed: solved ? 0 : 2,
+          elapsedMinutes: 3,
+          timed: false,
+          failureTags: solved ? [] : ["concept_gap"],
+        },
+      });
+      if (!res.ok) {
+        pushToast({ title: res.error ?? "Could not save card review", tone: "error" });
+      }
+      void refreshPractice();
+    },
+    [activeCsCard, filteredCsCards, pushToast, refreshPractice],
+  );
+
+  // Tactile flashcard keyboard shortcuts: Space to reveal, R/G/E to grade
+  useEffect(() => {
+    if (activeTab !== "recall" && activeTab !== "corecs") return;
+    function onKey(e: globalThis.KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toUpperCase() ?? "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (activeTab === "recall" && activeRecall) {
+        if (e.key === " " && !revealRecall) {
+          e.preventDefault();
+          setRevealRecall(true);
+        } else if (revealRecall) {
+          if (e.key.toLowerCase() === "a") {
+            e.preventDefault();
+            void gradeRecallCard(activeRecall, "again");
+          } else if (e.key.toLowerCase() === "g") {
+            e.preventDefault();
+            void gradeRecallCard(activeRecall, "good");
+          } else if (e.key.toLowerCase() === "e") {
+            e.preventDefault();
+            void gradeRecallCard(activeRecall, "easy");
           }
-        : prev,
-    );
-    setRevealRecall(false);
-    pushToast({
-      title: grade === "again" ? "Queued to review again soon" : "Memory refreshed",
-      description: card.item_title,
-      tone: grade === "again" ? "info" : "success",
-    });
-
-    const res = await apiFetch("/api/attempts", {
-      method: "POST",
-      body: {
-        clientEventId: makeClientEventId(`recall-${card.item_id}`),
-        itemId: card.item_id,
-        tier: "T3",
-        solved,
-        hintsUsed,
-        elapsedMinutes: 5,
-        timed: false,
-        failureTags: solved ? [] : ["concept_gap"],
-      },
-    });
-    if (!res.ok) {
-      pushToast({ title: res.error ?? "Could not save review", tone: "error" });
+        }
+      } else if (activeTab === "corecs" && activeCsCard) {
+        if (e.key === " " && !csRevealed) {
+          e.preventDefault();
+          setCsRevealed(true);
+        } else if (csRevealed) {
+          if (e.key.toLowerCase() === "a") {
+            e.preventDefault();
+            void gradeCoreCsCard("again");
+          } else if (e.key.toLowerCase() === "g") {
+            e.preventDefault();
+            void gradeCoreCsCard("good");
+          } else if (e.key.toLowerCase() === "e") {
+            e.preventDefault();
+            void gradeCoreCsCard("easy");
+          }
+        }
+      }
     }
-    void refreshPractice();
-  }
-
-  async function gradeCoreCsCard(grade: "again" | "good" | "easy") {
-    if (!activeCsCard) return;
-    const solved = grade !== "again";
-    const idx = filteredCsCards.findIndex((c) => c.id === activeCsCard.id);
-    const nextCard = filteredCsCards[(idx + 1) % Math.max(1, filteredCsCards.length)];
-    if (nextCard) setSelectedCsId(nextCard.id);
-    setCsRevealed(false);
-
-    pushToast({
-      title: solved ? "Card reviewed" : "We'll bring this card back soon",
-      tone: solved ? "success" : "info",
-    });
-
-    const res = await apiFetch("/api/attempts", {
-      method: "POST",
-      body: {
-        clientEventId: makeClientEventId(`cs-${activeCsCard.id}`),
-        itemId: activeCsCard.id,
-        tier: "T3",
-        solved,
-        hintsUsed: solved ? 0 : 2,
-        elapsedMinutes: 3,
-        timed: false,
-        failureTags: solved ? [] : ["concept_gap"],
-      },
-    });
-    if (!res.ok) {
-      pushToast({ title: res.error ?? "Could not save card review", tone: "error" });
-    }
-    void refreshPractice();
-  }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [
+    activeTab,
+    activeRecall,
+    revealRecall,
+    activeCsCard,
+    csRevealed,
+    gradeRecallCard,
+    gradeCoreCsCard,
+  ]);
 
   if (authLoading || !catalog) {
     return <WorkspaceSkeleton />;
@@ -335,29 +394,24 @@ function PracticeLabWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight m-0">Practice Lab</h1>
-          <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-            Instant SQL sandbox, spaced-repetition memory review, and Core CS flashcards.
+          <h1 className="text-2xl font-semibold tracking-tight m-0 text-ink">Practice Lab</h1>
+          <p className="text-sm text-muted m-0">
+            In-browser PostgreSQL sandbox, FSRS spaced-repetition reviews, mistake log, and Core CS
+            decks.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium"
-            style={{
-              backgroundColor:
-                sqlEngineState === "ready" ? "var(--confirmed-soft)" : "var(--bg-subtle)",
-              color: sqlEngineState === "ready" ? "var(--status-confirmed)" : "var(--text-muted)",
-            }}
+            className={`cadence-badge ${
+              sqlEngineState === "ready" ? "cadence-badge-confirmed" : "cadence-badge-neutral"
+            }`}
           >
             <Database size={12} strokeWidth={1.75} />
-            {sqlEngineState === "ready" ? "SQL engine ready" : "Warming SQL engine..."}
+            {sqlEngineState === "ready" ? "PostgreSQL ready" : "Warming SQL engine..."}
           </span>
           {practice && (
-            <span
-              className="px-2.5 py-1 rounded-full font-mono-tabular"
-              style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-ink)" }}
-            >
+            <span className="cadence-badge cadence-badge-neutral font-mono-tabular">
               {practice.stats.dueCount} due · {practice.stats.mistakeCount} mistakes
             </span>
           )}
@@ -399,8 +453,7 @@ function PracticeLabWorkspace() {
             <div className="relative">
               <Search
                 size={13}
-                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                style={{ color: "var(--text-muted)" }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted"
               />
               <input
                 type="search"
@@ -419,14 +472,14 @@ function PracticeLabWorkspace() {
                     key={d.id}
                     type="button"
                     onClick={() => setSelectedSqlId(d.id)}
-                    className="w-full text-left p-3 rounded-lg border cursor-pointer transition-colors"
-                    style={{
-                      backgroundColor: selected ? "var(--brand-soft)" : "var(--bg-surface)",
-                      borderColor: selected ? "var(--brand-fill)" : "var(--border-subtle)",
-                    }}
+                    className={`w-full text-left p-3 rounded-lg border cursor-pointer transition-colors ${
+                      selected
+                        ? "bg-brand-soft border-brand text-ink"
+                        : "bg-surface border-hairline text-ink hover:border-hairline-strong"
+                    }`}
                   >
                     <div className="text-sm font-medium">{d.title}</div>
-                    <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
+                    <div className="text-xs text-muted mt-0.5">
                       {d.subskills.map((s) => skillNameMap.get(s) ?? s).join(", ")} ·{" "}
                       {d.par_minutes}m
                     </div>
@@ -450,10 +503,7 @@ function PracticeLabWorkspace() {
                 }}
               />
             ) : (
-              <div
-                className="cadence-card p-8 text-center text-sm"
-                style={{ color: "var(--text-muted)" }}
-              >
+              <div className="cadence-card p-8 text-center text-sm text-muted">
                 No SQL drills match your search.
               </div>
             )}
@@ -469,17 +519,12 @@ function PracticeLabWorkspace() {
         hidden={activeTab !== "recall"}
       >
         {dueRecallList.length === 0 ? (
-          <div className="cadence-card p-10 text-center space-y-3">
-            <CheckCircle2
-              size={32}
-              strokeWidth={1.5}
-              className="mx-auto"
-              style={{ color: "var(--status-confirmed)" }}
-            />
-            <div className="text-base font-semibold">All caught up on memory reviews</div>
-            <p className="text-sm m-0 max-w-md mx-auto" style={{ color: "var(--text-muted)" }}>
+          <div className="cadence-card p-10 text-center space-y-3 max-w-xl mx-auto">
+            <CheckCircle2 size={32} strokeWidth={1.5} className="mx-auto text-confirmed" />
+            <div className="text-base font-semibold text-ink">All caught up on memory reviews</div>
+            <p className="text-sm text-muted m-0 max-w-md mx-auto">
               Nothing is fading right now. Solve a problem on Today or practice Core CS cards to
-              keep your review queue active.
+              keep your spaced-repetition queue active.
             </p>
             <button
               type="button"
@@ -490,58 +535,65 @@ function PracticeLabWorkspace() {
             </button>
           </div>
         ) : activeRecall ? (
-          <div className="cadence-card p-6 space-y-5 max-w-2xl">
-            <div
-              className="flex items-center justify-between text-xs"
-              style={{ color: "var(--text-muted)" }}
-            >
-              <span>{dueRecallList.length} due right now</span>
+          <div className="cadence-card p-6 space-y-5 max-w-2xl mx-auto">
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span className="cadence-badge cadence-badge-brand font-mono-tabular">
+                {dueRecallList.length} due now
+              </span>
               <span className="font-mono-tabular">
-                Recall chance: {Math.round(activeRecall.retrievability * 100)}%
+                Recall probability: {Math.round(activeRecall.retrievability * 100)}%
               </span>
             </div>
-            <h2 className="text-xl font-semibold m-0">{activeRecall.item_title}</h2>
-            {activeRecall.prompt && <p className="text-sm m-0">{activeRecall.prompt}</p>}
+
+            <h2 className="text-xl font-semibold m-0 text-ink leading-snug">
+              {activeRecall.item_title}
+            </h2>
+            {activeRecall.prompt && (
+              <p className="text-sm text-muted m-0 leading-relaxed">{activeRecall.prompt}</p>
+            )}
 
             {!revealRecall ? (
-              <button
-                type="button"
-                onClick={() => setRevealRecall(true)}
-                className="cadence-btn-primary px-4 py-2 text-sm"
-              >
-                Show Answer
-              </button>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRevealRecall(true)}
+                  className="cadence-btn-primary px-4 py-2 text-xs inline-flex items-center gap-2"
+                >
+                  Reveal Answer
+                  <kbd className="cadence-kbd bg-white/15 border-white/25 text-white">Space</kbd>
+                </button>
+              </div>
             ) : (
               <div className="space-y-4">
                 {activeRecall.answer && (
-                  <div
-                    className="p-4 rounded-lg text-sm"
-                    style={{ backgroundColor: "var(--bg-subtle)" }}
-                  >
+                  <div className="cadence-surface-panel p-4 text-sm text-ink leading-relaxed">
                     {activeRecall.answer}
                   </div>
                 )}
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => void gradeRecallCard(activeRecall, "again")}
-                    className="cadence-pill cadence-pill-weak px-4 py-2"
+                    className="cadence-pill cadence-pill-weak px-3.5 py-2 text-xs"
                     data-active="true"
                   >
-                    Forgot — Review Soon
+                    <kbd className="cadence-kbd">A</kbd>
+                    Again · Soon
                   </button>
                   <button
                     type="button"
                     onClick={() => void gradeRecallCard(activeRecall, "good")}
-                    className="cadence-btn-primary px-4 py-2 text-xs"
+                    className="cadence-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
                   >
-                    Remembered
+                    <kbd className="cadence-kbd bg-white/15 border-white/25 text-white">G</kbd>
+                    Good · ~{Math.max(2, Math.round(activeRecall.stability || 3))}d
                   </button>
                   <button
                     type="button"
                     onClick={() => void gradeRecallCard(activeRecall, "easy")}
-                    className="cadence-btn-secondary px-4 py-2 text-xs"
+                    className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
                   >
+                    <kbd className="cadence-kbd">E</kbd>
                     Easy
                   </button>
                 </div>
@@ -590,14 +642,9 @@ function PracticeLabWorkspace() {
 
         {filteredMistakes.length === 0 ? (
           <div className="cadence-card p-10 text-center space-y-2">
-            <Layers
-              size={28}
-              strokeWidth={1.5}
-              className="mx-auto"
-              style={{ color: "var(--text-muted)" }}
-            />
-            <div className="text-sm font-semibold">No mistakes logged yet</div>
-            <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
+            <Layers size={28} strokeWidth={1.5} className="mx-auto text-muted" />
+            <div className="text-sm font-semibold text-ink">No mistakes logged yet</div>
+            <p className="text-xs text-muted m-0">
               Whenever you tag a tough attempt, it appears here so you can spot patterns fast.
             </p>
           </div>
@@ -608,21 +655,17 @@ function PracticeLabWorkspace() {
                 key={m.event_id}
                 className="cadence-card p-4 flex flex-wrap items-center justify-between gap-3"
               >
-                <div className="space-y-1">
-                  <div className="text-sm font-semibold">{m.item_title}</div>
+                <div className="space-y-1.5">
+                  <div className="text-sm font-semibold text-ink">{m.item_title}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {m.failure_tags.map((t) => (
-                      <span
-                        key={t}
-                        className="text-xs px-2 py-0.5 rounded-full font-medium"
-                        style={{ backgroundColor: "var(--weak-soft)", color: "var(--status-weak)" }}
-                      >
+                      <span key={t} className="cadence-badge cadence-badge-weak">
                         {formatFailureTag(t)}
                       </span>
                     ))}
                   </div>
                 </div>
-                <span className="text-xs font-mono-tabular" style={{ color: "var(--text-muted)" }}>
+                <span className="text-xs font-mono-tabular text-muted">
                   {new Date(m.occurred_at).toLocaleDateString()}
                 </span>
               </div>
@@ -639,11 +682,10 @@ function PracticeLabWorkspace() {
         hidden={activeTab !== "corecs"}
         className="space-y-4"
       >
-        <div className="relative max-w-sm">
+        <div className="relative max-w-sm mx-auto">
           <Search
             size={13}
-            className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-            style={{ color: "var(--text-muted)" }}
+            className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted"
           />
           <input
             type="search"
@@ -655,35 +697,35 @@ function PracticeLabWorkspace() {
         </div>
 
         {activeCsCard ? (
-          <div className="cadence-card p-6 space-y-5 max-w-2xl">
-            <div
-              className="flex items-center justify-between text-xs"
-              style={{ color: "var(--text-muted)" }}
-            >
-              <span>{skillNameMap.get(activeCsCard.subskill_id) ?? activeCsCard.subskill_id}</span>
-              <span className="font-mono-tabular">{filteredCsCards.length} cards</span>
+          <div className="cadence-card p-6 space-y-5 max-w-2xl mx-auto">
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span className="cadence-badge cadence-badge-neutral">
+                {skillNameMap.get(activeCsCard.subskill_id) ?? activeCsCard.subskill_id}
+              </span>
+              <span className="font-mono-tabular">{filteredCsCards.length} cards in deck</span>
             </div>
-            <h2 className="text-lg font-semibold leading-snug m-0">{activeCsCard.prompt}</h2>
+
+            <h2 className="text-lg font-semibold leading-snug m-0 text-ink">
+              {activeCsCard.prompt}
+            </h2>
+
             {!csRevealed ? (
-              <button
-                type="button"
-                onClick={() => setCsRevealed(true)}
-                className="cadence-btn-primary px-4 py-2 text-sm"
-              >
-                Reveal Answer
-              </button>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCsRevealed(true)}
+                  className="cadence-btn-primary px-4 py-2 text-xs inline-flex items-center gap-2"
+                >
+                  Reveal Answer
+                  <kbd className="cadence-kbd bg-white/15 border-white/25 text-white">Space</kbd>
+                </button>
+              </div>
             ) : (
               <div className="space-y-4">
-                <div
-                  className="p-4 rounded-lg text-sm space-y-2"
-                  style={{ backgroundColor: "var(--bg-subtle)" }}
-                >
-                  <p className="m-0">{activeCsCard.answer}</p>
+                <div className="cadence-surface-panel p-4 text-sm space-y-2.5">
+                  <p className="m-0 text-ink leading-relaxed">{activeCsCard.answer}</p>
                   {activeCsCard.key_points.length > 0 && (
-                    <ul
-                      className="m-0 pl-4 text-xs space-y-1"
-                      style={{ color: "var(--text-muted)" }}
-                    >
+                    <ul className="m-0 pl-4 text-xs text-muted space-y-1">
                       {activeCsCard.key_points.map((kp, i) => (
                         <li key={i}>{kp}</li>
                       ))}
@@ -694,23 +736,26 @@ function PracticeLabWorkspace() {
                   <button
                     type="button"
                     onClick={() => void gradeCoreCsCard("again")}
-                    className="cadence-btn-secondary px-4 py-2 text-xs"
-                    style={{ color: "var(--status-weak)", borderColor: "var(--status-weak)" }}
+                    className="cadence-pill cadence-pill-weak px-3.5 py-2 text-xs"
+                    data-active="true"
                   >
+                    <kbd className="cadence-kbd">A</kbd>
                     Need Review
                   </button>
                   <button
                     type="button"
                     onClick={() => void gradeCoreCsCard("good")}
-                    className="cadence-btn-primary px-4 py-2 text-xs"
+                    className="cadence-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
                   >
+                    <kbd className="cadence-kbd bg-white/15 border-white/25 text-white">G</kbd>
                     Got It
                   </button>
                   <button
                     type="button"
                     onClick={() => void gradeCoreCsCard("easy")}
-                    className="cadence-btn-secondary px-4 py-2 text-xs"
+                    className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
                   >
+                    <kbd className="cadence-kbd">E</kbd>
                     Too Easy
                   </button>
                 </div>
@@ -718,10 +763,7 @@ function PracticeLabWorkspace() {
             )}
           </div>
         ) : (
-          <div
-            className="cadence-card p-8 text-center text-sm"
-            style={{ color: "var(--text-muted)" }}
-          >
+          <div className="cadence-card p-8 text-center text-sm text-muted max-w-2xl mx-auto">
             No flashcards match your filter.
           </div>
         )}
@@ -752,20 +794,17 @@ function PracticeLabWorkspace() {
         {activeMachine && (
           <div className="cadence-card p-6 space-y-4 max-w-3xl">
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold m-0">{activeMachine.title}</h2>
-              <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-                {activeMachine.summary}
-              </p>
+              <h2 className="text-lg font-semibold m-0 text-ink">{activeMachine.title}</h2>
+              <p className="text-sm text-muted m-0">{activeMachine.summary}</p>
             </div>
             <div className="space-y-2">
-              <h3 className="text-sm font-semibold m-0">Design Checklist</h3>
+              <h3 className="text-sm font-semibold m-0 text-ink">Design Checklist</h3>
               {activeMachine.design_checklist.map((item, idx) => {
                 const key = `${activeMachine.id}-${idx}`;
                 return (
                   <label
                     key={key}
-                    className="flex items-start gap-2.5 text-sm p-2.5 rounded-lg border cursor-pointer"
-                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="flex items-start gap-2.5 text-sm p-3 rounded-lg border border-hairline hover:bg-surface cursor-pointer transition-colors"
                   >
                     <input
                       type="checkbox"
@@ -775,7 +814,7 @@ function PracticeLabWorkspace() {
                       }
                       className="mt-0.5"
                     />
-                    <span className={checkedItems[key] ? "line-through opacity-70" : ""}>
+                    <span className={checkedItems[key] ? "line-through text-muted" : "text-ink"}>
                       {item}
                     </span>
                   </label>
