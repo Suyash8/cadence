@@ -1,0 +1,301 @@
+import {
+  bigint,
+  boolean,
+  doublePrecision,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import type {
+  FailureTag,
+  FsrsCardPhase,
+  PlanBlockType,
+  PlanHint,
+  PlanItem,
+  ProbeQueueItem,
+  VerificationState,
+} from "@/domain/types";
+
+export const schemaMigrations = pgTable("schema_migrations", {
+  version: text("version").primaryKey(),
+  appliedAt: bigint("applied_at", { mode: "number" }).notNull(),
+});
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  targetLanguage: text("target_language").notNull().default("python"),
+  trackId: text("track_id").notNull().default("systems-backend"),
+  loopProfileId: text("loop_profile_id").notNull().default("standard-swe-loop"),
+  sprintDays: integer("sprint_days").notNull().default(15),
+  sprintDailyMinutes: integer("sprint_daily_minutes").notNull().default(120),
+  maintenanceDailyMinutes: integer("maintenance_daily_minutes").notNull().default(60),
+  timezone: text("timezone").notNull().default("UTC"),
+  rolloverHour: integer("rollover_hour").notNull().default(4),
+  leetcodeUsername: text("leetcode_username"),
+  onboardingCompleted: boolean("onboarding_completed").notNull().default(false),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  csrfToken: text("csrf_token").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  lastSeenAt: bigint("last_seen_at", { mode: "number" }).notNull(),
+  expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+  absoluteExpiresAt: bigint("absolute_expires_at", { mode: "number" }).notNull(),
+  revokedAt: bigint("revoked_at", { mode: "number" }),
+});
+
+export const rateLimitCounters = pgTable("rate_limit_counters", {
+  key: text("key").primaryKey(),
+  failures: integer("failures").notNull().default(0),
+  windowStartMs: bigint("window_start_ms", { mode: "number" }).notNull(),
+  blockedUntilMs: bigint("blocked_until_ms", { mode: "number" }).notNull().default(0),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const telemetryEvents = pgTable(
+  "telemetry_events",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    eventSeq: integer("event_seq").notNull(),
+    clientEventId: text("client_event_id").notNull(),
+    eventType: text("event_type").notNull(),
+    payloadJson: jsonb("payload_json").$type<Record<string, unknown>>().notNull(),
+    engineVersion: text("engine_version").notNull(),
+    occurredAt: bigint("occurred_at", { mode: "number" }).notNull(),
+    recordedAt: bigint("recorded_at", { mode: "number" }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("telemetry_user_seq_idx").on(t.userId, t.eventSeq),
+    uniqueIndex("telemetry_user_client_id_idx").on(t.userId, t.clientEventId),
+  ],
+);
+
+export const skillState = pgTable(
+  "skill_state",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subskillId: text("subskill_id").notNull(),
+    elo: doublePrecision("elo").notNull(),
+    sigma: doublePrecision("sigma").notNull(),
+    pMastery: doublePrecision("p_mastery").notNull(),
+    distinctArchetypes: jsonb("distinct_archetypes").$type<string[]>().notNull(),
+    seenArchetypes: jsonb("seen_archetypes").$type<string[]>().notNull(),
+    countedSolves: integer("counted_solves").notNull(),
+    assistedSolves: integer("assisted_solves").notNull(),
+    earliestCountedSolveAt: bigint("earliest_counted_solve_at", { mode: "number" }),
+    latestCountedSolveAt: bigint("latest_counted_solve_at", { mode: "number" }),
+    lastEvidenceAt: bigint("last_evidence_at", { mode: "number" }),
+    consecutiveEasyFails: integer("consecutive_easy_fails").notNull(),
+    verificationState: text("verification_state").$type<VerificationState>().notNull(),
+    skillRetrievability: doublePrecision("skill_retrievability").notNull(),
+    remedialFlagged: boolean("remedial_flagged").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.subskillId] })],
+);
+
+export const itemState = pgTable(
+  "item_state",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    subskills: jsonb("subskills").$type<string[]>().notNull(),
+    stability: doublePrecision("stability").notNull(),
+    difficulty: doublePrecision("difficulty").notNull(),
+    elapsedDays: integer("elapsed_days").notNull(),
+    scheduledDays: integer("scheduled_days").notNull(),
+    reps: integer("reps").notNull(),
+    lapses: integer("lapses").notNull(),
+    state: text("state").$type<FsrsCardPhase>().notNull(),
+    lastReviewMs: bigint("last_review_ms", { mode: "number" }),
+    dueMs: bigint("due_ms", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.itemId] })],
+);
+
+export const planDays = pgTable(
+  "plan_days",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    dayNumber: integer("day_number").notNull(),
+    phase: text("phase").$type<"sprint" | "maintenance">().notNull(),
+    plannedMinutes: integer("planned_minutes").notNull(),
+    completedMinutes: integer("completed_minutes").notNull(),
+    throttlePercent: integer("throttle_percent").notNull(),
+    isRecoveryDay: boolean("is_recovery_day").notNull(),
+    blocksJson: jsonb("blocks_json").$type<Record<PlanBlockType, number>>().notNull(),
+    itemsJson: jsonb("items_json").$type<PlanItem[]>().notNull(),
+    closed: boolean("closed").notNull(),
+    slipped: boolean("slipped").notNull(),
+    pullForwardCount: integer("pull_forward_count").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.localDate] })],
+);
+
+export const profileSnapshot = pgTable("profile_snapshot", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  stateVersion: integer("state_version").notNull(),
+  engineVersion: text("engine_version").notNull(),
+  consecutiveSlips: integer("consecutive_slips").notNull(),
+  throttlePercent: integer("throttle_percent").notNull(),
+  sprintDayCounter: integer("sprint_day_counter").notNull(),
+  lastActiveLocalDate: text("last_active_local_date"),
+  carryOverJson: jsonb("carry_over_json").$type<PlanItem[]>().notNull(),
+  probeQueueJson: jsonb("probe_queue_json").$type<ProbeQueueItem[]>().notNull(),
+  pairProbeTimestampsJson: jsonb("pair_probe_timestamps_json")
+    .$type<Record<string, number>>()
+    .notNull(),
+  subskillProbeTimestampsJson: jsonb("subskill_probe_timestamps_json")
+    .$type<Record<string, number>>()
+    .notNull(),
+  dailyProbeCountsJson: jsonb("daily_probe_counts_json").$type<Record<string, number>>().notNull(),
+  planHintsJson: jsonb("plan_hints_json").$type<PlanHint[]>().notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const engineDecisions = pgTable("engine_decisions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  seq: integer("seq").notNull(),
+  timestamp: bigint("timestamp", { mode: "number" }).notNull(),
+  triggerEventId: text("trigger_event_id").notNull(),
+  ruleName: text("rule_name").notNull(),
+  inputsJson: jsonb("inputs_json").$type<Record<string, unknown>>().notNull(),
+  actionTaken: text("action_taken").notNull(),
+  explanation: text("explanation").notNull(),
+  engineVersion: text("engine_version").notNull(),
+});
+
+export const bridgeRequests = pgTable("bridge_requests", {
+  promptId: text("prompt_id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  trigger: text("trigger").notNull(),
+  scope: text("scope").notNull(),
+  status: text("status").$type<"open" | "imported" | "dismissed">().notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+  dismissedAt: bigint("dismissed_at", { mode: "number" }),
+});
+
+export const userContentNodes = pgTable(
+  "user_content_nodes",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    nodeId: text("node_id").notNull(),
+    name: text("name").notNull(),
+    domain: text("domain").$type<"dsa" | "sql" | "core_cs">().notNull(),
+    category: text("category").notNull(),
+    prerequisites: jsonb("prerequisites").$type<string[]>().notNull(),
+    aliases: jsonb("aliases").$type<string[]>().notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.nodeId] })],
+);
+
+export const userContentEdges = pgTable(
+  "user_content_edges",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    fromPrereqId: text("from_prereq_id").notNull(),
+    toNodeId: text("to_node_id").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.fromPrereqId, t.toNodeId] })],
+);
+
+export const userContentItems = pgTable(
+  "user_content_items",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    domain: text("domain").$type<"dsa" | "sql" | "core_cs">().notNull(),
+    title: text("title").notNull(),
+    url: text("url"),
+    subskills: jsonb("subskills").$type<string[]>().notNull(),
+    archetype: text("archetype").notNull(),
+    difficultyElo: integer("difficulty_elo").notNull(),
+    parMinutes: integer("par_minutes").notNull(),
+    tags: jsonb("tags").$type<FailureTag[] | string[]>().notNull(),
+    notes: text("notes"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.itemId] })],
+);
+
+export const userContentCards = pgTable(
+  "user_content_cards",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    cardId: text("card_id").notNull(),
+    subskillId: text("subskill_id").notNull(),
+    prompt: text("prompt").notNull(),
+    answer: text("answer").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.cardId] })],
+);
+
+export const flaggedItems = pgTable(
+  "flagged_items",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.itemId] })],
+);
+
+export const timerSessions = pgTable("timer_sessions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  itemId: text("item_id").notNull(),
+  currentPhase: text("current_phase").$type<"think" | "code" | "debug" | "done">().notNull(),
+  phaseStartedAt: bigint("phase_started_at", { mode: "number" }).notNull(),
+  pausedAt: bigint("paused_at", { mode: "number" }),
+  accumulatedThinkMs: integer("accumulated_think_ms").notNull().default(0),
+  accumulatedCodeMs: integer("accumulated_code_ms").notNull().default(0),
+  accumulatedDebugMs: integer("accumulated_debug_ms").notNull().default(0),
+  lastActivityAt: bigint("last_activity_at", { mode: "number" }).notNull(),
+  idleGapCount: integer("idle_gap_count").notNull().default(0),
+  completedAt: bigint("completed_at", { mode: "number" }),
+});
