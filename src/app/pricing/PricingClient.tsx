@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -81,7 +81,10 @@ export function PricingClient({
       if (!res.ok || !res.data) {
         setStatus({
           tier,
-          message: res.status === 401 ? "Please sign in first to start UPI checkout." : (res.error ?? "Unable to initialize UPI checkout right now."),
+          message:
+            res.status === 401
+              ? "Please sign in first to start UPI checkout."
+              : (res.error ?? "Unable to initialize UPI checkout right now."),
         });
         return;
       }
@@ -90,7 +93,8 @@ export function PricingClient({
         if (!loaded) {
           setStatus({
             tier,
-            message: "The payment form did not load. Check your ad blocker or connection, then try again.",
+            message:
+              "The payment form did not load. Check your ad blocker or connection, then try again.",
           });
           return;
         }
@@ -110,7 +114,7 @@ export function PricingClient({
               }),
           name: "Cadence Labs",
           description: `${tier.charAt(0).toUpperCase()}${tier.slice(1)} (${cycle})`,
-          theme: { color: "#C2410C" },
+          theme: { color: "#B23A18" },
           handler: () => {
             window.location.href = "/settings/billing?checkout=verifying";
           },
@@ -137,7 +141,10 @@ export function PricingClient({
       if (!res.ok) {
         setStatus({
           tier,
-          message: res.status === 401 ? "Please sign in first to start Stripe Checkout." : (res.error ?? "Unable to initialize Stripe Checkout right now."),
+          message:
+            res.status === 401
+              ? "Please sign in first to start Stripe Checkout."
+              : (res.error ?? "Unable to initialize Stripe Checkout right now."),
         });
         return;
       }
@@ -153,22 +160,98 @@ export function PricingClient({
   }
 
   const tiers: PlanTier[] = ["starter", "pro", "elite"];
+  const providerReady = currency === "INR" ? razorpayConfigured : stripeConfigured;
+
+  function filterHighlights(list: readonly string[]): string[] {
+    return list.filter((h) => {
+      const lower = h.toLowerCase();
+      if (
+        !aiConfigured &&
+        (lower.includes("generated drill") ||
+          lower.includes("study prompt") ||
+          lower.includes("ai "))
+      ) {
+        return false;
+      }
+      if (!transcriptConfigured && lower.includes("transcript")) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  const maxRows = Math.max(
+    filterHighlights(PLAN_CATALOG.starter.highlights).length,
+    filterHighlights(PLAN_CATALOG.pro.highlights).length,
+    filterHighlights(PLAN_CATALOG.elite.highlights).length,
+  );
+  const filteredByTier: Record<PlanTier, string[]> = {
+    starter: filterHighlights(PLAN_CATALOG.starter.highlights),
+    pro: filterHighlights(PLAN_CATALOG.pro.highlights),
+    elite: filterHighlights(PLAN_CATALOG.elite.highlights),
+  };
+
+  function renderPlanCta(tierKey: PlanTier, isPro: boolean) {
+    if (tierKey === "starter") {
+      return (
+        <Link
+          href="/signup"
+          className="cadence-btn-secondary inline-flex h-8 w-full items-center justify-center gap-1.5 text-[12px] no-underline"
+        >
+          Start free
+          <ArrowRight size={13} />
+        </Link>
+      );
+    }
+    return (
+      <div className="space-y-1">
+        <button
+          type="button"
+          disabled={busyTier === tierKey || !providerReady}
+          title={
+            providerReady
+              ? undefined
+              : `${currency === "INR" ? "UPI" : "Card"} checkout is not set up on this deployment.`
+          }
+          onClick={() => {
+            if (!providerReady) return;
+            void handleCheckout(tierKey);
+          }}
+          data-cta={isPro ? "primary" : undefined}
+          className={`${
+            isPro ? "cadence-btn-primary" : "cadence-btn-secondary"
+          } inline-flex h-8 w-full items-center justify-center gap-1.5 text-[12px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+        >
+          {!providerReady
+            ? "Checkout not set up"
+            : busyTier === tierKey
+              ? "Opening checkout..."
+              : currency === "INR"
+                ? "Pay with UPI"
+                : "Pay by card"}
+        </button>
+        {!providerReady && (
+          <p className="m-0 font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
+            {currency === "INR" ? "UPI" : "Card"} checkout is not set up on this deployment.
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl space-y-2">
-          <div className="type-micro text-[var(--brand-text)]">Plans</div>
-          <h1 className="type-h1 m-0 text-[var(--text-ink)]">
-            Pick a plan for your timeline.
-          </h1>
-          <p className="m-0 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
+          <div className="type-micro border-b border-[var(--rule-ink)] pb-2">Plans</div>
+          <h1 className="type-h1 m-0 text-[var(--text-ink)]">Pick a plan for your timeline.</h1>
+          <p className="m-0 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
             Downgrades keep your progress. 90-day UPI passes do not auto-renew. Receipts, and GST
             invoices where registration applies.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           <SegmentedTabs
             ariaLabel="Currency"
             value={currency}
@@ -194,152 +277,139 @@ export function PricingClient({
       {status && (
         <div
           role="alert"
-          className="rounded-[8px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-4 py-3 text-[13px] text-[var(--text-ink)]"
+          className="border-l-2 border-[var(--brand-fill)] pl-4 py-1 text-[13px] text-[var(--text-ink)]"
         >
           {status.message}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      {/* Desktop Comparison Table */}
+      <div className="hidden md:block cadence-table-wrap border-t border-[var(--rule-ink)]">
+        <table>
+          <thead>
+            <tr>
+              {tiers.map((tierKey) => {
+                const plan = PLAN_CATALOG[tierKey];
+                const display = getDisplayPrice(tierKey, currency, cycle);
+                const gst = computeGstBreakdown(display.amountMinor, currency);
+                const isPro = tierKey === "pro";
+                return (
+                  <th
+                    key={tierKey}
+                    scope="col"
+                    className={`w-1/3 align-top py-4 normal-case tracking-normal font-sans ${
+                      isPro ? "border-t-2 border-t-[var(--text-ink)] bg-[var(--bg-surface)]" : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                        {plan.name}
+                      </span>
+                      {isPro && <Badge variant="confirmed">For SDE-1 and SDE-2 loops</Badge>}
+                      {tierKey === "elite" && <Badge variant="neutral">For staff-level loops</Badge>}
+                    </div>
+                    <p className="mt-1 mb-0 text-[12px] font-normal text-[var(--text-muted)]">
+                      {plan.tagline}
+                    </p>
+                    <div className="mt-3 flex items-baseline gap-1.5">
+                      <span className="type-kpi-xl text-[var(--text-ink)]">{display.formatted}</span>
+                      <span className="font-mono-tabular text-[11.5px] text-[var(--text-muted)]">
+                        {display.cycleSuffix}
+                      </span>
+                    </div>
+                    {currency === "INR" && display.amountMinor > 0 && gstinConfigured && (
+                      <div className="mt-1 font-mono-tabular text-[11px] font-normal text-[var(--text-muted)]">
+                        Incl. 18% GST ({formatMinorCurrency(gst.gstMinor, "INR")}) · SAC {gst.sacCode}
+                      </div>
+                    )}
+                    <div className="mt-3">{renderPlanCta(tierKey, isPro)}</div>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: maxRows }).map((_, idx) => (
+              <tr key={idx} className="h-[30px]">
+                {tiers.map((tierKey) => {
+                  const text = filteredByTier[tierKey][idx];
+                  const isPro = tierKey === "pro";
+                  return (
+                    <td key={tierKey} className={isPro ? "bg-[var(--bg-surface)]" : ""}>
+                      {text ? (
+                        <span className="inline-flex items-start gap-2 text-[12.5px] text-[var(--text-secondary)]">
+                          <Check
+                            size={13}
+                            className="mt-0.5 shrink-0 text-[var(--text-ink)]"
+                            aria-hidden="true"
+                          />
+                          <span>{text}</span>
+                        </span>
+                      ) : (
+                        <span className="font-mono-tabular text-[var(--text-disabled)]">—</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile Stacked Blocks */}
+      <div className="space-y-6 md:hidden">
         {tiers.map((tierKey) => {
           const plan = PLAN_CATALOG[tierKey];
           const display = getDisplayPrice(tierKey, currency, cycle);
-          const priceMinor = display.amountMinor;
-          const gst = computeGstBreakdown(priceMinor, currency);
+          const gst = computeGstBreakdown(display.amountMinor, currency);
           const isPro = tierKey === "pro";
-
           return (
             <section
               key={tierKey}
-              className={`cadence-card-elevated flex flex-col justify-between gap-6 p-6 ${
-                isPro ? "border-[var(--brand-border)]" : ""
+              className={`border-t pt-4 space-y-3 ${
+                isPro ? "border-t-2 border-[var(--text-ink)]" : "border-[var(--rule-ink)]"
               }`}
             >
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="type-h3 m-0 text-[var(--text-ink)]">{plan.name}</h2>
-                      {isPro && <Badge variant="bottleneck">For SDE-1 and SDE-2 loops</Badge>}
-                      {tierKey === "elite" && <Badge variant="confirmed">For staff-level loops</Badge>}
-                    </div>
-                    <p className="mt-1 mb-0 text-[12.5px] text-[var(--text-muted)]">
-                      {plan.tagline}
-                    </p>
-                  </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
+                  {plan.name}
+                </span>
+                <div>
+                  <span className="type-kpi text-[var(--text-ink)]">{display.formatted}</span>
+                  <span className="ml-1 font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                    {display.cycleSuffix}
+                  </span>
                 </div>
-
-                <div className="border-t border-[var(--border-hairline)] pt-4">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="type-kpi-xl text-[var(--text-ink)]">
-                      {display.formatted}
-                    </span>
-                    <span className="font-mono text-[12px] text-[var(--text-muted)]">
-                      {display.cycleSuffix}
-                    </span>
-                  </div>
-                  {currency === "INR" && priceMinor > 0 && gstinConfigured && (
-                    <div className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
-                      Incl. 18% GST ({formatMinorCurrency(gst.gstMinor, "INR")}) · SAC {gst.sacCode}
-                    </div>
-                  )}
-                </div>
-
-                <ul className="m-0 list-none space-y-2.5 p-0">
-                  {plan.highlights
-                    .filter((h) => {
-                      const lower = h.toLowerCase();
-                      if (!aiConfigured && (lower.includes("generated drill") || lower.includes("study prompt") || lower.includes("ai "))) {
-                        return false;
-                      }
-                      if (!transcriptConfigured && lower.includes("transcript")) {
-                        return false;
-                      }
-                      return true;
-                    })
-                    .map((h) => (
-                    <li
-                      key={h}
-                      className="flex items-start gap-2 text-[13px] text-[var(--text-secondary)]"
-                    >
-                      <Check
-                        size={14}
-                        className={`mt-0.5 shrink-0 ${
-                          isPro ? "text-[var(--brand-text)]" : "text-[var(--status-confirmed)]"
-                        }`}
-                      />
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
               </div>
-
-              {tierKey === "starter" ? (
-                <Link
-                  href="/signup"
-                  className="cadence-btn-secondary inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] no-underline"
-                >
-                  Start free
-                  <ArrowRight size={14} />
-                </Link>
-              ) : (
-                (() => {
-                  const providerReady =
-                    currency === "INR" ? razorpayConfigured : stripeConfigured;
-                  return (
-                    <div className="space-y-1.5">
-                      <button
-                        type="button"
-                        disabled={busyTier === tierKey || !providerReady}
-                        title={
-                          providerReady
-                            ? undefined
-                            : `${currency === "INR" ? "UPI" : "Card"} checkout is not set up on this deployment.`
-                        }
-                        onClick={() => {
-                          if (!providerReady) return;
-                          void handleCheckout(tierKey);
-                        }}
-                        data-cta={isPro ? "primary" : undefined}
-                        className={`${
-                          isPro ? "cadence-btn-primary" : "cadence-btn-secondary"
-                        } inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
-                      >
-                        {tierKey === "pro" ? <Zap size={14} /> : <Sparkles size={14} />}
-                        {!providerReady
-                          ? "Checkout not set up"
-                          : busyTier === tierKey
-                            ? "Opening checkout..."
-                            : currency === "INR"
-                              ? "Pay with UPI"
-                              : "Pay by card"}
-                      </button>
-                      {!providerReady && (
-                        <p className="m-0 text-center text-[11.5px] text-[var(--text-muted)]">
-                          {currency === "INR" ? "UPI" : "Card"} checkout is not set up on this
-                          deployment.
-                        </p>
-                      )}
-                    </div>
-                  );
-                })()
+              <p className="m-0 text-[12.5px] text-[var(--text-muted)]">{plan.tagline}</p>
+              {currency === "INR" && display.amountMinor > 0 && gstinConfigured && (
+                <div className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                  Incl. 18% GST ({formatMinorCurrency(gst.gstMinor, "INR")}) · SAC {gst.sacCode}
+                </div>
               )}
+              <ul className="m-0 list-none space-y-1.5 p-0 text-[12.5px] text-[var(--text-secondary)]">
+                {filteredByTier[tierKey].map((h) => (
+                  <li key={h} className="flex items-start gap-2">
+                    <Check size={13} className="mt-0.5 shrink-0 text-[var(--text-ink)]" aria-hidden="true" />
+                    <span>{h}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="pt-1">{renderPlanCta(tierKey, isPro)}</div>
             </section>
           );
         })}
       </div>
 
-      <div className="cadence-card flex flex-wrap items-center justify-between gap-4 p-5">
-        <div className="flex items-center gap-3">
-          <ShieldCheck size={18} className="text-[var(--status-confirmed)] shrink-0" />
-          <div className="text-[13px] text-[var(--text-secondary)]">
-            Your solved history, review intervals and exports stay yours if you pause or move to
-            Starter.
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule-ink)] pt-4">
+        <div className="text-[13px] text-[var(--text-secondary)]">
+          Your solved history, review intervals and exports stay yours if you pause or move to
+          Starter.
         </div>
         <Link
           href="/settings/billing"
-          className="text-[12.5px] font-medium text-[var(--brand-text)] hover:underline no-underline"
+          className="font-mono-tabular text-[10.5px] uppercase tracking-[0.085em] text-[var(--text-ink)] hover:underline no-underline"
         >
           Manage your subscription
         </Link>

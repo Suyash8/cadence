@@ -50,10 +50,10 @@ export function MicroLessonStepper({
   const checkPassed = checked && check && selectedChoice === check.correct_index;
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-8">
-      <div className="mx-auto max-w-[720px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] shadow-[var(--shadow-card)] overflow-hidden">
+    <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6">
+      <div className="mx-auto max-w-[820px] border-t-2 border-[var(--text-ink)] pt-5">
         {/* 4-Step Hairline Stepper Header */}
-        <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-4 space-y-3">
+        <div className="border-b border-[var(--rule-ink)] pb-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Badge variant="bottleneck">Lesson · tier {lesson.tier}</Badge>

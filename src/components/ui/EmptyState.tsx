@@ -24,20 +24,22 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "mx-auto flex w-full max-w-[420px] flex-col items-center gap-3 rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-8 text-center",
+        "flex w-full max-w-[420px] flex-col items-start gap-2 border-t border-[var(--rule-ink)] pt-4 text-left",
         className,
       )}
     >
-      <div className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]">
-        {icon}
+      <div className="flex items-center gap-2 text-[var(--text-muted)]">
+        <span className="inline-flex h-4 w-4 items-center justify-center shrink-0" aria-hidden="true">
+          {icon}
+        </span>
+        <h3 className="m-0 text-[13px] font-medium text-[var(--text-ink)]">{title}</h3>
       </div>
-      <div className="space-y-1">
-        <h3 className="type-h3 m-0 text-[var(--text-ink)]">{title}</h3>
-        <p className="m-0 text-[13px] leading-[1.5] text-[var(--text-secondary)]">{description}</p>
-      </div>
+      <p className="m-0 max-w-[60ch] text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
+        {description}
+      </p>
       {progress && (
         <div className="w-full max-w-[240px] space-y-1.5 pt-1">
-          <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+          <div className="flex items-center justify-between font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
             <span>{progress.label}</span>
             <span>
               {progress.current} / {progress.total}
@@ -45,7 +47,7 @@ export function EmptyState({
           </div>
           <CardProgressBar
             valuePct={pct}
-            tone="brand"
+            tone="confirmed"
             label={`${progress.label}: ${progress.current} of ${progress.total}`}
           />
         </div>

@@ -10,6 +10,7 @@ import {
   Play,
   RotateCcw,
   ShieldAlert,
+  Stethoscope,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -72,6 +73,19 @@ interface AttemptFeedbackPayload {
     }>;
     nextReviewDays: number | null;
   };
+}
+
+interface AutopsyTarget {
+  skillId: string;
+  skillName: string;
+  topic: string;
+  userCode?: string;
+  difficultyLabel?: "easy" | "medium" | "hard";
+}
+
+interface AutopsyMiss extends AutopsyTarget {
+  itemId: string;
+  itemTitle: string;
 }
 
 function getStarterCode(lang: EditorLanguage, title: string, entryFn?: string): string {
@@ -172,6 +186,11 @@ function TodayStudioInner() {
   const [autopsyBusy, setAutopsyBusy] = useState(false);
   const [autopsySaving, setAutopsySaving] = useState(false);
   const [autopsyDrawerOpen, setAutopsyDrawerOpen] = useState(false);
+  // Entry point state: the most recent miss (so an autopsy can be run from any surface
+  // after grading a card "Again"), plus the picker that makes the feature discoverable.
+  const [autopsyMiss, setAutopsyMiss] = useState<AutopsyMiss | null>(null);
+  const [autopsyMissDismissed, setAutopsyMissDismissed] = useState(false);
+  const [autopsyPickerOpen, setAutopsyPickerOpen] = useState(false);
   const [autopsyResult, setAutopsyResult] = useState<{
     bundle: {
       bundle_version: 2;
@@ -891,76 +910,97 @@ function TodayStudioInner() {
     window.addEventListener("mouseup", onUp);
   }
 
-  const handleRunAutopsy = useCallback(async () => {
-    if (autopsyBusy) return;
-    setAutopsyBusy(true);
-    const res = await apiFetch<{
-      ok?: boolean;
-      code?: string;
-      message?: string;
-      error?: string;
-      hints?: string[];
-      complexity_target?: { time: string; space: string };
-      bundle?: {
-        bundle_version: 2;
-        prompt_id: string;
-        dsa_problems: Array<{
-          id: string;
-          title: string;
-          statement_md: string;
-          constraints: string[];
-        }>;
-      };
-    }>("/api/ai/generate", {
-      method: "POST",
-      body: {
-        mode: "mistake_autopsy",
-        topicName: primarySkillName,
-        subskillId: primarySkillId,
-        targetLanguage: editorLang === "sql" ? "python" : editorLang,
-        difficultyLabel:
-          (activeCatalogItem as { difficulty_label?: "easy" | "medium" | "hard" } | undefined)
-            ?.difficulty_label ?? "medium",
-        userCode: codeBuffer,
-      },
-    });
-    setAutopsyBusy(false);
+  const handleRunAutopsy = useCallback(
+    async (target?: AutopsyTarget) => {
+      if (autopsyBusy) return;
+      const skillId = (target?.skillId ?? primarySkillId).trim();
+      const skillName = target?.skillName ?? primarySkillName;
+      const topicSource = (target?.topic ?? skillName).trim();
+      const topicName = (topicSource.length >= 2 ? topicSource : skillName).slice(0, 120);
+      const userCode = target ? (target.userCode ?? "") : codeBuffer;
 
-    if (res.status === 402) {
-      setDailyLimitModal({
-        open: true,
-        message:
-          res.data?.message ??
-          "Mistake autopsies are included in Pro, 40 a month, and Elite, 150 a month.",
+      if (!skillId) {
+        pushToast({
+          title: "Skill required",
+          description: "Choose the skill this drill belongs to.",
+          tone: "error",
+        });
+        return;
+      }
+
+      setAutopsyBusy(true);
+      const res = await apiFetch<{
+        ok?: boolean;
+        code?: string;
+        message?: string;
+        error?: string;
+        hints?: string[];
+        complexity_target?: { time: string; space: string };
+        bundle?: {
+          bundle_version: 2;
+          prompt_id: string;
+          dsa_problems: Array<{
+            id: string;
+            title: string;
+            statement_md: string;
+            constraints: string[];
+          }>;
+        };
+      }>("/api/ai/generate", {
+        method: "POST",
+        body: {
+          mode: "mistake_autopsy",
+          topicName,
+          subskillId: skillId,
+          targetLanguage: editorLang === "sql" ? "python" : editorLang,
+          difficultyLabel:
+            target?.difficultyLabel ??
+            (activeCatalogItem as { difficulty_label?: "easy" | "medium" | "hard" } | undefined)
+              ?.difficulty_label ??
+            "medium",
+          ...(userCode ? { userCode } : {}),
+        },
       });
-      return;
-    }
+      setAutopsyBusy(false);
 
-    if (res.status === 400 && res.data?.code === "SKILL_REQUIRED") {
-      pushToast({
-        title: "Skill required",
-        description: "Choose the skill this drill belongs to.",
-        tone: "error",
+      if (res.status === 402) {
+        setDailyLimitModal({
+          open: true,
+          message:
+            res.data?.message ??
+            "Mistake autopsies are included in Pro, 40 a month, and Elite, 150 a month.",
+        });
+        return;
+      }
+
+      if (res.status === 400 && res.data?.code === "SKILL_REQUIRED") {
+        pushToast({
+          title: "Skill required",
+          description: "Choose the skill this drill belongs to.",
+          tone: "error",
+        });
+        return;
+      }
+
+      if (!res.ok || !res.data?.bundle?.dsa_problems?.[0]) {
+        pushToast({
+          title: "The autopsy did not come back. Try again.",
+          description: res.data?.message ?? res.data?.error ?? res.error ?? undefined,
+          tone: "error",
+        });
+        return;
+      }
+
+      setAutopsyResult({
+        bundle: res.data.bundle,
+        hints: res.data.hints ?? [],
+        complexityTarget: res.data.complexity_target ?? { time: "O(n)", space: "O(n)" },
       });
-      return;
-    }
-
-    if (!res.ok || !res.data?.bundle?.dsa_problems?.[0]) {
-      pushToast({
-        title: "The autopsy did not come back. Try again.",
-        description: res.data?.message ?? res.data?.error ?? res.error ?? undefined,
-        tone: "error",
-      });
-      return;
-    }
-
-    setAutopsyResult({
-      bundle: res.data.bundle,
-      hints: res.data.hints ?? [],
-      complexityTarget: res.data.complexity_target ?? { time: "O(n)", space: "O(n)" },
-    });
-    setAutopsyDrawerOpen(true);
-  }, [activeCatalogItem, autopsyBusy, codeBuffer, editorLang, primarySkillId, primarySkillName, pushToast]);
+      setAutopsyPickerOpen(false);
+      setAutopsyDrawerOpen(true);
+    },
+    [activeCatalogItem, autopsyBusy, codeBuffer, editorLang, primarySkillId, primarySkillName, pushToast],
+  );
 
   const handleAddAutopsyToPractice = useCallback(async () => {
     if (!autopsyResult || autopsySaving) return;
@@ -1104,6 +1144,29 @@ function TodayStudioInner() {
         misses: prev.misses + (solved ? 0 : 1),
       }));
 
+      // A recorded miss keeps a door to the AI Mistake Autopsy visible, even after the
+      // queue advances to the next item.
+      if (!solved) {
+        const missSkillId = (activeCoreCsCard?.subskill_id ?? primarySkillId ?? "").trim();
+        const missTitle =
+          activeCatalogItem?.title ??
+          (activeCoreCsCard ? `Recall card: ${activeCoreCsCard.prompt.slice(0, 60)}` : "this item");
+        const missTopic =
+          activeCoreCsCard?.prompt ?? activeCatalogItem?.title ?? primarySkillName ?? missTitle;
+        setAutopsyMiss({
+          itemId: selectedItemId ?? "",
+          itemTitle: missTitle,
+          skillId: missSkillId,
+          skillName: skillNameMap.get(missSkillId) ?? primarySkillName,
+          topic: missTopic.slice(0, 120),
+          ...(activeCoreCsCard ? {} : { userCode: codeBuffer }),
+          difficultyLabel:
+            (activeCatalogItem as { difficulty_label?: "easy" | "medium" | "hard" } | undefined)
+              ?.difficulty_label ?? "medium",
+        });
+        setAutopsyMissDismissed(false);
+      }
+
       const adv = advanceQueue(planItems, selectedItemId, grade);
       await refreshPlan();
       if (adv.sessionComplete) {
@@ -1114,6 +1177,7 @@ function TodayStudioInner() {
       }
     },
     [
+      activeCatalogItem,
       activeCoreCsCard,
       activeDiffNorm,
       activeMasteryNorm,
@@ -1125,11 +1189,14 @@ function TodayStudioInner() {
       optimisticCompletePlanItem,
       pedagogySelection.armIndex,
       planItems,
+      primarySkillId,
+      primarySkillName,
       pushToast,
       refreshPlan,
       runOutput.isSubmitRun,
       sandboxConfigured,
       selectedItemId,
+      skillNameMap,
     ],
   );
 
@@ -1174,6 +1241,20 @@ function TodayStudioInner() {
     return s.size || Math.min(23, planToday?.summary?.totalSkills ?? 120);
   }, [planItems, planToday?.plans, planToday?.summary?.totalSkills]);
 
+  // Skills with a recorded miss, newest first: the discoverable list behind "Mistake Autopsy".
+  const recentMissSkills = useMemo(() => {
+    const entries = Object.entries(planToday?.recentFailuresBySkill ?? {});
+    return entries
+      .map(([skillId, meta]) => ({
+        skillId,
+        skillName: skillNameMap.get(skillId) ?? skillId,
+        tag: meta.tag,
+        daysAgo: meta.daysAgo,
+      }))
+      .sort((a, b) => a.daysAgo - b.daysAgo)
+      .slice(0, 6);
+  }, [planToday?.recentFailuresBySkill, skillNameMap]);
+
   const datedPlan = useMemo(
     () =>
       buildDatedPlanSummary({
@@ -1207,8 +1288,8 @@ function TodayStudioInner() {
   return (
     <div className="flex h-[calc(100vh-48px)] md:h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)] overflow-hidden">
       {/* 48px Top Studio Bar + 2px Progress Hairline */}
-      <header className="shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] z-[var(--z-sticky)]">
-        <div className="flex h-12 items-center justify-between gap-3 px-4">
+      <header className="shrink-0 bg-[var(--bg-canvas)] border-b border-[var(--rule-ink)] z-[var(--z-sticky)]">
+        <div className="flex h-10 items-center justify-between gap-3 px-4">
           {/* Left: Queue Switcher + Skill Link */}
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="relative" ref={queueMenuRef}>
@@ -1354,6 +1435,15 @@ function TodayStudioInner() {
                 </button>
               </>
             )}
+            <button
+              type="button"
+              onClick={() => setAutopsyPickerOpen(true)}
+              title="Turn something you missed into a targeted fix drill"
+              className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
+            >
+              <Stethoscope size={12} />
+              <span className="hidden sm:inline">Mistake Autopsy</span>
+            </button>
             {!strictMode && !activeCoreCsCard && (
               <Button
                 variant={showLessonMode ? "secondary" : "ghost"}
@@ -1417,6 +1507,39 @@ function TodayStudioInner() {
             <Button variant="secondary" size="sm" onClick={() => void handlePullBonusDrill()}>
               Add a bonus drill
             </Button>
+          </div>
+        )}
+        {autopsyMiss && !autopsyMissDismissed && !autopsyDrawerOpen && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--brand-soft)] px-4 py-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand-text)]">
+                <Stethoscope size={13} /> Miss recorded
+              </span>
+              <span className="max-w-[280px] truncate font-medium text-[var(--text-ink)]">
+                {autopsyMiss.itemTitle}
+              </span>
+              <span className="text-[var(--text-secondary)]">
+                · {autopsyMiss.skillName}. Want to know why it slipped?
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="primary"
+                size="sm"
+                loading={autopsyBusy}
+                disabled={autopsyBusy}
+                onClick={() => void handleRunAutopsy(autopsyMiss)}
+              >
+                Run AI Mistake Autopsy
+              </Button>
+              <button
+                type="button"
+                onClick={() => setAutopsyMissDismissed(true)}
+                className="h-7 rounded-[6px] border-0 bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
       </header>
@@ -1541,11 +1664,14 @@ function TodayStudioInner() {
                 {(leftTab === "problem" || (strictMode && (leftTab === "playbook" || leftTab === "hints"))) && (
                   <div className="space-y-4">
                     {activeCatalogItem?.locked ? (
-                      <div className="rounded-[8px] border border-[var(--brand-border)] bg-[var(--brand-soft)] p-5 space-y-3">
+                      <div className="border-l-2 border-[var(--brand-fill)] pl-4 py-1 space-y-2.5">
                         <div className="flex items-center gap-2">
-                          <Lock size={14} className="text-[var(--brand-text)]" />
+                          <Lock size={13} className="text-[var(--brand-text)]" />
                           <span className="type-micro text-[var(--brand-text)]">
-                            Needs {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"}
+                            Needs {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} ·{" "}
+                            {activeCatalogItem.requiredTier === "elite"
+                              ? "tier_5_staff_curriculum"
+                              : "tier_1_to_4_curriculum"}
                           </span>
                         </div>
                         <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-ink)]">
@@ -1555,13 +1681,13 @@ function TodayStudioInner() {
                         </p>
                         <Link
                           href={`/pricing?plan=${activeCatalogItem.requiredTier ?? "pro"}`}
-                          className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] no-underline"
+                          className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12px] no-underline"
                         >
                           See plans
                         </Link>
                       </div>
                     ) : (
-                      <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+                      <div className="plate pt-4 space-y-3 text-[13.5px] leading-[1.62] text-[var(--text-secondary)]">
                         {activeCatalogItem?.statement_md ? (
                           <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
                         ) : (
@@ -1571,9 +1697,9 @@ function TodayStudioInner() {
                           </p>
                         )}
                         {activeCatalogItem?.judge_spec?.entry_fn && (
-                          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[12px] text-[var(--text-ink)]">
+                          <div className="field px-3 py-1.5 font-mono text-[12px] text-[var(--text-ink)]">
                             Function to implement:{" "}
-                            <span className="text-[var(--brand-text)]">
+                            <span className="text-[var(--text-ink)] font-semibold">
                               {activeCatalogItem.judge_spec.entry_fn}
                             </span>
                           </div>
@@ -2029,6 +2155,77 @@ function TodayStudioInner() {
         onPullBonus={() => void handlePullBonusDrill()}
         pulling={pullingBonus}
       />
+
+      {/* AI Mistake Autopsy — the discoverable entry point (works even for a miss from an
+          earlier item, so the feature is reachable without knowing it exists) */}
+      <Drawer
+        open={autopsyPickerOpen}
+        onClose={() => setAutopsyPickerOpen(false)}
+        title="AI Mistake Autopsy"
+        subtitle="Turn a miss into a targeted fix drill"
+        width={420}
+        modal
+      >
+        <div className="space-y-4 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+          <p className="m-0">
+            Pick a miss and Cadence generates a drill on the exact skill that slipped, with the fix
+            pattern, progressive hints, and complexity targets. Add it straight to Practice.
+          </p>
+          {autopsyMiss ? (
+            <div className="space-y-2 rounded-[8px] border border-[var(--brand-fill)] bg-[var(--bg-surface)] p-3">
+              <div className="type-micro text-[var(--brand-text)]">JUST MISSED</div>
+              <div className="text-[13px] font-semibold text-[var(--text-ink)]">
+                {autopsyMiss.itemTitle}
+              </div>
+              <div className="text-[12px] text-[var(--text-muted)]">{autopsyMiss.skillName}</div>
+              <Button
+                variant="primary"
+                size="sm"
+                loading={autopsyBusy}
+                disabled={autopsyBusy}
+                onClick={() => void handleRunAutopsy(autopsyMiss)}
+              >
+                Run autopsy on this miss
+              </Button>
+            </div>
+          ) : null}
+          {recentMissSkills.length > 0 ? (
+            <div className="space-y-2">
+              <div className="type-micro text-[var(--text-muted)]">RECENT MISSES</div>
+              {recentMissSkills.map((row) => (
+                <button
+                  key={row.skillId}
+                  type="button"
+                  onClick={() =>
+                    void handleRunAutopsy({
+                      skillId: row.skillId,
+                      skillName: row.skillName,
+                      topic: row.skillName,
+                    })
+                  }
+                  className="flex w-full items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-left hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                >
+                  <span className="min-w-0 truncate font-medium text-[var(--text-ink)]">
+                    {row.skillName}
+                  </span>
+                  <span className="shrink-0 font-mono text-[10.5px] text-[var(--text-muted)]">
+                    {row.tag.replace(/_/g, " ")} · {row.daysAgo === 0 ? "today" : `${row.daysAgo}d ago`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {!autopsyMiss && recentMissSkills.length === 0 ? (
+            <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+              No misses recorded yet. Grade any drill or recall card <strong>Again</strong> (or tap
+              &quot;I don&apos;t know&quot;) and it lands here.
+            </p>
+          ) : null}
+          <p className="m-0 text-[11.5px] text-[var(--text-muted)]">
+            Mistake autopsies are included in Pro, 40 a month, and Elite, 150 a month.
+          </p>
+        </div>
+      </Drawer>
 
       {/* AI Mistake Autopsy Drawer */}
       <Drawer

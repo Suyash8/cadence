@@ -11,16 +11,12 @@ export type BadgeVariant =
   | "info";
 
 const BADGE_CLS: Record<BadgeVariant, string> = {
-  neutral:
-    "bg-[var(--bg-subtle)] border-[var(--border-hairline)] text-[var(--text-secondary)]",
-  confirmed:
-    "bg-[var(--status-confirmed-soft)] border-transparent text-[var(--status-confirmed)]",
-  provisional:
-    "bg-[var(--status-provisional-soft)] border-transparent text-[var(--status-provisional)]",
-  weak: "bg-[var(--status-weak-soft)] border-transparent text-[var(--status-weak)]",
-  bottleneck:
-    "bg-[var(--brand-soft)] border-[var(--brand-border)] text-[var(--brand-text)]",
-  info: "bg-[var(--status-info-soft)] border-transparent text-[var(--status-info)]",
+  neutral: "bg-transparent border-[var(--border-hairline)] text-[var(--text-muted)]",
+  confirmed: "bg-transparent border-[var(--border-strong)] text-[var(--text-ink)]",
+  provisional: "bg-transparent border-[var(--border-hairline)] text-[var(--text-muted)]",
+  weak: "bg-transparent border-[var(--brand-border)] text-[var(--brand-text)]",
+  bottleneck: "bg-transparent border-[var(--brand-border)] text-[var(--brand-text)]",
+  info: "bg-transparent border-[var(--border-hairline)] text-[var(--text-muted)]",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -38,7 +34,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center gap-1.5 rounded-[4px] border px-1.5 text-[11px] font-semibold leading-none whitespace-nowrap",
+        "inline-flex h-[18px] items-center gap-1.5 rounded-[2px] border px-1.5 font-mono-tabular text-[10px] font-medium uppercase tracking-[0.06em] leading-none whitespace-nowrap",
         BADGE_CLS[variant],
         className,
       )}
@@ -47,7 +43,7 @@ export function Badge({
       {dot && (
         <span
           aria-hidden="true"
-          className="h-1.5 w-1.5 rounded-full bg-current shrink-0"
+          className="h-[5px] w-[5px] rounded-full bg-current shrink-0"
         />
       )}
       {children}

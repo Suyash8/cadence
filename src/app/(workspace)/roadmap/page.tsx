@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Kbd } from "@/components/ui/Kbd";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
+import { hoursUntilRetrievabilityBelow } from "@/domain/engine";
 import { getPrimarySourcesForSkill } from "@/lib/content/readingMap";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import type { MeasurementSummary } from "@/lib/ux/measurement";
@@ -71,6 +72,7 @@ function computeTopologicalLayout(
   nodes: DagNodeDto[],
   skillMap: Map<string, ProfileSkillDto>,
   leverMap: Map<string, number>,
+  stabilityBySkill: Map<string, number>,
 ): { positioned: PositionedNode[]; width: number; height: number } {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const depthMemo = new Map<string, number>();
@@ -128,10 +130,13 @@ function computeTopologicalLayout(
         (node.prerequisites.length > 0 &&
           node.prerequisites.every((pid) => (skillMap.get(pid)?.p_mastery ?? 0.1) < 0.45));
 
+      const stabilityDays = stabilityBySkill.get(node.id) ?? 0;
+      const hoursUntilBelow80 = hoursUntilRetrievabilityBelow(stabilityDays, 0.8);
+
       const status = translateSkillTelemetry({
         pKnown,
-        stabilityDays: 0,
-        hoursUntilBelow80: pKnown >= 0.8 ? 144 : pKnown >= 0.55 ? 24 : 4,
+        stabilityDays,
+        hoursUntilBelow80,
         isTopBottleneck,
         marginalOddsGainPct: roiPct,
         attempts,
@@ -165,7 +170,7 @@ function computeTopologicalLayout(
 function RoadmapDagInner() {
   const searchParams = useSearchParams();
   const initialSkill = searchParams.get("skill");
-  const { authLoading, catalog, profileCache, setProfileCache } = useWorkspace();
+  const { authLoading, catalog, planToday, profileCache, setProfileCache } = useWorkspace();
 
   const [profile, setProfile] = useState<ProfileApiMinimal | null>(
     (profileCache as ProfileApiMinimal | null) ?? null,
@@ -218,9 +223,24 @@ function RoadmapDagInner() {
   }, [profile?.simulation?.topLevers]);
 
   const allNodes = useMemo(() => catalog?.dagNodes ?? [], [catalog?.dagNodes]);
+  const stabilityBySkill = useMemo(() => {
+    const map = new Map<string, number>();
+    const cards = planToday?.cards;
+    if (!cards || !catalog?.items) return map;
+    for (const item of catalog.items) {
+      const card = cards[item.id];
+      if (!card || !Number.isFinite(card.stability) || card.stability <= 0) continue;
+      for (const sid of item.subskills) {
+        const prev = map.get(sid) ?? 0;
+        if (card.stability > prev) map.set(sid, card.stability);
+      }
+    }
+    return map;
+  }, [catalog?.items, planToday?.cards]);
+
   const { positioned, width: canvasW, height: canvasH } = useMemo(
-    () => computeTopologicalLayout(allNodes, skillMap, leverMap),
-    [allNodes, leverMap, skillMap],
+    () => computeTopologicalLayout(allNodes, skillMap, leverMap, stabilityBySkill),
+    [allNodes, leverMap, skillMap, stabilityBySkill],
   );
 
   const posById = useMemo(() => new Map(positioned.map((p) => [p.node.id, p])), [positioned]);
@@ -322,7 +342,7 @@ function RoadmapDagInner() {
       <div
         role="toolbar"
         aria-label="Filters"
-        className="z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-4 py-2"
+        className="z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-4 py-2"
       >
         <div className="flex flex-wrap items-center gap-1.5">
           {(
@@ -384,7 +404,7 @@ function RoadmapDagInner() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Filter ${allNodes.length} skills...`}
               aria-label="Filter skills"
-              className="h-8 w-[180px] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-7 pr-2.5 text-[12.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
+              className="h-8 w-[180px] rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-7 pr-2.5 text-[12.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-ink)] focus:bg-[var(--bg-canvas)]"
             />
           </div>
 
@@ -393,18 +413,20 @@ function RoadmapDagInner() {
               variant="secondary"
               size="sm"
               aria-label="Zoom out"
+              className="h-7 w-7 px-0"
               onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.12).toFixed(2))))}
             >
               <Minus size={13} />
             </Button>
             <Button variant="secondary" size="sm" onClick={fitView} title="Fit View (0)">
               <Maximize2 size={12} />
-              <span className="font-mono text-[11px]">Zoom {Math.round(zoom * 100)}%</span>
+              <span className="font-mono-tabular text-[11px]">Zoom {Math.round(zoom * 100)}%</span>
             </Button>
             <Button
               variant="secondary"
               size="sm"
               aria-label="Zoom in"
+              className="h-7 w-7 px-0"
               onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))))}
             >
               <Plus size={13} />
@@ -427,6 +449,22 @@ function RoadmapDagInner() {
             )}
           </button>
         </div>
+      </div>
+
+      {/* Mobile Legend Row (<lg) */}
+      <div className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-4 py-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+        {[
+          { label: "Mastered", color: "var(--status-confirmed)" },
+          { label: "Due", color: "var(--status-provisional)" },
+          { label: "Gap", color: "var(--brand-fill)" },
+          { label: "Weak", color: "var(--status-weak)" },
+          { label: "Not started", color: "var(--border-strong)" },
+        ].map((item) => (
+          <span key={item.label} className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-1.5 w-1.5" style={{ backgroundColor: item.color }} />
+            {item.label}
+          </span>
+        ))}
       </div>
 
       {/* MOBILE TOPOLOGICAL TIER ACCORDION (<768px default) */}
@@ -572,8 +610,8 @@ function RoadmapDagInner() {
                     key={`${src.node.id}->${target.node.id}`}
                     d={`M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`}
                     fill="none"
-                    stroke={inChain ? "var(--brand-fill)" : "var(--dag-edge-idle)"}
-                    strokeWidth={inChain ? 2 : 1.25}
+                    stroke={inChain ? "var(--text-ink)" : "var(--dag-edge-idle)"}
+                    strokeWidth={inChain ? 1.5 : 1}
                     opacity={dimmed ? 0.2 : 1}
                     style={{ transition: "opacity 150ms var(--ease-out), stroke 150ms var(--ease-out)" }}
                   />
@@ -638,26 +676,19 @@ function RoadmapDagInner() {
                   height: NODE_H,
                   opacity: dimmed ? 0.28 : p.planLocked ? 0.45 : p.locked ? 0.6 : 1,
                 }}
-                className={`absolute flex flex-col justify-between overflow-hidden rounded-[6px] border px-2.5 py-2 text-left cursor-pointer transition-[opacity,border-color] duration-150 ${
+                className={`absolute flex flex-col justify-between overflow-hidden border-0 border-t px-2 py-1.5 text-left cursor-pointer transition-[opacity,background-color,border-color] duration-120 ${
                   p.status.kind === "bottleneck" || isSelected
-                    ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
+                    ? "border-t-[var(--brand-fill)] bg-[var(--brand-soft)]"
                     : p.status.kind === "uncalibrated"
-                      ? "border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]"
-                      : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]"
+                      ? "border-t border-dashed border-t-[var(--border-strong)] bg-transparent"
+                      : "border-t-[var(--rule-ink)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface)]"
                 }`}
               >
-                {leftBarColor !== "transparent" && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-y-0 left-0 w-[3px]"
-                    style={{ backgroundColor: leftBarColor }}
-                  />
-                )}
-                <div className="flex items-center justify-between gap-1.5 pl-1">
+                <div className="flex items-center justify-between gap-1.5">
                   <span className="truncate text-[12px] font-semibold leading-[15px] text-[var(--text-ink)]">
                     {p.node.name}
                   </span>
-                  <span className="shrink-0 font-mono text-[10.5px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                  <span className="shrink-0 font-mono-tabular text-[10.5px] text-[var(--text-secondary)]">
                     {p.locked ? (
                       <Lock size={11} className="text-[var(--text-muted)]" />
                     ) : p.attempts > 0 ? (
@@ -667,10 +698,10 @@ function RoadmapDagInner() {
                     )}
                   </span>
                 </div>
-                <div className="space-y-1 pl-1">
-                  <div className="h-[3px] w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                <div className="space-y-1">
+                  <div className="h-[2px] w-full overflow-hidden bg-[var(--border-hairline)]">
                     <div
-                      className="h-full rounded-full"
+                      className="h-full"
                       style={{
                         width: `${Math.max(p.attempts > 0 ? 8 : 0, Math.round(p.pKnown * 100))}%`,
                         backgroundColor:
@@ -678,7 +709,7 @@ function RoadmapDagInner() {
                       }}
                     />
                   </div>
-                  <div className="flex items-center justify-between font-mono text-[9.5px] uppercase text-[var(--text-muted)]">
+                  <div className="flex items-center justify-between font-mono-tabular text-[9.5px] uppercase text-[var(--text-muted)]">
                     <span>{p.node.domain === "core_cs" ? "CS" : p.node.domain}</span>
                     <span>{p.status.label}</span>
                   </div>
@@ -688,35 +719,58 @@ function RoadmapDagInner() {
           })}
         </div>
 
-        {/* Bottom-Right 160x96px Minimap (non-overlapping on desktop) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none hidden lg:block absolute bottom-4 right-4 h-[96px] w-[160px] rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-2 shadow-[var(--shadow-card)]"
+        {/* Fixed Legend & Minimap Rail (160px on lg+) */}
+        <aside
+          aria-label="Graph legend and overview"
+          className="hidden lg:flex absolute top-0 right-0 bottom-0 w-[160px] flex-col justify-between border-l border-[var(--rule-ink)] bg-[var(--bg-canvas)]/95 p-3"
         >
-          <div className="type-micro text-[9px] text-[var(--text-muted)] mb-1">
-            {allNodes.length} skills · {Math.round(zoom * 100)}%
+          <div className="space-y-2">
+            <div className="type-micro border-b border-[var(--rule-ink)] pb-1.5">Legend</div>
+            <div className="space-y-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              {[
+                { label: "Mastered", color: "var(--status-confirmed)" },
+                { label: "Due", color: "var(--status-provisional)" },
+                { label: "Gap", color: "var(--brand-fill)" },
+                { label: "Weak", color: "var(--status-weak)" },
+                { label: "Not started", color: "var(--border-strong)" },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center gap-2">
+                  <span
+                    className="inline-block h-1.5 w-1.5 shrink-0"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span>{item.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="relative h-[66px] w-full overflow-hidden rounded bg-[var(--bg-surface)]">
-            {positioned.map((p) => (
-              <span
-                key={p.node.id}
-                className="absolute rounded-[1px]"
-                style={{
-                  left: `${(p.x / canvasW) * 100}%`,
-                  top: `${(p.y / canvasH) * 100}%`,
-                  width: 5,
-                  height: 3,
-                  backgroundColor:
-                    p.status.kind === "bottleneck"
-                      ? "var(--brand-fill)"
-                      : p.status.kind === "mastered"
-                        ? "var(--status-confirmed)"
-                        : "var(--border-strong)",
-                }}
-              />
-            ))}
+
+          <div aria-hidden="true" className="border-t border-[var(--rule-ink)] pt-2">
+            <div className="type-micro text-[9px] mb-1.5">
+              {allNodes.length} skills · {Math.round(zoom * 100)}%
+            </div>
+            <div className="relative h-[66px] w-full overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+              {positioned.map((p) => (
+                <span
+                  key={p.node.id}
+                  className="absolute"
+                  style={{
+                    left: `${(p.x / canvasW) * 100}%`,
+                    top: `${(p.y / canvasH) * 100}%`,
+                    width: 4,
+                    height: 3,
+                    backgroundColor:
+                      p.status.kind === "bottleneck"
+                        ? "var(--brand-fill)"
+                        : p.status.kind === "mastered"
+                          ? "var(--status-confirmed)"
+                          : "var(--border-strong)",
+                  }}
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        </aside>
       </div>
 
       {/* 340px Right-Side Floating Inspector (C10) */}

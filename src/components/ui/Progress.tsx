@@ -19,10 +19,10 @@ export function HairlineProgress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped * 100)}
-      className={cn("h-[2px] w-full overflow-hidden bg-transparent", className)}
+      className={cn("h-[2px] w-full overflow-hidden bg-[var(--border-hairline)]", className)}
     >
       <div
-        className="h-full w-full origin-left bg-[var(--brand-fill)] transition-transform duration-260 ease-[var(--ease-out)]"
+        className="h-full w-full origin-left bg-[var(--text-ink)] transition-transform duration-260 ease-[var(--ease-out)]"
         style={{ transform: `scaleX(${clamped})` }}
       />
     </div>
@@ -32,7 +32,7 @@ export function HairlineProgress({
 export function CardProgressBar({
   valuePct,
   label,
-  tone = "brand",
+  tone = "confirmed",
   className,
 }: {
   valuePct: number; // 0 to 100
@@ -42,15 +42,13 @@ export function CardProgressBar({
 }) {
   const clamped = Math.min(100, Math.max(0, Number.isFinite(valuePct) ? valuePct : 0));
   const fillColor =
-    tone === "confirmed"
-      ? "var(--status-confirmed)"
+    tone === "weak"
+      ? "var(--brand-fill)"
       : tone === "provisional"
         ? "var(--status-provisional)"
-        : tone === "weak"
-          ? "var(--status-weak)"
-          : tone === "neutral"
-            ? "var(--text-muted)"
-            : "var(--brand-fill)";
+        : tone === "neutral"
+          ? "var(--text-muted)"
+          : "var(--text-ink)";
 
   return (
     <div
@@ -60,12 +58,12 @@ export function CardProgressBar({
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped)}
       className={cn(
-        "h-1 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]",
+        "h-[2px] w-full overflow-hidden rounded-none bg-[var(--border-hairline)]",
         className,
       )}
     >
       <div
-        className="h-full w-full origin-left rounded-full transition-transform duration-260 ease-[var(--ease-out)]"
+        className="h-full w-full origin-left rounded-none transition-transform duration-260 ease-[var(--ease-out)]"
         style={{
           transform: `scaleX(${clamped / 100})`,
           backgroundColor: fillColor,

@@ -10,6 +10,7 @@ import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
 import { SegmentedTabs } from "@/components/ui/Tabs";
 import {
   BKT_CONSTANTS,
+  LOOP_PROFILES,
 } from "@/domain/engine";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import type { MeasurementSummary } from "@/lib/ux/measurement";
@@ -19,23 +20,7 @@ import { useToast } from "../../_components/ToastProvider";
 import { formatFailureTag } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
 
-const SERVER_LOOP_PROFILES = [
-  {
-    id: "standard-swe-loop",
-    name: "Standard SWE",
-    description: "Phone screen, three algorithm rounds, core CS and SQL.",
-  },
-  {
-    id: "systems-backend-loop",
-    name: "Systems and backend",
-    description: "Algorithms, concurrency, operating system and database internals, SQL query plans.",
-  },
-  {
-    id: "fast-track-startup-loop",
-    name: "Startup Practical",
-    description: "Three rounds: practical coding, SQL, runtime basics.",
-  },
-] as const;
+const SERVER_LOOP_PROFILES = LOOP_PROFILES;
 
 interface ProfileFullPayload {
   entitlementTier?: "starter" | "pro" | "elite";
@@ -210,7 +195,7 @@ export default function ProfileReadinessPage() {
       )
     : null;
   const topLevers = useMemo(
-    () => (data?.sensitivity ?? []).slice(0, 5),
+    () => data?.sensitivity ?? [],
     [data?.sensitivity],
   );
 
@@ -322,10 +307,10 @@ export default function ProfileReadinessPage() {
         message={upgradeModal.message}
       />
 
-      {/* 12-Col Executive Grid */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Hero Readiness Card (5 cols) */}
-        <section className="cadence-card flex flex-col justify-between gap-5 p-6 lg:col-span-5">
+      {/* Two-Column Report Grid (Left 2/3 Numbers, Right 1/3 Simulator & Traps) */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Hero Readiness Plate (5 cols) */}
+        <section className="plate flex flex-col justify-between gap-5 pt-5 lg:col-span-5">
           {data?.evidenceStatus !== "calibrated" || !data?.simulation ? (
             <>
               <div className="flex items-center justify-between">
@@ -436,14 +421,14 @@ export default function ProfileReadinessPage() {
           )}
         </section>
 
-        {/* Monte Carlo Histogram & Domain Mastery (7 cols) */}
-        <section className="cadence-card relative flex flex-col justify-between gap-5 p-6 lg:col-span-7 overflow-hidden">
+        {/* Monte Carlo Histogram & Domain Mastery Plate (7 cols) */}
+        <section className="plate relative flex flex-col justify-between gap-5 pt-5 lg:col-span-7 overflow-hidden">
           {isStarterGated && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--bg-surface)]/80 backdrop-blur-[3px] p-6 text-center">
-              <Badge variant="bottleneck">
-                <Lock size={11} className="mr-1 inline" />
-                Pro
-              </Badge>
+            <div className="absolute inset-0 z-10 flex flex-col items-start justify-center gap-2 bg-[var(--bg-canvas)]/92 p-6 text-left">
+              <div className="flex items-center gap-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
+                <Lock size={11} aria-hidden="true" />
+                <span>Pro · copula_1000_loop</span>
+              </div>
               <p className="m-0 max-w-sm text-[13px] text-[var(--text-secondary)]">
                 Round-by-round pass odds are a Pro feature.
               </p>
@@ -459,7 +444,7 @@ export default function ProfileReadinessPage() {
                   })
                 }
                 data-cta="primary"
-                className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[12.5px] cursor-pointer"
+                className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer"
               >
                 See Pro
                 <ArrowRight size={13} />
@@ -559,11 +544,11 @@ export default function ProfileReadinessPage() {
           </div>
         </section>
 
-        {/* 16-Week Consistency Heatmap + Grace Buffer (7 cols) */}
-        <section className="cadence-card p-6 space-y-4 lg:col-span-7">
+        {/* 16-Week Consistency Heatmap (7 cols) */}
+        <section className="plate pt-5 space-y-4 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="type-micro text-[var(--text-muted)]">Last 16 weeks</div>
+              <div className="type-micro">Last 16 weeks</div>
               <h2 className="type-h3 m-0 mt-0.5 text-[var(--text-ink)]">
                 Consistency
               </h2>
@@ -572,12 +557,12 @@ export default function ProfileReadinessPage() {
           </div>
 
           <div className="overflow-x-auto pb-1">
-            <div className="grid grid-flow-col grid-rows-7 gap-[3px] w-max">
+            <div className="grid grid-flow-col grid-rows-7 gap-[2px] w-max">
               {heatmapCells.map((cell) => (
                 <div
                   key={cell.date}
                   title={`${cell.date}: ${cell.minutes} min`}
-                  className="h-[11px] w-[11px] rounded-[2.5px]"
+                  className="h-[10px] w-[10px] rounded-none"
                   style={{
                     backgroundColor: `var(--heat-${cell.level})`,
                   }}
@@ -586,14 +571,14 @@ export default function ProfileReadinessPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[11.5px] text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)]">
             <span>A missed day does not reset anything. Overdue skills go back into the queue first.</span>
-            <span className="flex items-center gap-1 font-mono text-[10.5px]">
+            <span className="flex items-center gap-1 font-mono-tabular text-[10px]">
               Less
               {[0, 1, 2, 3, 4].map((lv) => (
                 <span
                   key={lv}
-                  className="inline-block h-2.5 w-2.5 rounded-[2px]"
+                  className="inline-block h-1.5 w-1.5"
                   style={{ backgroundColor: `var(--heat-${lv})` }}
                 />
               ))}
@@ -603,11 +588,11 @@ export default function ProfileReadinessPage() {
         </section>
 
         {/* Circadian Efficiency Curve (5 cols) */}
-        <section className="cadence-card p-6 space-y-4 lg:col-span-5">
-          <div className="type-micro text-[var(--text-muted)]">Best hours</div>
+        <section className="plate pt-5 space-y-4 lg:col-span-5">
+          <div className="type-micro">Best hours</div>
           {totalSessions < 5 ? (
             <EmptyState
-              icon={<Clock size={18} />}
+              icon={<Clock size={16} />}
               title="Not enough sessions yet"
               description="Five timed sessions map the hours you solve best in."
               progress={{
@@ -615,7 +600,7 @@ export default function ProfileReadinessPage() {
                 total: 5,
                 label: "Timed sessions",
               }}
-              className="py-5"
+              className="border-t-0 pt-0"
             />
           ) : (
             <div className="space-y-3">
@@ -650,10 +635,10 @@ export default function ProfileReadinessPage() {
         </section>
 
         {/* Recurring Failure Trap Matrix (12 cols) */}
-        <section className="cadence-card p-6 space-y-4 lg:col-span-12">
+        <section className="plate pt-5 space-y-4 lg:col-span-12">
           <div className="flex items-center justify-between">
             <div>
-              <div className="type-micro text-[var(--text-muted)]">Recurring mistakes</div>
+              <div className="type-micro">Recurring mistakes</div>
               <h2 className="type-h3 m-0 mt-0.5 text-[var(--text-ink)]">
                 {WORKSPACE_COPY["prof.traps.title"]}
               </h2>
@@ -662,13 +647,13 @@ export default function ProfileReadinessPage() {
 
           {traps.length === 0 ? (
             <EmptyState
-              icon={<ShieldCheck size={18} />}
+              icon={<ShieldCheck size={16} />}
               title="No recurring mistakes yet"
               description={WORKSPACE_COPY["empty.traps"]}
-              className="max-w-none py-6"
+              className="max-w-none border-t-0 pt-0"
             />
           ) : (
-            <div className="divide-y divide-[var(--border-hairline)] rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--rule-ink)]">
               {traps.map(([tag, count]) => (
                 <div
                   key={tag}

@@ -44,7 +44,7 @@ export function ThemeToggle({
       onClick={handleToggle}
       aria-label={mounted && resolved === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       title="Toggle dark mode (⌘⇧L)"
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] cursor-pointer transition-colors duration-120 ${className}`}
+      className={`inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[var(--border-strong)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] cursor-pointer transition-colors duration-120 ${className}`}
     >
       {mounted && resolved === "dark" ? (
         <Sun size={15} strokeWidth={1.75} aria-hidden="true" />

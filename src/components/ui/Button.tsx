@@ -13,19 +13,19 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLS: Record<Variant, string> = {
   primary:
-    "bg-[var(--brand-fill)] text-white hover:bg-[var(--brand-hover)] active:bg-[var(--brand-active)] border border-transparent",
+    "bg-[var(--text-ink)] text-[var(--bg-canvas)] border border-[var(--text-ink)] hover:bg-[var(--text-secondary)] hover:border-[var(--text-secondary)] active:bg-[var(--text-ink)]",
   secondary:
-    "bg-[var(--bg-elevated)] text-[var(--text-ink)] border border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]",
+    "bg-transparent text-[var(--text-ink)] border border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:border-[var(--text-muted)]",
   ghost:
     "bg-transparent text-[var(--text-secondary)] border border-transparent hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)]",
   destructive:
-    "bg-[var(--status-weak)] text-white border border-transparent hover:opacity-90",
+    "bg-[var(--brand-fill)] text-[var(--brand-fill-ink)] border border-[var(--brand-fill)] hover:bg-[var(--brand-fill-hover)]",
 };
 
 const SIZE_CLS: Record<Size, string> = {
-  sm: "h-7 px-2.5 text-[12.5px] gap-1.5",
-  md: "h-9 px-3.5 text-[13px] gap-2",
-  lg: "h-[42px] px-[18px] text-[14px] gap-2",
+  sm: "h-7 px-2.5 text-[12px] gap-1.5",
+  md: "h-8 px-3 text-[12.5px] gap-1.5",
+  lg: "h-10 px-4 text-[13px] gap-2",
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -40,10 +40,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       aria-busy={loading || undefined}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center rounded-[6px] font-medium select-none cursor-pointer",
-        "transition-[background-color,border-color,transform] duration-120 ease-[var(--ease-out)] active:scale-[0.98]",
+        "inline-flex items-center justify-center rounded-[3px] font-medium select-none cursor-pointer",
+        "transition-[background-color,border-color,color,opacity] duration-120 ease-[var(--ease-out)]",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]",
-        "disabled:opacity-45 disabled:pointer-events-none",
+        "disabled:opacity-40 disabled:pointer-events-none",
         VARIANT_CLS[variant],
         SIZE_CLS[size],
         className,

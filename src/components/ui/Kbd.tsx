@@ -18,11 +18,11 @@ export function Kbd({
     <kbd
       aria-hidden="true"
       className={cn(
-        "inline-flex min-w-[20px] h-[20px] items-center justify-center rounded-[4px] border border-b-2 px-[5px] font-mono text-[11px] font-semibold leading-none tabular-nums select-none",
-        "transition-colors duration-140 ease-[var(--ease-out)]",
+        "inline-flex min-w-[19px] h-[19px] items-center justify-center rounded-[2px] border px-1 font-mono-tabular text-[10.5px] font-medium leading-none select-none",
+        "transition-colors duration-120 ease-[var(--ease-out)]",
         active
-          ? "border-[var(--brand-fill)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-          : "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]",
+          ? "border-[var(--text-ink)] bg-[var(--text-ink)] text-[var(--bg-canvas)]"
+          : "border-[var(--border-strong)] bg-transparent text-[var(--text-secondary)]",
         hideOnTouch && "cadence-kbd-desktop",
         className,
       )}

@@ -202,16 +202,16 @@ export default function SettingsPage() {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[196px_1fr]">
         {/* Left Nav / Mobile Horizontal Strip */}
-        <nav aria-label="Sections" className="flex gap-1 overflow-x-auto md:flex-col">
+        <nav aria-label="Sections" className="flex gap-1 overflow-x-auto md:flex-col md:border-r md:border-[var(--rule-ink)] md:pr-3">
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`h-9 shrink-0 rounded-[6px] px-3 text-left text-[13px] font-medium border-0 cursor-pointer transition-colors ${
+              className={`relative h-8 shrink-0 rounded-[2px] px-2.5 text-left text-[12.5px] border-0 cursor-pointer transition-colors ${
                 tab === t.id
-                  ? "bg-[var(--bg-hover)] text-[var(--text-ink)] font-semibold"
-                  : "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)]"
+                  ? "bg-transparent text-[var(--text-ink)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[2px] before:bg-[var(--text-ink)]"
+                  : "bg-transparent text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)]"
               }`}
             >
               {t.label}
@@ -219,14 +219,15 @@ export default function SettingsPage() {
           ))}
           <Link
             href="/bridge"
-            className="flex h-9 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] no-underline"
+            className="flex h-8 shrink-0 items-center gap-2 rounded-[2px] px-2.5 text-[12.5px] font-medium text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] no-underline"
           >
             AI bridge
           </Link>
-            <Link href="/settings/billing"
-            className="flex h-9 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[13px] font-medium text-[var(--brand-text)] hover:bg-[var(--brand-soft)] no-underline"
+          <Link
+            href="/settings/billing"
+            className="flex h-8 shrink-0 items-center gap-2 rounded-[2px] px-2.5 text-[12.5px] font-medium text-[var(--text-ink)] hover:bg-[var(--bg-hover)] no-underline"
           >
-            <CreditCard size={14} />
+            <CreditCard size={13} />
             Plan and billing
           </Link>
         </nav>
@@ -234,10 +235,10 @@ export default function SettingsPage() {
         {/* Right Form Column */}
         <div className="max-w-2xl space-y-6">
           {tab === "appearance" && (
-            <section className="cadence-card p-6 space-y-4">
+            <section className="plate pt-5 space-y-4">
               <div>
-                <h2 className="type-h3 m-0 text-[var(--text-ink)]">Theme</h2>
-                <p className="mt-1 mb-0 text-[13px] text-[var(--text-secondary)]">
+                <h2 className="type-micro m-0">Theme</h2>
+                <p className="mt-1.5 mb-0 text-[13px] text-[var(--text-secondary)]">
                   Light and dark both target WCAG 2.1 AA contrast.
                 </p>
               </div>
@@ -255,13 +256,13 @@ export default function SettingsPage() {
                     type="button"
                     aria-pressed={themePref === id}
                     onClick={() => handleSelectTheme(id)}
-                    className={`flex h-11 items-center justify-center gap-2 rounded-[6px] border text-[13px] font-medium cursor-pointer transition-colors ${
+                    className={`flex h-9 items-center justify-center gap-2 rounded-[3px] border text-[12.5px] font-medium cursor-pointer transition-colors ${
                       themePref === id
-                        ? "border-[var(--brand-fill)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-                        : "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-ink)] hover:bg-[var(--bg-subtle)]"
+                        ? "border-[var(--text-ink)] bg-[var(--text-ink)] text-[var(--bg-canvas)]"
+                        : "border-[var(--border-strong)] bg-transparent text-[var(--text-ink)] hover:bg-[var(--bg-hover)]"
                     }`}
                   >
-                    <Icon size={15} />
+                    <Icon size={14} />
                     {label}
                   </button>
                 ))}
@@ -270,8 +271,8 @@ export default function SettingsPage() {
           )}
 
           {(tab === "editor" || tab === "fsrs") && (
-            <form onSubmit={(e) => void handleSaveSettings(e)} className="cadence-card p-6 space-y-4">
-              <h2 className="type-h3 m-0 text-[var(--text-ink)]">
+            <form onSubmit={(e) => void handleSaveSettings(e)} className="plate pt-5 space-y-4">
+              <h2 className="type-micro m-0">
                 {tab === "editor" ? "Editor" : "Scheduling"}
               </h2>
 
@@ -463,29 +464,29 @@ export default function SettingsPage() {
           )}
 
           {tab === "data" && (
-            <div className="space-y-4">
-              <section className="cadence-card p-6 space-y-3">
-                <h2 className="type-h3 m-0 text-[var(--text-ink)]">Export JSON</h2>
+            <div className="space-y-6">
+              <section className="plate pt-5 space-y-3">
+                <h2 className="type-micro m-0">Export JSON</h2>
                 <p className="m-0 text-[13px] text-[var(--text-secondary)]">
                   Download every skill record, review interval and attempt, with a timestamp.
                 </p>
                 <div>
                   <Button variant="secondary" onClick={() => void handleExportSnapshot()}>
-                    <Download size={14} />
+                    <Download size={13} />
                     Export JSON
                   </Button>
                 </div>
               </section>
 
-              <section className="rounded-[8px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] p-6 space-y-3">
-                <h2 className="type-h3 m-0 text-[var(--status-weak)]">Delete account</h2>
+              <section className="border-t border-[var(--brand-border)] pt-5 space-y-3">
+                <h2 className="type-micro m-0 text-[var(--brand-text)]">Delete account</h2>
                 <p className="m-0 text-[13px] text-[var(--text-secondary)]">
                   This deletes your account, all 120 skill records and your review history. Export
                   first. There is no undo.
                 </p>
                 <div>
                   <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                     Delete account
                   </Button>
                 </div>

@@ -1,0 +1,39 @@
+/* src/app/(workspace)/instrument-motion.css — Section 5 page-change transition */
+@keyframes cadence-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cadence-rule-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.cadence-page-enter {
+  animation: cadence-page-in 180ms var(--ease-out) both;
+}
+
+.cadence-page-rule {
+  height: 1px;
+  background-color: var(--rule-ink-strong);
+  transform-origin: left;
+  animation: cadence-rule-draw 240ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cadence-page-enter,
+  .cadence-page-rule {
+    animation: none;
+    transform: none;
+  }
+}

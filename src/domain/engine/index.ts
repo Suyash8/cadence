@@ -14,3 +14,4 @@ export * from "./profiler";
 export * from "./scheduler";
 export * from "./simulator";
 export * from "./prompt-bridge";
+export * from "./loop-profiles";

@@ -75,14 +75,14 @@ export default function SignupPage() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex flex-1 items-center justify-center px-4 py-8"
+        className="flex flex-1 items-center justify-center px-4 py-10"
       >
-        <div className="w-full max-w-[420px] space-y-4">
-          <div className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-7 shadow-[var(--shadow-card)] space-y-5">
+        <div className="w-full max-w-[440px]">
+          <div className="border-t-2 border-[var(--text-ink)] pt-6 space-y-5">
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2">
-                <CadenceMark size={16} />
-                <span className="type-micro text-[var(--text-muted)]">Create account</span>
+                <CadenceMark size={14} />
+                <span className="type-micro">Create account</span>
               </div>
               <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["signup.h1"]}</h1>
               <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
@@ -94,13 +94,13 @@ export default function SignupPage() {
               <div
                 key={shakeKey}
                 role="alert"
-                className="cadence-shake rounded-[6px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] px-3 py-2.5 text-[12.5px] font-medium text-[var(--status-weak)]"
+                className="cadence-shake border-l-2 border-[var(--brand-fill)] pl-3 py-1 text-[12.5px] text-[var(--brand-text)]"
               >
                 {error}
               </div>
             )}
 
-            <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-3.5">
+            <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
               <Input
                 id="signup-email"
                 name="email"
@@ -157,7 +157,7 @@ export default function SignupPage() {
                 className="w-full mt-1"
               >
                 {submitting ? "Creating account" : WORKSPACE_COPY["signup.submit"]}
-                {!submitting && <ArrowRight size={15} />}
+                {!submitting && <ArrowRight size={14} />}
               </Button>
             </form>
 
@@ -165,11 +165,11 @@ export default function SignupPage() {
               {WORKSPACE_COPY["signup.legal"]}
             </p>
 
-            <p className="m-0 border-t border-[var(--border-hairline)] pt-4 text-[13px] text-[var(--text-secondary)]">
+            <p className="m-0 border-t border-[var(--rule-ink)] pt-4 text-[12px] text-[var(--text-muted)]">
               Already have an account?{" "}
               <Link
                 href="/login"
-                className="font-semibold text-[var(--brand-text)] no-underline hover:underline"
+                className="font-medium text-[var(--text-ink)] no-underline hover:underline"
               >
                 Sign in
               </Link>

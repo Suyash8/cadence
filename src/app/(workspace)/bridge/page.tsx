@@ -38,7 +38,7 @@ import { ContentBundleV2Schema, type ContentBundleV2 } from "@/lib/schemas/conte
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { useToast } from "../../_components/ToastProvider";
-import { useWorkspace } from "../../_components/WorkspaceContext";
+import { useWorkspace, type DagNodeDto } from "../../_components/WorkspaceContext";
 
 interface PgliteDryRunStatus {
   checked: number;
@@ -69,6 +69,9 @@ export default function BridgePage() {
   const [directAiBusy, setDirectAiBusy] = useState(false);
   const [aiConfigured, setAiConfigured] = useState<boolean>(false);
   const [jdText, setJdText] = useState<string>("");
+  // Company Sprint (jd_sprint) generates its flagship drill for one DAG skill; the API
+  // rejects the request with SKILL_REQUIRED unless a real subskillId is supplied.
+  const [sprintSkillId, setSprintSkillId] = useState<string>("");
 
   useEffect(() => {
     let active = true;
@@ -115,6 +118,28 @@ export default function BridgePage() {
   const validSkillIds = useMemo(
     () => (catalog?.dagNodes ?? []).map((n) => n.id),
     [catalog?.dagNodes],
+  );
+
+  // Real skill list for the Company Sprint picker, grouped by domain and ordered by tier.
+  const sprintSkillGroups = useMemo(() => {
+    const groups: Record<DagNodeDto["domain"], DagNodeDto[]> = {
+      dsa: [],
+      sql: [],
+      core_cs: [],
+    };
+    for (const node of catalog?.dagNodes ?? []) {
+      (groups[node.domain] ??= []).push(node);
+    }
+    for (const key of Object.keys(groups) as DagNodeDto["domain"][]) {
+      groups[key].sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0) || a.name.localeCompare(b.name));
+    }
+    return groups;
+  }, [catalog?.dagNodes]);
+
+  const sprintSkillCount = useMemo(
+    () =>
+      sprintSkillGroups.dsa.length + sprintSkillGroups.sql.length + sprintSkillGroups.core_cs.length,
+    [sprintSkillGroups],
   );
 
   const learnerContext = useMemo(
@@ -367,8 +392,28 @@ export default function BridgePage() {
       : "";
 
   async function handleDirectAiGenerate() {
-    setDirectAiBusy(true);
     const mode = generateModeForTemplate(templateId);
+    // Company Sprint cannot be generated without the skill its flagship drill belongs to.
+    if (mode === "jd_sprint") {
+      if (!sprintSkillId) {
+        pushToast({
+          title: "Pick the skill for this sprint",
+          description:
+            "Choose the skill the sprint's flagship drill should target, then generate again.",
+          tone: "warning",
+        });
+        return;
+      }
+      if (jdText.trim().length < 40) {
+        pushToast({
+          title: "Paste the job description",
+          description: "A Company Sprint needs at least 40 characters of the job description.",
+          tone: "warning",
+        });
+        return;
+      }
+    }
+    setDirectAiBusy(true);
     const scope = topicQuery.trim() || validSkillIds[0] || "Sliding Window";
     const res = await apiFetch<{
       ok?: boolean;
@@ -385,7 +430,7 @@ export default function BridgePage() {
         topicName: scope,
         targetLanguage: me?.profile.target_language ?? "python",
         difficultyLabel: "medium",
-        ...(mode === "jd_sprint" ? { jobDescription: jdText } : {}),
+        ...(mode === "jd_sprint" ? { jobDescription: jdText, subskillId: sprintSkillId } : {}),
       },
     });
     setDirectAiBusy(false);
@@ -499,10 +544,10 @@ export default function BridgePage() {
       />
 
       {/* 50/50 Split Workbench */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 border-t border-[var(--rule-ink)] lg:grid-cols-2">
         {/* LEFT PANE: 6-Template Prompt Compiler + Learner Context Preview */}
         <section
-          className={`cadence-card flex flex-col gap-4 p-5 ${
+          className={`flex flex-col gap-4 py-5 lg:pr-6 ${
             mobilePane === "validate" ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -567,22 +612,78 @@ export default function BridgePage() {
               </Button>
             </div>
             {templateId === "TPL_COMPANY_SPRINT" && (
-              <div className="space-y-1">
-                <label
-                  htmlFor="jd-sprint-textarea"
-                  className="block text-[12px] font-medium text-[var(--text-secondary)]"
-                >
-                  Paste the job description
-                </label>
-                <textarea
-                  id="jd-sprint-textarea"
-                  rows={5}
-                  maxLength={8000}
-                  value={jdText}
-                  onChange={(e) => setJdText(e.target.value)}
-                  placeholder="Paste the job description. 40 characters minimum."
-                  className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-[12.5px] leading-[1.5] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
-                />
+              <div className="space-y-2.5">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="jd-sprint-skill"
+                    className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                  >
+                    Skill this sprint drills <span className="text-[var(--status-weak)]">*</span>
+                  </label>
+                  <select
+                    id="jd-sprint-skill"
+                    aria-label="Skill this sprint drills"
+                    aria-required="true"
+                    required
+                    value={sprintSkillId}
+                    onChange={(e) => setSprintSkillId(e.target.value)}
+                    className="h-9 w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-[13px] font-medium text-[var(--text-ink)] focus:outline-none focus:border-[var(--brand-fill)]"
+                  >
+                    <option value="">
+                      {sprintSkillCount > 0
+                        ? `Select a skill (${sprintSkillCount} in your skill graph)`
+                        : "Loading skills…"}
+                    </option>
+                    {sprintSkillGroups.dsa.length > 0 && (
+                      <optgroup label="DSA">
+                        {sprintSkillGroups.dsa.map((node) => (
+                          <option key={node.id} value={node.id}>
+                            {node.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {sprintSkillGroups.sql.length > 0 && (
+                      <optgroup label="SQL">
+                        {sprintSkillGroups.sql.map((node) => (
+                          <option key={node.id} value={node.id}>
+                            {node.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {sprintSkillGroups.core_cs.length > 0 && (
+                      <optgroup label="Core CS">
+                        {sprintSkillGroups.core_cs.map((node) => (
+                          <option key={node.id} value={node.id}>
+                            {node.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                  <p className="m-0 text-[11px] leading-[1.45] text-[var(--text-muted)]">
+                    The sprint&apos;s flagship drill is generated for this skill. Required for
+                    Company Sprint.
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="jd-sprint-textarea"
+                    className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                  >
+                    Paste the job description
+                  </label>
+                  <textarea
+                    id="jd-sprint-textarea"
+                    rows={5}
+                    maxLength={8000}
+                    value={jdText}
+                    onChange={(e) => setJdText(e.target.value)}
+                    placeholder="Paste the job description. 40 characters minimum."
+                    className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-[12.5px] leading-[1.5] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
+                  />
+                </div>
               </div>
             )}
           </form>
@@ -634,7 +735,7 @@ export default function BridgePage() {
               </pre>
             </div>
           ) : (
-            <div className="rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-[12.5px] text-[var(--text-muted)]">
+            <div className="border-t border-[var(--rule-ink)] pt-4 text-[12.5px] text-[var(--text-muted)]">
               Pick a template, then build the prompt. It lists the skill IDs the model is allowed to
               use.
             </div>
@@ -643,7 +744,7 @@ export default function BridgePage() {
 
         {/* RIGHT PANE: 4-Stage Auto-Sanitizer, PGlite Dry-Run, 1-Click Repair & Visual Preview */}
         <section
-          className={`cadence-card flex flex-col gap-4 p-5 ${
+          className={`flex flex-col gap-4 border-t border-[var(--rule-ink)] py-5 lg:border-t-0 lg:border-l lg:pl-6 ${
             mobilePane === "compile" ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -681,13 +782,13 @@ export default function BridgePage() {
             />
           ) : (
             parsedBundle && (
-              <div className="space-y-3 max-h-[300px] overflow-y-auto rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
+              <div className="space-y-2 max-h-[300px] overflow-y-auto border-t border-[var(--rule-ink)] pt-3">
                 {parsedBundle.micro_lessons.map((l) => (
                   <div
                     key={l.id}
-                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-1"
+                    className="field p-3 space-y-1"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {l.title}
                       </span>
@@ -699,9 +800,9 @@ export default function BridgePage() {
                 {parsedBundle.dsa_problems.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-1"
+                    className="field p-3 space-y-1"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {p.title}
                       </span>
@@ -712,9 +813,9 @@ export default function BridgePage() {
                 {parsedBundle.sql_drills.map((s) => (
                   <div
                     key={s.id}
-                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-1"
+                    className="field p-3 space-y-1"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {s.title}
                       </span>
@@ -725,9 +826,9 @@ export default function BridgePage() {
                 {parsedBundle.core_cs_cards.map((c) => (
                   <div
                     key={c.id}
-                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-1"
+                    className="field p-3 space-y-1"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {c.title}
                       </span>

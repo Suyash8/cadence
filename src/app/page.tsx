@@ -25,22 +25,25 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
-      {/* 56px Sticky Top Navigation */}
+      {/* Title Block (Masthead) */}
       <header
         role="banner"
-        className="sticky top-0 z-[var(--z-sticky)] h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95"
+        className="sticky top-0 z-[var(--z-sticky)] h-12 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)]"
       >
-        <div className="mx-auto flex h-full max-w-[1120px] items-center justify-between gap-4 px-5 md:px-8">
+        <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between gap-4 px-5 md:px-8">
           <div className="flex items-center gap-6">
             <Link
               href="/"
-              className="flex items-center gap-2 no-underline font-semibold text-[14px] tracking-tight text-[var(--text-ink)]"
+              className="flex items-center gap-2 no-underline font-semibold text-[13.5px] tracking-tight text-[var(--text-ink)]"
             >
-              <CadenceMark size={16} />
+              <CadenceMark size={14} />
               <span>{WORKSPACE_COPY["nav.logo"]}</span>
+              <span className="font-mono-tabular text-[10px] font-normal text-[var(--text-muted)]">
+                v4.1
+              </span>
             </Link>
 
-            <nav aria-label="Page sections" className="hidden md:flex items-center gap-1">
+            <nav aria-label="Page sections" className="hidden md:flex items-center gap-5">
               {[
                 { href: "#engine", label: "How it works" },
                 { href: "#skill-graph", label: "Skill graph" },
@@ -50,7 +53,7 @@ export default async function HomePage() {
                 <a
                   key={item.href}
                   href={item.href}
-                  className="rounded-[6px] px-2.5 py-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] no-underline transition-colors"
+                  className="font-mono-tabular text-[10.5px] uppercase tracking-[0.085em] text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline transition-colors"
                 >
                   {item.label}
                 </a>
@@ -58,21 +61,21 @@ export default async function HomePage() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <details className="relative md:hidden">
-              <summary className="list-none inline-flex h-8 items-center rounded-[6px] border border-[var(--border-hairline)] px-2.5 text-[12px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] cursor-pointer">
-                Menu
+              <summary className="list-none inline-flex h-7 items-center rounded-[2px] border border-[var(--border-strong)] px-2 font-mono-tabular text-[10.5px] uppercase tracking-[0.085em] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] cursor-pointer">
+                Index
               </summary>
-              <div className="absolute right-0 mt-2 w-44 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-modal)] z-50 flex flex-col gap-0.5 text-[13px]">
-                <a href="#engine" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">How it works</a>
-                <a href="#skill-graph" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Skill graph</a>
-                <a href="#sql-sandbox" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">SQL sandbox</a>
-                <Link href="/pricing" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Pricing</Link>
-                <Link href="/terms" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Terms</Link>
-                <Link href="/privacy" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Privacy</Link>
-                <Link href="/refund" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Refunds</Link>
+              <div className="absolute right-0 mt-1.5 w-44 rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1 z-50 flex flex-col divide-y divide-[var(--border-subtle)] text-[12px]">
+                <a href="#engine" className="px-2.5 py-1.5 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">How it works</a>
+                <a href="#skill-graph" className="px-2.5 py-1.5 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Skill graph</a>
+                <a href="#sql-sandbox" className="px-2.5 py-1.5 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">SQL sandbox</a>
+                <Link href="/pricing" className="px-2.5 py-1.5 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Pricing</Link>
+                <Link href="/terms" className="px-2.5 py-1.5 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Terms</Link>
+                <Link href="/privacy" className="px-2.5 py-1.5 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Privacy</Link>
+                <Link href="/refund" className="px-2.5 py-1.5 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Refunds</Link>
                 {!hasSession && (
-                  <Link href="/login" className="rounded px-2.5 py-1.5 font-medium text-[var(--text-ink)] hover:bg-[var(--bg-hover)] no-underline">Sign in</Link>
+                  <Link href="/login" className="px-2.5 py-1.5 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] font-medium text-[var(--text-ink)] hover:bg-[var(--bg-hover)] no-underline">Sign in</Link>
                 )}
               </div>
             </details>
@@ -80,25 +83,25 @@ export default async function HomePage() {
             {hasSession ? (
               <Link
                 href="/today"
-                className="cadence-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] no-underline"
+                className="cadence-btn-primary inline-flex h-7 items-center gap-1.5 px-2.5 text-[12px] no-underline"
               >
                 Open workspace
-                <ArrowRight size={13} />
+                <ArrowRight size={12} />
               </Link>
             ) : (
               <>
                 <Link
                   href="/login"
-                  className="hidden sm:inline-flex h-8 items-center rounded-[6px] px-2.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] no-underline transition-colors"
+                  className="hidden sm:inline-flex h-7 items-center px-2 font-mono-tabular text-[10.5px] uppercase tracking-[0.085em] text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline transition-colors"
                 >
                   {WORKSPACE_COPY["nav.signin"]}
                 </Link>
                 <Link
                   href="/signup"
-                  className="cadence-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] no-underline"
+                  className="cadence-btn-primary inline-flex h-7 items-center gap-1.5 px-2.5 text-[12px] no-underline"
                 >
                   {WORKSPACE_COPY["nav.cta"]}
-                  <ArrowRight size={13} />
+                  <ArrowRight size={12} />
                 </Link>
               </>
             )}
@@ -107,85 +110,107 @@ export default async function HomePage() {
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        {/* Hero Section (Strictly 1 primary CTA per viewport: Hick-Hyman Law) */}
-        <section className="mx-auto grid max-w-[1120px] grid-cols-1 items-center gap-10 px-5 pt-12 pb-16 md:px-8 md:pt-[72px] md:pb-20 lg:grid-cols-12 lg:gap-12">
-          <div className="space-y-4 lg:col-span-6">
-            <div className="type-micro text-[var(--brand-text)]">
-              {WORKSPACE_COPY["hero.kicker"]}
+        {/* Statement Band (Full measure, no two-column hero) */}
+        <section className="mx-auto max-w-[1160px] px-5 pt-12 pb-10 md:px-8 md:pt-16">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 type-micro">
+              <span aria-hidden="true" className="inline-block h-1.5 w-1.5 bg-[var(--text-ink)] shrink-0" />
+              <span>{WORKSPACE_COPY["hero.kicker"]}</span>
             </div>
-            <h1 className="type-hero m-0 max-w-[20ch] text-[var(--text-ink)]">
+            <h1 className="type-hero m-0 max-w-[26ch] text-[var(--text-ink)]">
               {WORKSPACE_COPY["hero.h1"]}
             </h1>
-            <p className="m-0 max-w-[520px] text-[15px] leading-[1.6] text-[var(--text-secondary)]">
+            <p className="m-0 max-w-[60ch] text-[14px] leading-[1.62] text-[var(--text-secondary)]">
               {WORKSPACE_COPY["hero.sub"]}
             </p>
-            <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
               <Link
                 href={hasSession ? "/today" : "/signup"}
                 data-cta="primary"
-                className="cadence-btn-primary inline-flex h-[42px] items-center justify-center gap-2 px-[18px] text-[14px] no-underline"
+                className="cadence-btn-primary inline-flex h-9 items-center justify-center gap-2 px-4 text-[13px] no-underline"
               >
                 {hasSession ? "Open workspace" : WORKSPACE_COPY["hero.cta.primary"]}
-                <ArrowRight size={15} />
+                <ArrowRight size={14} />
               </Link>
               {!hasSession && (
                 <a
                   href="#engine"
-                  className="cadence-btn-secondary inline-flex h-[42px] items-center justify-center px-4 text-[14px] no-underline"
+                  className="cadence-btn-secondary inline-flex h-9 items-center justify-center px-3.5 text-[13px] no-underline"
                 >
                   {WORKSPACE_COPY["hero.cta.secondary"]}
                 </a>
               )}
             </div>
-            <p className="m-0 pt-1 font-mono text-[11.5px] text-[var(--text-muted)]">
+            <p className="m-0 mt-6 border-t border-[var(--rule-ink)] pt-3 font-mono-tabular text-[10.5px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
               {WORKSPACE_COPY["hero.trust"]}
             </p>
           </div>
+        </section>
 
-          <div className="lg:col-span-6">
+        {/* The Instrument (Full-measure live preview panel) */}
+        <section className="mx-auto max-w-[1160px] px-5 pb-14 md:px-8">
+          <div className="mb-2 flex items-center justify-between font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
+            <span>Fig. 1 — Engine</span>
+            <span>Live preview</span>
+          </div>
+          <div className="min-w-0 border border-[var(--border-strong)] bg-[var(--bg-elevated)]">
             <LandingInteractivePreview />
           </div>
         </section>
 
-        {/* 4-Column Proof Strip */}
-        <section className="border-y border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="mx-auto grid max-w-[1120px] grid-cols-2 divide-x divide-y divide-[var(--border-hairline)] md:grid-cols-4 md:divide-y-0">
-            {PROOF_METRICS.map((m) => (
-              <div key={m.label} className="px-5 py-5 md:px-6">
-                <div className="type-kpi text-[var(--text-ink)]">{m.value}</div>
-                <div className="mt-1 text-[12.5px] font-medium text-[var(--text-ink)]">
-                  {m.label}
-                </div>
-                <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">{m.sub}</div>
-              </div>
-            ))}
+        {/* Specification Table (replaces 4-stat strip) */}
+        <section className="border-t border-[var(--rule-ink)] py-12">
+          <div className="mx-auto max-w-[1160px] px-5 md:px-8">
+            <div className="cadence-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Parameter</th>
+                    <th scope="col" className="num">Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {PROOF_METRICS.map((m) => (
+                    <tr key={m.label}>
+                      <td>
+                        <div className="font-medium text-[var(--text-ink)]">{m.label}</div>
+                        <div className="text-[11.5px] text-[var(--text-muted)]">{m.sub}</div>
+                      </td>
+                      <td className="num">
+                        <span className="type-kpi text-[var(--text-ink)]">{m.value}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        {/* 3 Alternating Engine Deep-Dive Rows */}
-        <section className="py-16 md:py-24">
-          <div className="mx-auto max-w-[1120px] px-5 md:px-8">
+        {/* Three Plates */}
+        <section className="border-t border-[var(--rule-ink)] py-14 md:py-20">
+          <div className="mx-auto max-w-[1160px] px-5 md:px-8">
             <LandingEditorialShowcase />
           </div>
         </section>
 
-        {/* Transparent Pricing with USD / INR UPI Toggle */}
+        {/* Pricing Comparison Table */}
         <LandingPricingSection hasSession={hasSession} />
       </main>
 
       <footer
         role="contentinfo"
-        className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-8"
+        className="border-t border-[var(--rule-ink)] bg-[var(--bg-canvas)] py-7"
       >
-        <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-5 text-[12px] text-[var(--text-muted)] md:px-8">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-4 px-5 md:px-8">
+          <div className="flex items-center gap-3 text-[12px] text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-2 font-medium text-[var(--text-ink)]">
               <CadenceMark size={13} />
               Cadence
             </span>
             <span>Interview practice for software engineers</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4 font-mono-tabular text-[10px] uppercase tracking-[0.085em]">
             <a href="#engine" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
               How it works
             </a>
