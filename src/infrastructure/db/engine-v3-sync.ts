@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import type { AttemptEvent } from "@/domain/engine";
 import {
   createDas3hUserWeights,
+  type Das3hUserWeights,
   predictDas3h,
   updateDas3hFtrl,
 } from "@/domain/engine/das3h-online";
@@ -45,6 +46,49 @@ import {
 } from "../codec/packed-skill-state";
 import type { DrizzleDb } from "./client";
 import { attemptLedgerV3, userEngineStateV3 } from "./schema";
+
+function deserializeDas3hWeights(blob: Buffer | Uint8Array | null | undefined): Das3hUserWeights {
+  const fresh = createDas3hUserWeights();
+  if (!blob || blob.byteLength < 10) return fresh;
+  try {
+    const parsed = JSON.parse(Buffer.from(blob).toString("utf8")) as {
+      alphaUser?: number;
+      wCorrect?: number[];
+      wAttempt?: number[];
+      zCorrect?: number[];
+      nCorrect?: number[];
+      zAttempt?: number[];
+      nAttempt?: number[];
+    };
+    if (typeof parsed.alphaUser === "number" && Number.isFinite(parsed.alphaUser)) {
+      fresh.alphaUser = parsed.alphaUser;
+    }
+    if (Array.isArray(parsed.wCorrect)) fresh.wCorrect.set(parsed.wCorrect.slice(0, 5));
+    if (Array.isArray(parsed.wAttempt)) fresh.wAttempt.set(parsed.wAttempt.slice(0, 5));
+    if (Array.isArray(parsed.zCorrect)) fresh.zCorrect.set(parsed.zCorrect.slice(0, 5));
+    if (Array.isArray(parsed.nCorrect)) fresh.nCorrect.set(parsed.nCorrect.slice(0, 5));
+    if (Array.isArray(parsed.zAttempt)) fresh.zAttempt.set(parsed.zAttempt.slice(0, 5));
+    if (Array.isArray(parsed.nAttempt)) fresh.nAttempt.set(parsed.nAttempt.slice(0, 5));
+  } catch {
+    // Legacy zero-padded buffer: start from clean weights and overwrite on next save
+  }
+  return fresh;
+}
+
+function serializeDas3hWeights(u: Das3hUserWeights): Buffer {
+  return Buffer.from(
+    JSON.stringify({
+      alphaUser: u.alphaUser,
+      wCorrect: Array.from(u.wCorrect),
+      wAttempt: Array.from(u.wAttempt),
+      zCorrect: Array.from(u.zCorrect),
+      nCorrect: Array.from(u.nCorrect),
+      zAttempt: Array.from(u.zAttempt),
+      nAttempt: Array.from(u.nAttempt),
+    }),
+    "utf8",
+  );
+}
 
 let cachedSspPolicy: SspMmcPolicyTable | null = null;
 
@@ -121,7 +165,8 @@ export async function syncAttemptToEngineV3(
         : 3;
 
   const policy = getSspMmcPolicy();
-  const das3h = createDas3hUserWeights();
+  // BUG-11: Hydrate persisted online DAS3H weights instead of recreating & discarding per attempt
+  const das3h = deserializeDas3hWeights(existing?.mlWeightsBlob);
   let lastRetention = 0.9;
   let lastIntervalDays = 1;
   let lastDas3hProb = 0.5;
@@ -248,9 +293,7 @@ export async function syncAttemptToEngineV3(
   const packed = Buffer.from(packSkillStates(nodes));
   const nextVersion = (existing?.stateVersion ?? 0) + 1;
 
-  const emptyMlWeights = existing?.mlWeightsBlob
-    ? Buffer.from(existing.mlWeightsBlob)
-    : Buffer.alloc(320);
+  const persistedMlWeights = serializeDas3hWeights(das3h);
 
   await orm
     .insert(userEngineStateV3)
@@ -258,7 +301,7 @@ export async function syncAttemptToEngineV3(
       userId,
       stateVersion: nextVersion,
       skillBlob3840b: packed,
-      mlWeightsBlob: emptyMlWeights,
+      mlWeightsBlob: persistedMlWeights,
       confirmedCount,
       overallMasteryBp,
       todayPlanCompact: (existing?.todayPlanCompact as Record<string, unknown> | undefined) ?? {},
@@ -271,6 +314,7 @@ export async function syncAttemptToEngineV3(
       set: {
         stateVersion: sql`${userEngineStateV3.stateVersion} + 1`,
         skillBlob3840b: packed,
+        mlWeightsBlob: persistedMlWeights,
         confirmedCount,
         overallMasteryBp,
         updatedAt: nowMs,

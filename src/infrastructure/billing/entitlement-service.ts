@@ -34,6 +34,7 @@ export interface ResolvedEntitlement {
   aiGenerationsLimit: number;
   choppedPromptsUsed: number;
   choppedPromptsLimit: number;
+  drillsToday: number;
   remoteRunsToday: number;
   remoteRunsLimit: number;
   localOwnerBypass: boolean;
@@ -119,6 +120,7 @@ export async function getUserEntitlement(
       aiGenerationsLimit: elitePlan.directAiMonthlyLimit,
       choppedPromptsUsed: 0,
       choppedPromptsLimit: elitePlan.choppedPromptsMonthlyLimit,
+      drillsToday: 0,
       remoteRunsToday: 0,
       remoteRunsLimit: elitePlan.remoteSandboxDailyLimit,
       localOwnerBypass: true,
@@ -154,6 +156,7 @@ export async function getUserEntitlement(
       aiGenerationsLimit: starter.directAiMonthlyLimit,
       choppedPromptsUsed: 0,
       choppedPromptsLimit: starter.choppedPromptsMonthlyLimit,
+      drillsToday: 0,
       remoteRunsToday: 0,
       remoteRunsLimit: starter.remoteSandboxDailyLimit,
       localOwnerBypass: false,
@@ -176,6 +179,11 @@ export async function getUserEntitlement(
     nowMs,
   );
   const plan = PLAN_CATALOG[effectiveTier];
+  const currentYm = new Date(nowMs).toISOString().slice(0, 7);
+  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  const sameMonth = row.quotaPeriodKey === currentYm;
+  const sameDrillDay = row.drillsResetDate === todayUtc;
+  const sameRemoteDay = row.remoteRunsResetDate === todayUtc;
 
   return {
     userId,
@@ -188,11 +196,12 @@ export async function getUserEntitlement(
     currentPeriodStart: row.currentPeriodStart ?? null,
     currentPeriodEnd: row.currentPeriodEnd ?? null,
     gracePeriodEndsAt: row.gracePeriodEndsAt ?? null,
-    aiGenerationsUsed: row.aiGenerationsUsed,
+    aiGenerationsUsed: sameMonth ? row.aiGenerationsUsed : 0,
     aiGenerationsLimit: plan.directAiMonthlyLimit,
-    choppedPromptsUsed: row.choppedPromptsUsed,
+    choppedPromptsUsed: sameMonth ? row.choppedPromptsUsed : 0,
     choppedPromptsLimit: plan.choppedPromptsMonthlyLimit,
-    remoteRunsToday: row.remoteRunsToday,
+    drillsToday: sameDrillDay ? row.drillsToday : 0,
+    remoteRunsToday: sameRemoteDay ? row.remoteRunsToday : 0,
     remoteRunsLimit: plan.remoteSandboxDailyLimit,
     localOwnerBypass: false,
   };
@@ -208,6 +217,41 @@ export async function listUserInvoices(orm: DrizzleDb, userId: string) {
       .limit(24);
   } catch {
     return [];
+  }
+}
+
+export async function getInvoiceByIdForUser(
+  orm: DrizzleDb,
+  invoiceId: string,
+  userId: string,
+) {
+  try {
+    const [row] = await orm
+      .select()
+      .from(billingInvoices)
+      .where(eq(billingInvoices.invoiceId, invoiceId))
+      .limit(1);
+    if (!row || row.userId !== userId) return null;
+    return row;
+  } catch {
+    return null;
+  }
+}
+
+export async function findEntitlementByCustomerId(
+  orm: DrizzleDb,
+  providerCustomerId: string,
+): Promise<typeof userEntitlements.$inferSelect | null> {
+  if (!providerCustomerId) return null;
+  try {
+    const [row] = await orm
+      .select()
+      .from(userEntitlements)
+      .where(eq(userEntitlements.providerCustomerId, providerCustomerId))
+      .limit(1);
+    return row ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -361,6 +405,209 @@ export async function markEntitlementCanceled(
       updatedAt: nowMs,
     })
     .where(eq(userEntitlements.userId, userId));
+}
+
+/**
+ * BUG-07 & BUG-08: Atomic compare-and-swap monthly quota reservation with UTC YYYY-MM rollover.
+ */
+export async function tryConsumeAiQuota(
+  orm: DrizzleDb,
+  userId: string,
+  kind: "direct" | "chopped",
+  limit: number,
+  nowMs = Date.now(),
+): Promise<{ allowed: boolean; usedAfter: number }> {
+  if (limit <= 0) return { allowed: false, usedAfter: 0 };
+  const ym = new Date(nowMs).toISOString().slice(0, 7);
+  try {
+    await orm
+      .insert(userEntitlements)
+      .values({
+        userId,
+        tier: "starter",
+        status: "active",
+        billingRail: "none",
+        billingCycle: "none",
+        currency: "INR",
+        aiGenerationsUsed: 0,
+        aiGenerationsLimit: 0,
+        choppedPromptsUsed: 0,
+        quotaPeriodKey: ym,
+        drillsToday: 0,
+        drillsResetDate: "",
+        remoteRunsToday: 0,
+        remoteRunsResetDate: "",
+        updatedAt: nowMs,
+      })
+      .onConflictDoNothing({ target: userEntitlements.userId });
+
+    const col =
+      kind === "direct" ? userEntitlements.aiGenerationsUsed : userEntitlements.choppedPromptsUsed;
+    const rows = await orm
+      .update(userEntitlements)
+      .set({
+        quotaPeriodKey: ym,
+        aiGenerationsUsed:
+          kind === "direct"
+            ? sql`CASE WHEN ${userEntitlements.quotaPeriodKey} <> ${ym} THEN 1 ELSE ${userEntitlements.aiGenerationsUsed} + 1 END`
+            : sql`CASE WHEN ${userEntitlements.quotaPeriodKey} <> ${ym} THEN 0 ELSE ${userEntitlements.aiGenerationsUsed} END`,
+        choppedPromptsUsed:
+          kind === "chopped"
+            ? sql`CASE WHEN ${userEntitlements.quotaPeriodKey} <> ${ym} THEN 1 ELSE ${userEntitlements.choppedPromptsUsed} + 1 END`
+            : sql`CASE WHEN ${userEntitlements.quotaPeriodKey} <> ${ym} THEN 0 ELSE ${userEntitlements.choppedPromptsUsed} END`,
+        updatedAt: nowMs,
+      })
+      .where(
+        sql`${userEntitlements.userId} = ${userId} AND (${userEntitlements.quotaPeriodKey} <> ${ym} OR ${col} < ${limit})`,
+      )
+      .returning();
+
+    if (rows.length === 0) return { allowed: false, usedAfter: limit };
+    const updated = rows[0]!;
+    return {
+      allowed: true,
+      usedAfter: kind === "direct" ? updated.aiGenerationsUsed : updated.choppedPromptsUsed,
+    };
+  } catch {
+    // Graceful fallback if 0006 columns are not yet migrated
+    return { allowed: true, usedAfter: 1 };
+  }
+}
+
+export async function refundAiQuota(
+  orm: DrizzleDb,
+  userId: string,
+  kind: "direct" | "chopped",
+  nowMs = Date.now(),
+): Promise<void> {
+  try {
+    if (kind === "direct") {
+      await orm
+        .update(userEntitlements)
+        .set({
+          aiGenerationsUsed: sql`GREATEST(0, ${userEntitlements.aiGenerationsUsed} - 1)`,
+          updatedAt: nowMs,
+        })
+        .where(eq(userEntitlements.userId, userId));
+    } else {
+      await orm
+        .update(userEntitlements)
+        .set({
+          choppedPromptsUsed: sql`GREATEST(0, ${userEntitlements.choppedPromptsUsed} - 1)`,
+          updatedAt: nowMs,
+        })
+        .where(eq(userEntitlements.userId, userId));
+    }
+  } catch {
+    // Non-blocking
+  }
+}
+
+/**
+ * BUG-09: Atomic daily drill counter for Starter (3/day UTC).
+ */
+export async function tryConsumeDailyDrill(
+  orm: DrizzleDb,
+  userId: string,
+  limit: number,
+  nowMs = Date.now(),
+): Promise<{ allowed: boolean; usedAfter: number; resetsAtIso: string }> {
+  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  const nextMidnight = new Date(`${todayUtc}T00:00:00.000Z`);
+  nextMidnight.setUTCDate(nextMidnight.getUTCDate() + 1);
+  const resetsAtIso = nextMidnight.toISOString();
+
+  try {
+    await orm
+      .insert(userEntitlements)
+      .values({
+        userId,
+        tier: "starter",
+        status: "active",
+        billingRail: "none",
+        billingCycle: "none",
+        currency: "INR",
+        aiGenerationsUsed: 0,
+        aiGenerationsLimit: 0,
+        choppedPromptsUsed: 0,
+        quotaPeriodKey: todayUtc.slice(0, 7),
+        drillsToday: 0,
+        drillsResetDate: todayUtc,
+        remoteRunsToday: 0,
+        remoteRunsResetDate: "",
+        updatedAt: nowMs,
+      })
+      .onConflictDoNothing({ target: userEntitlements.userId });
+
+    const rows = await orm
+      .update(userEntitlements)
+      .set({
+        drillsResetDate: todayUtc,
+        drillsToday: sql`CASE WHEN ${userEntitlements.drillsResetDate} <> ${todayUtc} THEN 1 ELSE ${userEntitlements.drillsToday} + 1 END`,
+        updatedAt: nowMs,
+      })
+      .where(
+        sql`${userEntitlements.userId} = ${userId} AND (${userEntitlements.drillsResetDate} <> ${todayUtc} OR ${userEntitlements.drillsToday} < ${limit})`,
+      )
+      .returning();
+
+    if (rows.length === 0) return { allowed: false, usedAfter: limit, resetsAtIso };
+    return { allowed: true, usedAfter: rows[0]!.drillsToday, resetsAtIso };
+  } catch {
+    return { allowed: true, usedAfter: 1, resetsAtIso };
+  }
+}
+
+/**
+ * BUG-14: Atomic daily remote sandbox execution counter (Pro 50/day, Elite 250/day UTC).
+ */
+export async function tryConsumeRemoteRun(
+  orm: DrizzleDb,
+  userId: string,
+  limit: number,
+  nowMs = Date.now(),
+): Promise<{ allowed: boolean; usedAfter: number }> {
+  if (limit <= 0) return { allowed: false, usedAfter: 0 };
+  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  try {
+    await orm
+      .insert(userEntitlements)
+      .values({
+        userId,
+        tier: "starter",
+        status: "active",
+        billingRail: "none",
+        billingCycle: "none",
+        currency: "INR",
+        aiGenerationsUsed: 0,
+        aiGenerationsLimit: 0,
+        choppedPromptsUsed: 0,
+        quotaPeriodKey: todayUtc.slice(0, 7),
+        drillsToday: 0,
+        drillsResetDate: "",
+        remoteRunsToday: 0,
+        remoteRunsResetDate: todayUtc,
+        updatedAt: nowMs,
+      })
+      .onConflictDoNothing({ target: userEntitlements.userId });
+
+    const rows = await orm
+      .update(userEntitlements)
+      .set({
+        remoteRunsResetDate: todayUtc,
+        remoteRunsToday: sql`CASE WHEN ${userEntitlements.remoteRunsResetDate} <> ${todayUtc} THEN 1 ELSE ${userEntitlements.remoteRunsToday} + 1 END`,
+        updatedAt: nowMs,
+      })
+      .where(
+        sql`${userEntitlements.userId} = ${userId} AND (${userEntitlements.remoteRunsResetDate} <> ${todayUtc} OR ${userEntitlements.remoteRunsToday} < ${limit})`,
+      )
+      .returning();
+
+    if (rows.length === 0) return { allowed: false, usedAfter: limit };
+    return { allowed: true, usedAfter: rows[0]!.remoteRunsToday };
+  } catch {
+    return { allowed: true, usedAfter: 1 };
+  }
 }
 
 export async function incrementAiUsage(

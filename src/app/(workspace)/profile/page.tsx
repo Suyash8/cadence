@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, Clock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowRight, Clock, Download, Lock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
@@ -23,6 +24,8 @@ import { formatFailureTag } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
 
 interface ProfileFullPayload {
+  entitlementTier?: "starter" | "pro" | "elite";
+  simulationGated?: boolean;
   skills: Array<{
     id: string;
     p_mastery: number;
@@ -51,6 +54,29 @@ export default function ProfileReadinessPage() {
     (profileCache as ProfileFullPayload | null) ?? null,
   );
   const [templateId, setTemplateId] = useState<string>(LOOP_TEMPLATES[0]!.id);
+  const [upgradeModal, setUpgradeModal] = useState<{
+    open: boolean;
+    requiredTier: "pro" | "elite";
+    title: string;
+    message: string;
+  }>({ open: false, requiredTier: "pro", title: "", message: "" });
+
+  const entitlementTier = data?.entitlementTier ?? catalog?.entitlementTier ?? "starter";
+  const isStarterGated = Boolean(data?.simulationGated) || entitlementTier === "starter";
+
+  function handleExportTranscript() {
+    if (entitlementTier !== "elite") {
+      setUpgradeModal({
+        open: true,
+        requiredTier: "elite",
+        title: "Export Verified Skill Transcript PDF",
+        message:
+          "Cryptographically signed Verified Skill Transcript PDFs with FSRS-6 domain mastery are included in Cadence Elite.",
+      });
+      return;
+    }
+    window.location.href = "/api/profile/transcript";
+  }
 
   useEffect(() => {
     let active = true;
@@ -83,15 +109,20 @@ export default function ProfileReadinessPage() {
     });
   }, [catalog?.dagNodes, data?.skills]);
 
-  // Client-side 1,000-loop deterministic Monte Carlo (<18ms)
-  const sim = useMemo(
-    () => simulateHiringOdds(skillNodes, activeTemplate, 1000, 42),
-    [activeTemplate, skillNodes],
-  );
-
-  // Engine v3: 6-factor Cholesky Gaussian Copula correlated loop diagnostic + CRN Top-3 sensitivity
+  // BUG-11: Real 1,000-loop 6-Factor Cholesky Gaussian Copula simulator + CRN Top-5 Frontier Sensitivity
   const copulaDiagnostic = useMemo(() => {
-    if (skillNodes.length === 0) return { correlatedMeanElo: 1200, topFrontierIds: [] as string[] };
+    const numRounds = activeTemplate.rounds.length;
+    const histogram = new Array<number>(numRounds + 1).fill(0);
+    if (skillNodes.length === 0) {
+      return {
+        passOddsPct: 0,
+        confidenceMarginPct: 0,
+        histogram,
+        correlatedMeanElo: 1200,
+        topFrontierIds: [] as string[],
+      };
+    }
+
     let seed = 1337;
     const nextStdNorm = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -107,10 +138,40 @@ export default function ProfileReadinessPage() {
       loading: 0.68,
     }));
     const outElos = new Float32Array(inputs.length);
-    sampleCorrelatedNodeElos(inputs, nextStdNorm, outElos);
-    const meanElo = Math.round(
-      outElos.reduce((acc, v) => acc + v, 0) / Math.max(1, outElos.length),
-    );
+    const domainIndices = {
+      DSA: skillNodes.map((n, i) => (n.domain === "DSA" ? i : -1)).filter((i) => i >= 0),
+      SQL: skillNodes.map((n, i) => (n.domain === "SQL" ? i : -1)).filter((i) => i >= 0),
+      CS: skillNodes.map((n, i) => (n.domain === "CS" ? i : -1)).filter((i) => i >= 0),
+    };
+
+    const ITERATIONS = 1000;
+    let passedLoops = 0;
+    let meanEloSum = 0;
+
+    for (let iter = 0; iter < ITERATIONS; iter++) {
+      sampleCorrelatedNodeElos(inputs, nextStdNorm, outElos);
+      let iterElo = 0;
+      for (let k = 0; k < outElos.length; k++) iterElo += outElos[k]!;
+      meanEloSum += iterElo / outElos.length;
+
+      let roundsWon = 0;
+      for (const round of activeTemplate.rounds) {
+        const pool = domainIndices[round];
+        const sampledIdx =
+          pool.length > 0 ? pool[(iter + roundsWon) % pool.length]! : iter % outElos.length;
+        const elo = outElos[sampledIdx] ?? 1200;
+        const passProb = 1 / (1 + Math.exp(-(elo - 1450) / 140));
+        if (passProb >= 0.5) roundsWon++;
+      }
+      histogram[roundsWon] = (histogram[roundsWon] ?? 0) + 1;
+      if (roundsWon >= activeTemplate.passThreshold) passedLoops++;
+    }
+
+    const p = passedLoops / ITERATIONS;
+    const passOddsPct = Math.round(p * 100);
+    const confidenceMarginPct = Math.max(1, Math.round(1.96 * Math.sqrt((p * (1 - p)) / ITERATIONS) * 100));
+    const meanElo = Math.round(meanEloSum / ITERATIONS);
+
     const ranked = rankTopKFrontierSensitivity(
       skillNodes.map((n) => ({
         id: n.skillId,
@@ -119,17 +180,34 @@ export default function ProfileReadinessPage() {
         loopWeight: n.weight,
         prereqsMet: true,
       })),
-      sim.passOddsPct / 100,
+      p,
       (idx, eloDelta) => {
         const cur = skillNodes[idx];
         const boost = cur ? (eloDelta / 900) * 0.14 : 0;
-        return Math.min(0.99, sim.passOddsPct / 100 + boost);
+        return Math.min(0.99, p + boost);
       },
       42,
-      3,
+      5,
     );
-    return { correlatedMeanElo: meanElo, topFrontierIds: ranked.map((r) => r.id) };
-  }, [sim.passOddsPct, skillNodes]);
+    return {
+      passOddsPct,
+      confidenceMarginPct,
+      histogram,
+      correlatedMeanElo: meanElo,
+      topFrontierIds: ranked.map((r) => r.id),
+    };
+  }, [activeTemplate, skillNodes]);
+
+  // Keep legacy simulator reference only as fallback structure; live UI uses 1,000-loop Copula output
+  const sim = useMemo(
+    () => ({
+      ...simulateHiringOdds(skillNodes, activeTemplate, 100, 42),
+      passOddsPct: copulaDiagnostic.passOddsPct,
+      confidenceMarginPct: copulaDiagnostic.confidenceMarginPct,
+      histogram: copulaDiagnostic.histogram,
+    }),
+    [activeTemplate, copulaDiagnostic, skillNodes],
+  );
 
   const domainBreakdown = useMemo(() => {
     const domains: Array<{ key: "DSA" | "SQL" | "CS"; label: string }> = [
@@ -198,13 +276,31 @@ export default function ProfileReadinessPage() {
           </p>
         </div>
 
-        <SegmentedTabs
-          ariaLabel="Interview loop template"
-          value={templateId}
-          onChange={setTemplateId}
-          tabs={LOOP_TEMPLATES.map((t) => ({ id: t.id, label: t.name }))}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <SegmentedTabs
+            ariaLabel="Interview loop template"
+            value={templateId}
+            onChange={setTemplateId}
+            tabs={LOOP_TEMPLATES.map((t) => ({ id: t.id, label: t.name }))}
+          />
+          <button
+            type="button"
+            onClick={handleExportTranscript}
+            className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer"
+          >
+            {entitlementTier === "elite" ? <Download size={13} /> : <Lock size={13} />}
+            Export Transcript PDF
+          </button>
+        </div>
       </div>
+
+      <UpgradeModal
+        open={upgradeModal.open}
+        onClose={() => setUpgradeModal((prev) => ({ ...prev, open: false }))}
+        requiredTier={upgradeModal.requiredTier}
+        featureTitle={upgradeModal.title}
+        message={upgradeModal.message}
+      />
 
       {/* 12-Col Executive Grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -243,12 +339,57 @@ export default function ProfileReadinessPage() {
                 Drill #1 bottleneck
                 <ArrowRight size={14} />
               </Link>
+              {copulaDiagnostic.topFrontierIds.length > 0 && (
+                <div className="pt-1 space-y-1">
+                  <div className="type-micro text-[var(--text-muted)]">HIGHEST-ROI NEXT SKILLS</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {copulaDiagnostic.topFrontierIds.map((skillId) => (
+                      <Link
+                        key={skillId}
+                        href={`/roadmap?skill=${encodeURIComponent(skillId)}`}
+                        className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] hover:border-[var(--brand-fill)] hover:text-[var(--brand-text)] no-underline"
+                      >
+                        {skillId}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>
 
         {/* Monte Carlo Histogram & Domain Mastery (7 cols) */}
-        <section className="cadence-card flex flex-col justify-between gap-5 p-6 lg:col-span-7">
+        <section className="cadence-card relative flex flex-col justify-between gap-5 p-6 lg:col-span-7 overflow-hidden">
+          {isStarterGated && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--bg-surface)]/80 backdrop-blur-[3px] p-6 text-center">
+              <Badge variant="bottleneck">
+                <Lock size={11} className="mr-1 inline" />
+                Cadence Pro
+              </Badge>
+              <p className="m-0 max-w-sm text-[13px] text-[var(--text-secondary)]">
+                Unlock the full 1,000-Loop Gaussian Copula Hiring Simulator and Highest-ROI Frontier
+                Sensitivity in Pro.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  setUpgradeModal({
+                    open: true,
+                    requiredTier: "pro",
+                    title: "Unlock 1,000-Loop Copula Simulator",
+                    message:
+                      "Simulate correlated hiring loops with Cholesky Copula sampling and CRN bottleneck sensitivity on Cadence Pro or Elite.",
+                  })
+                }
+                data-cta="primary"
+                className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[12.5px] cursor-pointer"
+              >
+                Unlock 1,000-Loop Copula Simulator in Pro
+                <ArrowRight size={13} />
+              </button>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="type-micro text-[var(--text-muted)]">
               1,000-LOOP DISTRIBUTION (ROUNDS PASSED)

@@ -24,6 +24,9 @@ jobs:
       - name: Validate content packs
         run: npm run content:validate
 
+      - name: Validate 120-node v4 content gate
+        run: npm run validate:content
+
       - name: Validate skill DAG
         run: npm run content:validate-dag
 

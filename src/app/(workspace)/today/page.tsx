@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import { CoreCsScenarioPanel } from "@/components/studio/CoreCsScenarioPanel";
 import { FsrsBar } from "@/components/studio/FsrsBar";
 import { HintLadder, type HintItem } from "@/components/studio/HintLadder";
@@ -26,11 +27,19 @@ import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
 import { HairlineProgress } from "@/components/ui/Progress";
 import { SegmentedTabs, UnderlineTabs } from "@/components/ui/Tabs";
-import { createPedagogyBanditArms, selectPedagogyArm } from "@/domain/engine/pedagogy-bandit";
+import {
+  createPedagogyBanditArms,
+  selectPedagogyArm,
+  updateLinUcbArm,
+} from "@/domain/engine/pedagogy-bandit";
 import { classifyStruggleMicroMl } from "@/domain/engine/wheel-spinning-ml";
 import { getMicroLessonForSkill } from "@/lib/content/microLessonsSeed";
 import { getPrimarySourcesForSkill } from "@/lib/content/readingMap";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import {
+  consumeStarterWasmRunIfLimited,
+  runPythonInWasm,
+} from "@/lib/sandbox/wasm-client";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
@@ -121,22 +130,66 @@ function TodayStudioInner() {
   const [skeletonMode, setSkeletonMode] = useState<"skeleton" | "blank">("blank");
   const [consecutiveMisses, setConsecutiveMisses] = useState(0);
 
-  // Elapsed timer
+  // Elapsed timer + real keystroke idle tracking (BUG-11)
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [idlePauseSecMax, setIdlePauseSecMax] = useState(0);
+  const lastKeystrokeAtRef = useRef<number>(Date.now());
+  const [dailyLimitModal, setDailyLimitModal] = useState<{ open: boolean; message: string }>({
+    open: false,
+    message: "",
+  });
 
-  // Engine v3: Real-time Beck-Gong wheel-spinning micro-ML + 4-Arm LinUCB pedagogy bandit
+  useEffect(() => {
+    const now = Date.now();
+    const gapSec = Math.max(0, Math.round((now - lastKeystrokeAtRef.current) / 1000));
+    if (gapSec > 5) {
+      setIdlePauseSecMax((prev) => Math.max(prev, Math.min(300, gapSec)));
+    }
+    lastKeystrokeAtRef.current = now;
+  }, [codeBuffer]);
+
+  // Engine v3: Real-time Beck-Gong wheel-spinning micro-ML + persisted 4-Arm LinUCB pedagogy bandit
   const banditArmsRef = useRef(createPedagogyBanditArms());
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("cadence-bandit-arms-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as Array<{ AInv: number[]; b: number[] }>;
+        if (Array.isArray(parsed) && parsed.length === 4) {
+          banditArmsRef.current = parsed.map((arm) => ({
+            AInv: new Float32Array(arm.AInv),
+            b: new Float32Array(arm.b),
+          }));
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const activeParSec = Math.max(
+    180,
+    ((selectedItemId ? catalogItemMap.get(selectedItemId)?.par_minutes : undefined) ?? 15) * 60,
+  );
+
   const struggleAssessment = useMemo(() => {
     return classifyStruggleMicroMl({
       elapsedSec,
-      parCompetentSec: 900,
-      idlePauseSecMax: 0,
+      parCompetentSec: activeParSec,
+      idlePauseSecMax,
       consecutiveSameErrorRuns: consecutiveMisses,
       astEditOscillationScore: consecutiveMisses >= 2 ? 0.65 : 0.1,
       testPassRatioSlope: runOutput.status === "passed" ? 0.5 : 0,
       hintHoverCount: hintsUnlockedCount,
     });
-  }, [consecutiveMisses, elapsedSec, hintsUnlockedCount, runOutput.status]);
+  }, [
+    activeParSec,
+    consecutiveMisses,
+    elapsedSec,
+    hintsUnlockedCount,
+    idlePauseSecMax,
+    runOutput.status,
+  ]);
 
   const pedagogySelection = useMemo(() => {
     const fatigue = Math.min(1, elapsedSec / 2700);
@@ -323,8 +376,8 @@ function TodayStudioInner() {
     return () => document.removeEventListener("mousedown", onOutside);
   }, [queueMenuOpen]);
 
-  // DSA Cmd+Enter Run & Cmd+Shift+Enter Submit
-  const handleRunLocalCheck = useCallback(() => {
+  // DSA Cmd+Enter Run & Cmd+Shift+Enter Submit (BUG-13 Pyodide WASM + BUG-14 /api/execute)
+  const handleRunLocalCheck = useCallback(async () => {
     setHasRunOnce(true);
     setMobilePane("output");
     const nonEmptyLines = codeBuffer
@@ -338,15 +391,88 @@ function TodayStudioInner() {
         message: "Buffer is still at starter template. Write your core invariant before running.",
         latencyMs: 12,
       });
-    } else {
+      return;
+    }
+
+    const tier = catalog?.entitlementTier ?? "starter";
+    if (editorLang === "python") {
+      if (!consumeStarterWasmRunIfLimited(tier)) {
+        setDailyLimitModal({
+          open: true,
+          message:
+            "Starter accounts include 15 browser WASM Python runs/day. Upgrade to Pro for unlimited browser runs.",
+        });
+        return;
+      }
+      setRunOutput({ status: "idle", message: "Running Python in browser WASM (3.0s limit)...", latencyMs: 0 });
+      const wasmRes = await runPythonInWasm(codeBuffer, 3000);
+      if (wasmRes.ok) {
+        setConsecutiveMisses(0);
+        setRunOutput({
+          status: "passed",
+          message: wasmRes.stdout
+            ? `WASM stdout:\n${wasmRes.stdout}`
+            : `Python WASM executed cleanly (${nonEmptyLines} lines). Press Submit (⌘⇧↵) to grade recall.`,
+          latencyMs: wasmRes.elapsedMs,
+        });
+      } else {
+        setConsecutiveMisses((c) => c + 1);
+        setRunOutput({
+          status: "needs_review",
+          message: wasmRes.stderr || "Python execution error.",
+          latencyMs: wasmRes.elapsedMs,
+        });
+      }
+      return;
+    }
+
+    // Remote C++20 / Java 21 / Go 1.23 execution via /api/execute
+    const t0 = performance.now();
+    setRunOutput({
+      status: "idle",
+      message: `Compiling & running ${editorLang.toUpperCase()} in remote sandbox...`,
+      latencyMs: 0,
+    });
+    const execRes = await apiFetch<{
+      ok?: boolean;
+      stdout?: string;
+      stderr?: string;
+      message?: string;
+    }>("/api/execute", {
+      method: "POST",
+      body: { language: editorLang, code: codeBuffer, stdin: "" },
+    });
+    const elapsedMs = Math.round(performance.now() - t0);
+    if (execRes.status === 402) {
+      setDailyLimitModal({
+        open: true,
+        message:
+          execRes.data?.message ??
+          "Remote C++, Java, and Go execution is included in Cadence Pro (50/day) and Elite (250/day).",
+      });
+      setRunOutput({
+        status: "needs_review",
+        message: "Remote compiled-language sandbox requires Cadence Pro or Elite.",
+        latencyMs: elapsedMs,
+      });
+      return;
+    }
+    if (execRes.ok && execRes.data?.ok) {
       setConsecutiveMisses(0);
       setRunOutput({
         status: "passed",
-        message: `Local syntax & invariant check ready (${nonEmptyLines} active lines). Press Submit (⌘⇧↵) to grade recall.`,
-        latencyMs: 18,
+        message: execRes.data.stdout || `${editorLang.toUpperCase()} executed cleanly.`,
+        latencyMs: elapsedMs,
+      });
+    } else {
+      setConsecutiveMisses((c) => c + 1);
+      setRunOutput({
+        status: "needs_review",
+        message: execRes.data?.stderr ?? execRes.error ?? "Sandbox execution failed.",
+        latencyMs: elapsedMs,
       });
     }
-  }, [codeBuffer]);
+  }, [catalog?.entitlementTier, codeBuffer, editorLang]);
 
   const handleSubmitDsa = useCallback(() => {
     setHasRunOnce(true);
@@ -408,7 +534,7 @@ function TodayStudioInner() {
       // Optimistic queue progress update
       if (solved) optimisticCompletePlanItem(selectedItemId);
 
-      const res = await apiFetch<AttemptFeedbackPayload>("/api/attempts", {
+      const res = await apiFetch<AttemptFeedbackPayload & { message?: string }>("/api/attempts", {
         method: "POST",
         body: {
           clientEventId: makeClientEventId("studio"),
@@ -418,10 +544,42 @@ function TodayStudioInner() {
           hintsUsed: Math.min(2, hintsUnlockedCount),
           elapsedMinutes: Math.max(1, Math.round(elapsedSec / 60)),
           timed: strictMode,
+          tacticArm: `linucb_arm_${pedagogySelection.armIndex}`,
           failureTags: solved ? [] : ["wrong_pattern"],
         },
       });
       setBusy(false);
+
+      if (res.status === 402) {
+        setDailyLimitModal({
+          open: true,
+          message:
+            res.data?.message ??
+            "Starter accounts include 3 logged drills per UTC day. Upgrade to Pro for unlimited daily drills.",
+        });
+        return;
+      }
+
+      // BUG-11: Update & persist 4-Arm LinUCB pedagogy bandit on drill submission
+      const reward = solved ? Math.max(0.2, 1 - hintsUnlockedCount * 0.25) : 0;
+      const arm = banditArmsRef.current[pedagogySelection.armIndex];
+      if (arm) {
+        const fatigue = Math.min(1, elapsedSec / 2700);
+        updateLinUcbArm(arm, [1, 0.45, 0.7, fatigue], reward);
+        try {
+          window.localStorage.setItem(
+            "cadence-bandit-arms-v1",
+            JSON.stringify(
+              banditArmsRef.current.map((a) => ({
+                AInv: Array.from(a.AInv),
+                b: Array.from(a.b),
+              })),
+            ),
+          );
+        } catch {
+          // ignore
+        }
+      }
 
       if (!res.ok) {
         pushToast({
@@ -1021,6 +1179,15 @@ function TodayStudioInner() {
             </Button>
           </>
         }
+      />
+
+      {/* Daily Drill Limit Upgrade Modal (Starter 3/day cap) */}
+      <UpgradeModal
+        open={dailyLimitModal.open}
+        onClose={() => setDailyLimitModal((prev) => ({ ...prev, open: false }))}
+        requiredTier="pro"
+        featureTitle="Daily Starter Drill Limit Reached"
+        message={dailyLimitModal.message}
       />
 
       {/* Peak-End Queue Cleared Modal */}

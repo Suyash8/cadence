@@ -1,6 +1,14 @@
 "use client";
 
-import { ArrowRight, CreditCard, FileText, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  CreditCard,
+  Download,
+  FileText,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -50,6 +58,7 @@ export default function BillingSettingsPage() {
   const [data, setData] = useState<BillingStatusPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [extending, setExtending] = useState(false);
+  const [canceling, setCanceling] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,6 +88,24 @@ export default function BillingSettingsPage() {
       title: res.ok
         ? res.data?.message ?? `90-Day UPI Sprint extension order (${res.data?.orderId}) ready`
         : "Unable to create extension order",
+      durationMs: 3200,
+    });
+  }
+
+  async function handleManageOrCancel() {
+    setCanceling(true);
+    const res = await apiFetch<{ portalUrl?: string; message?: string }>("/api/billing/cancel", {
+      method: "POST",
+    });
+    setCanceling(false);
+    if (res.ok && res.data?.portalUrl) {
+      window.location.href = res.data.portalUrl;
+      return;
+    }
+    pushToast({
+      title: res.ok
+        ? res.data?.message ?? "Subscription status updated"
+        : "Unable to manage subscription right now",
       durationMs: 3200,
     });
   }
@@ -148,14 +175,25 @@ export default function BillingSettingsPage() {
             </p>
           </div>
 
-          <Button
-            variant="secondary"
-            disabled={extending}
-            onClick={() => void handleExtendSprintPass()}
-          >
-            <Zap size={14} />
-            {extending ? "Preparing UPI Pass..." : "Extend 90-Day UPI Sprint Pass"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              disabled={extending}
+              onClick={() => void handleExtendSprintPass()}
+            >
+              <Zap size={14} />
+              {extending ? "Preparing UPI Pass..." : "Extend 90-Day UPI Sprint Pass"}
+            </Button>
+            {tier !== "starter" && (
+              <Button
+                variant="secondary"
+                disabled={canceling}
+                onClick={() => void handleManageOrCancel()}
+              >
+                {canceling ? "Opening..." : "Manage / Cancel Subscription"}
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Live Quota Meters */}
@@ -219,7 +257,8 @@ export default function BillingSettingsPage() {
                   <th className="py-2 pr-4 font-medium">Plan</th>
                   <th className="py-2 pr-4 font-medium">Subtotal</th>
                   <th className="py-2 pr-4 font-medium">GST</th>
-                  <th className="py-2 font-medium">Total</th>
+                  <th className="py-2 pr-4 font-medium">Total</th>
+                  <th className="py-2 font-medium">Receipt</th>
                 </tr>
               </thead>
               <tbody>
@@ -240,8 +279,17 @@ export default function BillingSettingsPage() {
                     <td className="py-2.5 pr-4 font-mono">
                       {formatMinorCurrency(inv.gstMinor, inv.currency)}
                     </td>
-                    <td className="py-2.5 font-mono font-semibold text-[var(--text-ink)]">
+                    <td className="py-2.5 pr-4 font-mono font-semibold text-[var(--text-ink)]">
                       {formatMinorCurrency(inv.totalMinor, inv.currency)}
+                    </td>
+                    <td className="py-2.5">
+                      <a
+                        href={`/api/billing/invoices/${encodeURIComponent(inv.invoiceId)}/pdf`}
+                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--brand-text)] hover:underline no-underline"
+                      >
+                        <Download size={12} />
+                        PDF
+                      </a>
                     </td>
                   </tr>
                 ))}

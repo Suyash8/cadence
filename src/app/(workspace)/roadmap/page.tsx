@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
@@ -52,6 +53,8 @@ interface PositionedNode {
   roiPct: number;
   isTopBottleneck: boolean;
   locked: boolean;
+  planLocked: boolean;
+  requiredTier: "pro" | "elite" | null;
   status: HumanSkillStatus;
 }
 
@@ -108,9 +111,11 @@ function computeTopologicalLayout(
       const attempts = s ? s.evidence_count : 0;
       const roiPct = leverMap.get(node.id) ?? (pKnown < 0.7 ? Number(((1 - pKnown) * 4.2).toFixed(1)) : 0.8);
       const isTopBottleneck = node.id === topBottleneckId || (roiPct >= 4.5 && attempts > 0);
+      const planLocked = Boolean(node.locked);
       const locked =
-        node.prerequisites.length > 0 &&
-        node.prerequisites.every((pid) => (skillMap.get(pid)?.bkt_p_known ?? 0) < 0.45);
+        planLocked ||
+        (node.prerequisites.length > 0 &&
+          node.prerequisites.every((pid) => (skillMap.get(pid)?.bkt_p_known ?? 0) < 0.45));
 
       const status = translateSkillTelemetry({
         pKnown,
@@ -131,6 +136,8 @@ function computeTopologicalLayout(
         roiPct,
         isTopBottleneck,
         locked,
+        planLocked,
+        requiredTier: node.requiredTier ?? null,
         status,
       });
     });
@@ -155,6 +162,11 @@ function RoadmapDagInner() {
   const [bottlenecksOnly, setBottlenecksOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(initialSkill);
+  const [lockedModal, setLockedModal] = useState<{
+    open: boolean;
+    nodeName: string;
+    requiredTier: "pro" | "elite";
+  }>({ open: false, nodeName: "", requiredTier: "pro" });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tier0Collapsed, setTier0Collapsed] = useState(false);
   const [mobileMode, setMobileMode] = useState<"accordion" | "canvas">("accordion");
@@ -587,7 +599,17 @@ function RoadmapDagInner() {
               <button
                 key={p.node.id}
                 type="button"
-                onClick={() => setSelectedId(p.node.id)}
+                onClick={() => {
+                  if (p.planLocked) {
+                    setLockedModal({
+                      open: true,
+                      nodeName: p.node.name,
+                      requiredTier: p.requiredTier === "elite" ? "elite" : "pro",
+                    });
+                    return;
+                  }
+                  setSelectedId(p.node.id);
+                }}
                 onMouseEnter={() => setHoveredId(p.node.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 style={{
@@ -595,7 +617,7 @@ function RoadmapDagInner() {
                   top: p.y,
                   width: NODE_W,
                   height: NODE_H,
-                  opacity: dimmed ? 0.28 : p.locked ? 0.6 : 1,
+                  opacity: dimmed ? 0.28 : p.planLocked ? 0.45 : p.locked ? 0.6 : 1,
                 }}
                 className={`absolute flex flex-col justify-between overflow-hidden rounded-[6px] border px-2.5 py-2 text-left cursor-pointer transition-[opacity,border-color] duration-150 ${
                   p.status.kind === "bottleneck" || isSelected
@@ -851,6 +873,14 @@ function RoadmapDagInner() {
           </div>
         )}
       </Drawer>
+
+      <UpgradeModal
+        open={lockedModal.open}
+        onClose={() => setLockedModal((prev) => ({ ...prev, open: false }))}
+        requiredTier={lockedModal.requiredTier}
+        featureTitle={`Unlock "${lockedModal.nodeName}"`}
+        message={`"${lockedModal.nodeName}" is part of the Cadence ${lockedModal.requiredTier === "elite" ? "Elite (Tier 5 Staff)" : "Pro (Tiers 1–4)"} curriculum. Upgrade to unlock full in-app problem statements, hints, and adaptive scheduling.`}
+      />
     </div>
   );
 }

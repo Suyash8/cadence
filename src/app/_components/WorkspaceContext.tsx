@@ -88,6 +88,10 @@ export interface CatalogItemDto {
   par_minutes: number;
   tags: string[];
   verified_at: string | null;
+  locked?: boolean;
+  requiredTier?: "pro" | "elite" | null;
+  statement_md?: string;
+  starter_code?: Record<string, string>;
 }
 
 export interface DagNodeDto {
@@ -96,6 +100,9 @@ export interface DagNodeDto {
   domain: "dsa" | "sql" | "core_cs";
   category: string;
   prerequisites: string[];
+  tier?: number;
+  locked?: boolean;
+  requiredTier?: "pro" | "elite" | null;
 }
 
 export interface CoreCsCardDto {
@@ -123,6 +130,7 @@ export interface MachineCodingDto {
 }
 
 export interface CatalogPayload {
+  entitlementTier?: "starter" | "pro" | "elite";
   dagNodes: DagNodeDto[];
   items: CatalogItemDto[];
   sqlDrills: SqlDrillSpec[];
@@ -243,7 +251,7 @@ export function WorkspaceProvider({
     needsOnboardRef.current = onNeedsOnboarding;
   }, [onAuthFailure, onNeedsOnboarding]);
 
-  const refreshMe = useCallback(async (): Promise<AuthMeResponse | null> => {
+  const refreshMe = useCallback(async (): Promise<BootstrapResponse | null> => {
     // Single-roundtrip CQRS bootstrap hydration (< 35ms P95) replacing legacy /api/auth/me waterfall
     const res = await apiFetch<BootstrapResponse>("/api/bootstrap");
     if (!res.ok || !res.data || !res.data.profile) {
@@ -300,12 +308,52 @@ export function WorkspaceProvider({
     await Promise.all([refreshCatalog(), refreshPlan()]);
   }, [refreshCatalog, refreshPlan]);
 
+  // BUG-10: Zero redundant /api/catalog or /api/plan/today calls on warm cache / pre-projected boot
   useEffect(() => {
     let active = true;
     (async () => {
-      const authed = await refreshMe();
-      if (!active || !authed) return;
-      await Promise.all([refreshCatalog(), refreshPlan()]);
+      const boot = await refreshMe();
+      if (!active || !boot) return;
+
+      let loadedFromCache = false;
+      if (boot.catalogVersion) {
+        try {
+          const cachedVer = window.localStorage.getItem("cadence-catalog-ver");
+          const cachedRaw = window.localStorage.getItem("cadence-catalog-json");
+          if (cachedVer === boot.catalogVersion && cachedRaw) {
+            setCatalog(JSON.parse(cachedRaw) as CatalogPayload);
+            loadedFromCache = true;
+          }
+        } catch {
+          loadedFromCache = false;
+        }
+      }
+
+      const pending: Array<Promise<unknown>> = [];
+      if (!loadedFromCache) {
+        pending.push(
+          refreshCatalog().then((fresh) => {
+            if (fresh && boot.catalogVersion) {
+              try {
+                window.localStorage.setItem("cadence-catalog-ver", boot.catalogVersion);
+                window.localStorage.setItem("cadence-catalog-json", JSON.stringify(fresh));
+              } catch {
+                // Ignore localStorage quota errors
+              }
+            }
+          }),
+        );
+      }
+
+      if (boot.dashboard?.todayPlan) {
+        setPlanToday(boot.dashboard.todayPlan as PlanTodayResponse);
+      } else {
+        pending.push(refreshPlan());
+      }
+
+      if (pending.length > 0) {
+        await Promise.all(pending);
+      }
     })();
     return () => {
       active = false;

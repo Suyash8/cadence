@@ -9,6 +9,8 @@ export const DagNodePackSchema = z
     name: z.string().min(1),
     domain: DomainSchema,
     category: z.string().min(1),
+    tier: z.number().int().min(0).max(5).optional(),
+    slotIndex: z.number().int().min(0).max(119).optional(),
     prerequisites: z.array(z.string().min(1)).max(3),
     aliases: z.array(z.string().trim().min(1)).min(1),
     interview_weights: z.record(z.string().min(1), z.number().gt(0).lte(1)),
@@ -19,7 +21,7 @@ export const DagNodePackSchema = z
 export const SkillDagPackSchema = z
   .object({
     version: z.string().min(1),
-    nodes: z.array(DagNodePackSchema).length(72),
+    nodes: z.array(DagNodePackSchema).length(120),
   })
   .strict();
 
@@ -99,6 +101,26 @@ export const DsaProblemItemSchema = z
     testcases_ref: z.string().nullable(),
     verified_at: z.string().nullable(),
     source: z.string().min(1),
+    statement_md: z.string().min(20).optional(),
+    starter_code: z
+      .object({
+        python: z.string().min(1),
+        cpp: z.string().min(1),
+        java: z.string().min(1),
+        go: z.string().min(1),
+      })
+      .optional(),
+    test_cases: z
+      .array(
+        z.object({
+          name: z.string().min(1),
+          input: z.string(),
+          expected: z.string(),
+          visibility: z.enum(["public", "hidden"]),
+        }),
+      )
+      .min(8)
+      .optional(),
   })
   .strict();
 

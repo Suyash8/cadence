@@ -1,4 +1,9 @@
+import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  getUserEntitlement,
+  tryConsumeDailyDrill,
+} from "@/infrastructure/billing/entitlement-service";
 import { syncAttemptToEngineV3 } from "@/infrastructure/db/engine-v3-sync";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
@@ -53,6 +58,25 @@ export async function POST(req: Request): Promise<Response> {
 
   const parsed = await parseJsonBody(req, LogAttemptBodySchema);
   if (!parsed.ok) return parsed.response;
+
+  // BUG-09: Enforce Starter 3 drills/day UTC cap atomically on server
+  const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
+  if (entitlement.tier === "starter") {
+    const drillQuota = await tryConsumeDailyDrill(ctx.db.orm, auth.session.userId, 3);
+    if (!drillQuota.allowed) {
+      return NextResponse.json(
+        {
+          code: "DAILY_DRILL_LIMIT",
+          requiredTier: "pro",
+          resetsAtIso: drillQuota.resetsAtIso,
+          message:
+            "Starter accounts include 3 logged drills per UTC day. Upgrade to Pro for unlimited daily drills.",
+          upgradeUrl: "/pricing",
+        },
+        { status: 402 },
+      );
+    }
+  }
 
   const b = parsed.data;
   const result = await ctx.logAttempt.execute({

@@ -35,6 +35,56 @@ export async function POST(req: Request): Promise<Response> {
 
   if (keyId && keySecret) {
     const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+
+    // BUG-02: Monthly INR plans MUST use Razorpay /v1/subscriptions (UPI Autopay e-Mandate)
+    if (billingCycle === "monthly") {
+      const planId =
+        tier === "elite"
+          ? process.env.RAZORPAY_PLAN_ELITE_MONTHLY_INR
+          : process.env.RAZORPAY_PLAN_PRO_MONTHLY_INR;
+      if (!planId) {
+        return NextResponse.json(
+          { error: "Monthly Razorpay plan ID not configured." },
+          { status: 500 },
+        );
+      }
+      const subRes = await fetch("https://api.razorpay.com/v1/subscriptions", {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${basicAuth}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          plan_id: planId,
+          total_count: 60,
+          customer_notify: 1,
+          notes: {
+            user_id: auth.session.userId,
+            tier,
+            billing_cycle: "monthly",
+            ...(gstin ? { gstin } : {}),
+          },
+        }),
+      });
+      if (!subRes.ok) {
+        return NextResponse.json(
+          { error: "Unable to create Razorpay subscription." },
+          { status: 502 },
+        );
+      }
+      const sub = (await subRes.json()) as { id: string };
+      return authedJsonResponse(auth, {
+        mode: "live",
+        keyId,
+        subscriptionId: sub.id,
+        amountMinor,
+        currency: "INR",
+        tier,
+        billingCycle,
+        gst,
+      });
+    }
+
     const orderRes = await fetch("https://api.razorpay.com/v1/orders", {
       method: "POST",
       headers: {

@@ -1,0 +1,869 @@
+{
+  "version": "2.0.0",
+  "lessons": [
+    {
+      "id": "ml.found.big_o_complexity",
+      "subskill_id": "found.big_o_complexity",
+      "tier": 0,
+      "title": "Big-O Time & Space Complexity \u2014 Core Mental Model",
+      "mental_model": "Master Big-O Time & Space Complexity by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Big-O Time & Space Complexity.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Big-O Time & Space Complexity, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Big-O Time & Space Complexity solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Big-O Time & Space Complexity."
+      }
+    },
+    {
+      "id": "ml.found.arrays_memory",
+      "subskill_id": "found.arrays_memory",
+      "tier": 0,
+      "title": "Contiguous Arrays & Indexing \u2014 Core Mental Model",
+      "mental_model": "Master Contiguous Arrays & Indexing by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Contiguous Arrays & Indexing.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Contiguous Arrays & Indexing, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Contiguous Arrays & Indexing solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Contiguous Arrays & Indexing."
+      }
+    },
+    {
+      "id": "ml.found.strings_utf8",
+      "subskill_id": "found.strings_utf8",
+      "tier": 0,
+      "title": "Strings, ASCII & Immutability \u2014 Core Mental Model",
+      "mental_model": "Master Strings, ASCII & Immutability by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Strings, ASCII & Immutability.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Strings, ASCII & Immutability, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Strings, ASCII & Immutability solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Strings, ASCII & Immutability."
+      }
+    },
+    {
+      "id": "ml.found.hash_basics",
+      "subskill_id": "found.hash_basics",
+      "tier": 0,
+      "title": "Hash Tables & Collisions \u2014 Core Mental Model",
+      "mental_model": "Master Hash Tables & Collisions by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Hash Tables & Collisions.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Hash Tables & Collisions, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Hash Tables & Collisions solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Hash Tables & Collisions."
+      }
+    },
+    {
+      "id": "ml.found.loops_invariants",
+      "subskill_id": "found.loops_invariants",
+      "tier": 0,
+      "title": "Loop Invariants & Boundary Proofs \u2014 Core Mental Model",
+      "mental_model": "Master Loop Invariants & Boundary Proofs by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Loop Invariants & Boundary Proofs.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Loop Invariants & Boundary Proofs, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Loop Invariants & Boundary Proofs solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Loop Invariants & Boundary Proofs."
+      }
+    },
+    {
+      "id": "ml.found.recursion_stack",
+      "subskill_id": "found.recursion_stack",
+      "tier": 0,
+      "title": "Recursion & Call Stack Frames \u2014 Core Mental Model",
+      "mental_model": "Master Recursion & Call Stack Frames by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Recursion & Call Stack Frames.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Recursion & Call Stack Frames, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Recursion & Call Stack Frames solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Recursion & Call Stack Frames."
+      }
+    },
+    {
+      "id": "ml.found.sorting_basics",
+      "subskill_id": "found.sorting_basics",
+      "tier": 0,
+      "title": "Comparison Sorts & Stability \u2014 Core Mental Model",
+      "mental_model": "Master Comparison Sorts & Stability by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Comparison Sorts & Stability.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Comparison Sorts & Stability, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Comparison Sorts & Stability solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Comparison Sorts & Stability."
+      }
+    },
+    {
+      "id": "ml.found.linked_list_refs",
+      "subskill_id": "found.linked_list_refs",
+      "tier": 0,
+      "title": "Singly Linked Lists & Pointers \u2014 Core Mental Model",
+      "mental_model": "Master Singly Linked Lists & Pointers by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Singly Linked Lists & Pointers.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Singly Linked Lists & Pointers, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Singly Linked Lists & Pointers solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Singly Linked Lists & Pointers."
+      }
+    },
+    {
+      "id": "ml.found.stacks_queues_basics",
+      "subskill_id": "found.stacks_queues_basics",
+      "tier": 0,
+      "title": "Stacks, Queues & Deques \u2014 Core Mental Model",
+      "mental_model": "Master Stacks, Queues & Deques by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Stacks, Queues & Deques.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Stacks, Queues & Deques, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Stacks, Queues & Deques solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Stacks, Queues & Deques."
+      }
+    },
+    {
+      "id": "ml.found.binary_search_basics",
+      "subskill_id": "found.binary_search_basics",
+      "tier": 0,
+      "title": "Binary Search on Sorted Arrays \u2014 Core Mental Model",
+      "mental_model": "Master Binary Search on Sorted Arrays by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Binary Search on Sorted Arrays.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Binary Search on Sorted Arrays, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Binary Search on Sorted Arrays solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Binary Search on Sorted Arrays."
+      }
+    },
+    {
+      "id": "ml.found.trees_traversal_basics",
+      "subskill_id": "found.trees_traversal_basics",
+      "tier": 0,
+      "title": "Binary Trees & DFS/BFS Basics \u2014 Core Mental Model",
+      "mental_model": "Master Binary Trees & DFS/BFS Basics by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Binary Trees & DFS/BFS Basics.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Binary Trees & DFS/BFS Basics, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Binary Trees & DFS/BFS Basics solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Binary Trees & DFS/BFS Basics."
+      }
+    },
+    {
+      "id": "ml.found.graphs_adjacency",
+      "subskill_id": "found.graphs_adjacency",
+      "tier": 0,
+      "title": "Graph Representations (Adj List/Matrix) \u2014 Core Mental Model",
+      "mental_model": "Master Graph Representations (Adj List/Matrix) by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Graph Representations (Adj List/Matrix).",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Graph Representations (Adj List/Matrix), leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Graph Representations (Adj List/Matrix) solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Graph Representations (Adj List/Matrix)."
+      }
+    },
+    {
+      "id": "ml.found.sql_select_where",
+      "subskill_id": "found.sql_select_where",
+      "tier": 0,
+      "title": "SQL SELECT, WHERE & NULL Semantics \u2014 Core Mental Model",
+      "mental_model": "Master SQL SELECT, WHERE & NULL Semantics by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for SQL SELECT, WHERE & NULL Semantics.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing SQL SELECT, WHERE & NULL Semantics, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a SQL SELECT, WHERE & NULL Semantics solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for SQL SELECT, WHERE & NULL Semantics."
+      }
+    },
+    {
+      "id": "ml.found.sql_group_having",
+      "subskill_id": "found.sql_group_having",
+      "tier": 0,
+      "title": "SQL GROUP BY & HAVING Aggregation \u2014 Core Mental Model",
+      "mental_model": "Master SQL GROUP BY & HAVING Aggregation by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for SQL GROUP BY & HAVING Aggregation.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing SQL GROUP BY & HAVING Aggregation, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a SQL GROUP BY & HAVING Aggregation solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for SQL GROUP BY & HAVING Aggregation."
+      }
+    },
+    {
+      "id": "ml.found.sql_joins_basics",
+      "subskill_id": "found.sql_joins_basics",
+      "tier": 0,
+      "title": "SQL INNER vs LEFT JOIN Cardinality \u2014 Core Mental Model",
+      "mental_model": "Master SQL INNER vs LEFT JOIN Cardinality by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for SQL INNER vs LEFT JOIN Cardinality.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing SQL INNER vs LEFT JOIN Cardinality, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a SQL INNER vs LEFT JOIN Cardinality solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for SQL INNER vs LEFT JOIN Cardinality."
+      }
+    },
+    {
+      "id": "ml.found.os_process_thread",
+      "subskill_id": "found.os_process_thread",
+      "tier": 0,
+      "title": "Processes, Threads & Stack/Heap \u2014 Core Mental Model",
+      "mental_model": "Master Processes, Threads & Stack/Heap by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Processes, Threads & Stack/Heap.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Processes, Threads & Stack/Heap, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Processes, Threads & Stack/Heap solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Processes, Threads & Stack/Heap."
+      }
+    },
+    {
+      "id": "ml.found.http_tcp_basics",
+      "subskill_id": "found.http_tcp_basics",
+      "tier": 0,
+      "title": "TCP Handshake, HTTP/1.1 & Status Codes \u2014 Core Mental Model",
+      "mental_model": "Master TCP Handshake, HTTP/1.1 & Status Codes by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for TCP Handshake, HTTP/1.1 & Status Codes.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing TCP Handshake, HTTP/1.1 & Status Codes, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a TCP Handshake, HTTP/1.1 & Status Codes solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for TCP Handshake, HTTP/1.1 & Status Codes."
+      }
+    },
+    {
+      "id": "ml.found.git_testing_debug",
+      "subskill_id": "found.git_testing_debug",
+      "tier": 0,
+      "title": "Deterministic Testing & Edge-Case Harness \u2014 Core Mental Model",
+      "mental_model": "Master Deterministic Testing & Edge-Case Harness by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Deterministic Testing & Edge-Case Harness.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Deterministic Testing & Edge-Case Harness, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Deterministic Testing & Edge-Case Harness solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Deterministic Testing & Edge-Case Harness."
+      }
+    },
+    {
+      "id": "ml.ah.frequency_maps",
+      "subskill_id": "ah.frequency_maps",
+      "tier": 1,
+      "title": "Frequency Maps & Hash Counting \u2014 Core Mental Model",
+      "mental_model": "Master Frequency Maps & Hash Counting by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Frequency Maps & Hash Counting.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Frequency Maps & Hash Counting, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Frequency Maps & Hash Counting solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Frequency Maps & Hash Counting."
+      }
+    },
+    {
+      "id": "ml.ah.prefix_sums",
+      "subskill_id": "ah.prefix_sums",
+      "tier": 1,
+      "title": "Prefix Sums & Difference Arrays \u2014 Core Mental Model",
+      "mental_model": "Master Prefix Sums & Difference Arrays by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Prefix Sums & Difference Arrays.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Prefix Sums & Difference Arrays, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Prefix Sums & Difference Arrays solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Prefix Sums & Difference Arrays."
+      }
+    },
+    {
+      "id": "ml.ah.in_place_ops",
+      "subskill_id": "ah.in_place_ops",
+      "tier": 1,
+      "title": "In-Place Array & Matrix Operations \u2014 Core Mental Model",
+      "mental_model": "Master In-Place Array & Matrix Operations by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for In-Place Array & Matrix Operations.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing In-Place Array & Matrix Operations, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a In-Place Array & Matrix Operations solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for In-Place Array & Matrix Operations."
+      }
+    },
+    {
+      "id": "ml.ah.grouping_encoding",
+      "subskill_id": "ah.grouping_encoding",
+      "tier": 1,
+      "title": "Grouping, Hashing Keys & Encoding \u2014 Core Mental Model",
+      "mental_model": "Master Grouping, Hashing Keys & Encoding by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Grouping, Hashing Keys & Encoding.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Grouping, Hashing Keys & Encoding, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Grouping, Hashing Keys & Encoding solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Grouping, Hashing Keys & Encoding."
+      }
+    },
+    {
+      "id": "ml.tp.converging",
+      "subskill_id": "tp.converging",
+      "tier": 1,
+      "title": "Converging Two Pointers \u2014 Core Mental Model",
+      "mental_model": "Master Converging Two Pointers by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Converging Two Pointers.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Converging Two Pointers, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Converging Two Pointers solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Converging Two Pointers."
+      }
+    },
+    {
+      "id": "ml.tp.fast_slow_partition",
+      "subskill_id": "tp.fast_slow_partition",
+      "tier": 1,
+      "title": "Fast/Slow & Partitioning Pointers \u2014 Core Mental Model",
+      "mental_model": "Master Fast/Slow & Partitioning Pointers by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Fast/Slow & Partitioning Pointers.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Fast/Slow & Partitioning Pointers, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Fast/Slow & Partitioning Pointers solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Fast/Slow & Partitioning Pointers."
+      }
+    },
+    {
+      "id": "ml.tp.merge_dedupe",
+      "subskill_id": "tp.merge_dedupe",
+      "tier": 1,
+      "title": "Merge & Deduplication Pointers \u2014 Core Mental Model",
+      "mental_model": "Master Merge & Deduplication Pointers by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Merge & Deduplication Pointers.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Merge & Deduplication Pointers, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Merge & Deduplication Pointers solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Merge & Deduplication Pointers."
+      }
+    },
+    {
+      "id": "ml.sw.fixed",
+      "subskill_id": "sw.fixed",
+      "tier": 1,
+      "title": "Fixed-Size Sliding Window \u2014 Core Mental Model",
+      "mental_model": "Master Fixed-Size Sliding Window by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Fixed-Size Sliding Window.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Fixed-Size Sliding Window, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Fixed-Size Sliding Window solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Fixed-Size Sliding Window."
+      }
+    },
+    {
+      "id": "ml.sw.variable_longest",
+      "subskill_id": "sw.variable_longest",
+      "tier": 1,
+      "title": "Variable Sliding Window (Longest) \u2014 Core Mental Model",
+      "mental_model": "Master Variable Sliding Window (Longest) by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Variable Sliding Window (Longest).",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Variable Sliding Window (Longest), leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Variable Sliding Window (Longest) solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Variable Sliding Window (Longest)."
+      }
+    },
+    {
+      "id": "ml.sw.variable_shortest_cover",
+      "subskill_id": "sw.variable_shortest_cover",
+      "tier": 1,
+      "title": "Variable Sliding Window (Minimum Cover) \u2014 Core Mental Model",
+      "mental_model": "Master Variable Sliding Window (Minimum Cover) by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Variable Sliding Window (Minimum Cover).",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Variable Sliding Window (Minimum Cover), leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Variable Sliding Window (Minimum Cover) solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Variable Sliding Window (Minimum Cover)."
+      }
+    },
+    {
+      "id": "ml.st.matching_simulation",
+      "subskill_id": "st.matching_simulation",
+      "tier": 1,
+      "title": "Stack Matching & Simulation \u2014 Core Mental Model",
+      "mental_model": "Master Stack Matching & Simulation by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Stack Matching & Simulation.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Stack Matching & Simulation, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Stack Matching & Simulation solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Stack Matching & Simulation."
+      }
+    },
+    {
+      "id": "ml.st.monotonic",
+      "subskill_id": "st.monotonic",
+      "tier": 1,
+      "title": "Monotonic Stack \u2014 Core Mental Model",
+      "mental_model": "Master Monotonic Stack by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Monotonic Stack.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Monotonic Stack, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Monotonic Stack solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Monotonic Stack."
+      }
+    },
+    {
+      "id": "ml.st.expression_eval",
+      "subskill_id": "st.expression_eval",
+      "tier": 1,
+      "title": "Expression Parsing & Evaluation \u2014 Core Mental Model",
+      "mental_model": "Master Expression Parsing & Evaluation by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Expression Parsing & Evaluation.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Expression Parsing & Evaluation, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Expression Parsing & Evaluation solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Expression Parsing & Evaluation."
+      }
+    },
+    {
+      "id": "ml.bs.classic_boundaries",
+      "subskill_id": "bs.classic_boundaries",
+      "tier": 1,
+      "title": "Classic Binary Search & Bounds \u2014 Core Mental Model",
+      "mental_model": "Master Classic Binary Search & Bounds by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Classic Binary Search & Bounds.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Classic Binary Search & Bounds, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Classic Binary Search & Bounds solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Classic Binary Search & Bounds."
+      }
+    },
+    {
+      "id": "ml.bs.rotated_modified",
+      "subskill_id": "bs.rotated_modified",
+      "tier": 1,
+      "title": "Rotated & Modified Binary Search \u2014 Core Mental Model",
+      "mental_model": "Master Rotated & Modified Binary Search by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Rotated & Modified Binary Search.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Rotated & Modified Binary Search, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Rotated & Modified Binary Search solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Rotated & Modified Binary Search."
+      }
+    },
+    {
+      "id": "ml.bs.answer_space",
+      "subskill_id": "bs.answer_space",
+      "tier": 1,
+      "title": "Binary Search on Answer Space \u2014 Core Mental Model",
+      "mental_model": "Master Binary Search on Answer Space by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Binary Search on Answer Space.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Binary Search on Answer Space, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Binary Search on Answer Space solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Binary Search on Answer Space."
+      }
+    },
+    {
+      "id": "ml.ll.reversal_pointers",
+      "subskill_id": "ll.reversal_pointers",
+      "tier": 1,
+      "title": "Linked List Reversal & Pointer Rewiring \u2014 Core Mental Model",
+      "mental_model": "Master Linked List Reversal & Pointer Rewiring by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Linked List Reversal & Pointer Rewiring.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Linked List Reversal & Pointer Rewiring, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Linked List Reversal & Pointer Rewiring solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Linked List Reversal & Pointer Rewiring."
+      }
+    },
+    {
+      "id": "ml.ll.cycle_merge",
+      "subskill_id": "ll.cycle_merge",
+      "tier": 1,
+      "title": "Linked List Cycle, Merge & Cache Structures \u2014 Core Mental Model",
+      "mental_model": "Master Linked List Cycle, Merge & Cache Structures by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "visual_trace": [
+        "Step 1 (Setup): Identify the state variables and boundary invariants required for Linked List Cycle, Merge & Cache Structures.",
+        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
+        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+      ],
+      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Linked List Cycle, Merge & Cache Structures, leading to subtle off-by-one or quadratic blowup.",
+      "check_probe": {
+        "question": "What should you establish first before coding a Linked List Cycle, Merge & Cache Structures solution in an interview?",
+        "options": [
+          "The exact loop/state invariant and worst-case time/space bounds",
+          "Micro-optimizing variable names before analyzing constraints",
+          "Assuming inputs are always non-empty and sorted",
+          "Hardcoding answers for the sample test cases"
+        ],
+        "correct_index": 0,
+        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Linked List Cycle, Merge & Cache Structures."
+      }
+    }
+  ]
+}

@@ -1,7 +1,12 @@
 // src/app/api/webhooks/razorpay/route.ts
 // Raw-body timing-safe HMAC-SHA256 Razorpay UPI webhook handler (bypasses CSRF, idempotent via payment_webhook_events).
+// BUG-03: Enforces exact paidMinor >= getPlanPriceMinor() fraud validation + handles order.paid & refund.processed.
 import { NextResponse } from "next/server";
-import type { BillingCycle } from "@/domain/engine/entitlements";
+import {
+  type BillingCycle,
+  type CurrencyCode,
+  getPlanPriceMinor,
+} from "@/domain/engine/entitlements";
 import {
   activatePaidEntitlement,
   markEntitlementCanceled,
@@ -22,6 +27,23 @@ interface RazorpayWebhookPayload {
         currency?: string;
         notes?: Record<string, string>;
         customer_id?: string;
+      };
+    };
+    order?: {
+      entity?: {
+        id?: string;
+        amount?: number;
+        amount_paid?: number;
+        currency?: string;
+        notes?: Record<string, string>;
+      };
+    };
+    refund?: {
+      entity?: {
+        id?: string;
+        payment_id?: string;
+        amount?: number;
+        notes?: Record<string, string>;
       };
     };
     subscription?: {
@@ -53,10 +75,37 @@ export async function POST(req: Request): Promise<Response> {
 
   const eventType = parsed.event ?? "unknown";
   const payment = parsed.payload?.payment?.entity;
+  const order = parsed.payload?.order?.entity;
+  const refund = parsed.payload?.refund?.entity;
   const subscription = parsed.payload?.subscription?.entity;
-  const notes = payment?.notes ?? subscription?.notes ?? {};
-  const userId = notes.user_id ?? notes.userId ?? null;
+  const activeNotes =
+    payment?.notes ?? order?.notes ?? subscription?.notes ?? refund?.notes ?? {};
+  const resolvedUserId = activeNotes.user_id ?? activeNotes.userId ?? null;
   const eventId = eventIdHeader ?? `rzp_${sha256Hex(rawBody).slice(0, 32)}`;
+
+  const tier = activeNotes.tier === "elite" ? "elite" : "pro";
+  const cycleRaw = activeNotes.billing_cycle ?? activeNotes.billingCycle ?? "sprint_90d";
+  const billingCycle: BillingCycle =
+    cycleRaw === "monthly" || cycleRaw === "yearly" ? cycleRaw : "sprint_90d";
+  const currency: CurrencyCode =
+    (payment?.currency ?? order?.currency) === "USD" ? "USD" : "INR";
+
+  // BUG-03: Validate amount BEFORE recording idempotency or activating entitlement
+  if (
+    resolvedUserId &&
+    (eventType === "payment.captured" ||
+      eventType === "order.paid" ||
+      eventType === "subscription.charged")
+  ) {
+    const paidMinor = payment?.amount ?? order?.amount_paid ?? 0;
+    const expectedMinor = getPlanPriceMinor(tier, currency, billingCycle);
+    if (paidMinor < expectedMinor) {
+      return NextResponse.json(
+        { error: "AMOUNT_MISMATCH", paidMinor, expectedMinor },
+        { status: 400 },
+      );
+    }
+  }
 
   const ctx = await resolveAppContext(req);
   const { isNew } = await recordWebhookEventIfNew(ctx.db.orm, {
@@ -64,38 +113,41 @@ export async function POST(req: Request): Promise<Response> {
     provider: "razorpay",
     eventType,
     payloadSha256: sha256Hex(rawBody),
-    userId,
+    userId: resolvedUserId,
   });
 
   if (!isNew) {
     return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
   }
 
-  if (userId) {
-    const tier = notes.tier === "elite" ? "elite" : "pro";
-    const cycleRaw = notes.billing_cycle ?? notes.billingCycle ?? "sprint_90d";
-    const billingCycle: BillingCycle =
-      cycleRaw === "monthly" || cycleRaw === "yearly" ? cycleRaw : "sprint_90d";
+  if (resolvedUserId) {
+    const paidMinor = payment?.amount ?? order?.amount_paid ?? 0;
 
-    if (eventType === "payment.captured" || eventType === "subscription.charged") {
+    if (
+      eventType === "payment.captured" ||
+      eventType === "order.paid" ||
+      eventType === "subscription.charged"
+    ) {
       await activatePaidEntitlement(ctx.db.orm, {
-        userId,
+        userId: resolvedUserId,
         tier,
         billingRail:
           eventType === "subscription.charged" ? "razorpay_upi_autopay" : "razorpay_upi_prepaid",
         billingCycle,
-        currency: payment?.currency === "USD" ? "USD" : "INR",
-        amountMinor: payment?.amount ?? 0,
+        currency,
+        amountMinor: paidMinor,
         provider: "razorpay",
-        providerPaymentId: payment?.id ?? eventId,
+        providerPaymentId: payment?.id ?? order?.id ?? eventId,
         providerCustomerId: payment?.customer_id ?? subscription?.customer_id ?? null,
         providerSubscriptionId: subscription?.id ?? null,
-        buyerGstin: notes.gstin ?? null,
+        buyerGstin: activeNotes.gstin ?? null,
       });
+    } else if (eventType === "refund.processed" || eventType === "payment.refunded") {
+      await markEntitlementCanceled(ctx.db.orm, resolvedUserId);
     } else if (eventType === "subscription.pending" || eventType === "subscription.halted") {
-      await markEntitlementGracePeriod(ctx.db.orm, userId);
+      await markEntitlementGracePeriod(ctx.db.orm, resolvedUserId);
     } else if (eventType === "subscription.cancelled") {
-      await markEntitlementCanceled(ctx.db.orm, userId);
+      await markEntitlementCanceled(ctx.db.orm, resolvedUserId);
     }
   }
 
