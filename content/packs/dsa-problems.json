@@ -14422,6 +14422,300 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.first-bad-version",
+      "platform": "cadence",
+      "slug": "first-bad-version",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.binary_search_basics",
+      "title": "First Version That Fails",
+      "subskills": ["found.binary_search_basics"],
+      "archetype": "predicate_search",
+      "difficulty_elo": 1250,
+      "par_minutes": 18,
+      "tags": ["binary_search", "predicate", "monotone"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Versions `1..n` are released in order, and once a version is bad every later one is bad too. Given `n` and the first bad version `bad`, return the first bad version using O(log n) checks against `is_bad(v)`. The check is monotone, which is what makes binary search valid.\n\n### Examples\n- **Input:** `n = 5, bad = 4` -> **Output:** `4`\n- **Input:** `n = 1, bad = 1` -> **Output:** `1`\n- **Input:** `n = 3, bad = 3` -> **Output:** `3`\n\n### Constraints\n- `1 <= bad <= n <= 2^31 - 1`\n- Scanning from 1 costs O(n) checks and does not meet the bound.\n- The midpoint must be computed without overflow.\n\n### Edge cases to handle\n- The first version may be bad, so the answer can be 1.\n- Only the last version may be bad, so the answer can be n.\n- The loop must terminate on a two-element range, so the update must shrink the interval.\n- Computing the midpoint as `(lo + hi) / 2` can overflow a 32-bit integer; use `lo + (hi - lo) / 2`.",
+      "starter_code": {
+        "python": "def first_bad(n: int, bad: int) -> int:\n    def is_bad(v: int) -> bool:\n        return v >= bad\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int firstBad(int n, int bad) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int firstBad(int n, int bad) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc firstBad(n int, bad int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "first_bad",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [5, 4],
+          "input": "n=5, bad=4",
+          "expected": 4,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [1, 1],
+          "input": "n=1, bad=1",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [3, 3],
+          "input": "n=3, bad=3",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [2, 1],
+          "input": "n=2, bad=1",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [2, 2],
+          "input": "n=2, bad=2",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [10, 7],
+          "input": "n=10, bad=7",
+          "expected": 7,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [2147483647, 2147483647],
+          "input": "n=2147483647, bad=2147483647",
+          "expected": 2147483647,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [8, 1],
+          "input": "n=8, bad=1",
+          "expected": 1,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.same-tree",
+      "platform": "cadence",
+      "slug": "same-tree",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.trees_traversal_basics",
+      "title": "Are Two Trees Identical",
+      "subskills": ["found.trees_traversal_basics"],
+      "archetype": "structural_compare",
+      "difficulty_elo": 1200,
+      "par_minutes": 18,
+      "tags": ["tree", "recursion", "comparison"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the level-order serializations of two binary trees, where `null` marks a missing child, decide whether they have the same shape and the same values at every position.\n\n### Examples\n- **Input:** `[1,2,3]` and `[1,2,3]` -> **Output:** `true`\n- **Input:** `[1,2]` and `[1,null,2]` -> **Output:** `false`\n- **Input:** `[]` and `[]` -> **Output:** `true`\n\n### Constraints\n- `0 <= nodes <= 10^4` per tree\n- Values fit in a 32-bit integer.\n- Structure matters: the same multiset of values in different positions is not the same tree.\n\n### Edge cases to handle\n- Two empty trees are identical.\n- One empty and one non-empty tree are not.\n- A left child in one tree and a right child in the other differ even with equal values.\n- Duplicate values do not make trees identical if the shapes differ.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef same_tree(a: List[Optional[int]], b: List[Optional[int]]) -> bool:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    bool sameTree(std::vector<std::optional<int>> a, std::vector<std::optional<int>> b) {\n        return false;\n    }\n};\n",
+        "java": "class Solution {\n    public boolean sameTree(Integer[] a, Integer[] b) {\n        return false;\n    }\n}\n",
+        "go": "package main\n\nfunc sameTree(a []*int, b []*int) bool {\n\treturn false\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "same_tree",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [1, 2, 3],
+            [1, 2, 3]
+          ],
+          "input": "[1,2,3] vs [1,2,3]",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [1, 2],
+            [1, null, 2]
+          ],
+          "input": "[1,2] vs [1,null,2]",
+          "expected": false,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[], []],
+          "input": "[] vs []",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[], [1]],
+          "input": "[] vs [1]",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1], [1]],
+          "input": "[1] vs [1]",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [1, 2],
+            [2, 1]
+          ],
+          "input": "[1,2] vs [2,1]",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [1, 2, 3],
+            [1, 3, 2]
+          ],
+          "input": "[1,2,3] vs [1,3,2]",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [0, -1, 2],
+            [0, -1, 2]
+          ],
+          "input": "[0,-1,2] vs [0,-1,2]",
+          "expected": true,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.component-count",
+      "platform": "cadence",
+      "slug": "component-count",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.graphs_adjacency",
+      "title": "Connected Components From an Edge List",
+      "subskills": ["found.graphs_adjacency"],
+      "archetype": "component_traversal",
+      "difficulty_elo": 1350,
+      "par_minutes": 22,
+      "tags": ["graph", "components", "traversal"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given `n` nodes labelled `0..n-1` and an undirected edge list, return the number of connected components. Isolated nodes count as components of their own.\n\n### Examples\n- **Input:** `n = 4, edges = [[0,1],[2,3]]` -> **Output:** `2`\n- **Input:** `n = 3, edges = []` -> **Output:** `3`\n- **Input:** `n = 4, edges = [[0,1],[1,2],[2,3]]` -> **Output:** `1`\n\n### Constraints\n- `1 <= n <= 10^4`, `0 <= edges.length <= 10^5`\n- Edges are undirected and may repeat.\n- Every node must be visited exactly once, so a visited array is required.\n\n### Edge cases to handle\n- No edges means n components.\n- A repeated edge must not change the count.\n- A self-loop leaves the component count unchanged.\n- A node with no edges is its own component and must still be counted.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef count_components(n: int, edges: List[List[int]]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int countComponents(int n, std::vector<std::vector<int>> edges) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int countComponents(int n, int[][] edges) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc countComponents(n int, edges [][]int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "count_components",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            4,
+            [
+              [0, 1],
+              [2, 3]
+            ]
+          ],
+          "input": "n=4, edges=[[0,1],[2,3]]",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [3, []],
+          "input": "n=3, edges=[]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            4,
+            [
+              [0, 1],
+              [1, 2],
+              [2, 3]
+            ]
+          ],
+          "input": "n=4, edges=[[0,1],[1,2],[2,3]]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [1, []],
+          "input": "n=1, edges=[]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [3, [[1, 1]]],
+          "input": "n=3, edges=[[1,1]]",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            3,
+            [
+              [0, 1],
+              [0, 1]
+            ]
+          ],
+          "input": "n=3, edges=[[0,1],[0,1]]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [5, [[0, 4]]],
+          "input": "n=5, edges=[[0,4]]",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            6,
+            [
+              [0, 1],
+              [1, 2],
+              [3, 4],
+              [4, 5]
+            ]
+          ],
+          "input": "n=6, edges=[[0,1],[1,2],[3,4],[4,5]]",
+          "expected": 2,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
