@@ -192,6 +192,7 @@ function RoadmapDagInner() {
 
   // Hardware-composited pan & zoom state
   const [zoom, setZoom] = useState(0.92);
+  const paneRef = useRef<HTMLDivElement | null>(null);
   const [pan, setPan] = useState({ x: 24, y: 72 });
   const draggingRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
     null,
@@ -318,10 +319,19 @@ function RoadmapDagInner() {
     return set;
   }, [focusId, posById, positioned]);
 
+  // Fit the whole graph, legend excluded: the right-hand column was clipped
+  // because the canvas is wider than the pane at any fixed zoom.
   const fitView = useCallback(() => {
-    setZoom(0.88);
-    setPan({ x: 24, y: 72 });
-  }, []);
+    const pane = paneRef.current;
+    const available = pane ? pane.clientWidth - 32 : 0;
+    const next = available > 0 ? Math.min(1, Math.max(0.4, available / canvasW)) : 0.88;
+    setZoom(Number(next.toFixed(2)));
+    setPan({ x: 16, y: 48 });
+  }, [canvasW]);
+
+  useEffect(() => {
+    fitView();
+  }, [fitView]);
 
   // Keyboard zoom: +, -, 0
   useEffect(() => {
@@ -603,6 +613,7 @@ function RoadmapDagInner() {
         onMouseLeave={() => {
           draggingRef.current = null;
         }}
+        ref={paneRef}
         className={`cadence-dag-grid relative flex-1 overflow-hidden cursor-grab active:cursor-grabbing ${
           mobileMode === "canvas" ? "block" : "hidden md:block"
         }`}
