@@ -1,3 +1,4 @@
+import { runSqlInWorker } from "./sql-judge-runner";
 import { randomBytes } from "node:crypto";
 import { gradeCases, type CaseOutput } from "./judge-grading";
 // src/infrastructure/sandbox/server-judge.ts
@@ -5,7 +6,6 @@ import { gradeCases, type CaseOutput } from "./judge-grading";
 // Supports JUDGE_BACKEND = "piston" | "remote_http" | "wasm" | "disabled".
 // Never executes untrusted user code through a host python3 process: the "wasm" backend runs it
 // inside Pyodide (WebAssembly) on a worker thread, and Piston runs it in a container elsewhere.
-import { PGlite } from "@electric-sql/pglite";
 import { DEFAULT_SQL_TRAPS, diffSqlResult } from "@/lib/ux/sqlCellDiff";
 import {
   isPyodideRuntimeAvailable,
@@ -609,44 +609,42 @@ export async function executeSqlServerJudge(params: {
   userSql: string;
 }): Promise<ServerJudgeResult> {
   const t0 = Date.now();
-  const db = new PGlite();
-  try {
-    await db.exec(params.schemaSql);
-    await db.exec(params.seedSql);
-    const res = await db.query<Record<string, unknown>>(params.userSql);
-    const actualCols = res.fields.map((f) => f.name);
-    const expectedCols = params.expectedColumns
-      ? [...params.expectedColumns]
-      : params.expectedRows.length > 0
-        ? Object.keys(params.expectedRows[0] ?? {})
-        : actualCols;
-    const diff = diffSqlResult(
-      actualCols,
-      res.rows,
-      expectedCols,
-      params.expectedRows,
-      params.userSql,
-      DEFAULT_SQL_TRAPS,
-      params.orderSensitive,
-    );
-    return {
-      verdict: diff.passed ? "PASS" : "WA",
-      passedCases: diff.passed ? 1 : 0,
-      totalCases: 1,
-      runtimeMs: Date.now() - t0,
-      failureSummary: diff.passed ? null : diff.diagnosis,
-      verified: true,
-    };
-  } catch (err) {
-    return {
-      verdict: "RE",
-      passedCases: 0,
-      totalCases: 1,
-      runtimeMs: Date.now() - t0,
-      failureSummary: err instanceof Error ? err.message.slice(0, 240) : "SQL execution failed.",
-      verified: true,
-    };
-  } finally {
-    await db.close().catch(() => {});
+  const run = await runSqlInWorker(params);
+  const base = { passedCases: 0, totalCases: 1, runtimeMs: Date.now() - t0 };
+  if (run.status === "timeout") {
+    return { ...base, verdict: "TLE", failureSummary: "Time Limit Exceeded.", verified: true };
   }
+  if (run.status === "unavailable") {
+    return {
+      ...base,
+      verdict: "UNCONFIGURED",
+      failureSummary: `The SQL runtime is unavailable: ${run.message}`.slice(0, 240),
+      verified: false,
+    };
+  }
+  if (run.status === "error") {
+    return { ...base, verdict: "RE", failureSummary: run.message.slice(0, 240), verified: true };
+  }
+  const actualCols = run.fields;
+  const expectedCols = params.expectedColumns
+    ? [...params.expectedColumns]
+    : params.expectedRows.length > 0
+      ? Object.keys(params.expectedRows[0] ?? {})
+      : actualCols;
+  const diff = diffSqlResult(
+    actualCols,
+    run.rows,
+    expectedCols,
+    params.expectedRows,
+    params.userSql,
+    DEFAULT_SQL_TRAPS,
+    params.orderSensitive,
+  );
+  return {
+    ...base,
+    verdict: diff.passed ? "PASS" : "WA",
+    passedCases: diff.passed ? 1 : 0,
+    failureSummary: diff.passed ? null : diff.diagnosis,
+    verified: true,
+  };
 }

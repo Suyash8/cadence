@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   executeDsaServerJudge,
+  executeSqlServerJudge,
   resolveJudgeBackend,
 } from "../../src/infrastructure/sandbox/server-judge";
 import { gradeCases, valuesMatch } from "../../src/infrastructure/sandbox/judge-grading";
@@ -56,4 +57,18 @@ describe("the in-process backend in production", () => {
     expect(resolveJudgeBackend(env).backend).toBe("disabled");
     expect(resolveJudgeBackend({ ...env, ALLOW_UNSAFE_WASM_JUDGE: "true" }).backend).toBe("wasm");
   });
+});
+
+describe("the SQL judge", () => {
+  it("times out a runaway query instead of blocking", async () => {
+    const result = await executeSqlServerJudge({
+      schemaSql: "CREATE TABLE t (n INT);",
+      seedSql: "INSERT INTO t VALUES (1);",
+      expectedRows: [{ n: 1 }],
+      orderSensitive: false,
+      userSql:
+        "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT count(*) FROM r",
+    });
+    expect(["TLE", "RE"]).toContain(result.verdict);
+  }, 60_000);
 });

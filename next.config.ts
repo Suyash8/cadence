@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
       // deployment has to carry both even though no import statement mentions them.
       "./src/infrastructure/sandbox/pyodide-worker.mjs",
       "./node_modules/pyodide/**",
+      "./src/infrastructure/sandbox/sql-judge-worker.mjs",
+      "./node_modules/@electric-sql/pglite/**",
     ],
   },
   async headers() {
