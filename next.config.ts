@@ -2,11 +2,11 @@ import type { NextConfig } from "next";
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://checkout.razorpay.com https://js.stripe.com https://cdn.jsdelivr.net",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://checkout.razorpay.com https://js.stripe.com https://cdn.jsdelivr.net/pyodide/",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self' data:",
-  "connect-src 'self' data: blob: https://api.razorpay.com https://lumberjack.razorpay.com https://api.stripe.com https://cdn.jsdelivr.net",
+  "connect-src 'self' data: blob: https://api.razorpay.com https://lumberjack.razorpay.com https://api.stripe.com https://cdn.jsdelivr.net/pyodide/",
   "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://js.stripe.com https://hooks.stripe.com",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
