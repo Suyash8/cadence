@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   BookOpen,
@@ -49,7 +50,7 @@ import { deriveConsoleState, type ConsoleState } from "@/lib/ux/console-state";
 import { computeFsrsPreviews, type FsrsGrade, type FsrsPreviewOption } from "@/lib/ux/fsrsPreview";
 import { advanceQueue, resolveDeepLinkedItem } from "@/lib/ux/queueNavigator";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
-import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
+import type { EditorLanguage } from "../../_components/CodeEditor";
 import { getPatternPlaybook } from "../../_components/pattern-playbooks";
 import { SessionClock } from "../../_components/SessionClock";
 import { StudioSkeleton } from "../../_components/Skeleton";
@@ -58,6 +59,12 @@ import { useToast } from "../../_components/ToastProvider";
 import { explainPlanItemReason, formatNextReview } from "../../_components/ui-labels";
 import { useWorkspace, type CatalogItemContent } from "../../_components/WorkspaceContext";
 import { Card } from "@/components/ui/Card";
+
+// The editor and its language packs are only needed once a coding drill is on screen.
+const CodeEditor = dynamic(() => import("../../_components/CodeEditor").then((m) => m.CodeEditor), {
+  ssr: false,
+  loading: () => <div className="h-full min-h-80" aria-busy="true" />,
+});
 
 interface AttemptFeedbackPayload {
   duplicate: boolean;
