@@ -8,7 +8,9 @@ export type GlobalShortcutAction =
   | { type: "navigate"; path: string }
   | { type: "focus_search" }
   | { type: "timer_toggle" }
-  | { type: "timer_phase" };
+  | { type: "timer_phase" }
+  | { type: "open_command_palette" }
+  | { type: "open_shortcuts" };
 
 const ROUTE_SHORTCUTS: Record<string, string> = {
   "1": "/today",
@@ -32,9 +34,9 @@ const IGNORED_ANCESTOR_SELECTORS = [
 ] as const;
 
 /**
- * Ensures keyboard shortcuts (`1`-`6`, `/`, `Space`, `T`) never fire while typing in
+ * Ensures keyboard shortcuts (`1`-`6`, `/`, `Space`, `T`, `?`) never fire while typing in
  * inputs, textareas, contenteditable elements, CodeMirror 6 editors, native interactive
- * controls, or open modal dialogs (§6).
+ * controls, or open modal dialogs.
  */
 export function shouldIgnoreShortcutTarget(target: ShortcutTargetLike | null): boolean {
   if (!target) return false;
@@ -58,6 +60,13 @@ export function mapGlobalShortcut(
   key: string,
   modifiers: { metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean } = {},
 ): GlobalShortcutAction | null {
+  if (
+    (modifiers.metaKey || modifiers.ctrlKey) &&
+    !modifiers.altKey &&
+    (key === "k" || key === "K")
+  ) {
+    return { type: "open_command_palette" };
+  }
   if (modifiers.metaKey || modifiers.ctrlKey || modifiers.altKey) {
     return null;
   }
@@ -67,6 +76,9 @@ export function mapGlobalShortcut(
   }
   if (key === "/") {
     return { type: "focus_search" };
+  }
+  if (key === "?") {
+    return { type: "open_shortcuts" };
   }
   if (key === " ") {
     return { type: "timer_toggle" };

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { apiFetch } from "../_components/api-client";
-import { AppShell, type AuthMeResponse } from "../_components/AppShell";
+import { apiFetch } from "../../_components/api-client";
+import { AppShell, type AuthMeResponse } from "../../_components/AppShell";
 
 interface PlanItemDto {
   item_id: string;

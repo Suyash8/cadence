@@ -1,14 +1,27 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-mono",
+});
+
 export const metadata: Metadata = {
   title: {
-    default: "Cadence — Deterministic Adaptive Interview Prep",
+    default: "Cadence — Adaptive Technical Interview Prep",
     template: "%s | Cadence",
   },
   description:
-    "Self-hostable, deterministic, mathematically specified adaptive technical interview preparation platform.",
+    "Personalized technical interview coaching powered by an adaptive skill model, instant SQL sandbox, spaced repetition, and interview readiness simulations.",
 };
 
 const FOUC_THEME_SCRIPT = `
@@ -22,7 +35,11 @@ try {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: FOUC_THEME_SCRIPT }} />

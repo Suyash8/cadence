@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { apiFetch, makeClientEventId } from "../_components/api-client";
-import { AppShell } from "../_components/AppShell";
-import { CopyButton } from "../_components/CopyButton";
+import { apiFetch, makeClientEventId } from "../../_components/api-client";
+import { AppShell } from "../../_components/AppShell";
+import { CopyButton } from "../../_components/CopyButton";
 
 type BridgeTrigger =
   | "LOW_INVENTORY"

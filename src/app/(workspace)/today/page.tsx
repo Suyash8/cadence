@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { apiFetch, makeClientEventId } from "../_components/api-client";
-import { AppShell, type AuthMeResponse } from "../_components/AppShell";
-import { CodeEditor, type EditorLanguage } from "../_components/CodeEditor";
-import { PhaseTimer, type TimerSessionDto } from "../_components/PhaseTimer";
+import { apiFetch, makeClientEventId } from "../../_components/api-client";
+import { AppShell, type AuthMeResponse } from "../../_components/AppShell";
+import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
+import { PhaseTimer, type TimerSessionDto } from "../../_components/PhaseTimer";
 
 interface PlanItemDto {
   item_id: string;

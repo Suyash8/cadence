@@ -1,5 +1,6 @@
 "use client";
 
+import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type StoredScheme = "light" | "dark" | null;
@@ -86,14 +87,14 @@ export function ThemeToggle() {
       type="button"
       onClick={handleToggle}
       aria-label={`Switch to ${nextLabel} mode`}
-      className="px-2.5 py-1 text-xs font-medium rounded border cursor-pointer"
-      style={{
-        backgroundColor: "var(--bg-surface)",
-        borderColor: "var(--border-subtle)",
-        color: "var(--text-ink)",
-      }}
+      title={`Switch to ${nextLabel} mode`}
+      className="cadence-btn-secondary p-1.5 inline-flex items-center justify-center"
     >
-      Theme: {renderedScheme === "dark" ? "Dark" : "Light"}
+      {renderedScheme === "dark" ? (
+        <Sun size={14} strokeWidth={1.75} />
+      ) : (
+        <Moon size={14} strokeWidth={1.75} />
+      )}
     </button>
   );
 }

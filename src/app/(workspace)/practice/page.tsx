@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { apiFetch, makeClientEventId } from "../_components/api-client";
-import { AppShell, type AuthMeResponse } from "../_components/AppShell";
-import { SqlDrillRunner } from "../_components/SqlDrillRunner";
-import type { SqlDrillSpec } from "../_components/sql-runner-utils";
+import { apiFetch, makeClientEventId } from "../../_components/api-client";
+import { AppShell, type AuthMeResponse } from "../../_components/AppShell";
+import { SqlDrillRunner } from "../../_components/SqlDrillRunner";
+import type { SqlDrillSpec } from "../../_components/sql-runner-utils";
 
 interface CoreCsCardDto {
   id: string;

@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { apiFetch, setCsrfToken } from "../_components/api-client";
-import { AppShell, type AuthMeResponse } from "../_components/AppShell";
-import { ConfirmDialog } from "../_components/ConfirmDialog";
+import { apiFetch, setCsrfToken } from "../../_components/api-client";
+import { AppShell, type AuthMeResponse } from "../../_components/AppShell";
+import { ConfirmDialog } from "../../_components/ConfirmDialog";
 
 interface SettingsGetPayload {
   profile: AuthMeResponse["profile"];

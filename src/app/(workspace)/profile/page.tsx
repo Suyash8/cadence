@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { apiFetch } from "../_components/api-client";
-import { AppShell } from "../_components/AppShell";
+import { apiFetch } from "../../_components/api-client";
+import { AppShell } from "../../_components/AppShell";
 
 interface WilsonIntervalDto {
   lower: number;
