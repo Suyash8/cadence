@@ -1,18 +1,10 @@
+import { isValidTimeZone } from "../../_lib/timezone";
 import { MIN_PASSWORD_LENGTH } from "@/infrastructure/auth/password";
 import { z } from "zod";
 import { signupUser } from "@/infrastructure/auth/auth-service";
 import { formatSessionCookie } from "@/infrastructure/auth/session";
 import { extractClientIp, jsonResponse, parseJsonBody, requireOriginCheck } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
-
-function isValidTimeZone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 const SignupBodySchema = z
   .object({
