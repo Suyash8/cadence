@@ -1,0 +1,110 @@
+import { z } from "zod";
+import type { Domain } from "@/domain/engine";
+import { jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { resolveAppContext } from "../_lib/runtime";
+
+const DomainEnum = z.enum(["dsa", "sql", "core_cs"]);
+
+const DiagnosticPostSchema = z.discriminatedUnion("action", [
+  z
+    .object({
+      action: z.literal("answer_mcq"),
+      itemId: z.string().min(1),
+      selectedIndex: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+      responseTimeMs: z.number().int().min(0).max(600_000),
+      clientEventId: z.string().min(1),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("submit_probe"),
+      probeId: z.string().min(1),
+      sourceCode: z.string().max(100_000),
+      timerSessionId: z.string().min(1).optional(),
+      elapsedMinutes: z.number().min(0).max(120).optional(),
+      manualSolved: z.boolean().optional(),
+      clientEventId: z.string().min(1),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("complete"),
+      skippedDomains: z.array(DomainEnum).max(3).optional(),
+      skipCoding: z.boolean().optional(),
+      clientEventId: z.string().min(1),
+    })
+    .strict(),
+]);
+
+export async function GET(req: Request): Promise<Response> {
+  const ctx = await resolveAppContext(req);
+  const auth = await requireAuth(req, ctx, { mutate: false });
+  if (!auth.ok) return auth.response;
+
+  const url = new URL(req.url);
+  const skippedParam = url.searchParams.get("skippedDomains");
+  const skipCoding = url.searchParams.get("skipCoding") === "true";
+
+  const skippedDomains: Domain[] = [];
+  if (skippedParam) {
+    for (const part of skippedParam.split(",")) {
+      const parsed = DomainEnum.safeParse(part.trim());
+      if (parsed.success) skippedDomains.push(parsed.data);
+    }
+  }
+
+  const nextStep = await ctx.runDiagnosticStep.getNextStep(auth.session.userId, {
+    skippedDomains,
+    skipCoding,
+  });
+  return jsonResponse(nextStep);
+}
+
+export async function POST(req: Request): Promise<Response> {
+  const ctx = await resolveAppContext(req);
+  const auth = await requireAuth(req, ctx, { mutate: true });
+  if (!auth.ok) return auth.response;
+
+  const parsed = await parseJsonBody(req, DiagnosticPostSchema);
+  if (!parsed.ok) return parsed.response;
+
+  try {
+    const body = parsed.data;
+    if (body.action === "answer_mcq") {
+      const result = await ctx.runDiagnosticStep.answerMcq({
+        userId: auth.session.userId,
+        itemId: body.itemId,
+        selectedIndex: body.selectedIndex,
+        responseTimeMs: body.responseTimeMs,
+        clientEventId: body.clientEventId,
+      });
+      return jsonResponse(result);
+    }
+
+    if (body.action === "submit_probe") {
+      const result = await ctx.runDiagnosticStep.submitCodingProbe({
+        userId: auth.session.userId,
+        probeId: body.probeId,
+        sourceCode: body.sourceCode,
+        clientEventId: body.clientEventId,
+        ...(body.timerSessionId !== undefined ? { timerSessionId: body.timerSessionId } : {}),
+        ...(body.elapsedMinutes !== undefined ? { elapsedMinutes: body.elapsedMinutes } : {}),
+        ...(body.manualSolved !== undefined ? { manualSolved: body.manualSolved } : {}),
+      });
+      return jsonResponse(result);
+    }
+
+    const result = await ctx.runDiagnosticStep.completeDiagnostic({
+      userId: auth.session.userId,
+      clientEventId: body.clientEventId,
+      ...(body.skippedDomains !== undefined ? { skippedDomains: body.skippedDomains } : {}),
+      ...(body.skipCoding !== undefined ? { skipCoding: body.skipCoding } : {}),
+    });
+    return jsonResponse(result);
+  } catch (err) {
+    return jsonResponse(
+      { error: err instanceof Error ? err.message : "Diagnostic request failed." },
+      400,
+    );
+  }
+}

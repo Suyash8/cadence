@@ -1,0 +1,88 @@
+import { z } from "zod";
+import { jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { resolveAppContext } from "../_lib/runtime";
+
+const FailureTagSchema = z.enum([
+  "wrong_pattern",
+  "implementation_bug",
+  "off_by_one",
+  "pointer_null",
+  "edge_case_overflow",
+  "tle_complexity",
+  "sql_join_logic",
+  "concept_gap",
+  "careless_read",
+  "timeout",
+]);
+
+const LogAttemptBodySchema = z
+  .object({
+    clientEventId: z.string().min(1).max(200),
+    itemId: z.string().min(1).max(200),
+    subskills: z.array(z.string().min(1)).min(1).optional(),
+    archetype: z.string().min(1).optional(),
+    difficultyElo: z.number().int().min(800).max(2400).optional(),
+    parMinutes: z.number().positive().max(240).optional(),
+    tier: z.enum(["T1", "T2", "T3", "T4"]),
+    solved: z.boolean(),
+    hintsUsed: z.number().int().min(0).max(10),
+    elapsedMinutes: z.number().min(0).max(360).optional(),
+    timerSessionId: z.string().min(1).optional(),
+    timed: z.boolean(),
+    isMcq: z.boolean().optional(),
+    responseTimeMs: z.number().int().min(0).nullable().optional(),
+    medianResponseTimeMs: z.number().int().min(0).nullable().optional(),
+    confidence: z
+      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
+      .nullable()
+      .optional(),
+    failureTags: z.array(FailureTagSchema).optional(),
+    patternCorrect: z.boolean().nullable().optional(),
+    tacticArm: z.string().min(1).nullable().optional(),
+    sessionId: z.string().min(1).nullable().optional(),
+    sessionElapsedMinutes: z.number().min(0).nullable().optional(),
+    isProbeAttempt: z.boolean().optional(),
+  })
+  .strict();
+
+export async function POST(req: Request): Promise<Response> {
+  const ctx = await resolveAppContext(req);
+  const auth = await requireAuth(req, ctx, { mutate: true });
+  if (!auth.ok) return auth.response;
+
+  const parsed = await parseJsonBody(req, LogAttemptBodySchema);
+  if (!parsed.ok) return parsed.response;
+
+  const b = parsed.data;
+  const result = await ctx.logAttempt.execute({
+    userId: auth.session.userId,
+    clientEventId: b.clientEventId,
+    itemId: b.itemId,
+    tier: b.tier,
+    solved: b.solved,
+    hintsUsed: b.hintsUsed,
+    timed: b.timed,
+    ...(b.subskills !== undefined ? { subskills: b.subskills } : {}),
+    ...(b.archetype !== undefined ? { archetype: b.archetype } : {}),
+    ...(b.difficultyElo !== undefined ? { difficultyElo: b.difficultyElo } : {}),
+    ...(b.parMinutes !== undefined ? { parMinutes: b.parMinutes } : {}),
+    ...(b.elapsedMinutes !== undefined ? { elapsedMinutes: b.elapsedMinutes } : {}),
+    ...(b.timerSessionId !== undefined ? { timerSessionId: b.timerSessionId } : {}),
+    ...(b.isMcq !== undefined ? { isMcq: b.isMcq } : {}),
+    ...(b.responseTimeMs !== undefined ? { responseTimeMs: b.responseTimeMs } : {}),
+    ...(b.medianResponseTimeMs !== undefined
+      ? { medianResponseTimeMs: b.medianResponseTimeMs }
+      : {}),
+    ...(b.confidence !== undefined ? { confidence: b.confidence } : {}),
+    ...(b.failureTags !== undefined ? { failureTags: b.failureTags } : {}),
+    ...(b.patternCorrect !== undefined ? { patternCorrect: b.patternCorrect } : {}),
+    ...(b.tacticArm !== undefined ? { tacticArm: b.tacticArm } : {}),
+    ...(b.sessionId !== undefined ? { sessionId: b.sessionId } : {}),
+    ...(b.sessionElapsedMinutes !== undefined
+      ? { sessionElapsedMinutes: b.sessionElapsedMinutes }
+      : {}),
+    ...(b.isProbeAttempt !== undefined ? { isProbeAttempt: b.isProbeAttempt } : {}),
+  });
+
+  return jsonResponse(result);
+}
