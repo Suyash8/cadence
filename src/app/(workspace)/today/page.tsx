@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
-import { Progress } from "@/components/ui/Progress";
+import { MasteryRing } from "@/components/ui/Progress";
 import { SimpleMarkdown } from "@/components/ui/SimpleMarkdown";
 import { SegmentedTabs, UnderlineTabs } from "@/components/ui/Tabs";
 import {
@@ -57,6 +57,7 @@ import { SqlDrillRunner, warmBrowserPglite } from "../../_components/SqlDrillRun
 import { useToast } from "../../_components/ToastProvider";
 import { explainPlanItemReason, formatNextReview } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
+import { Card } from "@/components/ui/Card";
 
 interface AttemptFeedbackPayload {
   duplicate: boolean;
@@ -1287,6 +1288,7 @@ function TodayStudioInner() {
     return <StudioSkeleton />;
   }
 
+  const nextItemId = planItems.find((item) => !item.completed)?.item_id ?? null;
   const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
   const ss = String(elapsedSec % 60).padStart(2, "0");
   const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
@@ -1490,20 +1492,45 @@ function TodayStudioInner() {
           </div>
         </div>
         <div className="border-b border-line bg-ground px-4 py-2">
-          <Progress
-            value={progressRatio * 100}
-            label="Today's queue"
-            valueLabel={`${completedCount} of ${totalCount} done`}
-          />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-ground px-4 py-1.5 text-caption text-ink-soft">
-          <span className="font-medium text-ink">{datedPlan.headline}</span>
-          <Link
-            href="/roadmap"
-            className="text-micro text-ink-muted hover:text-action-text no-underline"
-          >
-            Open the full skill graph
-          </Link>
+          <Card variant="plain" dense className="flex flex-wrap items-center gap-3">
+            <MasteryRing
+              valuePct={progressRatio * 100}
+              size={52}
+              strokeWidth={6}
+              label={`Today's mission: ${completedCount} of ${totalCount} done`}
+            >
+              <span className="font-mono-tabular text-micro font-extrabold text-ink">
+                {completedCount}/{totalCount}
+              </span>
+            </MasteryRing>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-micro font-extrabold text-action-text">
+                <span className="cd-badge__dot" aria-hidden="true" />
+                <span>
+                  Daily mission · {Math.max(totalCount - completedCount, 0)}{" "}
+                  {totalCount - completedCount === 1 ? "drill" : "drills"} remaining
+                </span>
+              </div>
+              <h2 className="m-0 truncate text-h3 text-ink">{datedPlan.headline}</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/roadmap"
+                className="hidden text-caption text-ink-muted no-underline hover:text-action-text sm:inline"
+              >
+                Open the full skill graph
+              </Link>
+              {nextItemId && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setSelectedItemId(nextItemId)}
+                >
+                  Continue
+                </Button>
+              )}
+            </div>
+          </Card>
         </div>
         {sessionSummary.completed && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-sunk px-4 py-3 text-caption">
