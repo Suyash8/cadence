@@ -161,9 +161,9 @@
       "subskill_id": "sw.variable_longest",
       "question": "In Longest Repeating Character Replacement, why do we never need to decrement maxFreq when shrinking the left pointer?",
       "options": [
-        "maxFreq always equals the window length",
-        "Alphabet size is unbounded",
-        "Shrinking left automatically increases maxFreq",
+        "maxFreq always equals the window length, so it cannot decrease",
+        "Alphabet size is unbounded, so maxFreq is only a heuristic",
+        "Shrinking left automatically increases maxFreq, so it stays correct",
         "Only a strictly larger maxFreq can yield a valid window longer than the best length found so far"
       ],
       "correct_index": 3,
@@ -415,9 +415,9 @@
       "subskill_id": "gr.topo_sort",
       "question": "In Kahn's topological sort, how do you detect that a directed graph contains a cycle?",
       "options": [
-        "A vertex has out-degree 0",
-        "The graph has more edges than vertices",
-        "Any vertex starts with indegree > 1",
+        "A vertex has out-degree 0, so nothing can follow it",
+        "The graph has more edges than vertices, which only a cycle allows",
+        "Any vertex starts with indegree above 1, so two paths merge",
         "Fewer than V vertices are popped from the zero-indegree queue before it empties"
       ],
       "correct_index": 3,
@@ -652,10 +652,10 @@
       "subskill_id": "sql.subqueries_cte",
       "question": "Why can `WHERE x NOT IN (SELECT y FROM t)` unexpectedly return zero rows when `t.y` contains a NULL?",
       "options": [
-        "NOT IN throws a syntax error on NULLs",
-        "Subqueries automatically drop non-NULL rows",
-        "`x NOT IN (1, NULL)` evaluates to `x <> 1 AND x <> NULL` which yields UNKNOWN (false in WHERE)",
-        "SQL treats NULL as 0 in NOT IN"
+        "NOT IN throws a syntax error on NULLs, so the query never runs",
+        "Subqueries automatically drop non-NULL rows, so the list is empty",
+        "SQL treats NULL as 0 in NOT IN, so the comparison fails",
+        "`x NOT IN (1, NULL)` evaluates to `x <> 1 AND x <> NULL` which yields UNKNOWN (false in WHERE)"
       ],
       "correct_index": 2,
       "rationale": "Three-valued logic makes `x <> NULL` UNKNOWN; ANDing with UNKNOWN prevents any row from passing WHERE, whereas NOT EXISTS avoids this.",
@@ -718,10 +718,10 @@
       "subskill_id": "sql.window_functions",
       "question": "In `SUM(val) OVER (ORDER BY day)`, why do rows with identical `day` values get summed together under the default frame?",
       "options": [
-        "Window functions ignore ORDER BY",
-        "The default frame with ORDER BY is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, which includes peer ties",
+        "Window functions ignore ORDER BY, so all rows are peers",
         "SUM() always uses ROWS BETWEEN 1 PRECEDING AND CURRENT ROW",
-        "PostgreSQL sorts ties randomly and averages them"
+        "PostgreSQL sorts ties randomly and averages them",
+        "The default frame with ORDER BY is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, which includes peer ties"
       ],
       "correct_index": 1,
       "rationale": "Without an explicit ROWS clause, ORDER BY defaults to RANGE, grouping equal ORDER BY peer rows into the same frame.",
@@ -764,7 +764,7 @@
       "options": [
         "UNION ALL sorts the output; UNION does not",
         "UNION ALL removes NULLs; UNION keeps them",
-        "They have identical execution plans",
+        "They have identical execution plans and differ only in syntax",
         "UNION removes duplicate rows via sort/hash; UNION ALL appends all rows without deduplication"
       ],
       "correct_index": 3,
@@ -850,9 +850,9 @@
       "subskill_id": "sql.dml_constraints",
       "question": "What happens when a table has `CREATE UNIQUE INDEX idx ON users(email) WHERE deleted_at IS NULL` and you insert two rows with the same email where one has `deleted_at = 100` and the other has `deleted_at IS NULL`?",
       "options": [
-        "The second insert fails with a unique violation",
-        "PostgreSQL deletes the soft-deleted row automatically",
-        "NULL is treated as duplicate of 100",
+        "The second insert fails with a unique violation, because email must be unique",
+        "PostgreSQL deletes the soft-deleted row automatically to make room",
+        "NULL is treated as a duplicate of 100, so the insert is rejected",
         "Both rows succeed because the partial unique index only enforces uniqueness among rows where deleted_at IS NULL"
       ],
       "correct_index": 3,
@@ -895,9 +895,9 @@
       "question": "What is the role of the Translation Lookaside Buffer (TLB) in virtual memory?",
       "options": [
         "A disk swap partition for evicted pages",
-        "A fast hardware cache mapping virtual page numbers to physical frame numbers",
-        "A kernel lock protecting page tables",
-        "A user-space garbage collector"
+        "A kernel lock protecting page tables during a walk",
+        "A user-space garbage collector for page frames",
+        "A fast hardware cache mapping virtual page numbers to physical frame numbers"
       ],
       "correct_index": 1,
       "rationale": "The TLB caches recent virtual-to-physical page translations so address translation avoids multi-level page table walks on every memory access.",
@@ -1181,9 +1181,9 @@
       "question": "Why should a condition variable `wait()` always be enclosed in a `while (!predicate)` loop rather than an `if (!predicate)` check?",
       "options": [
         "Because `if` statements cannot be used inside mutex blocks",
-        "Because `wait()` never unlocks the mutex",
-        "To guard against spurious wakeups and another thread consuming the condition before this thread reacquires the mutex",
-        "To prevent compiler optimization of the loop"
+        "Because `wait()` never unlocks the mutex, so the predicate is stale",
+        "To prevent compiler optimization of the loop",
+        "To guard against spurious wakeups and another thread consuming the condition before this thread reacquires the mutex"
       ],
       "correct_index": 2,
       "rationale": "POSIX and JVM/Go condition waits can wake spuriously or lose a race to another waking thread, so the predicate must always be re-checked.",
@@ -1269,7 +1269,7 @@
       "question": "In Go, what does escape analysis decide at compile time?",
       "options": [
         "Whether a goroutine can run on multiple CPU cores",
-        "Whether a channel is buffered",
+        "Whether a channel is buffered or unbuffered",
         "Whether a variable can live on a goroutine's stack or must be allocated on the garbage-collected heap",
         "Whether an interface implements io.Reader"
       ],
@@ -1701,9 +1701,9 @@
       "question": "A window must contain every character of t with its required multiplicity. Why does shrinking stop as soon as the count is short?",
       "options": [
         "The window is already minimal for that right pointer, so shrinking further breaks coverage",
-        "The left pointer would go out of bounds",
-        "The hash map becomes invalid",
-        "Coverage only depends on the right pointer"
+        "The left pointer would go out of bounds before the right one moves",
+        "The hash map becomes invalid once a count reaches zero",
+        "Coverage only depends on the right pointer, so left does not matter"
       ],
       "correct_index": 0,
       "rationale": "Once a required character's count drops below the target, no further shrink can be valid, so the loop ends and the right pointer advances.",
@@ -1745,9 +1745,9 @@
       "question": "While reversing a linked list in place, why must the next pointer be saved before rewiring the current node?",
       "options": [
         "Rewiring overwrites the only link to the rest of the list",
-        "The node value changes",
-        "The head pointer is read-only",
-        "It prevents a memory leak"
+        "The node value changes once the pointer moves",
+        "The head pointer is read-only, so it must be copied first",
+        "It prevents a memory leak, because the old node is freed"
       ],
       "correct_index": 0,
       "rationale": "Setting cur.next to the previous node destroys the reference to the remainder, so the next node must be held first.",
@@ -1877,9 +1877,9 @@
       "question": "Counting islands with BFS, why mark a cell visited when it is enqueued rather than when it is dequeued?",
       "options": [
         "Otherwise the same cell is enqueued many times and the frontier can blow up",
-        "Dequeuing is slower than enqueuing",
-        "The grid cannot be modified",
-        "It changes the number of islands"
+        "Dequeuing is slower than enqueuing, so the work is shifted earlier",
+        "The grid cannot be modified, so the mark has to move",
+        "It changes the number of islands, because cells are counted twice"
       ],
       "correct_index": 0,
       "rationale": "Marking at enqueue guarantees one queue entry per cell, which keeps memory bounded and distances correct.",
@@ -2126,9 +2126,9 @@
       "question": "What does linearizability add beyond agreeing on an order of operations?",
       "options": [
         "Each operation appears to take effect atomically between its call and its return",
-        "Operations are ordered by wall-clock time",
-        "Reads never block",
-        "Writes are batched"
+        "Operations are ordered by wall-clock time, so timestamps decide",
+        "Reads never block, because they bypass the log",
+        "Writes are batched, so the log is written once per round"
       ],
       "correct_index": 0,
       "rationale": "Linearizability is a real-time constraint: a completed write must be visible to any later read, not merely ordered somewhere in the log.",
@@ -2258,9 +2258,9 @@
       "question": "Why does HTTP/3 avoid TCP head-of-line blocking?",
       "options": [
         "Streams are independent inside QUIC, so a loss blocks only its stream",
-        "It retransmits faster",
-        "It sends unordered UDP datagrams",
-        "It disables congestion control"
+        "It retransmits faster, so the blocked stream resumes sooner",
+        "It sends unordered UDP datagrams, so order never matters",
+        "It disables congestion control, so no stream waits on a window"
       ],
       "correct_index": 0,
       "rationale": "Recovery is per stream in QUIC, so an unrecovered packet only holds back the stream it belongs to.",
@@ -2500,9 +2500,9 @@
       "question": "In BM25, what does inverse document frequency do?",
       "options": [
         "Down-weights terms that appear in many documents",
-        "Boosts long documents",
-        "Counts term positions",
-        "Normalises query length"
+        "Boosts long documents, so verbose pages rank higher",
+        "Counts term positions, so proximity is scored",
+        "Normalises query length, so long queries are penalised"
       ],
       "correct_index": 0,
       "rationale": "A term present in most documents discriminates little, so its weight shrinks as document frequency grows.",
@@ -2566,9 +2566,9 @@
       "question": "What does the KMP failure value at position i mean?",
       "options": [
         "The longest proper prefix of s[0..i] that is also its suffix",
-        "The number of matches so far",
-        "The next occurrence index",
-        "The pattern length"
+        "The number of matches found so far in the text",
+        "The next occurrence index of the pattern in the text",
+        "The pattern length at that position"
       ],
       "correct_index": 0,
       "rationale": "It records where the scan resumes after a mismatch, which is the longest prefix that still matches.",
@@ -2630,7 +2630,12 @@
       "domain": "dsa",
       "subskill_id": "staff.bitmask_sos_dp",
       "question": "What does sum-over-subsets DP cost for n bits?",
-      "options": ["n * 2^n", "3^n", "2^n", "n^2"],
+      "options": [
+        "n * 2^n",
+        "3^n, enumerating every submask of every mask",
+        "2^n, one pass over the table per mask",
+        "n^2, one pass per bit pair"
+      ],
       "correct_index": 0,
       "rationale": "Each of the n passes touches every mask once, so the total is n times the table size.",
       "irt": {
@@ -2715,9 +2720,9 @@
       "question": "Why can a UTF-8 string not be indexed by character in constant time?",
       "options": [
         "Characters have variable byte length, so position depends on the preceding bytes",
-        "UTF-8 strings are always sorted",
-        "UTF-8 forbids random access for security",
-        "Characters are stored twice"
+        "UTF-8 strings are always sorted, so position is a binary search",
+        "UTF-8 forbids random access for security, so scanning is required",
+        "Characters are stored twice, once by code point and once by byte"
       ],
       "correct_index": 0,
       "rationale": "A code point is one to four bytes, so finding the k-th character requires walking from the start or an index structure.",
@@ -3106,9 +3111,9 @@
       "question": "An in-place algorithm must partition an array using O(1) extra space. What does that rule out?",
       "options": [
         "Allocating a second array of the same size",
-        "Using a loop",
-        "Swapping two elements",
-        "Comparing elements"
+        "Using a loop, because loops need a counter",
+        "Swapping two elements, because a swap needs a temporary",
+        "Comparing elements, because comparison needs a copy"
       ],
       "correct_index": 0,
       "rationale": "O(1) extra space forbids a full-size copy, which is why in-place partition uses swaps instead.",
@@ -3365,9 +3370,9 @@
       "question": "In a rotated sorted array with distinct values, what does comparing nums[mid] with nums[hi] tell you?",
       "options": [
         "Which half is unsorted, so where the minimum must lie",
-        "Whether the target exists",
-        "The rotation count exactly",
-        "Whether the array is sorted"
+        "Whether the target exists anywhere in the array",
+        "The rotation count exactly, because the halves differ in size",
+        "Whether the array is sorted, because the halves are ordered"
       ],
       "correct_index": 0,
       "rationale": "If nums[mid] > nums[hi] the minimum is to the right of mid, otherwise it is at mid or to the left.",
@@ -3519,9 +3524,9 @@
       "question": "Deserializing a stream that omits null markers can produce what outcome?",
       "options": [
         "Several different trees deserialize from the same stream",
-        "A guaranteed identical tree",
-        "A cycle in the tree",
-        "An empty tree always"
+        "A guaranteed identical tree, because the shape is implied",
+        "A cycle in the tree, because the reader loops on missing markers",
+        "An empty tree always, because the reader stops at the first gap"
       ],
       "correct_index": 0,
       "rationale": "Without gaps the reader cannot tell a missing left child from a present right child, so the shape is ambiguous.",
@@ -4237,9 +4242,9 @@
       "question": "Three duplicate ACKs trigger what?",
       "options": [
         "A fast retransmit of the missing segment",
-        "A connection reset",
-        "Slow start",
-        "A window increase"
+        "A connection reset, because the peer is assumed gone",
+        "Slow start, because the window collapses to one segment",
+        "A window increase, because the path looks clear"
       ],
       "correct_index": 0,
       "rationale": "Duplicates signal that later segments arrived, so the sender retransmits without waiting for the retransmission timer.",
@@ -4408,9 +4413,9 @@
       "question": "Java erases generics. What follows from that?",
       "options": [
         "You cannot create a generic array, and boxed types appear at runtime",
-        "Generics are compiled per type",
-        "Type parameters exist at runtime",
-        "Boxing is avoided"
+        "Generics are compiled per type, so each instantiation has its own class",
+        "Type parameters exist at runtime, so reflection can read them",
+        "Boxing is avoided, because the erased type is a primitive"
       ],
       "correct_index": 0,
       "rationale": "Erasure replaces type parameters with their bounds, which is why runtime type information is unavailable and wrappers are used.",
@@ -4452,9 +4457,9 @@
       "question": "C++ std::map versus std::unordered_map: which statement is right?",
       "options": [
         "map keeps keys ordered at O(log n); unordered_map is hashed with unspecified order",
-        "Both are ordered",
-        "unordered_map is ordered by insertion",
-        "map is O(1) for lookup"
+        "Both are ordered, and both give O(log n) iteration",
+        "unordered_map is ordered by insertion, and map is ordered by key",
+        "map is O(1) for lookup, and unordered_map is O(log n)"
       ],
       "correct_index": 0,
       "rationale": "map is a red-black tree with ordered iteration; unordered_map is a hash table whose iteration order is unspecified.",
@@ -4473,10 +4478,10 @@
       "subskill_id": "staff.load_shedding_circuit",
       "question": "What does a circuit breaker do while it is open?",
       "options": [
-        "Fails requests immediately without calling the dependency",
-        "Retries every request",
-        "Queues requests until recovery",
-        "Scales capacity up"
+        "Retries make the overload worse, because every client retries at once",
+        "Retries make the overload better, because load is spread over time",
+        "Retries have no effect on load, only on latency",
+        "Retries shorten the outage, because failures clear faster"
       ],
       "correct_index": 0,
       "rationale": "Open means short-circuiting the call, which gives the dependency room to recover and bounds caller latency.",
@@ -4496,9 +4501,9 @@
       "question": "Why do retries need jitter?",
       "options": [
         "Synchronised retries re-arrive together and reproduce the overload",
-        "It makes the retry faster",
-        "It avoids a DNS lookup",
-        "It removes the need for backoff"
+        "It makes the retry faster, so the dependency recovers sooner",
+        "It avoids a DNS lookup, so the retry skips resolution",
+        "It removes the need for backoff, so one retry is enough"
       ],
       "correct_index": 0,
       "rationale": "Randomised exponential backoff spreads retries out so the wave decays instead of repeating the failure.",
@@ -4672,9 +4677,9 @@
       "question": "Why do virtual nodes improve balance on a hash ring?",
       "options": [
         "Many points per host average out the arcs so each host owns a similar share",
-        "They reduce the number of keys",
-        "They make the hash faster",
-        "They remove the need for replication"
+        "They reduce the number of keys, because each key maps to several points",
+        "They make the hash faster, because fewer collisions occur",
+        "They remove the need for replication, because points are unique"
       ],
       "correct_index": 0,
       "rationale": "One point per host leaves uneven arcs, while many points spread each host around the ring.",
@@ -4887,9 +4892,9 @@
       "question": "Pointing read traffic at a replica without checking lag causes what?",
       "options": [
         "Stale reads that look like a caching bug",
-        "Write failures",
-        "A replication stop",
-        "Index corruption"
+        "Write failures, because the replica rejects new rows",
+        "A replication stop, because the standby falls too far behind",
+        "Index corruption, because replay is out of order"
       ],
       "correct_index": 0,
       "rationale": "A replica seconds behind serves older data, so the symptom appears as inconsistent reads rather than an error.",
@@ -4953,9 +4958,9 @@
       "question": "Why must a consumer be idempotent?",
       "options": [
         "It commits offsets after processing, so a crash in between replays messages",
-        "Because the broker reorders messages",
-        "Because partitions are unordered",
-        "Because retention is unlimited"
+        "The broker reorders messages, so the same record can arrive twice",
+        "Partitions are unordered, so a consumer may see a record twice",
+        "Retention is unlimited, so old records are re-read after restart"
       ],
       "correct_index": 0,
       "rationale": "A replay after a crash applies the effect again, so consumers must tolerate duplicates.",
@@ -5063,9 +5068,9 @@
       "question": "After a full match in KMP, why continue from the failure link instead of the next index?",
       "options": [
         "Overlapping occurrences start before the end of the match",
-        "The text pointer must advance",
-        "The pattern is exhausted",
-        "The failure table is invalid"
+        "The text pointer must advance, because the match consumed it",
+        "The pattern is exhausted, so the table is reset to zero",
+        "The failure table is invalid past a full match"
       ],
       "correct_index": 0,
       "rationale": "Resuming at the failure link finds overlapping matches, which a jump to the next index would miss.",
