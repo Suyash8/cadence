@@ -130,7 +130,7 @@ export default async function HomePage() {
             <ThemeToggle />
             {hasSession ? (
               <Button asChild variant="primary" size="sm">
-                <Link href="/today">
+                <Link href="/learn">
                   <span className="sm:hidden">Open</span>
                   <span className="hidden sm:inline">Open workspace</span>
                   <ArrowRight size={14} />
@@ -174,7 +174,7 @@ export default async function HomePage() {
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-2">
               <Button asChild variant="primary" size="lg">
-                <Link href={hasSession ? "/today" : "/signup"}>
+                <Link href={hasSession ? "/learn" : "/signup"}>
                   {hasSession ? "Open workspace" : WORKSPACE_COPY["hero.cta.primary"]}
                   <ArrowRight size={18} />
                 </Link>

@@ -48,8 +48,16 @@ export function levelInfo(totalXp: number) {
   };
 }
 
-const DAY_MS = 86_400_000;
-const dayNumber = (key: string): number => Math.floor(Date.parse(`${key}T00:00:00Z`) / DAY_MS);
+/** Days since 1970-01-01 for a YYYY-MM-DD key, by plain calendar arithmetic. */
+function dayNumber(key: string): number {
+  const [year = 1970, month = 1, day = 1] = key.split("-").map(Number);
+  const y = month <= 2 ? year - 1 : year;
+  const era = Math.floor(y / 400);
+  const yoe = y - era * 400;
+  const doy = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
+  const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+  return era * 146097 + doe - 719468;
+}
 
 export const MAX_FREEZES = 2;
 

@@ -112,6 +112,11 @@ export async function apiFetch<T>(
       };
     }
 
+    // A logged drill pays XP; tell the counters on screen.
+    if (typeof window !== "undefined" && typeof parsed?.xpGained === "number") {
+      window.dispatchEvent(new Event("cadence:game-changed"));
+    }
+
     return {
       ok: true,
       status: res.status,

@@ -19,7 +19,7 @@ interface AuthResponse {
 }
 
 function safeNextPath(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/today";
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/learn";
   return raw;
 }
 

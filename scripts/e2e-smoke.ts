@@ -83,6 +83,7 @@ async function main(): Promise<void> {
       "/login",
       "/signup",
       "/onboarding",
+      "/learn",
       "/today",
       "/roadmap",
       "/profile",

@@ -20,10 +20,8 @@
  * The palette itself. Only these two blocks carry hex, and every other
  * colour token in this file is an alias onto one of them.
  *
- * Dark is the product's default theme (owner's call, 2026-12-24). It is a warm
- * dark: the cream ground at night, not the neutral grey-black that was rejected
- * on sight. The green is the same green as light, so the product still reads as
- * itself after dark. Light stays fully supported and is one toggle away.
+ * Dark is the product's default theme. It is a midnight blue: the warm
+ * brown-black before it read as muddy. Light stays fully supported.
  */
 :root,
 [data-theme="dark"] {
@@ -32,48 +30,51 @@
   --path-road-outline: transparent;
   color-scheme: dark;
 
-  --c-ground: #1e1813;
-  --c-surface: #282119;
-  --c-surface-sunk: #332a21;
+  /* Midnight: a blue-black that lets green, violet and amber read as bright. */
+  --c-ground: #0e1124;
+  --c-surface: #181c36;
+  --c-surface-sunk: #232849;
 
-  --c-ink: #f7f2e8;
-  --c-ink-soft: #ded7c9;
-  /* #b5ac9c is 7.3:1 on the card and 7.9:1 on the ground. */
-  --c-ink-muted: #b5ac9c;
+  --c-ink: #f4f5ff;
+  --c-ink-soft: #d3d6f2;
+  --c-ink-muted: #a2a8d0;
 
-  --c-line: #433a2f;
-  --c-line-strong: #584d3f;
+  --c-line: #2d335a;
+  --c-line-strong: #454d82;
 
-  /* The light theme's green, kept: dark is the same product at night. */
-  --c-action: #22c55e;
-  --c-action-deep: #1fae52;
-  --c-action-soft: #1f3528;
-  /* #22c55e as text: 7.2:1 on the card, 7.8:1 on the ground. */
-  --c-action-text: #22c55e;
-  /* Warm ink on the green fill, 7.8:1. The label is dark in dark, the same
-   * convention the approved reference file uses. */
-  --c-on-action: #1a1410;
+  --c-action: #3ddc84;
+  --c-action-deep: #1f9d5b;
+  --c-action-soft: #14362f;
+  --c-action-text: #4be894;
+  --c-on-action: #07210f;
 
-  --c-reward: #fbbf24;
-  --c-reward-deep: #d99a06;
-  --c-reward-text: #fbbf24;
-  --c-reward-soft: #3a2d12;
+  --c-reward: #ffc53d;
+  --c-reward-deep: #c98d0c;
+  --c-reward-text: #ffc53d;
+  --c-reward-soft: #362b1d;
 
-  --c-info: #38bdf8;
-  --c-info-text: #38bdf8;
-  --c-info-soft: #16323e;
+  --c-info: #5cc8ff;
+  --c-info-deep: #2b8fc4;
+  --c-info-text: #6fd0ff;
+  --c-info-soft: #14304d;
 
-  --c-danger: #f87171;
-  --c-danger-deep: #b03a3a;
-  --c-danger-text: #f87171;
-  --c-danger-shadow: #8f2e2e;
-  --c-danger-soft: #3a2020;
-  --c-on-danger: #1b1712;
+  --c-danger: #ff8791;
+  --c-danger-deep: #b8404c;
+  --c-danger-text: #ff8791;
+  --c-danger-shadow: #9c2f3c;
+  --c-danger-soft: #38192f;
+  --c-on-danger: #2a060c;
 
-  /* The information blue, which clears 3:1 on every dark surface it rings. */
-  --c-focus: #38bdf8;
-  --c-scrim: rgba(12, 9, 6, 0.68);
-  --c-inverse: #1e1813;
+  --c-accent: #a78bfa;
+  --c-accent-deep: #6d4fd6;
+  --c-accent-soft: #2a2457;
+  --c-accent-ink: #c0adff;
+  --c-on-accent: #170d3d;
+  --c-flame: #ff9d4d;
+
+  --c-focus: #5cc8ff;
+  --c-scrim: rgba(5, 6, 18, 0.72);
+  --c-inverse: #0e1124;
 }
 
 [data-theme="light"] {
@@ -120,6 +121,14 @@
   --c-danger-soft: #fdecec;
   --c-on-danger: #ffffff;
 
+  --c-info-deep: #1b8fc7;
+  --c-accent: #7c5ce0;
+  --c-accent-deep: #5b3fbd;
+  --c-accent-soft: #efeaff;
+  --c-accent-ink: #5b3fbd;
+  --c-on-accent: #ffffff;
+  --c-flame: #c2560c;
+
   /* Focus is the information blue, as the approved plates draw it (img-13,
    * img-24). The written spec's ink ring was overruled on review.
    * The light ring is the readable info blue, not the sky-400 tint: #38bdf8 sits at
@@ -128,6 +137,12 @@
   --c-focus: #0369a1;
   --c-scrim: rgba(27, 27, 31, 0.42);
   --c-inverse: #ffffff;
+}
+
+/* The same in both themes: ink on bright fills, and white for eyes and highlights. */
+:root {
+  --c-pip-ink: #1b1530;
+  --c-white: #ffffff;
 }
 
 /* ----------------------------------------------------------------- colour
@@ -169,6 +184,19 @@
   --on-danger: var(--c-on-danger);
 
   --focus: var(--c-focus);
+
+  /* The game layer (styles/game.css). */
+  --accent: var(--c-accent);
+  --accent-deep: var(--c-accent-deep);
+  --accent-soft: var(--c-accent-soft);
+  --accent-ink: var(--c-accent-ink);
+  --on-accent: var(--c-on-accent);
+  --flame: var(--c-flame);
+  --info-deep: var(--c-info-deep);
+  --on-info: var(--c-pip-ink);
+  --on-reward: var(--c-pip-ink);
+  --pip-ink: var(--c-pip-ink);
+  --on-accent-white: var(--c-white);
 
   /* ---- instrument-era aliases (kept: components read them directly) ---- */
   --paper-0: var(--ground);
