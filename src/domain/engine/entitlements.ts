@@ -1,6 +1,8 @@
 // src/domain/engine/entitlements.ts — Pure Commercial Tiering, Pricing, GST & Feature Gate Logic
 // Zero node:* imports, zero Date.now(), zero Math.random() (strict domain purity).
 
+import { LOOP_PROFILES } from "./loop-profiles";
+
 export type PlanTier = "starter" | "pro" | "elite";
 export type EntitlementStatus = "active" | "past_due" | "grace_period" | "canceled" | "refunded";
 export type BillingCycle = "monthly" | "sprint_90d" | "yearly";
@@ -16,8 +18,8 @@ export type GatedFeature =
   | "ai_mistake_autopsy"
   | "remote_code_sandbox"
   | "copula_1000_loop"
-  | "copula_all_5_loops"
-  | "top12_crn_sensitivity"
+  | "copula_all_loop_templates"
+  | "crn_frontier_sensitivity"
   | "jd_to_dag_sprint"
   | "private_custom_nodes"
   | "verified_skill_transcript"
@@ -105,7 +107,7 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
       "All 120 skills, tiers 0 to 5",
       "150 generated drills a month, including company sprints",
       "Custom skills + 250 server runs a day",
-      "All 3 loop templates + the three biggest levers",
+      `All ${LOOP_PROFILES.length} loop templates + the three biggest levers`,
       "Verifiable transcript PDF",
     ],
   },
@@ -236,8 +238,8 @@ const FEATURE_MIN_TIER: Record<GatedFeature, PlanTier> = {
   remote_code_sandbox: "pro",
   copula_1000_loop: "pro",
   tier_1_to_4_curriculum: "pro",
-  copula_all_5_loops: "elite",
-  top12_crn_sensitivity: "elite",
+  copula_all_loop_templates: "elite",
+  crn_frontier_sensitivity: "elite",
   jd_to_dag_sprint: "elite",
   private_custom_nodes: "elite",
   verified_skill_transcript: "elite",

@@ -1,86 +1,103 @@
-/* src/styles/tokens.css — Cadence 2.0 Master Design Tokens (Light + Dark Parity) */
+/* src/styles/tokens.css — Cadence instrument tokens
+ *
+ * The system is one object: a printed instrument panel on warm paper.
+ * Surfaces are paper stock, never floating cards. Separation comes from
+ * hairlines at 6-22% ink, never from shadow. There is one accent, the
+ * red-orange of a VU meter's red zone, and it only marks something that
+ * is failing, over a line, or in the red.
+ *
+ * Every token name here is load-bearing: components read these variables
+ * directly. Renaming one breaks the app, so the names stayed and the
+ * values changed.
+ */
 
 :root,
 [data-theme="light"] {
   color-scheme: light dark;
 
-  /* Surfaces & Elevation (Steps 0-5) */
-  --bg-canvas: #ffffff;
-  --bg-surface: #fafafa;
-  --bg-elevated: #ffffff;
-  --bg-subtle: #f4f4f5;
-  --bg-hover: #e4e4e7;
-  --bg-active: #d4d4d8;
-  --bg-scrim: rgba(9, 9, 11, 0.32);
+  /* Paper stock. 0 is the desk, 1 is a recessed field, 2 is a raised sheet. */
+  --paper-0: #faf8f3;
+  --paper-1: #f3f0e7;
+  --paper-2: #fdfbf6;
 
-  /* Structural Hairlines & DAG */
-  --border-hairline: #e4e4e7;
-  --border-subtle: #f4f4f5;
-  --border-strong: #d4d4d8;
-  --border-top-highlight: rgba(255, 255, 255, 0);
-  --highlight-top: rgba(255, 255, 255, 0.9);
-  --dag-grid-dot: #d4d4d8;
-  --dag-edge-idle: #d4d4d8;
-  --selection-bg: #ffedd5;
+  --bg-canvas: var(--paper-0);
+  --bg-surface: var(--paper-1);
+  --bg-elevated: var(--paper-2);
+  --bg-subtle: #efece2;
+  --bg-hover: #e9e5d9;
+  --bg-active: #e1dccd;
+  --bg-scrim: rgba(20, 18, 14, 0.38);
 
-  /* Ink & Typography */
-  --text-ink: #09090b;
-  --text-secondary: #3f3f46;
-  --text-muted: #52525b;
-  --text-disabled: #a1a1aa;
-  --text-inverse: #ffffff;
+  /* Hairlines, measured as ink alpha. */
+  --border-hairline: rgba(20, 18, 14, 0.14);
+  --border-subtle: rgba(20, 18, 14, 0.07);
+  --border-strong: rgba(20, 18, 14, 0.26);
+  --border-top-highlight: transparent;
+  --highlight-top: transparent;
+  --rule-ink: rgba(20, 18, 14, 0.14);
+  --rule-ink-strong: rgba(20, 18, 14, 0.34);
+  --dag-grid-dot: rgba(20, 18, 14, 0.18);
+  --dag-edge-idle: rgba(20, 18, 14, 0.2);
+  --selection-bg: #f2dfc9;
 
-  /* Single Disciplined Burnt-Orange Brand Accent */
-  --brand-fill: #c2410c;
-  --brand-fill-hover: #9a3412;
-  --brand-fill-ink: #ffffff;
-  --brand-hover: #9a3412;
-  --brand-active: #7c2d12;
-  --brand-text: #c2410c;
-  --accent-text: #c2410c;
-  --brand-soft: #fff7ed;
-  --brand-border: #fdba74;
-  --focus-ring: #c2410c;
+  /* Ink. Warm black, never pure. */
+  --text-ink: #14120e;
+  --text-secondary: rgba(20, 18, 14, 0.72);
+  --text-muted: rgba(20, 18, 14, 0.52);
+  --text-disabled: rgba(20, 18, 14, 0.3);
+  --text-inverse: #faf8f3;
 
-  /* Semantic Status (Strictly Verified Outcomes) */
-  --status-confirmed: #15803d;
-  --status-confirmed-soft: #f0fdf4;
-  --confirmed-soft: #f0fdf4;
-  --status-provisional: #b45309;
-  --status-provisional-soft: #fffbeb;
-  --provisional-soft: #fffbeb;
-  --status-weak: #b91c1c;
-  --status-weak-soft: #fef2f2;
-  --weak-soft: #fef2f2;
-  --status-info: #0369a1;
-  --status-info-soft: #f0f9ff;
+  /* One accent: the red zone of a VU needle. */
+  --brand-fill: #b23a18;
+  --brand-fill-hover: #992f12;
+  --brand-fill-ink: #fdfbf6;
+  --brand-hover: #992f12;
+  --brand-active: #852a10;
+  --brand-text: #a8331a;
+  --accent-text: #a8331a;
+  --brand-soft: rgba(178, 58, 24, 0.07);
+  --brand-border: rgba(178, 58, 24, 0.34);
+  --focus-ring: #b23a18;
 
-  /* Syntax Highlighting (Editorial Light) */
-  --syn-keyword: #9a3412;
-  --syn-function: #1d4ed8;
-  --syn-fn: #1d4ed8;
-  --syn-string: #15803d;
-  --syn-number: #7e22ce;
-  --syn-type: #0f766e;
-  --syn-comment: #71717a;
-  --syn-operator: #52525b;
-  --syn-active-line: #f4f4f5;
-  --syn-gutter-text: #a1a1aa;
-  --syn-error-line: #fee2e2;
+  /* Status. Confirmed is ink; only a failing reading gets the red. */
+  --status-confirmed: #14120e;
+  --status-confirmed-soft: rgba(20, 18, 14, 0.05);
+  --confirmed-soft: rgba(20, 18, 14, 0.05);
+  --status-provisional: #6b6046;
+  --status-provisional-soft: rgba(107, 96, 70, 0.09);
+  --provisional-soft: rgba(107, 96, 70, 0.09);
+  --status-weak: #b23a18;
+  --status-weak-soft: rgba(178, 58, 24, 0.08);
+  --weak-soft: rgba(178, 58, 24, 0.08);
+  --status-info: #4c4a42;
+  --status-info-soft: rgba(20, 18, 14, 0.05);
 
-  /* Data Visualization & Heatmap */
-  --chart-series-1: #c2410c;
-  --chart-series-2: #18181b;
-  --chart-series-3: #15803d;
-  --chart-series-4: #0369a1;
-  --chart-grid: #e4e4e7;
-  --heat-0: #f4f4f5;
-  --heat-1: #ffedd5;
-  --heat-2: #fdba74;
-  --heat-3: #ea580c;
-  --heat-4: #9a3412;
+  /* Syntax: printed, not neon. One accent, everything else ink. */
+  --syn-keyword: #a8331a;
+  --syn-function: #14120e;
+  --syn-fn: #14120e;
+  --syn-string: #4a5a3a;
+  --syn-number: #6b4a2a;
+  --syn-type: #3a4a52;
+  --syn-comment: rgba(20, 18, 14, 0.45);
+  --syn-operator: rgba(20, 18, 14, 0.7);
+  --syn-active-line: rgba(20, 18, 14, 0.04);
+  --syn-gutter-text: rgba(20, 18, 14, 0.35);
+  --syn-error-line: rgba(178, 58, 24, 0.1);
 
-  /* Spatial Grid (4px base) */
+  /* Charts and heat. A single series in ink, the accent for the outlier. */
+  --chart-series-1: #14120e;
+  --chart-series-2: rgba(20, 18, 14, 0.55);
+  --chart-series-3: rgba(20, 18, 14, 0.32);
+  --chart-series-4: #b23a18;
+  --chart-grid: rgba(20, 18, 14, 0.1);
+  --heat-0: rgba(20, 18, 14, 0.05);
+  --heat-1: rgba(20, 18, 14, 0.16);
+  --heat-2: rgba(20, 18, 14, 0.34);
+  --heat-3: rgba(20, 18, 14, 0.58);
+  --heat-4: #14120e;
+
+  /* 4px spatial grid. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -90,18 +107,16 @@
   --space-8: 32px;
   --space-12: 48px;
 
-  /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  /* Radius: a printed sheet has square corners. 4px is the ceiling. */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
   --radius-full: 9999px;
 
-  /* Navigation Rail Geometry */
   --nav-rail-collapsed: 56px;
-  --nav-rail-expanded: 216px;
+  --nav-rail-expanded: 208px;
 
-  /* Z-Index Stack */
   --z-base: 0;
   --z-sticky: 10;
   --z-nav: 20;
@@ -111,179 +126,181 @@
   --z-toast: 60;
   --z-tooltip: 70;
 
-  /* Hairline Elevation Shadows */
-  --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04);
-  --shadow-drawer: 0 4px 16px rgba(0, 0, 0, 0.08);
-  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.2);
-  --shadow-toast: 0 6px 20px rgba(0, 0, 0, 0.14);
-  --shadow-tooltip: 0 2px 8px rgba(0, 0, 0, 0.12);
+  /* No elevation. Separation is a hairline, a scrim, or a change of paper. */
+  --shadow-card: none;
+  --shadow-drawer: none;
+  --shadow-popover: none;
+  --shadow-modal: none;
+  --shadow-toast: none;
+  --shadow-tooltip: none;
 
-  /* Motion Physics */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Type: one grotesk, one mono, a fixed scale. */
+  --type-ui: var(--font-sans), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --type-num: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --micro-size: 10.5px;
+  --micro-track: 0.085em;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
 }
 
+/* Dark mode is the same object at night: warm near-black, paper inverted,
+   the needle still red. Never blue-navy, never glass. */
 :root[data-theme="dark"],
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Surfaces & Elevation (Obsidian Neutral Zinc) */
-  --bg-canvas: #09090b;
-  --bg-surface: #111114;
-  --bg-elevated: #18181b;
-  --bg-subtle: #1f1f24;
-  --bg-hover: #27272d;
-  --bg-active: #32323a;
-  --bg-scrim: rgba(0, 0, 0, 0.68);
+  --paper-0: #121110;
+  --paper-1: #171614;
+  --paper-2: #1b1a17;
 
-  /* Structural Hairlines & DAG */
-  --border-hairline: #27272a;
-  --border-subtle: #1e1e22;
-  --border-strong: #3f3f46;
-  --border-top-highlight: rgba(255, 255, 255, 0.06);
-  --highlight-top: rgba(255, 255, 255, 0.06);
-  --dag-grid-dot: #27272a;
-  --dag-edge-idle: #3f3f46;
-  --selection-bg: #431407;
+  --bg-canvas: var(--paper-0);
+  --bg-surface: var(--paper-1);
+  --bg-elevated: var(--paper-2);
+  --bg-subtle: #201e1b;
+  --bg-hover: #262421;
+  --bg-active: #2e2b27;
+  --bg-scrim: rgba(8, 7, 6, 0.72);
 
-  /* Ink & Typography */
-  --text-ink: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-muted: #8e8e98;
-  --text-disabled: #52525b;
-  --text-inverse: #09090b;
+  --border-hairline: rgba(242, 237, 224, 0.16);
+  --border-subtle: rgba(242, 237, 224, 0.08);
+  --border-strong: rgba(242, 237, 224, 0.3);
+  --border-top-highlight: transparent;
+  --highlight-top: transparent;
+  --rule-ink: rgba(242, 237, 224, 0.16);
+  --rule-ink-strong: rgba(242, 237, 224, 0.36);
+  --dag-grid-dot: rgba(242, 237, 224, 0.2);
+  --dag-edge-idle: rgba(242, 237, 224, 0.22);
+  --selection-bg: #3a2416;
 
-  /* Brand Accent (Dark Mode High Contrast) */
-  --brand-fill: #c2410c;
-  --brand-fill-hover: #b45309;
-  --brand-fill-ink: #ffffff;
-  --brand-hover: #ea580c;
-  --brand-active: #c2410c;
-  --brand-text: #fb923c;
-  --accent-text: #fb923c;
-  --brand-soft: #2a150b;
-  --brand-border: #7c2d12;
-  --focus-ring: #fb923c;
+  --text-ink: #f2ede0;
+  --text-secondary: rgba(242, 237, 224, 0.74);
+  --text-muted: rgba(242, 237, 224, 0.54);
+  --text-disabled: rgba(242, 237, 224, 0.3);
+  --text-inverse: #121110;
 
-  /* Semantic Status (Dark Mode) */
-  --status-confirmed: #22c55e;
-  --status-confirmed-soft: #0a2416;
-  --confirmed-soft: #0a2416;
-  --status-provisional: #f59e0b;
-  --status-provisional-soft: #261a06;
-  --provisional-soft: #261a06;
-  --status-weak: #ef4444;
-  --status-weak-soft: #281113;
-  --weak-soft: #281113;
-  --status-info: #38bdf8;
-  --status-info-soft: #0c2233;
+  --brand-fill: #d9532b;
+  --brand-fill-hover: #e4643c;
+  --brand-fill-ink: #121110;
+  --brand-hover: #e4643c;
+  --brand-active: #c44a25;
+  --brand-text: #e2703f;
+  --accent-text: #e2703f;
+  --brand-soft: rgba(217, 83, 43, 0.12);
+  --brand-border: rgba(217, 83, 43, 0.4);
+  --focus-ring: #e2703f;
 
-  /* Syntax Highlighting (Editorial Dark) */
-  --syn-keyword: #fb923c;
-  --syn-function: #60a5fa;
-  --syn-fn: #60a5fa;
-  --syn-string: #4ade80;
-  --syn-number: #c084fc;
-  --syn-type: #2dd4bf;
-  --syn-comment: #71717a;
-  --syn-operator: #a1a1aa;
-  --syn-active-line: #18181b;
-  --syn-gutter-text: #52525b;
-  --syn-error-line: #3b1214;
+  --status-confirmed: #f2ede0;
+  --status-confirmed-soft: rgba(242, 237, 224, 0.07);
+  --confirmed-soft: rgba(242, 237, 224, 0.07);
+  --status-provisional: #b9ae91;
+  --status-provisional-soft: rgba(185, 174, 145, 0.12);
+  --provisional-soft: rgba(185, 174, 145, 0.12);
+  --status-weak: #e2703f;
+  --status-weak-soft: rgba(217, 83, 43, 0.14);
+  --weak-soft: rgba(217, 83, 43, 0.14);
+  --status-info: #c4bfb1;
+  --status-info-soft: rgba(242, 237, 224, 0.07);
 
-  /* Data Visualization & Heatmap */
-  --chart-series-1: #f06428;
-  --chart-series-2: #e4e4e7;
-  --chart-series-3: #22c55e;
-  --chart-series-4: #38bdf8;
-  --chart-grid: #27272a;
-  --heat-0: #18181b;
-  --heat-1: #431407;
-  --heat-2: #7c2d12;
-  --heat-3: #c2410c;
-  --heat-4: #f06428;
+  --syn-keyword: #e2703f;
+  --syn-function: #f2ede0;
+  --syn-fn: #f2ede0;
+  --syn-string: #a9b98e;
+  --syn-number: #d8b48a;
+  --syn-type: #a4b8bf;
+  --syn-comment: rgba(242, 237, 224, 0.42);
+  --syn-operator: rgba(242, 237, 224, 0.7);
+  --syn-active-line: rgba(242, 237, 224, 0.05);
+  --syn-gutter-text: rgba(242, 237, 224, 0.34);
+  --syn-error-line: rgba(217, 83, 43, 0.18);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--border-top-highlight);
-  --shadow-drawer: 0 4px 16px rgba(0, 0, 0, 0.45);
-  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.55);
-  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 var(--border-top-highlight);
-  --shadow-toast: 0 6px 20px rgba(0, 0, 0, 0.5);
-  --shadow-tooltip: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --chart-series-1: #f2ede0;
+  --chart-series-2: rgba(242, 237, 224, 0.55);
+  --chart-series-3: rgba(242, 237, 224, 0.32);
+  --chart-series-4: #e2703f;
+  --chart-grid: rgba(242, 237, 224, 0.1);
+  --heat-0: rgba(242, 237, 224, 0.06);
+  --heat-1: rgba(242, 237, 224, 0.18);
+  --heat-2: rgba(242, 237, 224, 0.38);
+  --heat-3: rgba(242, 237, 224, 0.62);
+  --heat-4: #f2ede0;
 }
 
-/* System Dark Fallback when JS has not yet set data-theme */
+/* System dark before JS sets data-theme. Mirrors the block above. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg-canvas: #09090b;
-    --bg-surface: #111114;
-    --bg-elevated: #18181b;
-    --bg-subtle: #1f1f24;
-    --bg-hover: #27272d;
-    --bg-active: #32323a;
-    --bg-scrim: rgba(0, 0, 0, 0.68);
-    --border-hairline: #27272a;
-    --border-subtle: #1e1e22;
-    --border-strong: #3f3f46;
-    --border-top-highlight: rgba(255, 255, 255, 0.06);
-    --highlight-top: rgba(255, 255, 255, 0.06);
-    --dag-grid-dot: #27272a;
-    --dag-edge-idle: #3f3f46;
-    --selection-bg: #431407;
-    --text-ink: #fafafa;
-    --text-secondary: #a1a1aa;
-    --text-muted: #8e8e98;
-    --text-disabled: #52525b;
-    --text-inverse: #09090b;
-    --brand-fill: #f06428;
-    --brand-fill-hover: #ea580c;
-    --brand-hover: #ea580c;
-    --brand-active: #c2410c;
-    --brand-text: #fb923c;
-    --accent-text: #fb923c;
-    --brand-soft: #2a150b;
-    --brand-border: #7c2d12;
-    --focus-ring: #fb923c;
-    --status-confirmed: #22c55e;
-    --status-confirmed-soft: #0a2416;
-    --confirmed-soft: #0a2416;
-    --status-provisional: #f59e0b;
-    --status-provisional-soft: #261a06;
-    --provisional-soft: #261a06;
-    --status-weak: #ef4444;
-    --status-weak-soft: #281113;
-    --weak-soft: #281113;
-    --status-info: #38bdf8;
-    --status-info-soft: #0c2233;
-    --syn-keyword: #fb923c;
-    --syn-function: #60a5fa;
-    --syn-fn: #60a5fa;
-    --syn-string: #4ade80;
-    --syn-number: #c084fc;
-    --syn-type: #2dd4bf;
-    --syn-comment: #71717a;
-    --syn-operator: #a1a1aa;
-    --syn-active-line: #18181b;
-    --syn-gutter-text: #52525b;
-    --syn-error-line: #3b1214;
-    --chart-series-1: #f06428;
-    --chart-series-2: #e4e4e7;
-    --chart-series-3: #22c55e;
-    --chart-series-4: #38bdf8;
-    --chart-grid: #27272a;
-    --heat-0: #18181b;
-    --heat-1: #431407;
-    --heat-2: #7c2d12;
-    --heat-3: #c2410c;
-    --heat-4: #f06428;
+    --paper-0: #121110;
+    --paper-1: #171614;
+    --paper-2: #1b1a17;
+    --bg-canvas: var(--paper-0);
+    --bg-surface: var(--paper-1);
+    --bg-elevated: var(--paper-2);
+    --bg-subtle: #201e1b;
+    --bg-hover: #262421;
+    --bg-active: #2e2b27;
+    --bg-scrim: rgba(8, 7, 6, 0.72);
+    --border-hairline: rgba(242, 237, 224, 0.16);
+    --border-subtle: rgba(242, 237, 224, 0.08);
+    --border-strong: rgba(242, 237, 224, 0.3);
+    --rule-ink: rgba(242, 237, 224, 0.16);
+    --rule-ink-strong: rgba(242, 237, 224, 0.36);
+    --dag-grid-dot: rgba(242, 237, 224, 0.2);
+    --dag-edge-idle: rgba(242, 237, 224, 0.22);
+    --selection-bg: #3a2416;
+    --text-ink: #f2ede0;
+    --text-secondary: rgba(242, 237, 224, 0.74);
+    --text-muted: rgba(242, 237, 224, 0.54);
+    --text-disabled: rgba(242, 237, 224, 0.3);
+    --text-inverse: #121110;
+    --brand-fill: #d9532b;
+    --brand-fill-hover: #e4643c;
+    --brand-fill-ink: #121110;
+    --brand-hover: #e4643c;
+    --brand-active: #c44a25;
+    --brand-text: #e2703f;
+    --accent-text: #e2703f;
+    --brand-soft: rgba(217, 83, 43, 0.12);
+    --brand-border: rgba(217, 83, 43, 0.4);
+    --focus-ring: #e2703f;
+    --status-confirmed: #f2ede0;
+    --status-confirmed-soft: rgba(242, 237, 224, 0.07);
+    --confirmed-soft: rgba(242, 237, 224, 0.07);
+    --status-provisional: #b9ae91;
+    --status-provisional-soft: rgba(185, 174, 145, 0.12);
+    --provisional-soft: rgba(185, 174, 145, 0.12);
+    --status-weak: #e2703f;
+    --status-weak-soft: rgba(217, 83, 43, 0.14);
+    --weak-soft: rgba(217, 83, 43, 0.14);
+    --status-info: #c4bfb1;
+    --status-info-soft: rgba(242, 237, 224, 0.07);
+    --syn-keyword: #e2703f;
+    --syn-function: #f2ede0;
+    --syn-fn: #f2ede0;
+    --syn-string: #a9b98e;
+    --syn-number: #d8b48a;
+    --syn-type: #a4b8bf;
+    --syn-comment: rgba(242, 237, 224, 0.42);
+    --syn-operator: rgba(242, 237, 224, 0.7);
+    --syn-active-line: rgba(242, 237, 224, 0.05);
+    --syn-gutter-text: rgba(242, 237, 224, 0.34);
+    --syn-error-line: rgba(217, 83, 43, 0.18);
+    --chart-series-1: #f2ede0;
+    --chart-series-2: rgba(242, 237, 224, 0.55);
+    --chart-series-3: rgba(242, 237, 224, 0.32);
+    --chart-series-4: #e2703f;
+    --chart-grid: rgba(242, 237, 224, 0.1);
+    --heat-0: rgba(242, 237, 224, 0.06);
+    --heat-1: rgba(242, 237, 224, 0.18);
+    --heat-2: rgba(242, 237, 224, 0.38);
+    --heat-3: rgba(242, 237, 224, 0.62);
+    --heat-4: #f2ede0;
   }
 }
 
-/* Reduced Motion Enforcement */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -30,10 +30,7 @@ export function SegmentedTabs({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cn(
-        "inline-flex h-8 items-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-[3px] gap-0.5",
-        className,
-      )}
+      className={cn("cadence-tablist", className)}
     >
       {tabs.map((tab) => {
         const active = tab.id === value;
@@ -46,17 +43,11 @@ export function SegmentedTabs({
             aria-disabled={tab.disabled || undefined}
             disabled={tab.disabled}
             onClick={() => !tab.disabled && onChange(tab.id)}
-            className={cn(
-              "inline-flex h-full items-center justify-center gap-1.5 rounded-[4px] px-2.5 text-[12.5px] font-medium cursor-pointer border transition-colors duration-120",
-              active
-                ? "bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-ink)]"
-                : "bg-transparent border-transparent text-[var(--text-muted)] hover:text-[var(--text-ink)]",
-              tab.disabled && "opacity-45 cursor-not-allowed",
-            )}
+            className="cadence-tab"
           >
             <span>{tab.label}</span>
             {tab.badge !== undefined && (
-              <span className="rounded bg-[var(--bg-subtle)] px-1 font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
+              <span className="font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
                 {tab.badge}
               </span>
             )}

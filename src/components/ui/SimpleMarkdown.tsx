@@ -23,7 +23,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       parts.push(
         <code
           key={`${keyPrefix}-${seg++}`}
-          className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--text-ink)]"
+          className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[12px] text-[var(--text-ink)]"
         >
           {token.slice(1, -1)}
         </code>,
@@ -92,7 +92,7 @@ export function SimpleMarkdown({ markdown }: { markdown: string }) {
       blocks.push(
         <pre
           key={`code-${i}`}
-          className="m-0 overflow-x-auto rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)]"
+          className="field m-0 overflow-x-auto p-3 font-mono text-[12px] leading-[1.6] text-[var(--text-ink)]"
         >
           <code>{fenceLines.join("\n")}</code>
         </pre>,
@@ -117,7 +117,7 @@ export function SimpleMarkdown({ markdown }: { markdown: string }) {
       blocks.push(
         <h2
           key={`h2-${i}`}
-          className="m-0 pt-1 text-[15.5px] font-semibold tracking-tight text-[var(--text-ink)]"
+          className="m-0 border-b border-[var(--rule-ink)] pb-1.5 pt-2 text-[15px] font-semibold tracking-tight text-[var(--text-ink)]"
         >
           {renderInline(line.replace(/^#\s+/, ""), `h2-${i}`)}
         </h2>,
@@ -166,9 +166,12 @@ export function SimpleMarkdown({ markdown }: { markdown: string }) {
         i++;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="m-0 list-disc space-y-1 pl-5 text-[13px] leading-[1.55]">
+        <ul key={`ul-${i}`} className="m-0 list-none space-y-1 pl-0 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
           {items.map((it, idx) => (
-            <li key={`li-${i}-${idx}`}>{renderInline(it, `li-${i}-${idx}`)}</li>
+            <li key={`li-${i}-${idx}`} className="flex items-baseline gap-2">
+              <span aria-hidden="true" className="inline-block h-[1px] w-2 shrink-0 bg-[var(--text-ink)] translate-y-[-3px]" />
+              <span>{renderInline(it, `li-${i}-${idx}`)}</span>
+            </li>
           ))}
         </ul>,
       );
@@ -181,7 +184,7 @@ export function SimpleMarkdown({ markdown }: { markdown: string }) {
     }
 
     blocks.push(
-      <p key={`p-${i}`} className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+      <p key={`p-${i}`} className="m-0 max-w-[72ch] text-[13.5px] leading-[1.62] text-[var(--text-secondary)]">
         {renderInline(line, `p-${i}`)}
       </p>,
     );

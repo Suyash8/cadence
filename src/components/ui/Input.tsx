@@ -44,15 +44,17 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full">
         {label && (
-          <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div className="mb-1 flex items-center justify-between gap-2">
             <label
               htmlFor={inputId}
-              className="block text-[13px] font-medium leading-[18px] text-[var(--text-ink)]"
+              className="block text-[12px] font-medium leading-[16px] text-[var(--text-muted)]"
             >
               {label}
             </label>
             {optionalTag && (
-              <span className="text-[12px] text-[var(--text-muted)]">{optionalTag}</span>
+              <span className="font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
+                {optionalTag}
+              </span>
             )}
           </div>
         )}
@@ -72,12 +74,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={errorText ? true : undefined}
             aria-describedby={describedBy}
             className={cn(
-              "h-[38px] md:h-[38px] max-md:h-[44px] w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-[14px] max-md:text-[16px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)]",
-              "transition-[border-color,box-shadow] duration-120 ease-[var(--ease-out)]",
-              "hover:border-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)] focus:shadow-[0_0_0_3px_var(--brand-soft)]",
+              "h-9 max-md:h-[44px] w-full rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-[13.5px] max-md:text-[16px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)]",
+              "transition-[border-color,background-color] duration-120 ease-[var(--ease-out)]",
+              "hover:border-[var(--text-muted)] focus:outline-none focus:border-[var(--text-ink)] focus:bg-[var(--bg-canvas)]",
               "disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-disabled)] disabled:cursor-not-allowed",
-              errorText &&
-                "border-[var(--status-weak)] shadow-[0_0_0_3px_var(--status-weak-soft)]",
+              errorText && "border-[var(--brand-fill)]",
               leadingIcon ? "pl-8" : "",
               isPassword || trailingSlot ? "pr-9" : "",
               className,
@@ -90,7 +91,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
-              className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer"
+              className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-[2px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer"
             >
               {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
@@ -103,7 +104,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <p
             id={`${inputId}-error`}
             role="alert"
-            className="mt-1.5 flex min-h-4 items-center gap-1.5 text-[12px] text-[var(--status-weak)] m-0"
+            className="mt-1.5 flex min-h-4 items-center gap-1.5 border-l-2 border-[var(--brand-fill)] pl-2 text-[11.5px] text-[var(--brand-text)] m-0"
           >
             <AlertCircle size={12} className="shrink-0" aria-hidden="true" />
             <span>{errorText}</span>
@@ -111,7 +112,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         ) : helperText ? (
           <p
             id={`${inputId}-helper`}
-            className="mt-1.5 min-h-4 text-[12px] text-[var(--text-muted)] m-0"
+            className="mt-1 min-h-4 text-[11.5px] text-[var(--text-muted)] m-0"
           >
             {helperText}
           </p>

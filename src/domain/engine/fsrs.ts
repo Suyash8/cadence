@@ -26,6 +26,21 @@ export function calculateIntervalModifier(
   return round8((Math.pow(requestRetention, 1 / FSRS_CONSTANTS.DECAY) - 1) / FSRS_CONSTANTS.FACTOR);
 }
 
+/**
+ * Solves R(t, S) = targetRetention for t in hours using the module's FSRS-6 curve.
+ * Returns 0 when no stability is recorded.
+ */
+export function hoursUntilRetrievabilityBelow(
+  stabilityDays: number,
+  targetRetention = 0.8,
+): number {
+  if (!Number.isFinite(stabilityDays) || stabilityDays <= 0) {
+    return 0;
+  }
+  const days = stabilityDays * calculateIntervalModifier(targetRetention);
+  return Math.max(0, Math.round(days * 24));
+}
+
 export function nextInterval(
   stability: number,
   requestRetention: number = FSRS_CONSTANTS.REQUEST_RETENTION,
