@@ -3,6 +3,7 @@ export interface ApiResult<T> {
   status: number;
   data: T | null;
   error: string | null;
+  errors: string[];
 }
 
 let inMemoryCsrfToken: string | null = null;
@@ -61,14 +62,21 @@ export async function apiFetch<T>(
     }
 
     if (!res.ok) {
-      const issueList = Array.isArray(parsed?.issues)
-        ? (parsed.issues as string[]).join("; ")
-        : null;
+      const errors: string[] = [];
+      if (Array.isArray(parsed?.errors)) {
+        for (const item of parsed.errors) {
+          if (typeof item === "string") errors.push(item);
+        }
+      } else if (Array.isArray(parsed?.issues)) {
+        for (const item of parsed.issues) {
+          if (typeof item === "string") errors.push(item);
+        }
+      }
       const errMsg =
         (typeof parsed?.error === "string" ? parsed.error : null) ??
-        issueList ??
+        (errors.length > 0 ? errors.join("; ") : null) ??
         `Request failed (HTTP ${res.status})`;
-      return { ok: false, status: res.status, data: null, error: errMsg };
+      return { ok: false, status: res.status, data: null, error: errMsg, errors };
     }
 
     return {
@@ -76,6 +84,7 @@ export async function apiFetch<T>(
       status: res.status,
       data: parsed as T | null,
       error: null,
+      errors: [],
     };
   } catch (err) {
     return {
@@ -83,6 +92,7 @@ export async function apiFetch<T>(
       status: 0,
       data: null,
       error: err instanceof Error ? err.message : "Network error",
+      errors: [],
     };
   }
 }
