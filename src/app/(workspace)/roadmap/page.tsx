@@ -19,6 +19,8 @@ import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { Card } from "@/components/ui/Card";
+import { LearningPath, type LearningPathNode } from "@/components/ui/LearningPath";
 import { Kbd } from "@/components/ui/Kbd";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
 import { hoursUntilRetrievabilityBelow } from "@/domain/engine";
@@ -245,6 +247,27 @@ function RoadmapDagInner() {
 
   const posById = useMemo(() => new Map(positioned.map((p) => [p.node.id, p])), [positioned]);
 
+  // The road reads the same layout the graph does: a skill is done when its
+  // mastery is confirmed, current when it is the first thing still open, and
+  // locked until its prerequisites are met.
+  const pathNodes = useMemo<LearningPathNode[]>(() => {
+    const ordered = [...positioned].sort((a, b) => a.tier - b.tier || a.y - b.y);
+    const firstOpen = ordered.find((p) => p.pKnown < 0.8 && !p.locked)?.node.id ?? null;
+    return ordered.slice(0, 12).map((p) => ({
+      id: p.node.id,
+      label: p.node.name,
+      caption:
+        p.pKnown >= 0.8
+          ? "Complete"
+          : p.node.id === firstOpen
+            ? `Up next · ${p.node.domain}`
+            : p.locked
+              ? "Locked"
+              : "Ready",
+      state: p.pKnown >= 0.8 ? "completed" : p.node.id === firstOpen ? "current" : "locked",
+    }));
+  }, [positioned]);
+
   // Visible filter
   const visibleIds = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -466,6 +489,17 @@ function RoadmapDagInner() {
           </span>
         ))}
       </div>
+
+      {/* The learning road: the plan as a single vertical path. */}
+      <section aria-label="Learning path" className="border-b border-line bg-ground px-4 py-5">
+        <Card variant="plain" className="mx-auto max-w-5xl">
+          <LearningPath
+            nodes={pathNodes}
+            ariaLabel="Learning path"
+            onSelect={(id) => setSelectedId(id)}
+          />
+        </Card>
+      </section>
 
       {/* MOBILE TOPOLOGICAL TIER ACCORDION (<768px default) */}
       <div
