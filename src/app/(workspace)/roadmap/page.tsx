@@ -106,15 +106,66 @@ function computeTopologicalLayout(
     columns[d]!.push(n);
   }
 
+  // Layered layout, Sugiyama-lite. Two rules keep the edges short: a column is
+  // ordered by the median height of its prerequisites, and every node is then
+  // pulled to that median, pushed down only as far as the row gap requires.
+  // Alphabetical order alone spread connected skills across the whole canvas,
+  // which is what drew long curves straight over unrelated cards.
+  const alpha = (a: DagNodeDto, b: DagNodeDto) =>
+    a.domain.localeCompare(b.domain) || a.name.localeCompare(b.name);
+  const rows: DagNodeDto[][] = columns.map((col) => [...col].sort(alpha));
+  const yById = new Map<string, number>();
+  rows.forEach((col) =>
+    col.forEach((node, index) => yById.set(node.id, 40 + index * (NODE_H + ROW_GAP))),
+  );
+
+  const medianOf = (values: number[]): number | null => {
+    if (values.length === 0) return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+  };
+  const parentMedianY = (node: DagNodeDto): number | null =>
+    medianOf(
+      node.prerequisites
+        .map((id) => yById.get(id))
+        .filter((y): y is number => typeof y === "number"),
+    );
+
+  for (let pass = 0; pass < 6; pass++) {
+    for (let tier = 1; tier < rows.length; tier++) {
+      const entries = rows[tier]!.map((node, index) => ({
+        node,
+        index,
+        want: parentMedianY(node) ?? yById.get(node.id)!,
+      }));
+      entries.sort((a, b) => a.want - b.want || a.index - b.index);
+      let previous = Number.NEGATIVE_INFINITY;
+      for (const entry of entries) {
+        const y = Math.max(entry.want, previous + NODE_H + ROW_GAP);
+        yById.set(entry.node.id, y);
+        previous = y;
+      }
+      rows[tier] = entries.map((entry) => entry.node);
+    }
+  }
+
+  // Start the canvas at the top inset once the pull has settled.
+  const minY = Math.min(...Array.from(yById.values()));
+  if (Number.isFinite(minY) && minY !== 40) {
+    const shift = 40 - minY;
+    for (const [id, y] of yById) yById.set(id, y + shift);
+  }
+
   const topBottleneckId = Array.from(leverMap.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
 
   const positioned: PositionedNode[] = [];
-  let maxRows = 1;
+  let maxBottom = 0;
 
-  columns.forEach((colNodes, tier) => {
-    colNodes.sort((a, b) => a.domain.localeCompare(b.domain) || a.name.localeCompare(b.name));
-    maxRows = Math.max(maxRows, colNodes.length);
-    colNodes.forEach((node, rowIdx) => {
+  columns.forEach((_, tier) => {
+    rows[tier]!.forEach((node) => {
+      const y = yById.get(node.id) ?? 40;
+      maxBottom = Math.max(maxBottom, y + NODE_H);
       const s = skillMap.get(node.id);
       const pKnown = s ? s.p_mastery : 0.1;
       const attempts = s ? s.counted_solves : 0;
@@ -150,7 +201,7 @@ function computeTopologicalLayout(
         node,
         tier: tier as 0 | 1 | 2 | 3 | 4 | 5,
         x: 40 + tier * (NODE_W + COL_GAP),
-        y: 40 + rowIdx * (NODE_H + ROW_GAP),
+        y,
         pKnown,
         attempts,
         roiPct,
@@ -166,7 +217,7 @@ function computeTopologicalLayout(
   return {
     positioned,
     width: 80 + 6 * (NODE_W + COL_GAP),
-    height: 80 + maxRows * (NODE_H + ROW_GAP),
+    height: Math.max(maxBottom + 40, 80),
   };
 }
 
