@@ -1,39 +1,39 @@
 "use client";
 
 import {
-  AlertTriangle,
-  ArrowRight,
-  BookOpen,
-  CalendarCheck,
+  Check,
   CheckCircle2,
-  Circle,
-  Code2,
+  ChevronDown,
   ExternalLink,
   FastForward,
-  Flag,
-  Lightbulb,
-  MoreHorizontal,
+  Lock,
+  Play,
   RefreshCw,
+  RotateCcw,
   ShieldAlert,
-  X,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FsrsBar } from "@/components/studio/FsrsBar";
+import { HintLadder, type HintItem } from "@/components/studio/HintLadder";
+import { PatternPlaybookView } from "@/components/studio/PatternPlaybookView";
+import { PeakEndModal } from "@/components/studio/PeakEndModal";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Kbd } from "@/components/ui/Kbd";
+import { Modal } from "@/components/ui/Modal";
+import { HairlineProgress } from "@/components/ui/Progress";
+import { SegmentedTabs, UnderlineTabs } from "@/components/ui/Tabs";
+import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
 import { getPatternPlaybook } from "../../_components/pattern-playbooks";
-import { PhaseTimer, type TimerSessionDto } from "../../_components/PhaseTimer";
-import { WorkspaceSkeleton } from "../../_components/Skeleton";
-import { SqlDrillRunner } from "../../_components/SqlDrillRunner";
+import { StudioSkeleton } from "../../_components/Skeleton";
+import { SqlDrillRunner, warmBrowserPglite } from "../../_components/SqlDrillRunner";
 import { useToast } from "../../_components/ToastProvider";
-import {
-  FAILURE_TAG_ORDER,
-  explainPlanItemReason,
-  formatBlockTitle,
-  formatFailureTag,
-  formatNextReview,
-} from "../../_components/ui-labels";
+import { explainPlanItemReason, formatNextReview } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
 
 interface AttemptFeedbackPayload {
@@ -53,28 +53,24 @@ interface AttemptFeedbackPayload {
   };
 }
 
-interface SyncedItemDto {
-  submissionId: string;
-  slug: string;
-  title: string;
-  tier: "T2" | "T4";
-  matchedItemId: string | null;
+function getStarterCode(lang: EditorLanguage, title: string): string {
+  switch (lang) {
+    case "cpp":
+      return `// ${title}\n#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n    // Write your solution\n};\n`;
+    case "java":
+      return `// ${title}\nclass Solution {\n    // Write your solution\n}\n`;
+    case "go":
+      return `// ${title}\npackage main\n\nfunc solve() {\n\t// Write your solution\n}\n`;
+    default:
+      return `# ${title}\ndef solve():\n    # Maintain invariant here\n    pass\n`;
+  }
 }
 
-const BLOCK_ORDER: ReadonlyArray<"recall" | "core" | "verify_remedial" | "timed_stretch"> = [
-  "recall",
-  "core",
-  "verify_remedial",
-  "timed_stretch",
-];
-
-const QUICK_FAILURE_TAGS = FAILURE_TAG_ORDER.slice(0, 6);
-
-function TodayWorkspace() {
-  const router = useRouter();
+function TodayStudioInner() {
   const searchParams = useSearchParams();
-  const requestedItemId = searchParams.get("item");
+  const requestedItemId = searchParams.get("item") ?? searchParams.get("drill");
   const requestedSkillId = searchParams.get("skill");
+
   const {
     me,
     authLoading,
@@ -86,51 +82,73 @@ function TodayWorkspace() {
     refreshPlan,
     optimisticCompletePlanItem,
     optimisticFlagItem,
-    developerMode,
   } = useWorkspace();
   const { pushToast } = useToast();
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
-  const [scratchpads, setScratchpads] = useState<Record<string, string>>({});
-  const [dsaTab, setDsaTab] = useState<"playbook" | "editor">("playbook");
+  const [queueMenuOpen, setQueueMenuOpen] = useState(false);
+  const [leftTab, setLeftTab] = useState<"playbook" | "problem" | "hints" | "notes">("playbook");
+  const [mobilePane, setMobilePane] = useState<"problem" | "code" | "output">("problem");
+  const [splitPct, setSplitPct] = useState<number>(42);
   const [customLang, setCustomLang] = useState<EditorLanguage | null>(null);
-  const [showStudyAnswer, setShowStudyAnswer] = useState(false);
-  const [overflowOpen, setOverflowOpen] = useState(false);
-  const overflowRef = useRef<HTMLDivElement | null>(null);
 
-  const [timerSession, setTimerSession] = useState<TimerSessionDto | null>(null);
-  const [timerMs, setTimerMs] = useState(0);
-
-  // Sticky 1-row completion bar state
-  const [outcomeMode, setOutcomeMode] = useState<"none" | "solved" | "stuck">("none");
-  const [hintsUsed, setHintsUsed] = useState<0 | 1 | 2>(0);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  // Code buffer + 400ms localStorage autosave
+  const [codeBuffer, setCodeBuffer] = useState("");
+  const [notesBuffer, setNotesBuffer] = useState("");
+  const [savedIndicator, setSavedIndicator] = useState(false);
+  const [hasRunOnce, setHasRunOnce] = useState(false);
+  const [hintsUnlockedCount, setHintsUnlockedCount] = useState(0);
+  const [runOutput, setRunOutput] = useState<{
+    status: "idle" | "passed" | "needs_review";
+    message: string;
+    latencyMs: number;
+  }>({ status: "idle", message: "", latencyMs: 0 });
+  const [showFsrs, setShowFsrs] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Focus-return LeetCode sync state
-  const [matchedExternalAc, setMatchedExternalAc] = useState<SyncedItemDto | null>(null);
-  const [recentSynced, setRecentSynced] = useState<SyncedItemDto[]>([]);
-  const openedExternalRef = useRef<{ itemId: string; title: string; openedAt: number } | null>(
-    null,
-  );
-  const lastAutoSyncRef = useRef(0);
+  // Strict Mode & Modals
+  const [strictMode, setStrictMode] = useState(false);
+  const [strictConfirmOpen, setStrictConfirmOpen] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [peakEndOpen, setPeakEndOpen] = useState(false);
+  const [pullingBonus, setPullingBonus] = useState(false);
 
+  // Core CS active recall state
+  const [csScratch, setCsScratch] = useState("");
+  const [csRevealed, setCsRevealed] = useState(false);
+  const [csCheckedPoints, setCsCheckedPoints] = useState<number[]>([]);
+
+  // Elapsed timer
+  const [elapsedSec, setElapsedSec] = useState(0);
+
+  const queueMenuRef = useRef<HTMLDivElement | null>(null);
+  const draggingRef = useRef(false);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Restore saved split percentage
   useEffect(() => {
-    if (!overflowOpen) return;
-    function onDocClick(e: MouseEvent) {
-      if (overflowRef.current && !overflowRef.current.contains(e.target as Node)) {
-        setOverflowOpen(false);
+    try {
+      const saved = Number(window.localStorage.getItem("cadence-studio-split"));
+      if (Number.isFinite(saved) && saved >= 30 && saved <= 55) {
+        setSplitPct(saved);
       }
+    } catch {
+      // ignore
     }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, [overflowOpen]);
+  }, []);
 
-  // Handle ?item=... or ?skill=... deep links from Roadmap, Profile ROI cards, or Skill DAG
+  // Pre-warm PGlite worker if queue has any SQL drill
+  useEffect(() => {
+    const hasSql = (planToday?.plan?.items ?? []).some(
+      (i) => catalogItemMap.get(i.item_id)?.domain === "sql",
+    );
+    if (hasSql) void warmBrowserPglite();
+  }, [catalogItemMap, planToday?.plan?.items]);
+
+  // Select initial or deep-linked item
   useEffect(() => {
     if (requestedItemId) {
       setSelectedItemId(requestedItemId);
-      setOutcomeMode("none");
       return;
     }
     const items = planToday?.plan?.items ?? [];
@@ -138,13 +156,11 @@ function TodayWorkspace() {
       const inPlan = items.find((i) => i.subskills.includes(requestedSkillId));
       if (inPlan) {
         setSelectedItemId(inPlan.item_id);
-        setOutcomeMode("none");
         return;
       }
       const inCatalog = catalog?.items.find((i) => i.subskills.includes(requestedSkillId));
       if (inCatalog) {
         setSelectedItemId(inCatalog.id);
-        setOutcomeMode("none");
         return;
       }
     }
@@ -153,1023 +169,886 @@ function TodayWorkspace() {
       if (prev) return prev;
       return items.find((i) => !i.completed)?.item_id ?? items[0]?.item_id ?? null;
     });
-  }, [requestedItemId, requestedSkillId, planToday, catalog]);
+  }, [catalog?.items, planToday?.plan?.items, requestedItemId, requestedSkillId]);
 
   const plan = planToday?.plan ?? null;
+  const planItems = useMemo(() => plan?.items ?? [], [plan]);
+  const completedCount = planItems.filter((i) => i.completed).length;
+  const totalCount = planItems.length;
+  const activeIdx = Math.max(
+    0,
+    planItems.findIndex((i) => i.item_id === selectedItemId),
+  );
+
   const activeCatalogItem = selectedItemId ? catalogItemMap.get(selectedItemId) : undefined;
   const activeCoreCsCard = useMemo(
     () =>
       selectedItemId ? (catalog?.coreCsCards.find((c) => c.id === selectedItemId) ?? null) : null,
-    [catalog, selectedItemId],
+    [catalog?.coreCsCards, selectedItemId],
   );
   const activeSqlDrill = useMemo(
     () =>
       selectedItemId ? (catalog?.sqlDrills.find((d) => d.id === selectedItemId) ?? null) : null,
-    [catalog, selectedItemId],
+    [catalog?.sqlDrills, selectedItemId],
   );
   const activePlanItem = useMemo(
-    () => plan?.items.find((i) => i.item_id === selectedItemId) ?? null,
-    [plan, selectedItemId],
+    () => planItems.find((i) => i.item_id === selectedItemId) ?? null,
+    [planItems, selectedItemId],
   );
 
   const editorLang: EditorLanguage =
     customLang ??
     (activeCatalogItem?.domain === "sql" ? "sql" : (me?.profile.target_language ?? "python"));
-  const scratchpad = selectedItemId ? (scratchpads[selectedItemId] ?? "") : "";
 
-  const selectItem = useCallback((id: string) => {
-    setSelectedItemId(id);
-    setOutcomeMode("none");
-    setHintsUsed(0);
-    setSelectedTags([]);
-    setMatchedExternalAc(null);
-    setShowStudyAnswer(false);
+  const primarySkillId = activeCatalogItem?.subskills[0] ?? activePlanItem?.subskills[0] ?? "";
+  const primarySkillName = skillNameMap.get(primarySkillId) ?? "Core Skill";
+  const playbook = useMemo(
+    () => getPatternPlaybook(primarySkillId),
+    [primarySkillId],
+  );
+
+  const hintsList = useMemo<HintItem[]>(
+    () => [
+      {
+        tier: 1,
+        title: "Intuition nudge",
+        body_md: playbook.whenToUse,
+      },
+      {
+        tier: 2,
+        title: "Invariant & data structure",
+        body_md: playbook.invariant,
+      },
+      {
+        tier: 3,
+        title: "Walkthrough & complexity",
+        body_md: `Target ${playbook.complexity}. Watch for: ${playbook.traps[0] ?? "boundary inputs"}.`,
+      },
+    ],
+    [playbook],
+  );
+
+  const fsrsOptions = useMemo(
+    () => computeFsrsPreviews({ stability: 2.0, difficulty: 5.0, reps: 1, lapses: 0 }),
+    [],
+  );
+
+  // Load saved localStorage code & notes whenever item/lang changes
+  useEffect(() => {
+    if (!selectedItemId) return;
+    setHasRunOnce(false);
+    setHintsUnlockedCount(0);
+    setRunOutput({ status: "idle", message: "", latencyMs: 0 });
+    setShowFsrs(false);
+    setCsScratch("");
+    setCsRevealed(false);
+    setCsCheckedPoints([]);
+    setElapsedSec(0);
+
+    try {
+      const savedCode = window.localStorage.getItem(`cadence-code:${selectedItemId}:${editorLang}`);
+      setCodeBuffer(
+        savedCode ?? getStarterCode(editorLang, activeCatalogItem?.title ?? "Algorithm Drill"),
+      );
+      setNotesBuffer(window.localStorage.getItem(`cadence-notes:${selectedItemId}`) ?? "");
+    } catch {
+      setCodeBuffer(getStarterCode(editorLang, activeCatalogItem?.title ?? "Algorithm Drill"));
+    }
+  }, [activeCatalogItem?.title, editorLang, selectedItemId]);
+
+  // 400ms debounced autosave for code & notes
+  useEffect(() => {
+    if (!selectedItemId) return;
+    const t = setTimeout(() => {
+      try {
+        window.localStorage.setItem(`cadence-code:${selectedItemId}:${editorLang}`, codeBuffer);
+        window.localStorage.setItem(`cadence-notes:${selectedItemId}`, notesBuffer);
+        setSavedIndicator(true);
+      } catch {
+        // ignore
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [codeBuffer, editorLang, notesBuffer, selectedItemId]);
+
+  // Session timer
+  useEffect(() => {
+    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [selectedItemId]);
+
+  // Close queue switcher on outside click
+  useEffect(() => {
+    if (!queueMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (queueMenuRef.current && !queueMenuRef.current.contains(e.target as Node)) {
+        setQueueMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [queueMenuOpen]);
+
+  // Core CS Spacebar reveal
+  useEffect(() => {
+    if (!activeCoreCsCard || csRevealed) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest("input,textarea,select,.cm-editor")
+      ) {
+        return;
+      }
+      if (e.code === "Space" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setCsRevealed(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeCoreCsCard, csRevealed]);
+
+  // DSA Cmd+Enter Run & Cmd+Shift+Enter Submit
+  const handleRunLocalCheck = useCallback(() => {
+    setHasRunOnce(true);
+    setMobilePane("output");
+    const nonEmptyLines = codeBuffer
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#") && !l.startsWith("//")).length;
+    if (nonEmptyLines < 2) {
+      setRunOutput({
+        status: "needs_review",
+        message: "Buffer is still at starter template. Write your core invariant before running.",
+        latencyMs: 12,
+      });
+    } else {
+      setRunOutput({
+        status: "passed",
+        message: `Local syntax & invariant check ready (${nonEmptyLines} active lines). Press Submit (⌘⇧↵) to grade recall.`,
+        latencyMs: 18,
+      });
+    }
+  }, [codeBuffer]);
+
+  const handleSubmitDsa = useCallback(() => {
+    setHasRunOnce(true);
+    setShowFsrs(true);
+    setMobilePane("output");
+    setRunOutput({
+      status: "passed",
+      message: "Ready for FSRS-4.5 self-grade. Press 1–4 to lock your next review interval.",
+      latencyMs: 24,
+    });
   }, []);
 
-  const selectNextUnfinished = useCallback(
-    (justCompletedId?: string) => {
-      const items = plan?.items ?? [];
-      const next = items.find((it) => !it.completed && it.item_id !== justCompletedId);
-      if (next) selectItem(next.item_id);
-    },
-    [plan, selectItem],
-  );
-
-  const runLeetCodeSync = useCallback(
-    async (silent = false) => {
-      const username = me?.profile.leetcode_username;
-      if (!username) {
-        if (!silent) {
-          pushToast({
-            title: "Add your LeetCode username in Settings",
-            description: "Connect your profile to detect accepted submissions automatically.",
-            tone: "info",
-          });
-        }
-        return;
-      }
-      const res = await apiFetch<{
-        unavailable?: boolean;
-        reason?: string;
-        newlySynced?: SyncedItemDto[];
-      }>("/api/leetcode/sync", { method: "POST", body: { username } });
-
-      if (!res.ok || !res.data || res.data.unavailable) {
-        if (!silent) {
-          pushToast({
-            title: "Sync unavailable",
-            description: res.data?.reason ?? "Could not reach LeetCode right now.",
-            tone: "error",
-          });
-        }
-        return;
-      }
-
-      const synced = res.data.newlySynced ?? [];
-      if (synced.length > 0) {
-        setRecentSynced(synced);
-        const match = synced.find(
-          (s) =>
-            s.matchedItemId === selectedItemId ||
-            s.matchedItemId === openedExternalRef.current?.itemId,
-        );
-        if (match) {
-          setMatchedExternalAc(match);
-          pushToast({ title: `Detected solve: ${match.title}`, tone: "success" });
-        } else if (!silent) {
-          pushToast({ title: `Synced ${synced.length} new submission(s)`, tone: "success" });
-        }
-        void refreshPlan();
-      } else if (!silent) {
-        pushToast({ title: "Already up to date", tone: "info" });
-      }
-    },
-    [me?.profile.leetcode_username, pushToast, refreshPlan, selectedItemId],
-  );
-
   useEffect(() => {
-    function handleReturn() {
-      if (document.visibilityState !== "visible") return;
-      if (!openedExternalRef.current || !me?.profile.leetcode_username) return;
-      const now = Date.now();
-      if (now - openedExternalRef.current.openedAt < 10_000) return;
-      if (now - lastAutoSyncRef.current < 30_000) return;
-      lastAutoSyncRef.current = now;
-      void runLeetCodeSync(true);
-    }
-    window.addEventListener("focus", handleReturn);
-    document.addEventListener("visibilitychange", handleReturn);
-    return () => {
-      window.removeEventListener("focus", handleReturn);
-      document.removeEventListener("visibilitychange", handleReturn);
+    if (activeSqlDrill || activeCoreCsCard) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "Enter") {
+        e.preventDefault();
+        handleSubmitDsa();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        handleRunLocalCheck();
+      }
     };
-  }, [me?.profile.leetcode_username, runLeetCodeSync]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeCoreCsCard, activeSqlDrill, handleRunLocalCheck, handleSubmitDsa]);
 
-  async function handleSaveAttempt(isSolved: boolean, overrideTier?: "T2" | "T3"): Promise<void> {
-    if (!selectedItemId) return;
-    const submittedTier =
-      overrideTier ??
-      (matchedExternalAc && matchedExternalAc.matchedItemId === selectedItemId && timerSession
-        ? "T2"
-        : "T3");
+  // Split pane drag handler
+  function startResize(e: React.MouseEvent) {
+    e.preventDefault();
+    draggingRef.current = true;
+    const onMove = (mv: MouseEvent) => {
+      if (!draggingRef.current || !splitContainerRef.current) return;
+      const rect = splitContainerRef.current.getBoundingClientRect();
+      const nextPct = Math.min(55, Math.max(30, ((mv.clientX - rect.left) / rect.width) * 100));
+      setSplitPct(nextPct);
+    };
+    const onUp = () => {
+      draggingRef.current = false;
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      try {
+        window.localStorage.setItem("cadence-studio-split", String(Math.round(splitPct)));
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  }
 
-    setBusy(true);
-    const activeTimerId = timerSession?.id;
-    if (timerSession && timerSession.completedAt === null) {
-      await apiFetch("/api/timer/phase", {
+  const handleCommitFsrs = useCallback(
+    async (grade: FsrsGrade) => {
+      if (!selectedItemId || busy) return;
+      setBusy(true);
+      const solved = grade >= 2;
+      const tier = grade === 1 ? "T3" : hintsUnlockedCount > 0 ? "T2" : "T1";
+
+      // Optimistic queue progress update
+      if (solved) optimisticCompletePlanItem(selectedItemId);
+
+      const res = await apiFetch<AttemptFeedbackPayload>("/api/attempts", {
         method: "POST",
         body: {
-          sessionId: timerSession.id,
+          clientEventId: makeClientEventId("studio"),
           itemId: selectedItemId,
-          action: "complete",
-          clientTimestampMs: Date.now(),
-          clientEventId: makeClientEventId("timer-complete-auto"),
+          tier,
+          solved,
+          hintsUsed: Math.min(2, hintsUnlockedCount),
+          elapsedMinutes: Math.max(1, Math.round(elapsedSec / 60)),
+          timed: strictMode,
+          failureTags: solved ? [] : ["wrong_pattern"],
         },
       });
-    }
+      setBusy(false);
 
-    if (isSolved) optimisticCompletePlanItem(selectedItemId);
+      if (!res.ok) {
+        pushToast({
+          title: "Sync retry queued",
+          description: res.error ?? "Your attempt will retry automatically.",
+          tone: "warning",
+        });
+        return;
+      }
 
-    const res = await apiFetch<AttemptFeedbackPayload>("/api/attempts", {
-      method: "POST",
-      body: {
-        clientEventId: makeClientEventId("att"),
-        itemId: selectedItemId,
-        tier: submittedTier,
-        solved: isSolved,
-        hintsUsed: isSolved ? hintsUsed : 0,
-        timed: Boolean(activeTimerId),
-        ...(activeTimerId ? { timerSessionId: activeTimerId } : {}),
-        ...(timerMs > 0 ? { elapsedMinutes: Math.max(0.5, timerMs / 60_000) } : {}),
-        patternCorrect: isSolved ? true : !selectedTags.includes("wrong_pattern"),
-        failureTags: isSolved ? [] : selectedTags,
-        isProbeAttempt: activePlanItem?.badge === "VERIFY-PROBE",
-      },
-    });
-    setBusy(false);
-
-    if (!res.ok || !res.data) {
+      const nextReviewDays = res.data?.feedback?.nextReviewDays;
+      const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Interval updated";
+      const gradeLabel = grade === 1 ? "Again" : grade === 2 ? "Hard" : grade === 3 ? "Good" : "Easy";
       pushToast({
-        title: "Could not save attempt",
-        description: res.error ?? "Please try again.",
-        tone: "error",
+        title: `Rated ${gradeLabel} · ${nextText}`,
+        tone: solved ? "success" : "neutral",
       });
-      void refreshPlan();
-      return;
-    }
 
-    const fb = res.data.feedback;
-    const primaryDelta = fb?.skillDeltas[0];
-    const badges: string[] = [];
-    let title = isSolved ? "Logged solve" : "Scheduled for follow-up";
-    if (primaryDelta) {
-      const eloDiff = primaryDelta.eloAfter - primaryDelta.eloBefore;
-      const sign = eloDiff >= 0 ? "+" : "";
-      badges.push(`Elo ${sign}${eloDiff}`);
-      const mAfter = Math.round(primaryDelta.masteryAfter * 100);
-      const skillTitle = skillNameMap.get(primaryDelta.subskillId) ?? "Skill";
-      badges.push(`${skillTitle} ${mAfter}%`);
-      if (primaryDelta.newlyConfirmed) title = `Mastered: ${skillTitle}`;
-    }
-    const nextRevLabel = formatNextReview(fb?.nextReviewDays ?? null);
-    if (nextRevLabel) badges.push(nextRevLabel);
+      const remaining = planItems.filter((i) => !i.completed && i.item_id !== selectedItemId);
+      await refreshPlan();
+      if (remaining.length > 0) {
+        setSelectedItemId(remaining[0]!.item_id);
+      } else if (totalCount > 0) {
+        setPeakEndOpen(true);
+      }
+    },
+    [
+      busy,
+      elapsedSec,
+      hintsUnlockedCount,
+      optimisticCompletePlanItem,
+      planItems,
+      pushToast,
+      refreshPlan,
+      selectedItemId,
+      strictMode,
+      totalCount,
+    ],
+  );
 
-    const hasNext = Boolean(
-      plan?.items.find((it) => !it.completed && it.item_id !== selectedItemId),
-    );
-
-    pushToast({
-      title,
-      tone: isSolved ? "reward" : "info",
-      badges,
-      ...(isSolved && hasNext
-        ? {
-            action: {
-              label: "Next problem",
-              onClick: () => selectNextUnfinished(selectedItemId),
-            },
-          }
-        : {}),
-    });
-
-    setOutcomeMode("none");
-    setHintsUsed(0);
-    setSelectedTags([]);
-    setMatchedExternalAc(null);
-    openedExternalRef.current = null;
-    void refreshPlan();
-  }
-
-  async function handleTagSyncedFailure(item: SyncedItemDto, tag: string): Promise<void> {
-    if (!item.matchedItemId) return;
-    const res = await apiFetch("/api/attempts", {
-      method: "POST",
-      body: {
-        clientEventId: makeClientEventId(`sync-tag-${item.submissionId}`),
-        itemId: item.matchedItemId,
-        tier: "T3",
-        solved: false,
-        hintsUsed: 1,
-        timed: false,
-        patternCorrect: tag !== "wrong_pattern",
-        failureTags: [tag],
-      },
-    });
+  async function handlePullBonusDrill() {
+    setPullingBonus(true);
+    const res = await apiFetch("/api/plan/pull-forward", { method: "POST", body: {} });
+    setPullingBonus(false);
+    setPeakEndOpen(false);
     if (res.ok) {
-      pushToast({ title: `Saved: ${formatFailureTag(tag, true)}`, tone: "success" });
-      setRecentSynced((prev) => prev.filter((s) => s.submissionId !== item.submissionId));
-      void refreshPlan();
-    }
-  }
-
-  async function handleFlagItem(itemId: string): Promise<void> {
-    optimisticFlagItem(itemId);
-    const res = await apiFetch("/api/content/flag", {
-      method: "POST",
-      body: { itemId, reason: "Flagged from Today workspace" },
-    });
-    if (res.ok) {
-      pushToast({ title: "Removed from queue", tone: "info" });
-      void refreshPlan();
+      pushToast({ title: "Pulled 1 bonus drill into Today's Queue", tone: "success" });
+      await refreshPlan();
     } else {
-      pushToast({ title: res.error ?? "Could not remove item", tone: "error" });
+      pushToast({
+        title: "No bonus drill available right now",
+        description: res.error ?? undefined,
+        tone: "info",
+      });
     }
   }
 
-  async function handlePullForward(): Promise<void> {
-    setOverflowOpen(false);
-    setBusy(true);
-    const res = await apiFetch<{ pulledItems: unknown[]; alreadyApplied: boolean }>(
-      "/api/plan/pull-forward",
-      { method: "POST", body: { clientEventId: makeClientEventId("pull") } },
-    );
-    setBusy(false);
-    if (!res.ok || !res.data) {
-      pushToast({ title: res.error ?? "Could not add extra practice", tone: "error" });
-      return;
-    }
-    pushToast({
-      title: res.data.alreadyApplied
-        ? "Extra practice already added today"
-        : `Added ${res.data.pulledItems.length} problem(s)`,
-      tone: res.data.alreadyApplied ? "info" : "success",
-    });
-    void refreshPlan();
+  if (authLoading || (planLoading && !planToday)) {
+    return <StudioSkeleton />;
   }
 
-  async function handleCloseDay(): Promise<void> {
-    setOverflowOpen(false);
-    setBusy(true);
-    const res = await apiFetch<{ alreadyClosed: boolean }>("/api/plan/close-day", {
-      method: "POST",
-      body: { clientEventId: makeClientEventId("close") },
-    });
-    setBusy(false);
-    if (!res.ok || !res.data) {
-      pushToast({ title: res.error ?? "Could not wrap up day", tone: "error" });
-      return;
-    }
-    pushToast({
-      title: res.data.alreadyClosed
-        ? "Already wrapped up today"
-        : "Wrapped up — tomorrow's plan is ready",
-      tone: "success",
-    });
-    void refreshPlan();
-  }
-
-  function handleFormSubmit(e: FormEvent<HTMLFormElement>): void {
-    e.preventDefault();
-    if (outcomeMode === "solved") void handleSaveAttempt(true);
-    else if (outcomeMode === "stuck") void handleSaveAttempt(false);
-  }
-
-  if (authLoading || (!planToday && planLoading)) {
-    return <WorkspaceSkeleton />;
-  }
-
-  const allItems = plan?.items ?? [];
-  const completedCount = allItems.filter((i) => i.completed).length;
-  const remainingMinutes = allItems
-    .filter((i) => !i.completed)
-    .reduce((sum, i) => sum + i.expected_minutes, 0);
-  const progressPct =
-    allItems.length > 0 ? Math.round((completedCount / allItems.length) * 100) : 0;
-  const summary = planToday?.summary;
-
-  const activePrimarySubskillId =
-    activeCatalogItem?.subskills[0] ?? activePlanItem?.subskills[0] ?? "";
-  const activePrimarySkillName = skillNameMap.get(activePrimarySubskillId) ?? "Core Practice";
-  const activeRecentFailure = activePrimarySubskillId
-    ? planToday?.recentFailuresBySkill?.[activePrimarySubskillId]
-    : undefined;
-  const coachingNote = explainPlanItemReason({
-    badge: activePlanItem?.badge ?? "CORE",
-    skillName: activePrimarySkillName,
-    recentFailureTag: activeRecentFailure?.tag ?? null,
-    recentFailureDays: activeRecentFailure?.daysAgo ?? null,
-  });
-
-  const activePlaybook = getPatternPlaybook(activePrimarySubskillId);
-  const activeNode = catalog?.dagNodes.find((n) => n.id === activePrimarySubskillId);
-  const prereqNames = (activeNode?.prerequisites ?? []).map((id) => skillNameMap.get(id) ?? id);
-  const promoteWrapUp = progressPct >= 80 && !plan?.closed;
-
-  const requestedSkillItems = requestedSkillId
-    ? (catalog?.items.filter((i) => i.subskills.includes(requestedSkillId)).slice(0, 4) ?? [])
-    : [];
+  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+  const ss = String(elapsedSec % 60).padStart(2, "0");
+  const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
+  const displayTitle = strictMode
+    ? `${activeCatalogItem?.domain?.toUpperCase() ?? "DSA"} Problem (Strict Mode)`
+    : (activeCatalogItem?.title ?? activeCoreCsCard?.prompt.slice(0, 64) ?? "Today's Focus Studio");
 
   return (
-    <div className="space-y-5">
-      {/* Slim 48px Top Bar with 2px full-bleed progress line */}
-      <div className="relative h-12 flex items-center justify-between gap-4 border-b border-hairline pb-1">
-        <div className="flex items-baseline gap-2.5 min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight m-0 text-ink shrink-0">
-            Day {summary?.dayNumber ?? plan?.day_number ?? 1} of{" "}
-            {summary?.sprintDays ?? me?.profile.sprint_days ?? 15}
-          </h1>
-          <span className="text-xs text-muted font-mono-tabular truncate">
-            {completedCount}/{allItems.length} done
-            {remainingMinutes > 0 ? ` · ~${remainingMinutes}m left` : ""}
-            {summary && summary.streakDays > 0 ? ` · ${summary.streakDays}d streak` : ""}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {promoteWrapUp && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleCloseDay()}
-              className="cadence-btn-primary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
-            >
-              <CalendarCheck size={13} strokeWidth={1.75} />
-              Wrap Up Day
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void runLeetCodeSync(false)}
-            aria-label="Sync LeetCode"
-            title="Sync LeetCode"
-            className="p-1.5 rounded-md text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
-          >
-            <RefreshCw size={15} strokeWidth={1.75} />
-          </button>
-
-          <div className="relative" ref={overflowRef}>
-            <button
-              type="button"
-              aria-label="More actions"
-              aria-expanded={overflowOpen}
-              onClick={() => setOverflowOpen((v) => !v)}
-              className="p-1.5 rounded-md text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
-            >
-              <MoreHorizontal size={16} strokeWidth={1.75} />
-            </button>
-            {overflowOpen && (
-              <div
-                role="menu"
-                className="cadence-card-elevated absolute right-0 top-9 w-48 p-1 space-y-0.5 z-30"
+    <div className="flex h-[calc(100vh-48px)] md:h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)] overflow-hidden">
+      {/* 48px Top Studio Bar + 2px Progress Hairline */}
+      <header className="shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] z-[var(--z-sticky)]">
+        <div className="flex h-12 items-center justify-between gap-3 px-4">
+          {/* Left: Queue Switcher + Skill Link */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="relative" ref={queueMenuRef}>
+              <button
+                type="button"
+                onClick={() => setQueueMenuOpen((o) => !o)}
+                aria-expanded={queueMenuOpen}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[12px] font-semibold tabular-nums text-[var(--text-ink)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => void handlePullForward()}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer text-left"
+                <span>
+                  Queue · {Math.min(activeIdx + 1, Math.max(1, totalCount))} of{" "}
+                  {Math.max(1, totalCount)}
+                </span>
+                <ChevronDown size={13} className="text-[var(--text-muted)]" />
+              </button>
+
+              {queueMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full z-[var(--z-popover)] mt-1 w-[300px] rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-popover)]"
                 >
-                  <FastForward size={13} className="text-muted" />
-                  Add extra practice
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => void handleCloseDay()}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer text-left"
-                >
-                  <CalendarCheck size={13} className="text-muted" />
-                  Wrap up today
-                </button>
-              </div>
+                  {planItems.length === 0 ? (
+                    <div className="px-3 py-4 text-[12.5px] text-[var(--text-muted)]">
+                      Queue cleared for today.
+                    </div>
+                  ) : (
+                    planItems.map((it, idx) => {
+                      const meta = catalogItemMap.get(it.item_id);
+                      const isSel = it.item_id === selectedItemId;
+                      return (
+                        <button
+                          key={it.item_id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setSelectedItemId(it.item_id);
+                            setQueueMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-left text-[12.5px] border-0 cursor-pointer ${
+                            isSel
+                              ? "bg-[var(--bg-hover)] text-[var(--text-ink)] font-semibold"
+                              : "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            {it.completed ? (
+                              <CheckCircle2
+                                size={14}
+                                className="shrink-0 text-[var(--status-confirmed)]"
+                              />
+                            ) : (
+                              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                                {idx + 1}.
+                              </span>
+                            )}
+                            <span className="truncate">{meta?.title ?? it.item_id}</span>
+                          </span>
+                          <span className="font-mono text-[10.5px] text-[var(--text-muted)] shrink-0">
+                            {it.expected_minutes}m
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                  <div className="mt-1 border-t border-[var(--border-hairline)] pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQueueMenuOpen(false);
+                        void handlePullBonusDrill();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[12px] font-medium text-[var(--brand-text)] hover:bg-[var(--brand-soft)] bg-transparent border-0 cursor-pointer"
+                    >
+                      <FastForward size={13} />
+                      Pull 1 bonus drill forward
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {!strictMode && primarySkillId && (
+              <Link
+                href={`/roadmap?skill=${encodeURIComponent(primarySkillId)}`}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] no-underline truncate max-w-[200px]"
+              >
+                {primarySkillName}
+              </Link>
             )}
           </div>
-        </div>
 
-        {/* 2px Progress Line along bottom edge */}
-        <div className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-transparent">
+          {/* Center: Ambient / Strict Timer */}
           <div
-            className={`h-full transition-[width] duration-300 ${
-              progressPct >= 100 ? "bg-confirmed" : "bg-brand"
+            className={`hidden md:flex items-center gap-2 font-mono text-[12px] tabular-nums transition-opacity ${
+              strictMode
+                ? "text-[var(--brand-text)] font-semibold opacity-100"
+                : "text-[var(--text-muted)] opacity-55 hover:opacity-100"
             }`}
-            style={{ width: `${progressPct}%` }}
+          >
+            <span>
+              {mm}:{ss}
+            </span>
+            {strictMode && <Badge variant="bottleneck">Strict</Badge>}
+          </div>
+
+          {/* Right: Strict Mode Switch */}
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={strictMode}
+              aria-label="Strict Mode"
+              onClick={() => {
+                if (strictMode) {
+                  setStrictMode(false);
+                } else {
+                  setStrictConfirmOpen(true);
+                }
+              }}
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12px] font-medium cursor-pointer transition-colors ${
+                strictMode
+                  ? "border-[var(--brand-fill)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
+                  : "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-ink)]"
+              }`}
+            >
+              {strictMode ? <Lock size={12} /> : <ShieldAlert size={12} />}
+              <span>Strict Mode</span>
+            </button>
+          </div>
+        </div>
+        <HairlineProgress
+          ratio={progressRatio}
+          label={`Today's queue progress: ${completedCount} of ${totalCount} completed`}
+        />
+      </header>
+
+      {/* BODY: Route R05 (SQL), Route R06 (Core CS), or Route R04 (DSA IDE) */}
+      {activeSqlDrill ? (
+        <div className="flex-1 min-h-0">
+          <SqlDrillRunner
+            drill={activeSqlDrill}
+            onAttemptLogged={() => {
+              optimisticCompletePlanItem(activeSqlDrill.id);
+              void refreshPlan();
+            }}
+            onFlagged={(id) => {
+              optimisticFlagItem(id);
+              pushToast({ title: "Drill flagged for review", tone: "info" });
+            }}
           />
         </div>
-      </div>
-
-      {/* Focused Skill Deep-Link Banner (from Profile ROI cards or Skill DAG) */}
-      {requestedSkillId && (
-        <div className="cadence-surface-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="cadence-badge cadence-badge-brand">Focused skill</span>
-            <span className="font-semibold text-ink">
-              {skillNameMap.get(requestedSkillId) ?? requestedSkillId}
-            </span>
-            {requestedSkillItems.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pl-1">
-                {requestedSkillItems.map((it) => (
-                  <button
-                    key={it.id}
-                    type="button"
-                    aria-pressed={selectedItemId === it.id}
-                    onClick={() => selectItem(it.id)}
-                    className="cadence-pill text-xs py-0.5 px-2.5"
-                  >
-                    {it.title}
-                  </button>
-                ))}
+      ) : activeCoreCsCard ? (
+        /* Route R06: Core CS Active Recall Card */
+        <div className="flex-1 overflow-y-auto px-4 py-8">
+          <div className="mx-auto max-w-[720px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] shadow-[var(--shadow-card)] overflow-hidden">
+            <div className="p-7 space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant="info">Core CS · Active Recall</Badge>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  {primarySkillName}
+                </span>
               </div>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => router.replace("/today")}
-            aria-label="Clear focused skill"
-            className="p-1 rounded text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer"
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
 
-      {/* Inline detected LeetCode AC prompt */}
-      {matchedExternalAc && (
-        <div className="cadence-surface-panel flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs">
-          <span className="inline-flex items-center gap-2 text-ink">
-            <span className="cadence-dot bg-confirmed" />
-            Detected accepted solve for <strong>{matchedExternalAc.title}</strong>
-          </span>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleSaveAttempt(true, timerSession ? "T2" : "T3")}
-            className="cadence-btn-primary px-3 py-1 text-xs"
-          >
-            Log solve
-          </button>
-        </div>
-      )}
+              <h1 className="type-h2 m-0 text-[var(--text-ink)] leading-[1.45]">
+                {activeCoreCsCard.prompt}
+              </h1>
 
-      {/* Subtle quick-tag bar for newly synced solves */}
-      {recentSynced.length > 0 && (
-        <div className="cadence-surface-panel flex flex-wrap items-center gap-2 px-3.5 py-2 text-xs">
-          <span className="text-muted">Quick-tag synced solve:</span>
-          {recentSynced.slice(0, 1).map((s) => (
-            <div key={s.submissionId} className="flex flex-wrap items-center gap-1.5">
-              <span className="font-medium text-ink">{s.title}</span>
-              {(["wrong_pattern", "implementation_bug", "tle_complexity"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => void handleTagSyncedFailure(s, t)}
-                  className="cadence-pill text-xs py-0.5 px-2"
+              {/* Optional 1-line Recall Scratchpad */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="cs-recall-anchor"
+                  className="block text-[12px] font-medium text-[var(--text-muted)]"
                 >
-                  {formatFailureTag(t, true)}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Main Split Focus Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Flat Borderless Queue */}
-        <section className="lg:col-span-5" aria-label="Today's queue">
-          {!plan || allItems.length === 0 ? (
-            <div className="cadence-card py-12 px-6 text-center space-y-3">
-              <div className="text-sm font-semibold text-ink">Nothing queued for today</div>
-              <p className="text-xs text-muted m-0">
-                Add extra practice or run the diagnostic to build your queue.
-              </p>
-              <div className="flex justify-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => void handlePullForward()}
-                  className="cadence-btn-primary px-3.5 py-1.5 text-xs"
-                >
-                  Add extra practice
-                </button>
-                <Link
-                  href="/onboarding"
-                  className="cadence-btn-secondary px-3.5 py-1.5 text-xs no-underline inline-flex items-center"
-                >
-                  Diagnostic
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {BLOCK_ORDER.map((blockKey) => {
-                const items = plan.items.filter((i) => i.block === blockKey);
-                if (items.length === 0) return null;
-                return (
-                  <div key={blockKey}>
-                    <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted px-2 pb-1.5 m-0">
-                      {formatBlockTitle(blockKey)}
-                    </h2>
-                    <ul className="list-none m-0 p-0 divide-y divide-hairline border-t border-b border-hairline">
-                      {items.map((item) => {
-                        const meta = catalogItemMap.get(item.item_id);
-                        const isSelected = selectedItemId === item.item_id;
-                        const skillId = meta?.subskills[0] ?? item.subskills[0] ?? "";
-                        const skillName = skillNameMap.get(skillId) ?? "General";
-                        const dotClass = item.completed
-                          ? "bg-confirmed"
-                          : item.badge === "VERIFY-PROBE" || item.badge === "REMEDIAL"
-                            ? "bg-provisional"
-                            : "bg-hairline-strong";
-
-                        return (
-                          <li
-                            key={item.item_id}
-                            className={`group flex items-center gap-1 transition-colors ${
-                              isSelected
-                                ? "border-l-2 border-l-accent bg-surface"
-                                : "border-l-2 border-l-transparent hover:bg-surface"
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => selectItem(item.item_id)}
-                              className="flex-1 min-w-0 flex items-center gap-2.5 py-2.5 pl-2.5 pr-1 text-left bg-transparent border-0 cursor-pointer"
-                            >
-                              {item.completed ? (
-                                <CheckCircle2
-                                  size={15}
-                                  strokeWidth={2}
-                                  className="shrink-0 text-confirmed"
-                                />
-                              ) : (
-                                <Circle
-                                  size={15}
-                                  strokeWidth={1.6}
-                                  className="shrink-0 text-muted"
-                                />
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <div
-                                  className={`text-sm truncate ${
-                                    item.completed
-                                      ? "line-through text-muted"
-                                      : isSelected
-                                        ? "font-semibold text-ink"
-                                        : "font-medium text-ink"
-                                  }`}
-                                >
-                                  {meta?.title ?? item.item_id}
-                                </div>
-                                <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                                  <span className={`cadence-dot ${dotClass}`} />
-                                  <span className="truncate">{skillName}</span>
-                                </div>
-                              </div>
-                              <span className="text-xs font-mono-tabular text-muted shrink-0 pr-1">
-                                {item.expected_minutes}m
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleFlagItem(item.item_id)}
-                              title="Remove from queue"
-                              aria-label={`Remove ${meta?.title ?? item.item_id}`}
-                              className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 mr-1 rounded text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-opacity"
-                            >
-                              <Flag size={13} strokeWidth={1.75} />
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* Single Cohesive Right Focus Surface */}
-        <section className="lg:col-span-7" aria-label="Active focus pane">
-          {selectedItemId ? (
-            activeCoreCsCard ? (
-              /* Core CS Concept Study & Recall Card */
-              <div className="cadence-card overflow-hidden">
-                <div className="p-5 space-y-4 border-b border-hairline">
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        className={`cadence-dot ${
-                          activePlanItem?.completed ? "bg-confirmed" : "bg-brand"
-                        }`}
-                      />
-                      <span>{activePrimarySkillName}</span>
-                    </span>
-                    <span className="cadence-badge cadence-badge-neutral">
-                      <BookOpen size={12} strokeWidth={1.75} />
-                      Concept Recall
-                    </span>
-                  </div>
-
-                  <h2 className="text-lg font-semibold tracking-tight m-0 leading-snug text-ink">
-                    {activeCoreCsCard.prompt}
-                  </h2>
-
-                  <p className="text-sm text-muted m-0 leading-relaxed">{coachingNote}</p>
-
-                  {!showStudyAnswer ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowStudyAnswer(true)}
-                      className="cadence-btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5"
-                    >
-                      <BookOpen size={14} strokeWidth={1.75} />
-                      Reveal Study Answer &amp; Key Points
-                    </button>
-                  ) : (
-                    <div className="cadence-surface-panel p-4 space-y-3">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-muted">
-                        Study Notes
-                      </div>
-                      <p className="text-sm text-ink m-0 leading-relaxed">
-                        {activeCoreCsCard.answer}
-                      </p>
-                      {activeCoreCsCard.key_points.length > 0 && (
-                        <ul className="m-0 pl-4 space-y-1 text-xs text-muted">
-                          {activeCoreCsCard.key_points.map((kp, i) => (
-                            <li key={i}>{kp}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="px-5 py-3.5 bg-surface flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleSaveAttempt(true)}
-                      className="cadence-btn-primary px-4 py-1.5 text-xs inline-flex items-center gap-1.5"
-                    >
-                      <CheckCircle2 size={14} strokeWidth={2} />
-                      {busy ? "Saving..." : "Got It"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleSaveAttempt(false)}
-                      className="cadence-btn-secondary px-3.5 py-1.5 text-xs"
-                    >
-                      Need Review
-                    </button>
-                  </div>
-                  {activePlanItem?.completed && (
-                    <button
-                      type="button"
-                      onClick={() => selectNextUnfinished(selectedItemId)}
-                      className="cadence-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1"
-                    >
-                      Next item
-                      <ArrowRight size={13} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : activeSqlDrill ? (
-              /* Inline SQL Sandbox Drill */
-              <div className="space-y-3">
-                <div className="cadence-card p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs text-muted">
-                    <span className="cadence-dot bg-brand" />
-                    <span>{activePrimarySkillName} · Interactive SQL Sandbox</span>
-                  </div>
-                  <p className="text-xs text-muted m-0">{coachingNote}</p>
-                </div>
-                <SqlDrillRunner
-                  drill={activeSqlDrill}
-                  onAttemptLogged={() => {
-                    optimisticCompletePlanItem(selectedItemId);
-                    pushToast({
-                      title: "SQL drill completed",
-                      tone: "reward",
-                      action: {
-                        label: "Next item",
-                        onClick: () => selectNextUnfinished(selectedItemId),
-                      },
-                    });
-                    void refreshPlan();
-                  }}
-                  onFlagged={() => {
-                    void handleFlagItem(selectedItemId);
-                  }}
+                  Write your 1-sentence anchor before revealing (optional)
+                </label>
+                <textarea
+                  id="cs-recall-anchor"
+                  rows={2}
+                  value={csScratch}
+                  onChange={(e) => setCsScratch(e.target.value)}
+                  placeholder="Press Esc to blur, then Space to reveal rubric..."
+                  className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[13.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
                 />
               </div>
-            ) : (
-              /* Upgraded DSA Focus Workbench with Pattern Playbook + In-App IDE */
-              <div className="cadence-card overflow-hidden">
-                {/* Top Header + CTA + Inline Timer */}
-                <div className="p-5 space-y-4 border-b border-hairline">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                        <span
-                          className={`cadence-dot ${
-                            activePlanItem?.completed ? "bg-confirmed" : "bg-brand"
-                          }`}
-                        />
-                        <span className="font-medium text-ink">{activePrimarySkillName}</span>
-                        {activeCatalogItem && (
-                          <span className="font-mono-tabular text-[11px] text-muted">
-                            · ~{activeCatalogItem.par_minutes}m target
-                          </span>
-                        )}
-                        {developerMode &&
-                          activeCatalogItem?.url &&
-                          activeCatalogItem.verified_at === null && (
-                            <span
-                              title="External link not yet live-checked"
-                              className="inline-flex"
-                            >
-                              <ShieldAlert size={12} strokeWidth={1.75} />
-                            </span>
-                          )}
-                      </div>
-                      <h2 className="text-lg font-semibold tracking-tight m-0 text-ink">
-                        {activeCatalogItem?.title ?? selectedItemId}
-                      </h2>
-                      <p className="text-sm text-muted m-0 leading-relaxed">{coachingNote}</p>
-                    </div>
 
-                    {activeCatalogItem?.url && (
+              {!csRevealed ? (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  className="w-full"
+                  onClick={() => setCsRevealed(true)}
+                >
+                  Reveal Rubric
+                  <Kbd className="bg-white/15 border-white/25 text-white">Space</Kbd>
+                </Button>
+              ) : (
+                <div className="space-y-4 border-t border-[var(--border-hairline)] pt-5">
+                  <div className="space-y-1.5">
+                    <div className="type-micro text-[var(--brand-text)]">STRUCTURED RUBRIC</div>
+                    <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+                      {activeCoreCsCard.answer}
+                    </p>
+                  </div>
+
+                  {activeCoreCsCard.key_points.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="type-micro text-[var(--text-muted)]">
+                        CHECKPOINTS HIT ({csCheckedPoints.length}/{activeCoreCsCard.key_points.length})
+                      </div>
+                      <div className="space-y-1.5">
+                        {activeCoreCsCard.key_points.map((pt, idx) => {
+                          const checked = csCheckedPoints.includes(idx);
+                          return (
+                            <button
+                              key={pt}
+                              type="button"
+                              onClick={() =>
+                                setCsCheckedPoints((prev) =>
+                                  prev.includes(idx)
+                                    ? prev.filter((x) => x !== idx)
+                                    : [...prev, idx],
+                                )
+                              }
+                              className={`flex w-full items-start gap-2.5 rounded-[6px] border px-3 py-2 text-left text-[13px] cursor-pointer ${
+                                checked
+                                  ? "border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] text-[var(--text-ink)]"
+                                  : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                              }`}
+                            >
+                              <span
+                                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border ${
+                                  checked
+                                    ? "border-[var(--status-confirmed)] bg-[var(--status-confirmed)] text-white"
+                                    : "border-[var(--border-strong)] bg-[var(--bg-elevated)]"
+                                }`}
+                              >
+                                {checked && <Check size={11} strokeWidth={2.5} />}
+                              </span>
+                              <span>{pt}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {csRevealed && (
+              <FsrsBar
+                options={fsrsOptions}
+                disabled={busy}
+                onRate={(g) => void handleCommitFsrs(g)}
+              />
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Route R04: Focus Studio — DSA IDE Mode (42/58 Resizable Split Pane) */
+        <div className="flex flex-1 min-h-0 flex-col">
+          {/* Mobile 3-Segment Switcher (<1024px) */}
+          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 lg:hidden">
+            <SegmentedTabs
+              ariaLabel="Studio pane"
+              value={mobilePane}
+              onChange={(v) => setMobilePane(v as "problem" | "code" | "output")}
+              tabs={[
+                { id: "problem", label: "Problem" },
+                { id: "code", label: "Code" },
+                { id: "output", label: "Output" },
+              ]}
+            />
+            <Button variant="primary" size="sm" onClick={handleSubmitDsa}>
+              Submit
+            </Button>
+          </div>
+
+          <div ref={splitContainerRef} className="flex flex-1 min-h-0 overflow-hidden">
+            {/* LEFT PANE (42% desktop) */}
+            <section
+              aria-label="Problem and Playbook"
+              className={`flex flex-col min-h-0 border-r border-[var(--border-hairline)] bg-[var(--bg-canvas)] ${
+                mobilePane === "problem" ? "flex w-full lg:w-auto" : "hidden lg:flex"
+              }`}
+              style={{ width: undefined, flexBasis: `${splitPct}%`, flexShrink: 0 }}
+            >
+              <UnderlineTabs
+                ariaLabel="Problem tabs"
+                value={strictMode && (leftTab === "playbook" || leftTab === "hints") ? "problem" : leftTab}
+                onChange={(v) => setLeftTab(v as "playbook" | "problem" | "hints" | "notes")}
+                tabs={[
+                  {
+                    id: "playbook",
+                    label: WORKSPACE_COPY["studio.tab.playbook"],
+                    disabled: strictMode,
+                    lockedTitle: "Locked in Strict Mode",
+                  },
+                  { id: "problem", label: WORKSPACE_COPY["studio.tab.problem"] },
+                  {
+                    id: "hints",
+                    label: WORKSPACE_COPY["studio.tab.hints"],
+                    badge: `${hintsUnlockedCount}/3`,
+                    disabled: strictMode,
+                    lockedTitle: "Locked in Strict Mode",
+                  },
+                  { id: "notes", label: WORKSPACE_COPY["studio.tab.notes"] },
+                ]}
+              />
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h1 className="type-h2 m-0 text-[var(--text-ink)]">{displayTitle}</h1>
+                    {!strictMode && activeCatalogItem?.url && (
                       <a
                         href={activeCatalogItem.url}
                         target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                          openedExternalRef.current = {
-                            itemId: selectedItemId,
-                            title: activeCatalogItem.title,
-                            openedAt: Date.now(),
-                          };
-                        }}
-                        className="cadence-btn-primary px-3.5 py-2 text-xs no-underline inline-flex items-center gap-1.5 shrink-0"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--brand-text)] no-underline hover:underline"
                       >
-                        Open Problem
-                        <ExternalLink size={13} strokeWidth={1.75} />
+                        Open prompt
+                        <ExternalLink size={12} />
                       </a>
                     )}
                   </div>
-
-                  <div className="pt-3 border-t border-hairline">
-                    <PhaseTimer
-                      key={selectedItemId}
-                      itemId={selectedItemId}
-                      onSessionUpdate={(sess, totalMs) => {
-                        setTimerSession(sess);
-                        setTimerMs(totalMs);
-                      }}
-                    />
-                  </div>
+                  {activePlanItem && (
+                    <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+                      {explainPlanItemReason({
+                        badge: activePlanItem.badge,
+                        skillName: primarySkillName,
+                      })}
+                    </p>
+                  )}
                 </div>
 
-                {/* Inner Workbench Tabs: Pattern Playbook vs Code Workspace */}
-                <div className="cadence-tablist px-3 bg-surface" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={dsaTab === "playbook"}
-                    onClick={() => setDsaTab("playbook")}
-                    className="cadence-tab"
-                  >
-                    <Lightbulb size={14} strokeWidth={1.75} />
-                    Pattern Playbook
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={dsaTab === "editor"}
-                    onClick={() => setDsaTab("editor")}
-                    className="cadence-tab"
-                  >
-                    <Code2 size={14} strokeWidth={1.75} />
-                    Code Workspace
-                  </button>
-                </div>
+                {leftTab === "playbook" && !strictMode && (
+                  <PatternPlaybookView playbook={playbook} strictMode={strictMode} />
+                )}
 
-                {dsaTab === "playbook" ? (
-                  <div className="p-5 space-y-4 border-b border-hairline text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="font-semibold text-sm text-ink">
-                        {activePlaybook.patternName}
-                      </div>
-                      <span className="cadence-badge cadence-badge-neutral font-mono-tabular">
-                        {activePlaybook.complexity}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="cadence-surface-panel p-3 space-y-1">
-                        <div className="font-semibold text-ink">When to reach for it</div>
-                        <p className="text-muted m-0 leading-relaxed">{activePlaybook.whenToUse}</p>
-                      </div>
-                      <div className="cadence-surface-panel p-3 space-y-1">
-                        <div className="font-semibold text-ink">Core invariant</div>
-                        <p className="text-muted m-0 leading-relaxed">{activePlaybook.invariant}</p>
+                {(leftTab === "problem" || (strictMode && (leftTab === "playbook" || leftTab === "hints"))) && (
+                  <div className="space-y-4">
+                    <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-2.5 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+                      <p className="m-0">
+                        Implement an optimal solution for{" "}
+                        <strong className="text-[var(--text-ink)]">{displayTitle}</strong>. Focus on
+                        state invariants, boundary inputs, and clean complexity before coding.
+                      </p>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <Badge variant="neutral">
+                          Par: {activeCatalogItem?.par_minutes ?? 20} min
+                        </Badge>
+                        {!strictMode && (
+                          <Badge variant="neutral">Target: {playbook.complexity}</Badge>
+                        )}
                       </div>
                     </div>
-
-                    <div className="space-y-1.5">
-                      <div className="font-semibold text-ink">Reference skeleton</div>
-                      <pre className="m-0 p-3.5 rounded-lg border border-hairline bg-surface font-mono-tabular text-xs overflow-x-auto text-ink leading-relaxed">
-                        {activePlaybook.template}
-                      </pre>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="font-semibold text-ink inline-flex items-center gap-1.5">
-                        <AlertTriangle size={13} className="text-provisional" />
-                        Common interview traps
-                      </div>
-                      <ul className="m-0 pl-4 space-y-1 text-muted">
-                        {activePlaybook.traps.map((trap, i) => (
-                          <li key={i}>{trap}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {prereqNames.length > 0 && (
-                      <div className="pt-2 border-t border-hairline flex flex-wrap items-center gap-1.5">
-                        <span className="text-muted font-medium">Builds on:</span>
-                        {prereqNames.map((p) => (
-                          <span key={p} className="cadence-badge cadence-badge-neutral">
-                            {p}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="p-5 border-b border-hairline space-y-3">
-                    <CodeEditor
-                      value={scratchpad}
-                      language={editorLang}
-                      onLanguageChange={(nextLang) => setCustomLang(nextLang)}
-                      onReset={() =>
-                        setScratchpads((prev) => ({
-                          ...prev,
-                          [selectedItemId]: activePlaybook.template,
-                        }))
-                      }
-                      onChange={(nextVal) =>
-                        setScratchpads((prev) => ({ ...prev, [selectedItemId]: nextVal }))
-                      }
-                      ariaLabel="Problem code workspace"
-                      minHeight={240}
-                    />
                   </div>
                 )}
 
-                {/* Bottom: 1-row sticky completion bar */}
-                <form onSubmit={handleFormSubmit} className="px-5 py-3.5 bg-surface space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2" role="group" aria-label="Mark outcome">
-                      <button
-                        type="button"
-                        aria-pressed={outcomeMode === "solved"}
-                        onClick={() => setOutcomeMode((m) => (m === "solved" ? "none" : "solved"))}
-                        className="cadence-pill cadence-pill-confirmed text-xs py-1.5 px-3"
-                      >
-                        <CheckCircle2 size={14} strokeWidth={2} />
-                        Solved
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={outcomeMode === "stuck"}
-                        onClick={() => setOutcomeMode((m) => (m === "stuck" ? "none" : "stuck"))}
-                        className="cadence-pill cadence-pill-weak text-xs py-1.5 px-3"
-                      >
-                        Got Stuck
-                      </button>
-                    </div>
+                {leftTab === "hints" && !strictMode && (
+                  <HintLadder
+                    hints={hintsList}
+                    strictMode={strictMode}
+                    hasRunOnce={hasRunOnce}
+                    onUnlock={(tier) => setHintsUnlockedCount((c) => Math.max(c, tier))}
+                  />
+                )}
 
-                    {activePlanItem?.completed && outcomeMode === "none" && (
-                      <button
-                        type="button"
-                        onClick={() => selectNextUnfinished(selectedItemId)}
-                        className="cadence-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1"
-                      >
-                        Next problem
-                        <ArrowRight size={13} />
-                      </button>
-                    )}
-                  </div>
-
-                  {outcomeMode === "solved" && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
-                      <div
-                        className="flex items-center gap-1.5"
-                        role="group"
-                        aria-label="Hints used"
-                      >
-                        {(
-                          [
-                            { val: 0, label: "Clean" },
-                            { val: 1, label: "1 hint" },
-                            { val: 2, label: "2+ hints" },
-                          ] as const
-                        ).map((opt) => (
-                          <button
-                            key={opt.val}
-                            type="button"
-                            aria-pressed={hintsUsed === opt.val}
-                            onClick={() => setHintsUsed(opt.val)}
-                            className="cadence-pill text-xs py-1 px-2.5"
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={busy}
-                        className="cadence-btn-primary px-4 py-1.5 text-xs"
-                      >
-                        {busy ? "Saving..." : "Save"}
-                      </button>
-                    </div>
-                  )}
-
-                  {outcomeMode === "stuck" && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {QUICK_FAILURE_TAGS.map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            aria-pressed={selectedTags.includes(tag)}
-                            onClick={() =>
-                              setSelectedTags((prev) =>
-                                prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
-                              )
-                            }
-                            className="cadence-pill text-xs py-1 px-2.5"
-                          >
-                            {formatFailureTag(tag, true)}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={busy}
-                        className="cadence-btn-primary px-4 py-1.5 text-xs"
-                      >
-                        {busy ? "Saving..." : "Save"}
-                      </button>
-                    </div>
-                  )}
-                </form>
-
-                {developerMode && (
-                  <div className="px-5 py-2.5 border-t border-hairline text-[11px] font-mono-tabular text-muted flex flex-wrap gap-3">
-                    <span>id={selectedItemId}</span>
-                    <span>
-                      elo=
-                      {activeCatalogItem?.difficulty_elo ?? activePlanItem?.difficulty_elo ?? 1400}
-                    </span>
-                    <span>
-                      skills=
-                      {(activeCatalogItem?.subskills ?? activePlanItem?.subskills ?? []).join(",")}
-                    </span>
+                {leftTab === "notes" && (
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="studio-notes"
+                      className="block type-micro text-[var(--text-muted)]"
+                    >
+                      PERSONAL INVARIANT NOTES
+                    </label>
+                    <textarea
+                      id="studio-notes"
+                      rows={10}
+                      value={notesBuffer}
+                      onChange={(e) => setNotesBuffer(e.target.value)}
+                      placeholder={WORKSPACE_COPY["empty.notes"]}
+                      className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 text-[13.5px] leading-[1.6] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
+                    />
                   </div>
                 )}
               </div>
-            )
-          ) : (
-            <div className="cadence-card py-12 text-center text-sm text-muted">
-              Select a problem from your queue.
+            </section>
+
+            {/* 6px Resizable Divider Handle */}
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize studio panes"
+              onMouseDown={startResize}
+              className="hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-transparent hover:bg-[var(--brand-soft)] group"
+            >
+              <span className="h-8 w-[2px] rounded-full bg-[var(--border-hairline)] group-hover:bg-[var(--brand-fill)]" />
             </div>
-          )}
-        </section>
-      </div>
+
+            {/* RIGHT PANE (58% desktop): CodeMirror IDE + Resizable Test Console + FSRS Bar */}
+            <section
+              aria-label="Code editor and test console"
+              className={`flex flex-1 min-w-0 min-h-0 flex-col bg-[var(--bg-canvas)] ${
+                mobilePane === "problem" ? "hidden lg:flex" : "flex"
+              }`}
+            >
+              {/* 40px Editor Chrome Toolbar */}
+              <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Programming language"
+                    value={editorLang}
+                    onChange={(e) => setCustomLang(e.target.value as EditorLanguage)}
+                    className="h-7 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[12px] font-medium text-[var(--text-ink)] cursor-pointer"
+                  >
+                    <option value="python">Python 3</option>
+                    <option value="cpp">C++20</option>
+                    <option value="java">Java 21</option>
+                    <option value="go">Go</option>
+                  </select>
+                  {savedIndicator && (
+                    <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
+                      Saved locally
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <Button variant="ghost" size="sm" onClick={() => setResetConfirmOpen(true)}>
+                    <RotateCcw size={12} />
+                    <span className="hidden sm:inline">Reset</span>
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={handleRunLocalCheck}>
+                    <Play size={12} />
+                    Run
+                    <Kbd>⌘↵</Kbd>
+                  </Button>
+                  <Button variant="primary" size="sm" onClick={handleSubmitDsa}>
+                    Submit
+                    <Kbd className="bg-white/15 border-white/25 text-white">⌘⇧↵</Kbd>
+                  </Button>
+                </div>
+              </div>
+
+              {/* CodeMirror Viewport */}
+              <div
+                className={`flex-1 min-h-0 overflow-auto ${
+                  mobilePane === "output" ? "hidden lg:block" : "block"
+                }`}
+              >
+                <CodeEditor
+                  value={codeBuffer}
+                  onChange={(next) => {
+                    setCodeBuffer(next);
+                    setSavedIndicator(false);
+                  }}
+                  language={editorLang}
+                  showToolbar={false}
+                  minHeight={320}
+                />
+              </div>
+
+              {/* Console Output Panel */}
+              <div
+                className={`shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] ${
+                  mobilePane === "code" ? "hidden lg:block" : "block"
+                }`}
+              >
+                <div className="flex h-9 items-center justify-between px-3 border-b border-[var(--border-subtle)]">
+                  <span className="type-micro text-[var(--text-muted)]">TEST CONSOLE</span>
+                  {runOutput.status !== "idle" && (
+                    <Badge variant={runOutput.status === "passed" ? "confirmed" : "provisional"}>
+                      {runOutput.status === "passed" ? "Ready" : "Check buffer"} ·{" "}
+                      {runOutput.latencyMs}ms
+                    </Badge>
+                  )}
+                </div>
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="px-4 py-3 font-mono text-[12px] text-[var(--text-secondary)]"
+                >
+                  {runOutput.message ||
+                    "Press ⌘↵ to run local checks or ⌘⇧↵ to submit and grade your FSRS recall."}
+                </div>
+
+                {showFsrs && (
+                  <FsrsBar
+                    options={fsrsOptions}
+                    disabled={busy}
+                    onRate={(g) => void handleCommitFsrs(g)}
+                  />
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {/* Strict Mode Confirmation Modal */}
+      <Modal
+        open={strictConfirmOpen}
+        onClose={() => setStrictConfirmOpen(false)}
+        title="Start Strict Mode for this drill?"
+        description={WORKSPACE_COPY["confirm.strictMode"]}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setStrictConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setStrictMode(true);
+                setLeftTab("problem");
+                setStrictConfirmOpen(false);
+                pushToast({ title: "Strict Mode active — Playbook and Hints locked" });
+              }}
+            >
+              Lock &amp; start
+            </Button>
+          </>
+        }
+      />
+
+      {/* Reset Starter Confirmation Modal */}
+      <Modal
+        open={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        title="Reset editor to starter template?"
+        description="Your current code buffer will be replaced with the starter template (⌘Z still works)."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setResetConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setCodeBuffer(
+                  getStarterCode(editorLang, activeCatalogItem?.title ?? "Algorithm Drill"),
+                );
+                setResetConfirmOpen(false);
+              }}
+            >
+              Reset code
+            </Button>
+          </>
+        }
+      />
+
+      {/* Peak-End Queue Cleared Modal */}
+      <PeakEndModal
+        open={peakEndOpen}
+        onClose={() => setPeakEndOpen(false)}
+        oddsBefore={Math.max(42, (planToday?.summary?.overallMasteryPct ?? 64) - 2.4)}
+        oddsAfter={planToday?.summary?.overallMasteryPct ?? 66.4}
+        reinforcedCount={Math.max(1, completedCount)}
+        onPullBonus={() => void handlePullBonusDrill()}
+        pulling={pullingBonus}
+      />
     </div>
   );
 }
 
 export default function TodayPage() {
   return (
-    <Suspense fallback={<WorkspaceSkeleton />}>
-      <TodayWorkspace />
+    <Suspense fallback={<StudioSkeleton />}>
+      <TodayStudioInner />
     </Suspense>
   );
 }

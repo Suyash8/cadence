@@ -3,375 +3,304 @@
 import {
   ArrowLeftRight,
   BarChart3,
-  CalendarCheck,
-  FastForward,
   FlaskConical,
-  Map,
-  RefreshCw,
+  Keyboard,
+  Map as MapIcon,
+  Moon,
   Search,
   Settings,
-  SunMoon,
   Target,
-  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { apiFetch, makeClientEventId } from "./api-client";
+import { Kbd, KeyChord } from "@/components/ui/Kbd";
+import { toggleResolvedTheme } from "@/lib/theme/themeControl";
 import { useToast } from "./ToastProvider";
-import { formatDomainShort } from "./ui-labels";
 import { useWorkspace } from "./WorkspaceContext";
 
-interface PaletteItem {
+interface CommandEntry {
   id: string;
-  group: "Pages" | "Quick Actions" | "Problems" | "Skills";
+  group: "Navigation" | "72 Skills" | "Workspace Actions";
   label: string;
-  hint?: string;
-  icon: "target" | "map" | "profile" | "practice" | "bridge" | "settings" | "action";
-  onSelect: () => void | Promise<void>;
-}
-
-function renderIcon(kind: PaletteItem["icon"]) {
-  const props = { size: 15, strokeWidth: 1.75, className: "shrink-0" };
-  switch (kind) {
-    case "target":
-      return <Target {...props} />;
-    case "map":
-      return <Map {...props} />;
-    case "profile":
-      return <BarChart3 {...props} />;
-    case "practice":
-      return <FlaskConical {...props} />;
-    case "bridge":
-      return <ArrowLeftRight {...props} />;
-    case "settings":
-      return <Settings {...props} />;
-    default:
-      return <Search {...props} />;
-  }
+  meta?: string;
+  chord?: [string, string];
+  keycap?: string;
+  icon: typeof Target;
+  onSelect: () => void;
 }
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const [query, setQuery] = useState("");
-  const [activeIdx, setActiveIdx] = useState(0);
-  const { catalog, me, refreshPlan } = useWorkspace();
+  const { catalog, openShortcuts } = useWorkspace();
   const { pushToast } = useToast();
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      setQuery("");
-      setActiveIdx(0);
-      dialog.showModal();
-      window.setTimeout(() => inputRef.current?.focus(), 0);
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
+    if (!open) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    setQuery("");
+    setActiveIndex(0);
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+      prevFocusRef.current?.focus();
+    };
   }, [open]);
 
-  const items = useMemo<PaletteItem[]>(() => {
-    const list: PaletteItem[] = [
+  const entries = useMemo<CommandEntry[]>(() => {
+    const navEntries: CommandEntry[] = [
       {
         id: "nav-today",
-        group: "Pages",
-        label: "Today's Plan",
-        hint: "1",
-        icon: "target",
+        group: "Navigation",
+        label: "Today's Queue",
+        meta: "Focus Studio",
+        chord: ["G", "T"],
+        icon: Target,
         onSelect: () => router.push("/today"),
       },
       {
         id: "nav-roadmap",
-        group: "Pages",
-        label: "Roadmap",
-        hint: "2",
-        icon: "map",
+        group: "Navigation",
+        label: "72-Node Skill Graph",
+        meta: "Prerequisite DAG",
+        chord: ["G", "R"],
+        icon: MapIcon,
         onSelect: () => router.push("/roadmap"),
       },
       {
-        id: "nav-profile",
-        group: "Pages",
-        label: "Readiness & Skills",
-        hint: "3",
-        icon: "profile",
-        onSelect: () => router.push("/profile"),
-      },
-      {
         id: "nav-practice",
-        group: "Pages",
-        label: "Practice Lab (SQL & Recall)",
-        hint: "4",
-        icon: "practice",
+        group: "Navigation",
+        label: "Practice Hub",
+        meta: "Drills & 60s Speedrun",
+        chord: ["G", "P"],
+        icon: FlaskConical,
         onSelect: () => router.push("/practice"),
       },
       {
+        id: "nav-profile",
+        group: "Navigation",
+        label: "Executive Readiness",
+        meta: "1,000-Loop Monte Carlo",
+        chord: ["G", "M"],
+        icon: BarChart3,
+        onSelect: () => router.push("/profile"),
+      },
+      {
         id: "nav-bridge",
-        group: "Pages",
-        label: "Custom Packs",
-        hint: "5",
-        icon: "bridge",
+        group: "Navigation",
+        label: "AI Bridge",
+        meta: "Prompt Compiler & JSON Importer",
+        chord: ["G", "B"],
+        icon: ArrowLeftRight,
         onSelect: () => router.push("/bridge"),
       },
       {
         id: "nav-settings",
-        group: "Pages",
-        label: "Settings",
-        hint: "6",
-        icon: "settings",
+        group: "Navigation",
+        label: "Workspace Settings",
+        meta: "Theme, Editor, FSRS, Data",
+        chord: ["G", "S"],
+        icon: Settings,
         onSelect: () => router.push("/settings"),
-      },
-      {
-        id: "act-sql",
-        group: "Quick Actions",
-        label: "Start SQL Sandbox Drill",
-        icon: "practice",
-        onSelect: () => router.push("/practice?tab=sql"),
-      },
-      {
-        id: "act-sync",
-        group: "Quick Actions",
-        label: "Sync LeetCode Submissions",
-        hint: me?.profile.leetcode_username ? `@${me.profile.leetcode_username}` : "Add username",
-        icon: "action",
-        onSelect: async () => {
-          if (!me?.profile.leetcode_username) {
-            router.push("/settings");
-            pushToast({
-              title: "Add your LeetCode username in Settings to sync automatically.",
-              tone: "info",
-            });
-            return;
-          }
-          const res = await apiFetch<{ unavailable?: boolean; newlySynced?: unknown[] }>(
-            "/api/leetcode/sync",
-            { method: "POST", body: { username: me.profile.leetcode_username } },
-          );
-          if (!res.ok || !res.data || res.data.unavailable) {
-            pushToast({
-              title: "LeetCode sync unavailable right now",
-              description: "Try again in a moment.",
-              tone: "error",
-            });
-            return;
-          }
-          const count = res.data.newlySynced?.length ?? 0;
-          pushToast({
-            title: count > 0 ? `Synced ${count} new submission(s)` : "Already up to date",
-            tone: "success",
-          });
-          void refreshPlan();
-        },
-      },
-      {
-        id: "act-pull",
-        group: "Quick Actions",
-        label: "Pull Forward Extra Problems",
-        icon: "action",
-        onSelect: async () => {
-          const res = await apiFetch("/api/plan/pull-forward", {
-            method: "POST",
-            body: { clientEventId: makeClientEventId("cmd-pull") },
-          });
-          if (res.ok) {
-            pushToast({
-              title: "Pulled forward fresh problems into today's plan",
-              tone: "success",
-            });
-            void refreshPlan();
-          } else {
-            pushToast({ title: res.error ?? "Could not pull forward", tone: "error" });
-          }
-        },
-      },
-      {
-        id: "act-close",
-        group: "Quick Actions",
-        label: "Wrap Up Today & Plan Tomorrow",
-        icon: "action",
-        onSelect: async () => {
-          const res = await apiFetch("/api/plan/close-day", {
-            method: "POST",
-            body: { clientEventId: makeClientEventId("cmd-close") },
-          });
-          if (res.ok) {
-            pushToast({ title: "Day wrapped up — tomorrow's plan is ready", tone: "success" });
-            void refreshPlan();
-          } else {
-            pushToast({ title: res.error ?? "Could not close day", tone: "error" });
-          }
-        },
-      },
-      {
-        id: "act-theme",
-        group: "Quick Actions",
-        label: "Toggle Light / Dark Theme",
-        icon: "action",
-        onSelect: () => {
-          const root = document.documentElement;
-          const current = root.getAttribute("data-theme");
-          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          const effectiveDark = current ? current === "dark" : prefersDark;
-          const next = effectiveDark ? "light" : "dark";
-          root.setAttribute("data-theme", next);
-          try {
-            window.localStorage.setItem("color-scheme", next);
-          } catch {
-            // ignore storage errors
-          }
-        },
       },
     ];
 
-    if (catalog) {
-      for (const prob of catalog.items.slice(0, 120)) {
-        list.push({
-          id: `item-${prob.id}`,
-          group: "Problems",
-          label: prob.title,
-          hint: formatDomainShort(prob.domain),
-          icon: "target",
-          onSelect: () => router.push(`/today?item=${encodeURIComponent(prob.id)}`),
-        });
-      }
-      for (const node of catalog.dagNodes) {
-        list.push({
-          id: `skill-${node.id}`,
-          group: "Skills",
-          label: node.name,
-          hint: formatDomainShort(node.domain),
-          icon: "profile",
-          onSelect: () => router.push(`/profile?skill=${encodeURIComponent(node.id)}`),
-        });
-      }
-    }
+    const actionEntries: CommandEntry[] = [
+      {
+        id: "act-theme",
+        group: "Workspace Actions",
+        label: "Toggle Light / Dark Mode",
+        keycap: "⌘⇧L",
+        icon: Moon,
+        onSelect: () => {
+          const next = toggleResolvedTheme();
+          pushToast({
+            title: `Switched to ${next === "dark" ? "Dark" : "Light"} Mode (⌘⇧L)`,
+            durationMs: 1800,
+          });
+        },
+      },
+      {
+        id: "act-shortcuts",
+        group: "Workspace Actions",
+        label: "Open Shortcut Cheat Sheet",
+        keycap: "?",
+        icon: Keyboard,
+        onSelect: () => openShortcuts(),
+      },
+    ];
 
-    return list;
-  }, [catalog, me, pushToast, refreshPlan, router]);
+    const skillEntries: CommandEntry[] = (catalog?.dagNodes ?? []).map((node) => ({
+      id: `skill-${node.id}`,
+      group: "72 Skills",
+      label: node.name,
+      meta: `${node.domain === "core_cs" ? "Core CS" : node.domain.toUpperCase()} · ${node.category}`,
+      icon: MapIcon,
+      onSelect: () => router.push(`/today?skill=${encodeURIComponent(node.id)}`),
+    }));
+
+    return [...navEntries, ...actionEntries, ...skillEntries];
+  }, [catalog?.dagNodes, openShortcuts, pushToast, router]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) {
-      return items.filter((it) => it.group === "Pages" || it.group === "Quick Actions");
-    }
-    return items
+    if (!q) return entries.slice(0, 14);
+    return entries
       .filter(
-        (it) =>
-          it.label.toLowerCase().includes(q) ||
-          it.group.toLowerCase().includes(q) ||
-          (it.hint ?? "").toLowerCase().includes(q),
+        (e) =>
+          e.label.toLowerCase().includes(q) ||
+          (e.meta?.toLowerCase().includes(q) ?? false) ||
+          e.group.toLowerCase().includes(q),
       )
       .slice(0, 20);
-  }, [items, query]);
+  }, [entries, query]);
 
-  const actionIconMap: Record<string, typeof RefreshCw> = {
-    "act-sync": RefreshCw,
-    "act-pull": FastForward,
-    "act-close": CalendarCheck,
-    "act-theme": SunMoon,
-  };
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
 
-  function handleSelect(item: PaletteItem): void {
-    onClose();
-    void item.onSelect();
-  }
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActiveIndex((i) => (filtered.length > 0 ? (i + 1) % filtered.length : 0));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActiveIndex((i) =>
+          filtered.length > 0 ? (i - 1 + filtered.length) % filtered.length : 0,
+        );
+      } else if (e.key === "Enter") {
+        const picked = filtered[activeIndex];
+        if (picked) {
+          e.preventDefault();
+          onClose();
+          picked.onSelect();
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeIndex, filtered, onClose, open]);
+
+  if (!open) return null;
+
+  const grouped = new Map<CommandEntry["group"], Array<{ entry: CommandEntry; flatIdx: number }>>();
+  filtered.forEach((entry, flatIdx) => {
+    const bucket = grouped.get(entry.group) ?? [];
+    bucket.push({ entry, flatIdx });
+    grouped.set(entry.group, bucket);
+  });
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-label="Command palette"
-      onClose={() => {
-        if (open) onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+    <div
+      className="fixed inset-0 z-[var(--z-modal)] flex items-start justify-center px-4 pt-[14vh]"
+      style={{ backgroundColor: "var(--bg-scrim)" }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex flex-col max-h-[70vh]">
-        <div
-          className="flex items-center gap-2.5 px-4 py-3 border-b"
-          style={{ borderColor: "var(--border-subtle)" }}
-        >
-          <Search size={16} strokeWidth={1.75} style={{ color: "var(--text-muted)" }} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        className="flex w-[min(600px,92vw)] max-h-[440px] flex-col overflow-hidden rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[var(--shadow-modal)]"
+      >
+        {/* 48px Search Input */}
+        <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-[var(--border-hairline)] px-4">
+          <Search size={16} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
           <input
             ref={inputRef}
-            type="search"
+            data-cmd-search="true"
+            type="text"
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setActiveIdx(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setActiveIdx((prev) => Math.min(filtered.length - 1, prev + 1));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setActiveIdx((prev) => Math.max(0, prev - 1));
-              } else if (e.key === "Enter" && filtered[activeIdx]) {
-                e.preventDefault();
-                handleSelect(filtered[activeIdx]!);
-              }
-            }}
-            placeholder="Jump to a page, problem, skill, or action..."
-            className="flex-1 bg-transparent border-0 outline-none text-sm"
-            style={{ color: "var(--text-ink)" }}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Jump to skill, route, or action..."
+            aria-label="Jump to skill, route, or action"
+            className="h-full flex-1 border-0 bg-transparent text-[14px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close command palette"
-            className="p-1 rounded bg-transparent border-0 cursor-pointer"
-            style={{ color: "var(--text-muted)" }}
-          >
-            <X size={16} strokeWidth={1.75} />
-          </button>
+          <Kbd>ESC</Kbd>
         </div>
 
-        <div className="overflow-y-auto p-2 space-y-1">
+        {/* Grouped Results */}
+        <div className="flex-1 overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
-            <p className="text-sm text-center py-8 m-0" style={{ color: "var(--text-muted)" }}>
-              No matches for &ldquo;{query}&rdquo;
-            </p>
+            <div className="px-4 py-8 text-center text-[13px] text-[var(--text-muted)]">
+              No matching skill or command for &ldquo;{query}&rdquo;. Try &ldquo;SQL&rdquo;,
+              &ldquo;Graphs&rdquo;, or &ldquo;Theme&rdquo;.
+            </div>
           ) : (
-            filtered.map((item, idx) => {
-              const active = idx === activeIdx;
-              const ActionIcon = actionIconMap[item.id];
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onMouseEnter={() => setActiveIdx(idx)}
-                  onClick={() => handleSelect(item)}
-                  className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left border-0 cursor-pointer text-sm"
-                  style={{
-                    backgroundColor: active ? "var(--bg-subtle)" : "transparent",
-                    color: "var(--text-ink)",
-                  }}
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span style={{ color: active ? "var(--accent-text)" : "var(--text-muted)" }}>
-                      {ActionIcon ? (
-                        <ActionIcon size={15} strokeWidth={1.75} />
-                      ) : (
-                        renderIcon(item.icon)
+            Array.from(grouped.entries()).map(([groupName, rows]) => (
+              <div key={groupName} className="mb-1 last:mb-0">
+                <div className="flex h-7 items-center px-3 type-micro text-[var(--text-muted)]">
+                  {groupName}
+                </div>
+                {rows.map(({ entry, flatIdx }) => {
+                  const Icon = entry.icon;
+                  const active = flatIdx === activeIndex;
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onMouseEnter={() => setActiveIndex(flatIdx)}
+                      onClick={() => {
+                        onClose();
+                        entry.onSelect();
+                      }}
+                      className={`relative flex h-[38px] w-full items-center justify-between gap-3 rounded-[6px] px-3 text-left border-0 cursor-pointer ${
+                        active
+                          ? "bg-[var(--bg-hover)] text-[var(--text-ink)]"
+                          : "bg-transparent text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-y-1.5 left-0 w-[2px] rounded-r bg-[var(--brand-fill)]"
+                        />
                       )}
-                    </span>
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  <span
-                    className="text-xs font-mono-tabular shrink-0"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {item.hint ?? item.group}
-                  </span>
-                </button>
-              );
-            })
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Icon
+                          size={15}
+                          className={
+                            active ? "text-[var(--text-ink)]" : "text-[var(--text-muted)]"
+                          }
+                          aria-hidden="true"
+                        />
+                        <span className="truncate text-[13px] font-medium">{entry.label}</span>
+                        {entry.meta && (
+                          <span className="hidden truncate text-[12px] text-[var(--text-muted)] sm:inline">
+                            {entry.meta}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0">
+                        {entry.chord ? (
+                          <KeyChord keys={entry.chord} />
+                        ) : entry.keycap ? (
+                          <Kbd>{entry.keycap}</Kbd>
+                        ) : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))
           )}
         </div>
+
+        {/* 32px Footer Hint Bar */}
+        <div className="flex h-8 shrink-0 items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 font-mono text-[11px] text-[var(--text-muted)]">
+          <span>↑↓ Navigate · ↵ Open · ⌘⇧L Theme · Esc Close</span>
+          <span>72 Skills Indexed</span>
+        </div>
       </div>
-    </dialog>
+    </div>
   );
 }
