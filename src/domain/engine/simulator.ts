@@ -197,8 +197,26 @@ export function computeSensitivity(
   const deltaElo = SIMULATOR_CONSTANTS.SENSITIVITY_ELO_DELTA;
   const estimatedHours = deltaElo / Math.max(eloGainPerHour, 1);
 
+  const relevantSubskillIds = new Set<string>();
+  const relevantDomains = new Set<string>();
+  for (const round of profile.rounds) {
+    for (const section of round.sections) {
+      if (section.subskill_ids && section.subskill_ids.length > 0) {
+        for (const id of section.subskill_ids) {
+          relevantSubskillIds.add(id);
+        }
+      } else {
+        relevantDomains.add(section.domain);
+      }
+    }
+  }
+  const filteredNodes = dag.nodes.filter(
+    (node) => relevantSubskillIds.has(node.id) || relevantDomains.has(node.domain),
+  );
+  const candidateNodes = filteredNodes.length > 0 ? filteredNodes : dag.nodes;
+
   const items: SensitivityItem[] = [];
-  for (const node of dag.nodes) {
+  for (const node of candidateNodes) {
     const sk = state.skills[node.id];
     const currentElo = sk?.elo ?? 1200;
     const bumpedElo = Math.min(2400, currentElo + deltaElo);

@@ -4,6 +4,7 @@ import {
   MS_PER_DAY,
   applyAttempt,
   applyDiagnosticDomainSeeds,
+  bToDifficulty,
   buildDailyPlan,
   checkLevelBelowFloor,
   estimateThetaEap,
@@ -269,8 +270,7 @@ export class RunDiagnosticStepUseCase {
         if (!shouldStopDomainDiagnostic(domain, resps.length, est.se)) {
           // §3.4: draw unseen items first, fall back to seen if needed
           const nextUnseen = selectNextIrtItem(domain, est.theta, unseenBank, []);
-          const selected =
-            nextUnseen ?? selectNextIrtItem(domain, est.theta, irtBank, progress.seenMcqIds);
+          const selected = nextUnseen ?? selectNextIrtItem(domain, est.theta, irtBank, []);
           if (selected) {
             const fullMcq = this.mcqMap.get(selected.id);
             if (fullMcq) {
@@ -336,20 +336,103 @@ export class RunDiagnosticStepUseCase {
     const cappedRtMs = Math.min(Math.max(0, input.responseTimeMs), MCQ_CAP_MS);
     const solved = input.selectedIndex === mcq.correct_index;
 
-    return this.uow.withTransaction(async (repos) => {
-      const [userNodes, userEdges] = await Promise.all([
-        repos.userContent.listNodes(input.userId),
-        repos.userContent.listEdges(input.userId),
-      ]);
-      const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
-      const { profile, state } = await loadUserEngineStateTx(input.userId, repos, dag);
+    return this.uow.withTransaction(
+      async (repos) => {
+        const [userNodes, userEdges] = await Promise.all([
+          repos.userContent.listNodes(input.userId),
+          repos.userContent.listEdges(input.userId),
+        ]);
+        const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
+        const { profile, state } = await loadUserEngineStateTx(input.userId, repos, dag);
 
-      const existing = await repos.telemetry.getEventByClientId(input.userId, input.clientEventId);
-      const events = await repos.telemetry.listEvents(input.userId);
-      const progress = extractDiagnosticProgress(events, this.mcqMap, this.probeMap);
+        const existing = await repos.telemetry.getEventByClientId(
+          input.userId,
+          input.clientEventId,
+        );
+        const events = await repos.telemetry.listEvents(input.userId);
+        const progress = extractDiagnosticProgress(events, this.mcqMap, this.probeMap);
 
-      if (existing) {
-        const est = estimateThetaEap(progress.mcqByDomain[mcq.domain]);
+        if (existing) {
+          const est = estimateThetaEap(progress.mcqByDomain[mcq.domain]);
+          return {
+            correct: solved,
+            correctIndex: mcq.correct_index,
+            rationale: mcq.rationale,
+            domain: mcq.domain,
+            theta: est.theta,
+            se: est.se,
+            domainComplete: shouldStopDomainDiagnostic(
+              mcq.domain,
+              progress.mcqByDomain[mcq.domain].length,
+              est.se,
+            ),
+            decisions: [],
+          };
+        }
+
+        if (
+          profile.onboarding_completed &&
+          progress.lastSeedAt !== null &&
+          nowMs - progress.lastSeedAt < DIAGNOSTIC_RETEST_COOLDOWN_MS
+        ) {
+          const nextAllowedIso = new Date(
+            progress.lastSeedAt + DIAGNOSTIC_RETEST_COOLDOWN_MS,
+          ).toISOString();
+          throw new Error(`Diagnostic retest cooldown is active until ${nextAllowedIso}.`);
+        }
+
+        const attemptEvent: AttemptEvent = {
+          event_id: input.clientEventId,
+          item_id: mcq.id,
+          subskills: [mcq.subskill_id],
+          archetype: "diagnostic_mcq",
+          difficulty_elo: Math.round(bToDifficulty(mcq.irt.b)),
+          par_minutes: 1.5,
+          tier: "T3",
+          solved,
+          hints_used: 0,
+          elapsed_minutes: Math.max(0.05, cappedRtMs / 60_000),
+          timed: true,
+          is_mcq: true,
+          response_time_ms: cappedRtMs,
+          median_response_time_ms: mcq.median_response_time_ms,
+          confidence: null,
+          failure_tags: solved ? [] : ["concept_gap"],
+          pattern_correct: solved,
+          tactic_arm: "diagnostic_mcq",
+          session_id: null,
+          session_elapsed_minutes: null,
+          is_probe_attempt: true,
+          occurred_at: nowMs,
+        };
+
+        const { state: nextState, decisions } = applyAttempt(
+          state,
+          attemptEvent,
+          { dag },
+          { nowMs: () => nowMs },
+        );
+
+        await repos.telemetry.appendEvent(input.userId, {
+          id: this.idGen.nextId(),
+          clientEventId: input.clientEventId,
+          eventType: "attempt",
+          payloadJson: {
+            attempt: attemptEvent,
+            diagnostic_mcq: true,
+          },
+          engineVersion: ENGINE_VERSION,
+          occurredAt: nowMs,
+          recordedAt: nowMs,
+        });
+
+        await persistEngineStateToRepos(input.userId, repos, state, nextState, decisions, nowMs);
+
+        const updatedDomainResponses = [
+          ...progress.mcqByDomain[mcq.domain],
+          { b: mcq.irt.b, a: mcq.irt.a, c: mcq.irt.c, correct: solved },
+        ];
+        const est = estimateThetaEap(updatedDomainResponses);
         return {
           correct: solved,
           correctIndex: mcq.correct_index,
@@ -359,91 +442,14 @@ export class RunDiagnosticStepUseCase {
           se: est.se,
           domainComplete: shouldStopDomainDiagnostic(
             mcq.domain,
-            progress.mcqByDomain[mcq.domain].length,
+            updatedDomainResponses.length,
             est.se,
           ),
-          decisions: [],
+          decisions,
         };
-      }
-
-      if (
-        profile.onboarding_completed &&
-        progress.lastSeedAt !== null &&
-        nowMs - progress.lastSeedAt < DIAGNOSTIC_RETEST_COOLDOWN_MS
-      ) {
-        const nextAllowedIso = new Date(
-          progress.lastSeedAt + DIAGNOSTIC_RETEST_COOLDOWN_MS,
-        ).toISOString();
-        throw new Error(`Diagnostic retest cooldown is active until ${nextAllowedIso}.`);
-      }
-
-      const attemptEvent: AttemptEvent = {
-        event_id: input.clientEventId,
-        item_id: mcq.id,
-        subskills: [mcq.subskill_id],
-        archetype: "diagnostic_mcq",
-        difficulty_elo: Math.round(IRT_CONSTANTS.ELO_BASE + IRT_CONSTANTS.ELO_SCALE * mcq.irt.b),
-        par_minutes: 1.5,
-        tier: "T3",
-        solved,
-        hints_used: 0,
-        elapsed_minutes: Math.max(0.05, cappedRtMs / 60_000),
-        timed: true,
-        is_mcq: true,
-        response_time_ms: cappedRtMs,
-        median_response_time_ms: mcq.median_response_time_ms,
-        confidence: null,
-        failure_tags: solved ? [] : ["concept_gap"],
-        pattern_correct: solved,
-        tactic_arm: "diagnostic_mcq",
-        session_id: null,
-        session_elapsed_minutes: null,
-        is_probe_attempt: true,
-        occurred_at: nowMs,
-      };
-
-      const { state: nextState, decisions } = applyAttempt(
-        state,
-        attemptEvent,
-        { dag },
-        { nowMs: () => nowMs },
-      );
-
-      await repos.telemetry.appendEvent(input.userId, {
-        id: this.idGen.nextId(),
-        clientEventId: input.clientEventId,
-        eventType: "attempt",
-        payloadJson: {
-          attempt: attemptEvent,
-          diagnostic_mcq: true,
-        },
-        engineVersion: ENGINE_VERSION,
-        occurredAt: nowMs,
-        recordedAt: nowMs,
-      });
-
-      await persistEngineStateToRepos(input.userId, repos, state, nextState, decisions, nowMs);
-
-      const updatedDomainResponses = [
-        ...progress.mcqByDomain[mcq.domain],
-        { b: mcq.irt.b, a: mcq.irt.a, c: mcq.irt.c, correct: solved },
-      ];
-      const est = estimateThetaEap(updatedDomainResponses);
-      return {
-        correct: solved,
-        correctIndex: mcq.correct_index,
-        rationale: mcq.rationale,
-        domain: mcq.domain,
-        theta: est.theta,
-        se: est.se,
-        domainComplete: shouldStopDomainDiagnostic(
-          mcq.domain,
-          updatedDomainResponses.length,
-          est.se,
-        ),
-        decisions,
-      };
-    });
+      },
+      { lockUserId: input.userId },
+    );
   }
 
   async submitCodingProbe(input: SubmitCodingProbeInput): Promise<SubmitCodingProbeOutput> {

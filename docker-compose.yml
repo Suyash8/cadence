@@ -30,11 +30,6 @@ services:
       INVITE_CODES: ${INVITE_CODES:-}
       JUDGE0_URL: ${JUDGE0_URL:-}
       BRIDGE_ALLOWED_HOSTS: ${BRIDGE_ALLOWED_HOSTS:-leetcode.com,neetcode.io,postgresql.org,en.cppreference.com,docs.python.org,go.dev}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-}
     healthcheck:
       test:
         [

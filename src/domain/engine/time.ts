@@ -12,14 +12,30 @@ export interface LocalTimeParts {
  * without referencing wall-clock Date.
  */
 export function getLocalTimeParts(epochMs: number, timeZone: string): LocalTimeParts {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    hourCycle: "h23",
-  });
+  let formatter: Intl.DateTimeFormat;
+  try {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    });
+  } catch (err) {
+    if (err instanceof RangeError) {
+      formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone: "UTC",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        hourCycle: "h23",
+      });
+    } else {
+      throw err;
+    }
+  }
   const parts = formatter.formatToParts(epochMs);
   let year = 1970;
   let month = 1;
@@ -107,6 +123,24 @@ export function parseLocalDateKey(dateKey: string): { year: number; month: numbe
     throw new Error(`Invalid local date key: ${dateKey}`);
   }
   return { year, month, day };
+}
+
+export function incrementLocalDate(localDate: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(localDate)) {
+    throw new Error(`Invalid local date key: ${localDate}`);
+  }
+  const { year, month, day } = parseLocalDateKey(localDate);
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
+    throw new Error(`Invalid local date key: ${localDate}`);
+  }
+  const dim = daysInMonth(year, month);
+  if (day < dim) {
+    return `${year}-${pad2(month)}-${pad2(day + 1)}`;
+  }
+  if (month < 12) {
+    return `${year}-${pad2(month + 1)}-01`;
+  }
+  return `${year + 1}-01-01`;
 }
 
 export function daysBetweenLocalDates(earlierDateKey: string, laterDateKey: string): number {

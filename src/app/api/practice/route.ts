@@ -5,7 +5,7 @@ import {
   type FsrsCardPhase,
 } from "@/domain/engine";
 import { loadUserEngineStateTx } from "@/application";
-import { jsonResponse, requireAuth } from "../_lib/http";
+import { authedJsonResponse, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 interface ItemMetadata {
@@ -69,6 +69,11 @@ export async function GET(req: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
 
   const nowMs = ctx.clock.nowMs();
+  const url = new URL(req.url);
+  const rawLimit = Number(url.searchParams.get("limit") ?? "100");
+  const itemLimit = Number.isFinite(rawLimit)
+    ? Math.max(1, Math.min(250, Math.floor(rawLimit)))
+    : 100;
 
   return ctx.uow.withTransaction(async (repos) => {
     const [userNodes, userEdges, userItems, userCards, flaggedRows] = await Promise.all([
@@ -250,10 +255,10 @@ export async function GET(req: Request): Promise<Response> {
       .filter((e): e is PracticeCardEntry => e !== null)
       .sort((a, b) => a.retrievability - b.retrievability || a.item_id.localeCompare(b.item_id));
 
-    return jsonResponse({
-      mistakes,
-      dueRecallItems,
-      reviewedCards,
+    return authedJsonResponse(auth, {
+      mistakes: mistakes.slice(0, itemLimit),
+      dueRecallItems: dueRecallItems.slice(0, itemLimit),
+      reviewedCards: reviewedCards.slice(0, itemLimit),
       stats: {
         totalAttempts: state.attempts.length,
         mistakeCount: mistakes.length,

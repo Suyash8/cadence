@@ -10,7 +10,6 @@ export interface CsrfCheckInput {
   method: string;
   originHeader: string | null;
   refererHeader?: string | null;
-  hostHeader: string | null;
   appUrl: string;
   csrfHeader: string | null;
   sessionCsrfToken: string | null;

@@ -1,4 +1,4 @@
-import { jsonResponse, requireAuth } from "../_lib/http";
+import { authedJsonResponse, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 export async function GET(req: Request): Promise<Response> {
@@ -30,7 +30,7 @@ export async function GET(req: Request): Promise<Response> {
       url: item.url ?? platformUrlMap.get(item.id) ?? null,
     }));
 
-    return jsonResponse({
+    return authedJsonResponse(auth, {
       dagNodes: effectiveDag.nodes,
       items,
       sqlDrills: ctx.catalog.sqlDrills.filter((d) => !flaggedIds.has(d.id)),

@@ -217,6 +217,7 @@ export class LogAttemptUseCase {
             attemptEvent.item_id,
             localDate,
             attemptEvent.is_probe_attempt,
+            attemptEvent.subskills,
           );
         }
 

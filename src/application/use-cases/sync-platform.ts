@@ -117,8 +117,8 @@ export class SyncPlatformUseCase {
         const allDecisions: EngineDecision[] = [];
         const newlySynced: SyncedSubmissionItem[] = [];
         const unmatchedSlugs: string[] = [];
+        const usedTimerIds = new Set<string>();
         let skippedDuplicates = 0;
-        let lastEventOccurredAt = nowMs;
 
         for (const sub of chronological) {
           const clientEventId = `lc_sync:${sub.titleSlug}:${sub.id}`;
@@ -134,17 +134,25 @@ export class SyncPlatformUseCase {
             continue;
           }
 
+          const occurredAt = sub.timestampSec > 0 ? sub.timestampSec * 1000 : nowMs;
+          const TIMER_MATCH_WINDOW_MS = 24 * 60 * 60 * 1000;
           const itemTimers = await repos.timer.listSessionsByItem(input.userId, matchedItem.id);
-          const activeOrCompletedTimer = itemTimers[0];
+          const activeOrCompletedTimer = itemTimers.find((t) => {
+            if (usedTimerIds.has(t.id)) return false;
+            const refMs = t.lastActivityAt || t.phaseStartedAt;
+            return Math.abs(occurredAt - refMs) <= TIMER_MATCH_WINDOW_MS;
+          });
+          if (activeOrCompletedTimer) {
+            usedTimerIds.add(activeOrCompletedTimer.id);
+          }
           const hasTimer = activeOrCompletedTimer !== undefined;
           const tier: EvidenceTier = hasTimer ? "T2" : "T4";
           const timerMinutes = activeOrCompletedTimer
             ? Math.max(1, getTotalActiveTimerMs(activeOrCompletedTimer) / 60_000)
             : matchedItem.par_minutes;
 
-          const occurredAt = sub.timestampSec > 0 ? sub.timestampSec * 1000 : nowMs;
-          lastEventOccurredAt = occurredAt;
           const eventClock = { nowMs: () => occurredAt };
+          const subLocalDate = getLocalDateKey(occurredAt, profile.timezone, profile.rollover_hour);
 
           const attemptEvent: AttemptEvent = {
             event_id: clientEventId,
@@ -181,7 +189,15 @@ export class SyncPlatformUseCase {
             allDecisions.push(...probeRes.decisions);
           }
 
-          currentState = markPlanItemCompleted(currentState, matchedItem.id, todayLocalDate, false);
+          if (subLocalDate === todayLocalDate) {
+            currentState = markPlanItemCompleted(
+              currentState,
+              matchedItem.id,
+              todayLocalDate,
+              false,
+              attemptEvent.subskills,
+            );
+          }
 
           await repos.telemetry.appendEvent(input.userId, {
             id: this.idGen.nextId(),
@@ -192,7 +208,7 @@ export class SyncPlatformUseCase {
               submission_id: sub.id,
               attempt: attemptEvent,
               inject_probes_on_pass: true,
-              local_date: todayLocalDate,
+              local_date: subLocalDate === todayLocalDate ? todayLocalDate : null,
             },
             engineVersion: ENGINE_VERSION,
             occurredAt,
@@ -216,7 +232,7 @@ export class SyncPlatformUseCase {
             initialState,
             currentState,
             allDecisions,
-            lastEventOccurredAt,
+            nowMs,
           );
         }
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { verifyCsrfAndOrigin } from "@/infrastructure/auth/csrf";
+import { PostgresRateLimiter } from "@/infrastructure/auth/rate-limiter";
 import {
   formatSessionCookie,
   getSessionCookieName,
@@ -7,6 +8,36 @@ import {
   type SessionRecord,
 } from "@/infrastructure/auth/session";
 import type { AppContext } from "./runtime";
+
+export function authedJsonResponse(
+  auth: { refreshedCookie: string },
+  body: unknown,
+  status: number = 200,
+  extraHeaders?: Record<string, string>,
+): Response {
+  const headers: Record<string, string> = {
+    "set-cookie": auth.refreshedCookie,
+    ...extraHeaders,
+  };
+  return jsonResponse(body, status, headers);
+}
+
+export async function enforceApiRateLimit(
+  ctx: AppContext,
+  key: string,
+  maxRequests: number,
+): Promise<Response | null> {
+  const nowMs = ctx.clock.nowMs();
+  const limiter = new PostgresRateLimiter(ctx.db);
+  const status = await limiter.check(key, nowMs, maxRequests);
+  if (!status.allowed) {
+    return jsonResponse({ error: "Too many requests. Please wait and try again." }, 429, {
+      "retry-after": String(Math.max(1, status.retryAfterSeconds)),
+    });
+  }
+  await limiter.recordFailure(key, nowMs, maxRequests);
+  return null;
+}
 
 export function jsonResponse(
   body: unknown,
@@ -82,7 +113,6 @@ export function requireOriginCheck(req: Request, ctx: AppContext): Response | nu
     method: req.method,
     originHeader: req.headers.get("origin"),
     refererHeader: req.headers.get("referer"),
-    hostHeader: req.headers.get("host"),
     appUrl: ctx.env.APP_URL,
     csrfHeader: req.headers.get("x-csrf-token"),
     sessionCsrfToken: null,
@@ -118,7 +148,6 @@ export async function requireAuth(
       method: req.method,
       originHeader: req.headers.get("origin"),
       refererHeader: req.headers.get("referer"),
-      hostHeader: req.headers.get("host"),
       appUrl: ctx.env.APP_URL,
       csrfHeader: req.headers.get("x-csrf-token"),
       sessionCsrfToken: session.csrfToken,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const FailureTagSchema = z.enum([
@@ -84,5 +84,5 @@ export async function POST(req: Request): Promise<Response> {
     ...(b.isProbeAttempt !== undefined ? { isProbeAttempt: b.isProbeAttempt } : {}),
   });
 
-  return jsonResponse(result);
+  return authedJsonResponse(auth, result);
 }

@@ -27,4 +27,3 @@ pgdata/
 .humanized-clock.log
 cadence-git.sh
 .vercel
-.env*

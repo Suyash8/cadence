@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { jsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
+import {
+  authedJsonResponse,
+  enforceApiRateLimit,
+  parseJsonBody,
+  requireAuth,
+} from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const SyncLeetCodeBodySchema = z
@@ -14,6 +20,13 @@ export async function POST(req: Request): Promise<Response> {
   const auth = await requireAuth(req, ctx, { mutate: true });
   if (!auth.ok) return auth.response;
 
+  const limited = await enforceApiRateLimit(
+    ctx,
+    buildApiRateLimitKey("leetcode_sync", auth.session.userId),
+    10,
+  );
+  if (limited) return limited;
+
   const parsed = await parseJsonBody(req, SyncLeetCodeBodySchema);
   if (!parsed.ok) return parsed.response;
 
@@ -24,5 +37,5 @@ export async function POST(req: Request): Promise<Response> {
     ...(b.limit !== undefined ? { limit: b.limit } : {}),
   });
 
-  return jsonResponse(result);
+  return authedJsonResponse(auth, result);
 }

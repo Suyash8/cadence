@@ -172,24 +172,6 @@ export class ImportContentBundleUseCase {
         const effectiveDagBefore = this.catalog.buildEffectiveDag(userNodes, userEdges);
         const { state } = await loadUserEngineStateTx(userId, repos, effectiveDagBefore);
 
-        await repos.userContent.importBundle(userId, validation.bundle, nowMs);
-
-        const importRes = applyBundleImportToState(
-          state,
-          validation.diffPreview.added_nodes,
-          validation.diffPreview.added_plan_hints,
-          clientEventId,
-          { nowMs: () => nowMs },
-        );
-
-        const updatedBridgeRequests = importRes.state.bridge_requests.map((r) =>
-          r.prompt_id === validation.bundle.prompt_id ? { ...r, status: "imported" as const } : r,
-        );
-        const nextState = {
-          ...importRes.state,
-          bridge_requests: updatedBridgeRequests,
-        };
-
         const appendRes = await repos.telemetry.appendEvent(userId, {
           id: this.idGen.nextId(),
           clientEventId,
@@ -215,6 +197,24 @@ export class ImportContentBundleUseCase {
             decisions: [],
           };
         }
+
+        await repos.userContent.importBundle(userId, validation.bundle, nowMs);
+
+        const importRes = applyBundleImportToState(
+          state,
+          validation.diffPreview.added_nodes,
+          validation.diffPreview.added_plan_hints,
+          clientEventId,
+          { nowMs: () => nowMs },
+        );
+
+        const updatedBridgeRequests = importRes.state.bridge_requests.map((r) =>
+          r.prompt_id === validation.bundle.prompt_id ? { ...r, status: "imported" as const } : r,
+        );
+        const nextState = {
+          ...importRes.state,
+          bridge_requests: updatedBridgeRequests,
+        };
 
         await persistEngineStateToRepos(
           userId,

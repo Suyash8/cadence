@@ -169,12 +169,11 @@ describe("Auth, Argon2id, sessions, CSRF, Postgres rate limiting & account lifec
         expect(okLogin.ok).toBe(true);
         if (!okLogin.ok) throw new Error("expected login ok");
 
-        // CSRF Origin/Host + token verification
+        // CSRF Origin + token verification
         expect(
           verifyCsrfAndOrigin({
             method: "POST",
             originHeader: "https://evil.example",
-            hostHeader: "localhost:3000",
             appUrl: "http://localhost:3000",
             csrfHeader: okLogin.createdSession.session.csrfToken,
             sessionCsrfToken: okLogin.createdSession.session.csrfToken,
@@ -185,20 +184,18 @@ describe("Auth, Argon2id, sessions, CSRF, Postgres rate limiting & account lifec
           verifyCsrfAndOrigin({
             method: "POST",
             originHeader: "http://localhost:3000",
-            hostHeader: "localhost:3000",
             appUrl: "http://localhost:3000",
             csrfHeader: okLogin.createdSession.session.csrfToken,
             sessionCsrfToken: okLogin.createdSession.session.csrfToken,
           }).ok,
         ).toBe(true);
 
-        // Missing Origin and Referer must be rejected even if Host matches APP_URL
+        // Missing Origin and Referer must be rejected
         expect(
           verifyCsrfAndOrigin({
             method: "POST",
             originHeader: null,
             refererHeader: null,
-            hostHeader: "localhost:3000",
             appUrl: "http://localhost:3000",
             csrfHeader: okLogin.createdSession.session.csrfToken,
             sessionCsrfToken: okLogin.createdSession.session.csrfToken,

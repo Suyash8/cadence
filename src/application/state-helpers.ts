@@ -264,6 +264,7 @@ export function markPlanItemCompleted(
   itemId: string,
   localDate: string,
   isProbeAttempt: boolean,
+  attemptSubskills?: readonly string[],
 ): EngineState {
   const existingPlan = state.plan_days[localDate];
   let updatedPlan = existingPlan;
@@ -296,11 +297,12 @@ export function markPlanItemCompleted(
 
   let probeChanged = false;
   const nextProbes = state.probe_queue.map((p) => {
-    if (
-      !p.completed &&
-      isProbeAttempt &&
-      (p.item_ids.includes(itemId) || p.item_ids.length === 0)
-    ) {
+    const matchesItem = p.item_ids.includes(itemId);
+    const matchesSubskill =
+      p.item_ids.length === 0 &&
+      attemptSubskills !== undefined &&
+      attemptSubskills.includes(p.target_subskill_id);
+    if (!p.completed && isProbeAttempt && (matchesItem || matchesSubskill)) {
       probeChanged = true;
       return { ...p, completed: true };
     }

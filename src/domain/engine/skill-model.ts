@@ -291,7 +291,7 @@ export function applyAttempt(
     const skillRetrievability = computeSkillRetrievability(
       next.cards,
       subskillId,
-      event.occurred_at,
+      Math.max(nowMs, event.occurred_at),
     );
 
     const nextLastEvidenceAt =

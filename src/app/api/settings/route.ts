@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ENGINE_VERSION } from "@/domain/engine";
-import { jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const SettingsPatchSchema = z
@@ -36,9 +36,9 @@ export async function GET(req: Request): Promise<Response> {
     repos.userData.getProfile(auth.session.userId),
   );
   if (!profile) {
-    return jsonResponse({ error: "User profile not found." }, 404);
+    return authedJsonResponse(auth, { error: "User profile not found." }, 404);
   }
-  return jsonResponse({
+  return authedJsonResponse(auth, {
     profile,
     availableTracks: Object.values(ctx.catalog.tracks).map((t) => ({ id: t.id, name: t.name })),
     availableLoopProfiles: Object.values(ctx.catalog.loopProfiles).map((lp) => ({
@@ -58,13 +58,17 @@ export async function PATCH(req: Request): Promise<Response> {
 
   const p = parsed.data;
   if (p.track_id !== undefined && !ctx.catalog.tracks[p.track_id]) {
-    return jsonResponse({ error: `Unknown track_id "${p.track_id}".` }, 400);
+    return authedJsonResponse(auth, { error: `Unknown track_id "${p.track_id}".` }, 400);
   }
   if (p.loop_profile_id !== undefined && !ctx.catalog.loopProfiles[p.loop_profile_id]) {
-    return jsonResponse({ error: `Unknown loop_profile_id "${p.loop_profile_id}".` }, 400);
+    return authedJsonResponse(
+      auth,
+      { error: `Unknown loop_profile_id "${p.loop_profile_id}".` },
+      400,
+    );
   }
   if (p.timezone !== undefined && !isValidTimeZone(p.timezone)) {
-    return jsonResponse({ error: `Invalid IANA timezone "${p.timezone}".` }, 400);
+    return authedJsonResponse(auth, { error: `Invalid IANA timezone "${p.timezone}".` }, 400);
   }
 
   const nowMs = ctx.clock.nowMs();
@@ -133,7 +137,7 @@ export async function PATCH(req: Request): Promise<Response> {
   );
 
   if (!updated) {
-    return jsonResponse({ error: "User profile not found." }, 404);
+    return authedJsonResponse(auth, { error: "User profile not found." }, 404);
   }
-  return jsonResponse({ profile: updated });
+  return authedJsonResponse(auth, { profile: updated });
 }

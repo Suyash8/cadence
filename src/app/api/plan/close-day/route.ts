@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { jsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const CloseDayBodySchema = z
@@ -29,5 +29,5 @@ export async function POST(req: Request): Promise<Response> {
     ...(b.clientEventId !== undefined ? { clientEventId: b.clientEventId } : {}),
   });
 
-  return jsonResponse(result);
+  return authedJsonResponse(auth, result);
 }

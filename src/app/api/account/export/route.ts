@@ -1,4 +1,5 @@
-import { jsonResponse, requireAuth } from "../../_lib/http";
+import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
+import { authedJsonResponse, enforceApiRateLimit, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 export async function GET(req: Request): Promise<Response> {
@@ -6,13 +7,20 @@ export async function GET(req: Request): Promise<Response> {
   const auth = await requireAuth(req, ctx, { mutate: false });
   if (!auth.ok) return auth.response;
 
+  const limited = await enforceApiRateLimit(
+    ctx,
+    buildApiRateLimitKey("account_export", auth.session.userId),
+    10,
+  );
+  if (limited) return limited;
+
   const data = await ctx.uow.withTransaction((repos) =>
     repos.userData.exportAllUserData(auth.session.userId, ctx.clock.nowMs()),
   );
   if (!data) {
-    return jsonResponse({ error: "User not found." }, 404);
+    return authedJsonResponse(auth, { error: "User not found." }, 404);
   }
-  return jsonResponse(data, 200, {
+  return authedJsonResponse(auth, data, 200, {
     "content-disposition": 'attachment; filename="cadence-export.json"',
   });
 }

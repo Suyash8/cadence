@@ -1,6 +1,6 @@
 import { loadUserEngineStateTx } from "@/application";
 import { MS_PER_DAY, getLocalDateKey } from "@/domain/engine";
-import { jsonResponse, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const LOCAL_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -14,8 +14,16 @@ export async function GET(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const requestedDate = url.searchParams.get("localDate");
   if (requestedDate !== null && !LOCAL_DATE_REGEX.test(requestedDate)) {
-    return jsonResponse({ error: "Invalid localDate format. Expected YYYY-MM-DD." }, 400);
+    return authedJsonResponse(
+      auth,
+      { error: "Invalid localDate format. Expected YYYY-MM-DD." },
+      400,
+    );
   }
+  const rawLimit = Number(url.searchParams.get("planDaysLimit") ?? "30");
+  const planDaysLimit = Number.isFinite(rawLimit)
+    ? Math.max(1, Math.min(365, Math.floor(rawLimit)))
+    : 30;
 
   return ctx.uow.withTransaction(async (repos) => {
     const [userNodes, userEdges] = await Promise.all([
@@ -71,10 +79,13 @@ export async function GET(req: Request): Promise<Response> {
       }
     }
 
-    return jsonResponse({
+    const limitedPlans =
+      sortedPlans.length > planDaysLimit ? sortedPlans.slice(-planDaysLimit) : sortedPlans;
+
+    return authedJsonResponse(auth, {
       localDate,
       plan,
-      plans: sortedPlans,
+      plans: limitedPlans,
       carryOver: state.carry_over_items,
       probeQueue: state.probe_queue.filter((p) => !p.completed),
       bridgeRequests: state.bridge_requests.filter((b) => b.status === "open"),

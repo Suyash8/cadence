@@ -44,6 +44,9 @@ interface Judge0SubmissionResponse {
   status?: { id?: number; description?: string };
 }
 
+export const TOTAL_EXECUTION_BUDGET_MS = 30_000;
+const JUDGE0_MAX_CONCURRENCY = 3;
+
 /**
  * External Judge0 sandbox adapter (§5).
  * Never executes user code in the Node/Next.js process.
@@ -53,21 +56,38 @@ export class Judge0Adapter implements CodeExecutionAdapter {
   private readonly baseUrl: string;
   private readonly fetchFn: typeof fetch;
   private readonly timeoutMs: number;
+  private readonly totalBudgetMs: number;
 
-  constructor(options: Judge0AdapterOptions) {
+  constructor(options: Judge0AdapterOptions & { totalBudgetMs?: number }) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.fetchFn = options.fetchFn ?? fetch;
     this.timeoutMs = options.timeoutMs ?? 12_000;
+    this.totalBudgetMs = options.totalBudgetMs ?? TOTAL_EXECUTION_BUDGET_MS;
   }
 
   async execute(request: CodeExecutionRequest): Promise<CodeExecutionResult> {
     const languageId = JUDGE0_LANGUAGE_IDS[request.language];
-    const results: CodeTestCaseResult[] = [];
-    let allPassed = request.test_cases.length > 0;
+    const results: CodeTestCaseResult[] = new Array(request.test_cases.length);
+    const deadlineMs = Date.now() + this.totalBudgetMs;
+    let nextIndex = 0;
 
-    for (const tc of request.test_cases) {
+    const runCase = async (
+      tc: CodeExecutionRequest["test_cases"][number],
+    ): Promise<CodeTestCaseResult> => {
+      const remainingBudget = deadlineMs - Date.now();
+      if (remainingBudget <= 0) {
+        return {
+          name: tc.name,
+          passed: false,
+          actual_stdout: "",
+          expected_stdout: tc.expected_stdout.trim(),
+          stderr: "Execution time budget exceeded.",
+          status_description: "Budget Exceeded",
+        };
+      }
+
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+      const timer = setTimeout(() => controller.abort(), Math.min(this.timeoutMs, remainingBudget));
 
       try {
         const res = await this.fetchFn(
@@ -89,16 +109,14 @@ export class Judge0Adapter implements CodeExecutionAdapter {
         );
 
         if (!res.ok) {
-          allPassed = false;
-          results.push({
+          return {
             name: tc.name,
             passed: false,
             actual_stdout: "",
             expected_stdout: tc.expected_stdout.trim(),
             stderr: `Judge0 HTTP ${res.status}`,
             status_description: `HTTP ${res.status}`,
-          });
-          continue;
+          };
         }
 
         const data = (await res.json()) as Judge0SubmissionResponse;
@@ -108,32 +126,41 @@ export class Judge0Adapter implements CodeExecutionAdapter {
         const statusId = data.status?.id;
         const statusDesc = data.status?.description ?? "Unknown";
         const passed = actual === expected && (statusId === undefined || statusId === 3);
-        if (!passed) {
-          allPassed = false;
-        }
-        results.push({
+        return {
           name: tc.name,
           passed,
           actual_stdout: actual,
           expected_stdout: expected,
           stderr: errText,
           status_description: statusDesc,
-        });
+        };
       } catch (err) {
-        allPassed = false;
-        results.push({
+        return {
           name: tc.name,
           passed: false,
           actual_stdout: "",
           expected_stdout: tc.expected_stdout.trim(),
           stderr: err instanceof Error ? err.message : "Sandbox execution failed.",
           status_description: "Sandbox Error",
-        });
+        };
       } finally {
         clearTimeout(timer);
       }
-    }
+    };
 
+    const workerCount = Math.min(JUDGE0_MAX_CONCURRENCY, request.test_cases.length);
+    const workers = Array.from({ length: workerCount }, async () => {
+      while (nextIndex < request.test_cases.length) {
+        const idx = nextIndex;
+        nextIndex += 1;
+        const tc = request.test_cases[idx];
+        if (!tc) break;
+        results[idx] = await runCase(tc);
+      }
+    });
+    await Promise.all(workers);
+
+    const allPassed = results.length > 0 && results.every((r) => r.passed);
     return {
       mode: "sandbox",
       execution_verified: true,

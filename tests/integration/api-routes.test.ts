@@ -289,7 +289,6 @@ describe("API route handlers (/api/*)", () => {
             method: "POST",
             cookie: cookieA,
             csrf: bodyA.csrfToken,
-            body: {},
           }),
         );
         expect(logoutRes.status).toBe(200);
@@ -307,11 +306,27 @@ describe("API route handlers (/api/*)", () => {
         const cookieA2 = extractCookiePair(loginAgain.headers.get("set-cookie"));
         const bodyA2 = (await loginAgain.json()) as { csrfToken: string };
 
+        const badLoopRes = await profileGetHandler(
+          makeReq(ctx, "/api/profile?loopProfileId=does-not-exist", { cookie: cookieA2 }),
+        );
+        expect(badLoopRes.status).toBe(400);
+
+        const delWrongPw = await accountDeleteHandler(
+          makeReq(ctx, "/api/account", {
+            method: "DELETE",
+            cookie: cookieA2,
+            csrf: bodyA2.csrfToken,
+            body: { password: "wrong-password" },
+          }),
+        );
+        expect(delWrongPw.status).toBe(401);
+
         const delRes = await accountDeleteHandler(
           makeReq(ctx, "/api/account", {
             method: "DELETE",
             cookie: cookieA2,
             csrf: bodyA2.csrfToken,
+            body: { password: "alice-password-123" },
           }),
         );
         expect(delRes.status).toBe(200);
