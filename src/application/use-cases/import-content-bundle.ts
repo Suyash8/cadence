@@ -48,6 +48,19 @@ export class ImportContentBundleUseCase {
         repos.bridge.listRequests(userId),
       ]);
       const effectiveDag = this.catalog.buildEffectiveDag([], []);
+      const existingUserNodeIds = userNodes.map((n) => n.nodeId);
+      const existingUserEdges = [
+        ...userEdges.map((e) => ({
+          from_prereq_id: e.fromPrereqId,
+          to_node_id: e.toNodeId,
+        })),
+        ...userNodes.flatMap((n) =>
+          n.prerequisites.map((p) => ({
+            from_prereq_id: p,
+            to_node_id: n.nodeId,
+          })),
+        ),
+      ];
       const existingItemIds = [
         ...this.catalog
           .buildEffectiveItems(
@@ -55,16 +68,14 @@ export class ImportContentBundleUseCase {
             flaggedRows.map((f) => f.itemId),
           )
           .map((it) => it.id),
+        ...flaggedRows.map((f) => f.itemId),
       ];
 
       return validateContentBundle(rawJsonText, {
         dag: effectiveDag,
         existingItemIds,
-        existingUserNodeIds: userNodes.map((n) => n.nodeId),
-        existingUserEdges: userEdges.map((e) => ({
-          from_prereq_id: e.fromPrereqId,
-          to_node_id: e.toNodeId,
-        })),
+        existingUserNodeIds,
+        existingUserEdges,
         openRequests: bridgeRequests,
         allowedUrlHosts: this.allowedUrlHosts,
         clock: { nowMs: () => nowMs },
@@ -79,8 +90,9 @@ export class ImportContentBundleUseCase {
   ): Promise<ImportBundleCommitOutput> {
     const nowMs = this.clock.nowMs();
 
-    return this.uow.withTransaction(async (repos) => {
-      const existingEvent = await repos.telemetry.getEventByClientId(userId, clientEventId);
+    return this.uow.withTransaction(
+      async (repos) => {
+        const existingEvent = await repos.telemetry.getEventByClientId(userId, clientEventId);
       if (existingEvent) {
         const p = existingEvent.payloadJson as { diff_preview?: BundleDiffPreview };
         return {
@@ -111,14 +123,24 @@ export class ImportContentBundleUseCase {
         flaggedRows.map((f) => f.itemId),
       );
 
-      const validation = validateContentBundle(rawJsonText, {
-        dag: globalDag,
-        existingItemIds: effectiveItems.map((it) => it.id),
-        existingUserNodeIds: userNodes.map((n) => n.nodeId),
-        existingUserEdges: userEdges.map((e) => ({
+      const existingUserEdges = [
+        ...userEdges.map((e) => ({
           from_prereq_id: e.fromPrereqId,
           to_node_id: e.toNodeId,
         })),
+        ...userNodes.flatMap((n) =>
+          n.prerequisites.map((p) => ({
+            from_prereq_id: p,
+            to_node_id: n.nodeId,
+          })),
+        ),
+      ];
+
+      const validation = validateContentBundle(rawJsonText, {
+        dag: globalDag,
+        existingItemIds: [...effectiveItems.map((it) => it.id), ...flaggedRows.map((f) => f.itemId)],
+        existingUserNodeIds: userNodes.map((n) => n.nodeId),
+        existingUserEdges,
         openRequests: bridgeRequests,
         allowedUrlHosts: this.allowedUrlHosts,
         clock: { nowMs: () => nowMs },
@@ -149,7 +171,7 @@ export class ImportContentBundleUseCase {
         bridge_requests: updatedBridgeRequests,
       };
 
-      await repos.telemetry.appendEvent(userId, {
+      const appendRes = await repos.telemetry.appendEvent(userId, {
         id: this.idGen.nextId(),
         clientEventId,
         eventType: "bundle_import",
@@ -157,12 +179,23 @@ export class ImportContentBundleUseCase {
           prompt_id: validation.bundle.prompt_id,
           added_nodes: validation.diffPreview.added_nodes,
           added_hints: validation.diffPreview.added_plan_hints,
+          nodes: validation.bundle.nodes,
+          edges: validation.bundle.edges,
           diff_preview: validation.diffPreview,
         },
         engineVersion: ENGINE_VERSION,
         occurredAt: nowMs,
         recordedAt: nowMs,
       });
+
+      if (appendRes.duplicate) {
+        return {
+          ok: true,
+          duplicate: true,
+          diffPreview: validation.diffPreview,
+          decisions: [],
+        };
+      }
 
       await persistEngineStateToRepos(userId, repos, state, nextState, importRes.decisions, nowMs);
 
@@ -172,6 +205,6 @@ export class ImportContentBundleUseCase {
         diffPreview: validation.diffPreview,
         decisions: importRes.decisions,
       };
-    });
+    }, { lockUserId: userId });
   }
 }

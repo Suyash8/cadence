@@ -93,8 +93,9 @@ export class CompileBridgePromptUseCase {
   async compile(input: CompileBridgePromptInput): Promise<CompileBridgePromptOutput> {
     const nowMs = this.clock.nowMs();
 
-    return this.uow.withTransaction(async (repos) => {
-      const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
+    return this.uow.withTransaction(
+      async (repos) => {
+        const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
         repos.userContent.listNodes(input.userId),
         repos.userContent.listEdges(input.userId),
         repos.userContent.listItems(input.userId),
@@ -193,7 +194,7 @@ export class CompileBridgePromptUseCase {
         estimated_tokens: compiled.estimated_tokens,
         reusedOpenRequest,
       };
-    });
+    }, { lockUserId: input.userId });
   }
 
   async dismissRequest(userId: string, promptId: string): Promise<BridgeRequest | null> {

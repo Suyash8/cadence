@@ -66,19 +66,41 @@ export class LogAttemptUseCase {
   async execute(input: LogAttemptInput): Promise<LogAttemptOutput> {
     const nowMs = this.clock.nowMs();
 
-    return this.uow.withTransaction(async (repos) => {
-      const existing = await repos.telemetry.getEventByClientId(input.userId, input.clientEventId);
-      if (existing) {
-        const p = existing.payloadJson as { attempt?: AttemptEvent };
-        if (p.attempt) {
+    return this.uow.withTransaction(
+      async (repos) => {
+        const existing = await repos.telemetry.getEventByClientId(input.userId, input.clientEventId);
+        if (existing) {
+          const p = existing.payloadJson as { attempt?: AttemptEvent };
           return {
             duplicate: true,
-            attempt: p.attempt,
+            attempt: p.attempt ?? {
+              event_id: input.clientEventId,
+              item_id: input.itemId,
+              subskills: input.subskills ?? [],
+              archetype: input.archetype ?? "general",
+              difficulty_elo: input.difficultyElo ?? 1400,
+              par_minutes: input.parMinutes ?? 20,
+              tier: input.tier,
+              solved: input.solved,
+              hints_used: input.hintsUsed,
+              elapsed_minutes: input.elapsedMinutes ?? 15,
+              timed: input.timed,
+              is_mcq: input.isMcq ?? false,
+              response_time_ms: input.responseTimeMs ?? null,
+              median_response_time_ms: input.medianResponseTimeMs ?? null,
+              confidence: input.confidence ?? null,
+              failure_tags: input.failureTags ?? [],
+              pattern_correct: input.patternCorrect ?? null,
+              tactic_arm: input.tacticArm ?? null,
+              session_id: input.sessionId ?? input.timerSessionId ?? null,
+              session_elapsed_minutes: input.sessionElapsedMinutes ?? null,
+              is_probe_attempt: input.isProbeAttempt ?? false,
+              occurred_at: existing.occurredAt,
+            },
             decisions: [],
             openedBridgeRequests: [],
           };
         }
-      }
 
       const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
         repos.userContent.listNodes(input.userId),
@@ -206,7 +228,7 @@ export class LogAttemptUseCase {
         };
       }
 
-      await repos.telemetry.appendEvent(input.userId, {
+      const appendRes = await repos.telemetry.appendEvent(input.userId, {
         id: this.idGen.nextId(),
         clientEventId: input.clientEventId,
         eventType: "attempt",
@@ -221,6 +243,16 @@ export class LogAttemptUseCase {
         recordedAt: nowMs,
       });
 
+      if (appendRes.duplicate) {
+        const p = appendRes.event.payloadJson as { attempt?: AttemptEvent };
+        return {
+          duplicate: true,
+          attempt: p.attempt ?? attemptEvent,
+          decisions: [],
+          openedBridgeRequests: [],
+        };
+      }
+
       await persistEngineStateToRepos(input.userId, repos, state, nextState, newDecisions, nowMs);
 
       return {
@@ -229,6 +261,6 @@ export class LogAttemptUseCase {
         decisions: newDecisions,
         openedBridgeRequests,
       };
-    });
+    }, { lockUserId: input.userId });
   }
 }

@@ -19,6 +19,7 @@ import {
   type PlanDay,
   type PlanHint,
   type SkillDag,
+  type SkillDagNode,
   type SubSkillState,
 } from "@/domain/engine";
 import type { CadenceDb, DrizzleDb } from "../db/client";
@@ -40,9 +41,25 @@ export interface ReplayPayloadAttempt {
   local_date?: string;
 }
 
+export interface ReplayPayloadBundleNode {
+  id: string;
+  name: string;
+  domain: Domain;
+  category: string;
+  prerequisites: string[];
+  aliases: string[];
+}
+
+export interface ReplayPayloadBundleEdge {
+  from_prereq_id: string;
+  to_node_id: string;
+}
+
 export interface ReplayPayloadBundleImport {
   added_nodes: string[];
   added_hints: PlanHint[];
+  nodes?: ReplayPayloadBundleNode[];
+  edges?: ReplayPayloadBundleEdge[];
 }
 
 export interface ReplayPayloadDiagnosticSeed {
@@ -67,6 +84,49 @@ export interface ReplayPayloadPullForward {
   reserve_items: ContentItemMeta[];
   track_weights: Record<string, number>;
   local_date: string;
+}
+
+export interface ReplayPayloadConfigUpdated {
+  config: Partial<EngineConfig>;
+}
+
+function mergeImportedDag(
+  currentDag: SkillDag,
+  nodes: readonly ReplayPayloadBundleNode[] | undefined,
+  edges: readonly ReplayPayloadBundleEdge[] | undefined,
+): SkillDag {
+  if ((!nodes || nodes.length === 0) && (!edges || edges.length === 0)) {
+    return currentDag;
+  }
+
+  const nodeMap = new Map<string, SkillDagNode>();
+  for (const n of currentDag.nodes) {
+    nodeMap.set(n.id, { ...n, prerequisites: [...n.prerequisites], aliases: [...n.aliases] });
+  }
+  for (const n of nodes ?? []) {
+    if (!nodeMap.has(n.id)) {
+      nodeMap.set(n.id, {
+        id: n.id,
+        name: n.name,
+        domain: n.domain,
+        category: n.category,
+        prerequisites: [...n.prerequisites],
+        aliases: [...n.aliases],
+        interview_weights: {},
+        language_instantiated: false,
+      });
+    }
+  }
+  for (const e of edges ?? []) {
+    const target = nodeMap.get(e.to_node_id);
+    if (target && !target.prerequisites.includes(e.from_prereq_id)) {
+      target.prerequisites.push(e.from_prereq_id);
+    }
+  }
+  return {
+    version: currentDag.version,
+    nodes: [...nodeMap.values()],
+  };
 }
 
 function sortProjection(proj: CanonicalProjection): CanonicalProjection {
@@ -104,6 +164,16 @@ export function applyTelemetryEventToState(
   const payload = ev.payloadJson;
 
   switch (ev.eventType) {
+    case "config_updated": {
+      const p = payload as unknown as ReplayPayloadConfigUpdated;
+      return {
+        ...state,
+        config: {
+          ...state.config,
+          ...p.config,
+        },
+      };
+    }
     case "attempt":
     case "leetcode_sync_ac": {
       const p = payload as unknown as ReplayPayloadAttempt;
@@ -201,7 +271,8 @@ export async function replayUserFromEvents(
     }
 
     const events = await repos.telemetry.listEvents(userId, tx);
-    const config: EngineConfig = {
+    const hasInitialConfigEvent = events.some((e) => e.eventType === "config_updated");
+    const initialConfig: EngineConfig = {
       track_id: profile.track_id,
       sprint_days: profile.sprint_days,
       sprint_daily_minutes: profile.sprint_daily_minutes,
@@ -211,13 +282,30 @@ export async function replayUserFromEvents(
       target_language: profile.target_language,
     };
 
-    let state = createInitialEngineState(dag, config, { nowMs: () => profile.created_at });
+    const firstConfigEvent = hasInitialConfigEvent
+      ? events.find((e) => e.eventType === "config_updated")
+      : undefined;
+    const seedConfig: EngineConfig =
+      firstConfigEvent && firstConfigEvent.payloadJson["previous_config"]
+        ? {
+            ...initialConfig,
+            ...(firstConfigEvent.payloadJson["previous_config"] as Partial<EngineConfig>),
+          }
+        : initialConfig;
+
+    let effectiveDag = dag;
+    let state = createInitialEngineState(effectiveDag, seedConfig, {
+      nowMs: () => profile.created_at,
+    });
     let lastMutationAt = profile.created_at;
     for (const ev of events) {
-      if (ev.eventType !== "timer_phase") {
-        state = applyTelemetryEventToState(state, ev, dag);
-        lastMutationAt = ev.occurredAt;
+      if (ev.eventType === "timer_phase") continue;
+      if (ev.eventType === "bundle_import") {
+        const bp = ev.payloadJson as unknown as ReplayPayloadBundleImport;
+        effectiveDag = mergeImportedDag(effectiveDag, bp.nodes, bp.edges);
       }
+      state = applyTelemetryEventToState(state, ev, effectiveDag);
+      lastMutationAt = ev.occurredAt;
     }
 
     const updatedAt = lastMutationAt;

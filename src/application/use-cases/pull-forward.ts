@@ -35,8 +35,9 @@ export class PullForwardUseCase {
   async execute(input: PullForwardInput): Promise<PullForwardOutput> {
     const nowMs = this.clock.nowMs();
 
-    return this.uow.withTransaction(async (repos) => {
-      const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
+    return this.uow.withTransaction(
+      async (repos) => {
+        const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
         repos.userContent.listNodes(input.userId),
         repos.userContent.listEdges(input.userId),
         repos.userContent.listItems(input.userId),
@@ -59,6 +60,17 @@ export class PullForwardUseCase {
           alreadyPulled: true,
           localDate,
           pulledItems: existingPlan.items.filter((i) => i.badge === "FAST-TRACK"),
+          decisions: [],
+        };
+      }
+
+      const pullClientId = input.clientEventId ?? `pull_forward:${localDate}`;
+      const existingByClient = await repos.telemetry.getEventByClientId(input.userId, pullClientId);
+      if (existingByClient) {
+        return {
+          alreadyPulled: true,
+          localDate,
+          pulledItems: existingPlan ? existingPlan.items.filter((i) => i.badge === "FAST-TRACK") : [],
           decisions: [],
         };
       }
@@ -89,8 +101,7 @@ export class PullForwardUseCase {
         };
       }
 
-      const pullClientId = input.clientEventId ?? `pull_forward:${localDate}`;
-      await repos.telemetry.appendEvent(input.userId, {
+      const pullAppend = await repos.telemetry.appendEvent(input.userId, {
         id: this.idGen.nextId(),
         clientEventId: pullClientId,
         eventType: "pull_forward",
@@ -104,6 +115,15 @@ export class PullForwardUseCase {
         occurredAt: nowMs,
         recordedAt: nowMs,
       });
+
+      if (pullAppend.duplicate) {
+        return {
+          alreadyPulled: true,
+          localDate,
+          pulledItems: existingPlan ? existingPlan.items.filter((i) => i.badge === "FAST-TRACK") : [],
+          decisions: [],
+        };
+      }
 
       await persistEngineStateToRepos(
         input.userId,
@@ -120,6 +140,6 @@ export class PullForwardUseCase {
         pulledItems: pullRes.pulledItems,
         decisions: pullRes.decisions,
       };
-    });
+    }, { lockUserId: input.userId });
   }
 }

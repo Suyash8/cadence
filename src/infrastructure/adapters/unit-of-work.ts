@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import type { TxRepositories, UnitOfWork } from "@/application/ports/repositories";
 import type { CadenceDb, DrizzleDb } from "../db/client";
 import { createPostgresRepositories } from "../repositories/postgres-repositories";
@@ -71,8 +72,16 @@ function bindReposToTx(db: CadenceDb, tx: DrizzleDb): TxRepositories {
 
 export function createPostgresUnitOfWork(db: CadenceDb): UnitOfWork {
   return {
-    withTransaction<T>(fn: (repos: TxRepositories) => Promise<T>): Promise<T> {
-      return db.withTransaction((tx) => fn(bindReposToTx(db, tx)));
+    withTransaction<T>(
+      fn: (repos: TxRepositories) => Promise<T>,
+      options?: { lockUserId?: string },
+    ): Promise<T> {
+      return db.withTransaction(async (tx) => {
+        if (options?.lockUserId) {
+          await tx.execute(sql`SELECT id FROM users WHERE id = ${options.lockUserId} FOR UPDATE`);
+        }
+        return fn(bindReposToTx(db, tx));
+      });
     },
   };
 }

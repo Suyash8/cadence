@@ -103,8 +103,9 @@ export class SyncPlatformUseCase {
       (a, b) => a.timestampSec - b.timestampSec || a.id.localeCompare(b.id),
     );
 
-    return this.uow.withTransaction(async (repos) => {
-      const [userNodes, userEdges] = await Promise.all([
+    return this.uow.withTransaction(
+      async (repos) => {
+        const [userNodes, userEdges] = await Promise.all([
         repos.userContent.listNodes(input.userId),
         repos.userContent.listEdges(input.userId),
       ]);
@@ -228,6 +229,6 @@ export class SyncPlatformUseCase {
         unmatchedSlugs,
         decisions: allDecisions,
       };
-    });
+    }, { lockUserId: input.userId });
   }
 }

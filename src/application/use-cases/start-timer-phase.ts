@@ -183,8 +183,9 @@ export class StartTimerPhaseUseCase {
       }
     }
 
-    return this.uow.withTransaction(async (repos) => {
-      const existingByClient = await repos.telemetry.getEventByClientId(
+    return this.uow.withTransaction(
+      async (repos) => {
+        const existingByClient = await repos.telemetry.getEventByClientId(
         input.userId,
         input.clientEventId,
       );
@@ -211,7 +212,8 @@ export class StartTimerPhaseUseCase {
       let idleGapDetected = false;
 
       if (!existing) {
-        const startPhase: TimerPhase = input.phase ?? "think";
+        const startPhase: TimerPhase =
+          input.action === "complete" ? "done" : (input.phase ?? "think");
         session = {
           id: sessionId,
           userId: input.userId,
@@ -338,6 +340,6 @@ export class StartTimerPhaseUseCase {
         effectiveTimestampMs: effectiveNowMs,
         totalActiveMs: getTotalActiveTimerMs(session),
       };
-    });
+    }, { lockUserId: input.userId });
   }
 }

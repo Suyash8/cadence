@@ -23,6 +23,7 @@ export type TelemetryEventType =
   | "timer_phase"
   | "leetcode_sync_ac"
   | "bundle_import"
+  | "config_updated"
   | "compensating";
 
 export interface TelemetryEventRecord {
@@ -233,5 +234,8 @@ export interface TxRepositories {
 }
 
 export interface UnitOfWork {
-  withTransaction<T>(fn: (repos: TxRepositories) => Promise<T>): Promise<T>;
+  withTransaction<T>(
+    fn: (repos: TxRepositories) => Promise<T>,
+    options?: { lockUserId?: string },
+  ): Promise<T>;
 }

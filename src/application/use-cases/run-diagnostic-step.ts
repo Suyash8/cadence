@@ -439,12 +439,35 @@ export class RunDiagnosticStepUseCase {
       throw new Error(`Unknown coding probe "${input.probeId}".`);
     }
 
-    const profile = await this.uow.withTransaction(async (repos) =>
-      repos.userData.getProfile(input.userId),
-    );
-    if (!profile) {
+    const preCheck = await this.uow.withTransaction(async (repos) => {
+      const [profile, existingEvent] = await Promise.all([
+        repos.userData.getProfile(input.userId),
+        repos.telemetry.getEventByClientId(input.userId, input.clientEventId),
+      ]);
+      return { profile, existingEvent };
+    });
+    if (!preCheck.profile) {
       throw new Error(`User "${input.userId}" not found.`);
     }
+    if (preCheck.existingEvent) {
+      const p = preCheck.existingEvent.payloadJson as {
+        attempt?: AttemptEvent;
+        execution_verified?: boolean;
+      };
+      return {
+        probeId: probe.id,
+        solved: p.attempt?.solved ?? false,
+        tier: (p.attempt?.tier as "T1" | "T3") ?? "T3",
+        executionVerified: p.execution_verified ?? false,
+        executionResult: {
+          mode: "manual",
+          execution_verified: false,
+          reason: "Duplicate submission returned from telemetry.",
+        },
+        decisions: [],
+      };
+    }
+    const profile = preCheck.profile;
 
     // Run external code execution strictly OUTSIDE DB transactions (§5)
     const executionResult = await this.codeExecutor.execute({
@@ -459,8 +482,9 @@ export class RunDiagnosticStepUseCase {
     const solved =
       executionResult.mode === "sandbox" ? executionResult.all_passed : Boolean(input.manualSolved);
 
-    return this.uow.withTransaction(async (repos) => {
-      const existing = await repos.telemetry.getEventByClientId(input.userId, input.clientEventId);
+    return this.uow.withTransaction(
+      async (repos) => {
+        const existing = await repos.telemetry.getEventByClientId(input.userId, input.clientEventId);
       if (existing) {
         const p = existing.payloadJson as { attempt?: AttemptEvent; execution_verified?: boolean };
         return {
@@ -550,15 +574,16 @@ export class RunDiagnosticStepUseCase {
         executionResult,
         decisions,
       };
-    });
+    }, { lockUserId: input.userId });
   }
 
   async completeDiagnostic(input: CompleteDiagnosticInput): Promise<CompleteDiagnosticOutput> {
     const nowMs = this.clock.nowMs();
     const skippedSet = new Set(input.skippedDomains ?? []);
 
-    return this.uow.withTransaction(async (repos) => {
-      const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
+    return this.uow.withTransaction(
+      async (repos) => {
+        const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
         repos.userContent.listNodes(input.userId),
         repos.userContent.listEdges(input.userId),
         repos.userContent.listItems(input.userId),
@@ -701,6 +726,6 @@ export class RunDiagnosticStepUseCase {
         plan: planRes.plan,
         decisions: allDecisions,
       };
-    });
+    }, { lockUserId: input.userId });
   }
 }

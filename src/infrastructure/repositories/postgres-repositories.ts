@@ -245,10 +245,26 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
           occurredAt: input.occurredAt,
           recordedAt,
         })
+        .onConflictDoNothing({
+          target: [telemetryEvents.userId, telemetryEvents.clientEventId],
+        })
         .returning();
 
       const row = inserted[0];
       if (!row) {
+        const conflicted = await exec
+          .select()
+          .from(telemetryEvents)
+          .where(
+            and(
+              eq(telemetryEvents.userId, userId),
+              eq(telemetryEvents.clientEventId, input.clientEventId),
+            ),
+          )
+          .limit(1);
+        if (conflicted[0]) {
+          return { event: mapTelemetryRow(conflicted[0]), duplicate: true };
+        }
         throw new Error("Failed to insert telemetry event.");
       }
       return { event: mapTelemetryRow(row), duplicate: false };
@@ -851,7 +867,17 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
       session: TimerSessionRecord,
       tx?: DrizzleDb,
     ): Promise<void> {
-      await executor(tx)
+      const exec = executor(tx);
+      const existingOwner = await exec
+        .select({ userId: timerSessions.userId })
+        .from(timerSessions)
+        .where(eq(timerSessions.id, session.id))
+        .limit(1);
+      if (existingOwner[0] && existingOwner[0].userId !== userId) {
+        throw new Error("Timer session ID belongs to another user.");
+      }
+
+      await exec
         .insert(timerSessions)
         .values({
           id: session.id,

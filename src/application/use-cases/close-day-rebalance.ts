@@ -61,8 +61,9 @@ export class CloseDayRebalanceUseCase {
   async execute(input: CloseDayInput): Promise<CloseDayOutput> {
     const nowMs = this.clock.nowMs();
 
-    return this.uow.withTransaction(async (repos) => {
-      const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
+    return this.uow.withTransaction(
+      async (repos) => {
+        const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
         repos.userContent.listNodes(input.userId),
         repos.userContent.listEdges(input.userId),
         repos.userContent.listItems(input.userId),
@@ -92,13 +93,29 @@ export class CloseDayRebalanceUseCase {
         };
       }
 
+      const closeClientId = input.clientEventId ?? `day_close:${localDate}`;
+      const existingByClient = await repos.telemetry.getEventByClientId(
+        input.userId,
+        closeClientId,
+      );
+      if (existingByClient) {
+        const nextDate = incrementLocalDate(localDate);
+        return {
+          alreadyClosed: true,
+          localDate,
+          closedPlan: existingPlan ?? null,
+          recoveryNeeded: existingPlan?.is_recovery_day ?? false,
+          nextDayPlan: state.plan_days[nextDate] ?? null,
+          decisions: [],
+        };
+      }
+
       const clockObj = { nowMs: () => nowMs };
       const closeRes = closeDay(state, dag, effectiveItems, trackWeights, localDate, clockObj);
       let nextState = closeRes.state;
       const allDecisions: EngineDecision[] = [...closeRes.decisions];
 
-      const closeClientId = input.clientEventId ?? `day_close:${localDate}`;
-      await repos.telemetry.appendEvent(input.userId, {
+      const closeAppend = await repos.telemetry.appendEvent(input.userId, {
         id: this.idGen.nextId(),
         clientEventId: closeClientId,
         eventType: "day_close",
@@ -111,6 +128,18 @@ export class CloseDayRebalanceUseCase {
         occurredAt: nowMs,
         recordedAt: nowMs,
       });
+
+      if (closeAppend.duplicate) {
+        const nextDate = incrementLocalDate(localDate);
+        return {
+          alreadyClosed: true,
+          localDate,
+          closedPlan: existingPlan ?? null,
+          recoveryNeeded: existingPlan?.is_recovery_day ?? false,
+          nextDayPlan: state.plan_days[nextDate] ?? null,
+          decisions: [],
+        };
+      }
 
       let nextDayPlan: PlanDay | null = null;
       if (input.buildNextDayPlan !== false) {
@@ -158,6 +187,6 @@ export class CloseDayRebalanceUseCase {
         nextDayPlan,
         decisions: allDecisions,
       };
-    });
+    }, { lockUserId: input.userId });
   }
 }
