@@ -15302,6 +15302,177 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.ah.group-by-digit-sum",
+      "platform": "cadence",
+      "slug": "group-by-digit-sum",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ah.grouping_encoding",
+      "title": "Group Values by Digit Sum",
+      "subskills": ["ah.grouping_encoding"],
+      "archetype": "derived_key_grouping",
+      "difficulty_elo": 1200,
+      "par_minutes": 18,
+      "tags": ["hash_map", "grouping", "digit_sum"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a list of non-negative integers, group them by the sum of their digits. Return the groups as `[key, values]` pairs sorted by key ascending, with the values inside each group in their original order.\n\n### Examples\n- **Input:** `[12,3,21,30]` -> **Output:** `[[3,[3,12,21,30]]]`\n- **Input:** `[1,10,100]` -> **Output:** `[[1,[1,10,100]]]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nums.length <= 10^4`\n- `0 <= value <= 10^9`\n- The key is derived, not stored, so it must be computed per value.\n\n### Edge cases to handle\n- 0 has digit sum 0 and forms its own group when present.\n- Values with the same digit sum keep their input order inside the group.\n- An empty input returns an empty list.\n- A large value must not overflow while summing digits.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef group_by_digit_sum(nums: List[int]) -> List[List]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::pair<int,std::vector<int>>> groupByDigitSum(std::vector<int> nums) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<Object[]> groupByDigitSum(int[] nums) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc groupByDigitSum(nums []int) [][]any {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "group_by_digit_sum",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[12, 3, 21, 30]],
+          "input": "[12,3,21,30]",
+          "expected": [[3, [12, 3, 21, 30]]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 10, 100]],
+          "input": "[1,10,100]",
+          "expected": [[1, [1, 10, 100]]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[0]],
+          "input": "[0]",
+          "expected": [[0, [0]]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[5, 14, 23]],
+          "input": "[5,14,23]",
+          "expected": [[5, [5, 14, 23]]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[9, 99]],
+          "input": "[9,99]",
+          "expected": [
+            [9, [9]],
+            [18, [99]]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[1000000000]],
+          "input": "[1000000000]",
+          "expected": [[1, [1000000000]]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[2, 11, 20, 101]],
+          "input": "[2,11,20,101]",
+          "expected": [[2, [2, 11, 20, 101]]],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.st.asteroid-collision",
+      "platform": "cadence",
+      "slug": "asteroid-collision",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=st.matching_simulation",
+      "title": "Asteroid Collisions",
+      "subskills": ["st.matching_simulation"],
+      "archetype": "stack_simulation",
+      "difficulty_elo": 1500,
+      "par_minutes": 25,
+      "tags": ["stack", "simulation", "collision"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A row of asteroids moves along a line: a positive value moves right, a negative value moves left, and the magnitude is the size. When two meet, the smaller explodes; equal sizes both explode. Asteroids moving the same direction never meet. Given the row, return the state after all collisions, using a stack.\n\n### Examples\n- **Input:** `[5,10,-5]` -> **Output:** `[5,10]`\n- **Input:** `[8,-8]` -> **Output:** `[]`\n- **Input:** `[-2,-1,1,2]` -> **Output:** `[-2,-1,1,2]`\n\n### Constraints\n- `1 <= asteroids.length <= 10^4`\n- `-1000 <= value <= 1000`, and no value is 0\n- A collision only happens between a right-moving asteroid on the stack and a left-moving one arriving.\n\n### Edge cases to handle\n- Equal magnitudes both explode, leaving neither.\n- A left-moving asteroid that destroys several smaller ones must keep colliding until it meets a larger one or the stack empties.\n- Same-direction asteroids never interact.\n- An asteroid moving left with an empty stack is simply pushed.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef collide(asteroids: List[int]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> collide(std::vector<int> asteroids) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] collide(int[] asteroids) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc collide(asteroids []int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "collide",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[5, 10, -5]],
+          "input": "[5,10,-5]",
+          "expected": [5, 10],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[8, -8]],
+          "input": "[8,-8]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[-2, -1, 1, 2]],
+          "input": "[-2,-1,1,2]",
+          "expected": [-2, -1, 1, 2],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": [1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[-1]],
+          "input": "[-1]",
+          "expected": [-1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[10, 2, -5]],
+          "input": "[10,2,-5]",
+          "expected": [10],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[3, 5, -6, 2, -1, -2]],
+          "input": "[3,5,-6,2,-1,-2]",
+          "expected": [-6],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, -1, -1]],
+          "input": "[1,-1,-1]",
+          "expected": [-1],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
