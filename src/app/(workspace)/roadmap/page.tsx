@@ -55,6 +55,8 @@ interface PositionedNode {
   x: number;
   y: number;
   pKnown: number;
+  /** What every surface prints and draws: zero until there is a first attempt. */
+  masteryPct: number;
   attempts: number;
   roiPct: number;
   isTopBottleneck: boolean;
@@ -203,6 +205,7 @@ function computeTopologicalLayout(
         x: 40 + tier * (NODE_W + COL_GAP),
         y,
         pKnown,
+        masteryPct: attempts > 0 ? Math.round(pKnown * 100) : 0,
         attempts,
         roiPct,
         isTopBottleneck,
@@ -644,12 +647,12 @@ function RoadmapDagInner() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-caption font-semibold text-ink">{p.node.name}</span>
                         <span className="font-mono text-micro tabular-nums text-ink-soft">
-                          {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : ""}
+                          {p.attempts > 0 ? `${p.masteryPct}%` : ""}
                         </span>
                       </div>
                       <div className="mt-2">
                         <CardProgressBar
-                          valuePct={p.attempts > 0 ? p.pKnown * 100 : 0}
+                          valuePct={p.masteryPct}
                           tone={
                             p.status.kind === "mastered"
                               ? "confirmed"
@@ -860,7 +863,7 @@ function RoadmapDagInner() {
                         <div
                           className="h-full"
                           style={{
-                            width: `${Math.max(p.attempts > 0 ? 8 : 0, Math.round(p.pKnown * 100))}%`,
+                            width: `${p.masteryPct}%`,
                             backgroundColor:
                               leftBarColor !== "transparent" ? leftBarColor : "var(--text-muted)",
                           }}
@@ -871,7 +874,7 @@ function RoadmapDagInner() {
                           {p.locked && <Lock size={10} className="shrink-0 text-ink-muted" />}
                           <span className="truncate">
                             {p.node.domain === "core_cs" ? "CS" : p.node.domain} ·{" "}
-                            {p.attempts > 0 ? Math.round(p.pKnown * 100) : 0}%
+                            {p.masteryPct}%
                           </span>
                         </span>
                         <span className="shrink-0">{p.status.label}</span>
@@ -965,14 +968,14 @@ function RoadmapDagInner() {
           <div className="space-y-5">
             <div className="flex items-center gap-4">
               <MasteryRing
-                valuePct={selectedNode.pKnown * 100}
+                valuePct={selectedNode.masteryPct}
                 size={68}
                 strokeWidth={6}
                 color={`var(${selectedNode.status.token})`}
                 label={`${selectedNode.node.name} mastery percentage`}
               >
                 <span className="font-mono text-body font-bold tabular-nums text-ink">
-                  {Math.round(selectedNode.pKnown * 100)}%
+                  {selectedNode.masteryPct}%
                 </span>
               </MasteryRing>
               <div className="space-y-1.5 min-w-0">
@@ -1027,7 +1030,7 @@ function RoadmapDagInner() {
                       >
                         <span className="truncate font-medium text-ink">{pNode.node.name}</span>
                         <span className="font-mono text-micro text-ink-muted">
-                          {Math.round(pNode.pKnown * 100)}%
+                          {pNode.masteryPct}%
                         </span>
                       </button>
                     );
