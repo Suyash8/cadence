@@ -51,3 +51,18 @@ is why the reference run stays mandatory.
 
 Covered so far: tr.traversals, gr.topo_sort, hp.two_heaps, tb.bit_ops, gr.union_find,
 gr.shortest_path, dp.knapsack, gi.intervals, sw.fixed, ll.reversal_pointers, tb.trie.
+
+## 0106 — content(mcq): every skill reaches two diagnostic items
+
+The bank held 60 items across 120 skills, so 66 skills could not be diagnosed at all and the
+rest had one item each. Adds 180 items to reach 240: at least two per skill, each with four
+distinct options, one key and a rationale that explains why the other three are wrong. The
+second item on a skill tests a different facet from the first, so two correct answers mean
+something the adaptive model can use.
+
+## 0107 — content(dsa): four problems on every tier-0 and tier-1 skill
+
+The skills a learner meets in the first fortnight held three problems each. Adds 21 more so
+each of the twenty early skills holds four, with the same bar as the rest of the pack: full
+statement, constraints, edge cases the hidden tests exercise, four-language starter code and
+eight cases executed against a reference.
