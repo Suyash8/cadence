@@ -10,12 +10,13 @@ import {
   type BridgeRequest,
   type Clock,
   type EngineDecision,
+  type EngineState,
   type EvidenceTier,
   type FailureTag,
   type VerificationState,
 } from "@/domain/engine";
 import type { ContentCatalogPort, IdGenerator } from "../ports/adapters";
-import type { UnitOfWork } from "../ports/repositories";
+import type { UnitOfWork, UserProfileRecord } from "../ports/repositories";
 import {
   loadUserEngineStateTx,
   markPlanItemCompleted,
@@ -69,6 +70,10 @@ export interface LogAttemptOutput {
   feedback?: {
     skillDeltas: AttemptSkillDelta[];
     nextReviewDays: number | null;
+  };
+  _projectionContext?: {
+    profile: UserProfileRecord;
+    nextState: EngineState;
   };
 }
 
@@ -135,7 +140,9 @@ export class LogAttemptUseCase {
         );
         const itemMeta = effectiveItems.find((it) => it.id === input.itemId);
 
-        const { profile, state } = await loadUserEngineStateTx(input.userId, repos, dag);
+        const { profile, state } = await loadUserEngineStateTx(input.userId, repos, dag, {
+          includeDecisions: false,
+        });
         const localDate = getLocalDateKey(nowMs, profile.timezone, profile.rollover_hour);
 
         let elapsedMinutes = input.elapsedMinutes ?? itemMeta?.par_minutes ?? 15;
@@ -322,6 +329,10 @@ export class LogAttemptUseCase {
           feedback: {
             skillDeltas,
             nextReviewDays,
+          },
+          _projectionContext: {
+            profile,
+            nextState,
           },
         };
       },

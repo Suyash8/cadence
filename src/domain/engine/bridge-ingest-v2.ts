@@ -23,22 +23,44 @@ export function extractAndHealJson(rawInput: string): ExtractJsonResult {
   const autoFixes: string[] = [];
   let text = rawInput.trim();
 
+  // 1. Trim input
   if (!text) {
     return { ok: false, error: "Paste a JSON response from your LLM to validate." };
   }
 
-  // 1. Strip markdown code fences if present
-  const fenceMatch = text.match(/```(?:json|JSON)?\s*([\s\S]*?)```/);
-  if (fenceMatch && fenceMatch[1]) {
-    text = fenceMatch[1].trim();
+  // 2. Unwrap an anchored whole-string markdown fence once (preserves inner code fences inside strings)
+  const anchoredFenceMatch = /^```(?:json)?\s*\n?([\s\S]*?)\n?```$/i.exec(text);
+  if (anchoredFenceMatch && anchoredFenceMatch[1]) {
+    text = anchoredFenceMatch[1].trim();
     autoFixes.push("Stripped markdown code fences around JSON.");
   }
 
-  // 2. Extract outermost balanced { ... } if surrounded by LLM prose
-  const firstBrace = text.indexOf("{");
-  const lastBrace = text.lastIndexOf("}");
+  // 3. Scan for outermost { ... }
+  let firstBrace = text.indexOf("{");
+  let lastBrace = text.lastIndexOf("}");
+
+  // 4. If no braces exist at all and there is a fenced block, unwrap the first fenced block and retry once
   if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
-    return { ok: false, error: "No JSON object `{ ... }` found in pasted text." };
+    const fallbackFence = /```(?:json|JSON)?\s*\n?([\s\S]*?)\n?```/.exec(text);
+    if (fallbackFence && fallbackFence[1]) {
+      const inner = fallbackFence[1].trim();
+      const innerFirst = inner.indexOf("{");
+      const innerLast = inner.lastIndexOf("}");
+      if (innerFirst !== -1 && innerLast > innerFirst) {
+        text = inner;
+        firstBrace = innerFirst;
+        lastBrace = innerLast;
+        autoFixes.push("Stripped markdown code fences around JSON.");
+      }
+    }
+  }
+
+  // 5. Return clear error if no JSON object was found
+  if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+    return {
+      ok: false,
+      error: "No JSON object found in pasted text. Include the object exactly as the prompt asked for it.",
+    };
   }
   if (firstBrace > 0 || lastBrace < text.length - 1) {
     text = text.slice(firstBrace, lastBrace + 1);

@@ -30,6 +30,7 @@ import {
   BRIDGE_TEMPLATES,
   buildLearnerContextPacket,
   compileBridgeV2Prompt,
+  generateModeForTemplate,
   type BridgeTemplateId,
 } from "@/domain/engine/bridge-templates-v2";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
@@ -67,6 +68,7 @@ export default function BridgePage() {
   const [busy, setBusy] = useState(false);
   const [directAiBusy, setDirectAiBusy] = useState(false);
   const [aiConfigured, setAiConfigured] = useState<boolean>(false);
+  const [jdText, setJdText] = useState<string>("");
 
   useEffect(() => {
     let active = true;
@@ -296,47 +298,6 @@ export default function BridgePage() {
     if (!parsedBundle || issues.length > 0) return;
     setBusy(true);
 
-    // Bridge v2 -> legacy server import adapter for custom nodes/cards/hints + local v2 pack storage
-    const serverPayload = {
-      prompt_id: parsedBundle.prompt_id,
-      nodes: parsedBundle.nodes.map((n) => ({
-        id: n.id,
-        name: n.name,
-        domain: n.domain,
-        category: n.category,
-        prerequisites: n.prerequisites,
-        aliases: n.aliases,
-      })),
-      edges: [],
-      items: parsedBundle.dsa_problems.map((p) => ({
-        id: p.id,
-        domain: "dsa",
-        title: p.title,
-        subskills: [p.skill_id],
-        archetype: p.archetype,
-        difficulty_elo: p.difficulty_elo,
-        par_minutes: p.par_minutes,
-        tags: [p.archetype],
-      })),
-      cards: parsedBundle.core_cs_cards.map((c) => ({
-        id: c.id,
-        subskill_id: c.subskill_id,
-        language: c.language === "typescript" ? "any" : c.language,
-        difficulty_elo: c.difficulty_elo,
-        prompt: c.scenario_md,
-        answer: c.interviewer_followup,
-        key_points: [...c.rubric_checkpoints],
-        tags: ["bridge_v2"],
-      })),
-      plan_hints: parsedBundle.plan_hints.map((h) => ({
-        id: h.id,
-        subskill_id: h.subskill_id,
-        priority_multiplier: h.priority_multiplier,
-        expires_at: Date.now() + h.expires_in_days * 86_400_000,
-        reason: h.reason,
-      })),
-    };
-
     try {
       const existingRaw = window.localStorage.getItem("cadence-bridge-v2-packs");
       const existing = existingRaw ? (JSON.parse(existingRaw) as ContentBundleV2[]) : [];
@@ -348,17 +309,31 @@ export default function BridgePage() {
       // ignore storage errors
     }
 
-    await apiFetch("/api/bridge/import", {
+    const res = await apiFetch<{
+      ok?: boolean;
+      errors?: string[];
+      message?: string;
+    }>("/api/bridge/import", {
       method: "POST",
       body: {
         mode: "commit",
-        payloadJson: JSON.stringify(serverPayload),
+        payloadJson: JSON.stringify(parsedBundle),
         clientEventId: makeClientEventId("bridge-v2-commit"),
       },
     });
 
-    await refreshCatalog();
     setBusy(false);
+    if (!res.ok || res.data?.ok === false) {
+      pushToast({
+        title: "Bundle commit failed",
+        description:
+          res.data?.errors?.[0] ?? res.data?.message ?? res.error ?? "Server rejected the bundle.",
+        tone: "error",
+      });
+      return;
+    }
+
+    await refreshCatalog();
     const totalCount =
       parsedBundle.micro_lessons.length +
       parsedBundle.dsa_problems.length +
@@ -386,21 +361,24 @@ export default function BridgePage() {
 
   async function handleDirectAiGenerate() {
     setDirectAiBusy(true);
+    const mode = generateModeForTemplate(templateId);
     const scope = topicQuery.trim() || validSkillIds[0] || "Sliding Window";
     const res = await apiFetch<{
       ok?: boolean;
       code?: string;
       requiredTier?: "pro" | "elite";
       message?: string;
+      error?: string;
       choppedPromptPreview?: string;
       bundle?: unknown;
     }>("/api/ai/generate", {
       method: "POST",
       body: {
-        mode: "drill_pack",
+        mode,
         topicName: scope,
         targetLanguage: me?.profile.target_language ?? "python",
         difficultyLabel: "medium",
+        ...(mode === "jd_sprint" ? { jobDescription: jdText } : {}),
       },
     });
     setDirectAiBusy(false);
@@ -485,7 +463,9 @@ export default function BridgePage() {
             {directAiBusy
               ? "Generating..."
               : aiConfigured
-                ? "1-Click Direct AI Drill"
+                ? templateId === "TPL_COMPANY_SPRINT"
+                  ? "1-Click Company Sprint"
+                  : "1-Click Direct AI Drill"
                 : "Direct AI Not Configured"}
           </Button>
           <div className="lg:hidden">
@@ -554,20 +534,50 @@ export default function BridgePage() {
           {/* Topic / Target Input */}
           <form
             onSubmit={(e) => void handleCompile(e)}
-            className="flex flex-col gap-2.5 sm:flex-row sm:items-end"
+            className="flex flex-col gap-2.5"
           >
-            <div className="flex-1">
-              <Input
-                label="Skill, company, or custom topic"
-                placeholder="e.g. Sliding Window, Stripe backend sprint, ClickHouse MergeTree"
-                value={topicQuery}
-                onChange={(e) => setTopicQuery(e.target.value)}
-              />
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <Input
+                  label={
+                    templateId === "TPL_COMPANY_SPRINT"
+                      ? "Target role"
+                      : "Skill, company, or custom topic"
+                  }
+                  placeholder={
+                    templateId === "TPL_COMPANY_SPRINT"
+                      ? "e.g. Senior Backend Engineer"
+                      : "e.g. Sliding Window, Stripe backend sprint, ClickHouse MergeTree"
+                  }
+                  maxLength={120}
+                  value={topicQuery}
+                  onChange={(e) => setTopicQuery(e.target.value)}
+                />
+              </div>
+              <Button variant="secondary" type="submit" loading={busy} className="shrink-0">
+                <Sparkles size={14} />
+                Compile
+              </Button>
             </div>
-            <Button variant="secondary" type="submit" loading={busy} className="shrink-0">
-              <Sparkles size={14} />
-              Compile
-            </Button>
+            {templateId === "TPL_COMPANY_SPRINT" && (
+              <div className="space-y-1">
+                <label
+                  htmlFor="jd-sprint-textarea"
+                  className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                >
+                  Paste the job description
+                </label>
+                <textarea
+                  id="jd-sprint-textarea"
+                  rows={5}
+                  maxLength={8000}
+                  value={jdText}
+                  onChange={(e) => setJdText(e.target.value)}
+                  placeholder="Paste at least 40 characters from the target role's job description..."
+                  className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-[12.5px] leading-[1.5] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
+                />
+              </div>
+            )}
           </form>
 
           {/* Collapsible Anonymized Learner Context Packet */}
@@ -800,7 +810,21 @@ export default function BridgePage() {
             </div>
           )}
 
-          <div className="flex justify-end">
+          <div className="flex flex-col items-end gap-2">
+            {issues.length > 0 && (
+              <div className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[12px] text-[var(--text-secondary)] space-y-1">
+                <div className="font-medium text-[var(--text-ink)]">
+                  Commit is disabled until the bundle validates.
+                </div>
+                <ul className="m-0 list-disc pl-4 font-mono text-[11px] text-[var(--status-weak)]">
+                  {issues.slice(0, 3).map((iss, idx) => (
+                    <li key={`commit-err-${iss.path}-${idx}`}>
+                      {iss.path}: {iss.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <Button
               variant="primary"
               disabled={!parsedBundle || issues.length > 0}

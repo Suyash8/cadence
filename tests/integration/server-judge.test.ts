@@ -131,7 +131,8 @@ describe("P0-1: Server-side judging and tamper-proof attempts", () => {
         expect(forgedRes.status).toBeGreaterThanOrEqual(400);
         expect(forgedRes.status).toBeLessThan(500);
 
-        // 3. POST /api/attempts without any server-side submission record MUST return 4xx (409)
+        // 3. Item 1B: POST /api/attempts without any server-side submission record MUST record a T3 miss
+        // (never a pass or T1 evidence), because a miss cannot inflate mastery or fake verification.
         const noSubRes = await attemptsPostHandler(
           makeReq(ctx, "/api/attempts", {
             method: "POST",
@@ -143,7 +144,16 @@ describe("P0-1: Server-side judging and tamper-proof attempts", () => {
             },
           }),
         );
-        expect(noSubRes.status).toBe(409);
+        expect(noSubRes.status).toBe(200);
+        const noSubJson = (await noSubRes.json()) as {
+          evidenceTier: string;
+          recorded: string;
+          attempt: { solved: boolean; tier: string };
+        };
+        expect(noSubJson.evidenceTier).toBe("T3");
+        expect(noSubJson.recorded).toBe("miss");
+        expect(noSubJson.attempt.solved).toBe(false);
+        expect(noSubJson.attempt.tier).toBe("T3");
 
         // 4. Deliberately WRONG solution submitted server-side -> marked failed (WA), no expected/args in response
         const wrongSubmitRes = await judgeSubmitPostHandler(

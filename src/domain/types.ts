@@ -134,6 +134,8 @@ export interface ContentItemMeta {
   url?: string;
   title: string;
   is_hard_prereq?: boolean;
+  statement_md?: string;
+  hints?: string[];
 }
 
 export interface LoopSection {
@@ -172,6 +174,7 @@ export type PlanItemBadge =
 
 export interface PlanItem {
   item_id: string;
+  position: number;
   subskills: string[];
   block: PlanBlockType;
   badge: PlanItemBadge;

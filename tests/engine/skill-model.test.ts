@@ -271,6 +271,7 @@ describe("skill-model, evidence tiers, Elo, sigma, BKT & verification state mach
       carry_over_items: [
         {
           item_id: "c1",
+          position: 0,
           subskills: ["ah.frequency_maps"],
           block: "core",
           badge: "CORE",

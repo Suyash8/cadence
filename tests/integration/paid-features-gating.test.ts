@@ -176,6 +176,14 @@ describe("P0-3: Paid feature gating, switchable AI provider, and transcript sign
                     difficulty_elo: 1350,
                     par_minutes: 15,
                     complexity_target: { time: "O(n)", space: "O(1)" },
+                    test_cases: [
+                      {
+                        id: "tc_1",
+                        input_json: '{"nums":[2,1,5,1,3,2],"k":3}',
+                        expected_json: "9",
+                        is_sample: true,
+                      },
+                    ],
                   }),
                 },
               },
@@ -190,17 +198,23 @@ describe("P0-3: Paid feature gating, switchable AI provider, and transcript sign
           method: "POST",
           cookie,
           csrf: csrfToken,
-          body: { mode: "drill_pack", topicName: "Sliding Window" },
+          body: {
+            mode: "drill_pack",
+            topicName: "Sliding Window",
+            subskillId: ctx.catalog.dag.nodes[0]!.id,
+          },
         }),
       );
       expect(aiOnRes.status).toBe(200);
       const aiOnJson = (await aiOnRes.json()) as {
         ok: boolean;
-        bundle: { generated_via: string; item: { title: string } };
+        generatedVia: string;
+        bundle: { bundle_version: number; dsa_problems: Array<{ title: string }> };
       };
       expect(aiOnJson.ok).toBe(true);
-      expect(aiOnJson.bundle.generated_via).toBe("openai_compatible:glm-5.3-flash");
-      expect(aiOnJson.bundle.item.title).toBe("Sliding Window Max Sum");
+      expect(aiOnJson.generatedVia).toBe("openai_compatible:glm-5.3-flash");
+      expect(aiOnJson.bundle.bundle_version).toBe(2);
+      expect(aiOnJson.bundle.dsa_problems[0]!.title).toBe("Sliding Window Max Sum");
 
       // Elite transcript with secret -> 200 PDF
       const trOnRes = await transcriptGetHandler(

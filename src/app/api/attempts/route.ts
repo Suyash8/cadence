@@ -8,9 +8,20 @@ import {
   tryConsumeDailyDrill,
 } from "@/infrastructure/billing/entitlement-service";
 import { syncAttemptToEngineV3 } from "@/infrastructure/db/engine-v3-sync";
-import { judgeSubmissions, telemetryEvents } from "@/infrastructure/db/schema";
+import { flaggedItems, judgeSubmissions, telemetryEvents, userContentItems } from "@/infrastructure/db/schema";
+import {
+  formatTodayPlanPayloadFromState,
+  persistTodayPlanCompact,
+} from "@/infrastructure/db/today-plan-compact";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
+import { ServerTiming } from "../_lib/timing";
+
+let cachedDagOrder: {
+  key: string;
+  orderedNodeIds: string[];
+  prerequisitesByNode: Map<string, readonly string[]>;
+} | null = null;
 
 const FailureTagSchema = z.enum([
   "wrong_pattern",
@@ -54,25 +65,55 @@ const LogAttemptBodySchema = z
   .strict();
 
 export async function POST(req: Request): Promise<Response> {
+  const timing = new ServerTiming();
+  const endSession = timing.start("session");
   const ctx = await resolveAppContext(req);
   const auth = await requireAuth(req, ctx, { mutate: true });
-  if (!auth.ok) return auth.response;
+  endSession();
+  if (!auth.ok) return timing.apply(auth.response);
 
   const parsed = await parseJsonBody(req, LogAttemptBodySchema);
-  if (!parsed.ok) return parsed.response;
+  if (!parsed.ok) return timing.apply(parsed.response);
 
   const b = parsed.data;
+  const endPreflight = timing.start("preflight");
 
-  // Check idempotency BEFORE consuming Starter daily drill quota so retries never burn quota
-  const existingRows = await ctx.db.orm
-    .select({ id: telemetryEvents.id })
-    .from(telemetryEvents)
-    .where(and(eq(telemetryEvents.userId, auth.session.userId), eq(telemetryEvents.clientEventId, b.clientEventId)))
-    .limit(1);
+  // Batch idempotency check, entitlement read, and submission/catalog reads in one parallel round-trip
+  const [existingRows, userItems, flaggedRows, unconsumed, entitlement] = await Promise.all([
+    ctx.db.orm
+      .select({ id: telemetryEvents.id })
+      .from(telemetryEvents)
+      .where(
+        and(
+          eq(telemetryEvents.userId, auth.session.userId),
+          eq(telemetryEvents.clientEventId, b.clientEventId),
+        ),
+      )
+      .limit(1),
+    ctx.db.orm
+      .select()
+      .from(userContentItems)
+      .where(eq(userContentItems.userId, auth.session.userId)),
+    ctx.db.orm
+      .select({ itemId: flaggedItems.itemId })
+      .from(flaggedItems)
+      .where(eq(flaggedItems.userId, auth.session.userId)),
+    ctx.db.orm
+      .select()
+      .from(judgeSubmissions)
+      .where(
+        and(
+          eq(judgeSubmissions.userId, auth.session.userId),
+          eq(judgeSubmissions.itemId, b.itemId),
+          isNull(judgeSubmissions.attemptEventId),
+        ),
+      )
+      .orderBy(desc(judgeSubmissions.createdAt))
+      .limit(1),
+    getUserEntitlement(ctx.db.orm, auth.session.userId),
+  ]);
   const existingDuplicate = existingRows.length > 0;
 
-  // Resolve the server-side submission record for this (user, item).
-  // For fresh attempts, an unconsumed submission record MUST exist.
   let submission: typeof judgeSubmissions.$inferSelect | undefined;
   if (existingDuplicate) {
     const linked = await ctx.db.orm
@@ -87,29 +128,23 @@ export async function POST(req: Request): Promise<Response> {
       .limit(1);
     submission = linked[0];
   } else {
-    const unconsumed = await ctx.db.orm
-      .select()
-      .from(judgeSubmissions)
-      .where(
-        and(
-          eq(judgeSubmissions.userId, auth.session.userId),
-          eq(judgeSubmissions.itemId, b.itemId),
-          isNull(judgeSubmissions.attemptEventId),
+    const effectiveItems = ctx.catalog.buildEffectiveItems(
+      userItems,
+      flaggedRows.map((f) => f.itemId),
+    );
+    if (!effectiveItems.some((it) => it.id === b.itemId)) {
+      endPreflight();
+      return timing.apply(
+        NextResponse.json(
+          {
+            code: "ITEM_NOT_FOUND",
+            error: `Item "${b.itemId}" was not found in the effective catalog.`,
+          },
+          { status: 404 },
         ),
-      )
-      .orderBy(desc(judgeSubmissions.createdAt))
-      .limit(1);
-    submission = unconsumed[0];
-    if (!submission) {
-      return NextResponse.json(
-        {
-          code: "SUBMISSION_REQUIRED",
-          error:
-            "No server-side submission record found for this item. Submit via /api/judge/submit first.",
-        },
-        { status: 409 },
       );
     }
+    submission = unconsumed[0];
   }
 
   // Derive solved, hintsUsed, timed, and evidence tier strictly server-side
@@ -119,16 +154,28 @@ export async function POST(req: Request): Promise<Response> {
   const serverVerified = submission ? submission.verified : false;
   const derivedTier: EvidenceTier =
     !solved || !serverVerified ? "T3" : hintsUsed > 0 ? "T2" : "T1";
+  const recorded: "miss" | "verified-pass" | "unverified-pass" = !solved
+    ? "miss"
+    : serverVerified
+      ? "verified-pass"
+      : "unverified-pass";
 
-  // Enforce Starter 3 drills/day UTC cap atomically on server (only for fresh attempts)
-  let consumedStarterDrill = false;
+  // Track daily drill usage across every tier; cap at 3/day UTC for Starter only.
+  let consumedDailyDrill = false;
   if (!existingDuplicate) {
-    const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
-    if (entitlement.tier === "starter") {
-      const drillQuota = await tryConsumeDailyDrill(ctx.db.orm, auth.session.userId, 3);
-      consumedStarterDrill = drillQuota.allowed;
-      if (!drillQuota.allowed) {
-        return NextResponse.json(
+    const drillLimit = entitlement.tier === "starter" ? 3 : 2_147_483_647;
+    const drillQuota = await tryConsumeDailyDrill(
+      ctx.db.orm,
+      auth.session.userId,
+      drillLimit,
+      Date.now(),
+      { existingRowKnown: entitlement.tier !== "starter" },
+    );
+    consumedDailyDrill = drillQuota.allowed;
+    if (entitlement.tier === "starter" && !drillQuota.allowed) {
+      endPreflight();
+      return timing.apply(
+        NextResponse.json(
           {
             code: "DAILY_DRILL_LIMIT",
             requiredTier: "pro",
@@ -138,10 +185,13 @@ export async function POST(req: Request): Promise<Response> {
             upgradeUrl: "/pricing",
           },
           { status: 402 },
-        );
-      }
+        ),
+      );
     }
   }
+  endPreflight();
+
+  const endPersist = timing.start("persist");
 
   let result: Awaited<ReturnType<typeof ctx.logAttempt.execute>>;
   try {
@@ -180,7 +230,7 @@ export async function POST(req: Request): Promise<Response> {
       ...(b.isProbeAttempt !== undefined ? { isProbeAttempt: b.isProbeAttempt } : {}),
     });
   } catch (err) {
-    if (consumedStarterDrill) {
+    if (consumedDailyDrill) {
       await refundDailyDrill(ctx.db.orm, auth.session.userId);
     }
     throw err;
@@ -193,6 +243,7 @@ export async function POST(req: Request): Promise<Response> {
       .set({ attemptEventId: b.clientEventId })
       .where(eq(judgeSubmissions.id, submission.id));
   }
+  endPersist();
 
   let engineV3Sync: {
     synced: boolean;
@@ -203,27 +254,55 @@ export async function POST(req: Request): Promise<Response> {
     firePropagatedCount: number;
   } | null = null;
 
+  const { _projectionContext, ...publicResult } = result;
+
   if (!result.duplicate) {
+    const endV3Sync = timing.start("v3sync");
     try {
-      const baseNodes = Object.values(ctx.catalog.buildEffectiveDag([], []).nodes);
-      const orderedNodeIds = baseNodes.map((n) => n.id);
-      const prerequisitesByNode = new Map<string, readonly string[]>(
-        baseNodes.map((n) => [n.id, n.prerequisites]),
-      );
+      const cacheKey = `${ctx.catalog.dag.version}:0`;
+      if (!cachedDagOrder || cachedDagOrder.key !== cacheKey) {
+        const baseNodes = Object.values(ctx.catalog.buildEffectiveDag([], []).nodes);
+        cachedDagOrder = {
+          key: cacheKey,
+          orderedNodeIds: baseNodes.map((n) => n.id),
+          prerequisitesByNode: new Map<string, readonly string[]>(
+            baseNodes.map((n) => [n.id, n.prerequisites]),
+          ),
+        };
+      }
       engineV3Sync = await syncAttemptToEngineV3(ctx.db.orm, {
         userId: auth.session.userId,
         attempt: result.attempt,
-        orderedNodeIds,
-        prerequisitesByNode,
+        orderedNodeIds: cachedDagOrder.orderedNodeIds,
+        prerequisitesByNode: cachedDagOrder.prerequisitesByNode,
       });
     } catch {
       // Non-blocking fallback when 0004 CQRS migration is not yet applied
       engineV3Sync = null;
     }
+
+    if (_projectionContext) {
+      try {
+        const nowMs = ctx.clock.nowMs();
+        const compact = formatTodayPlanPayloadFromState({
+          profile: _projectionContext.profile,
+          state: _projectionContext.nextState,
+          nowMs,
+        });
+        await persistTodayPlanCompact(ctx.db.orm, auth.session.userId, compact, nowMs);
+      } catch {
+        // Non-blocking projection refresh
+      }
+    }
+    endV3Sync();
   }
 
-  return authedJsonResponse(auth, {
-    ...result,
-    ...(engineV3Sync ? { engineV3: engineV3Sync } : {}),
-  });
+  return timing.apply(
+    authedJsonResponse(auth, {
+      ...publicResult,
+      evidenceTier: derivedTier,
+      recorded,
+      ...(engineV3Sync ? { engineV3: engineV3Sync } : {}),
+    }),
+  );
 }

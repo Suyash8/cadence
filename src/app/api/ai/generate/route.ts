@@ -1,6 +1,8 @@
 // src/app/api/ai/generate/route.ts
 // BUG-05, BUG-07, BUG-08: Real Gemini 2.5 Flash structured JSON generation + 1-retry Zod auto-repair,
 // atomic monthly quota reservation/refund, workspace DB persistence, and zero free-bypass preview on 402.
+import { eq } from "drizzle-orm";
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { compileChoppedFreePrompt } from "@/domain/engine/chopped-free-prompt";
@@ -11,7 +13,8 @@ import {
   refundAiQuota,
   tryConsumeAiQuota,
 } from "@/infrastructure/billing/entitlement-service";
-import { userContentItems } from "@/infrastructure/db/schema";
+import { userContentEdges, userContentItems, userContentNodes } from "@/infrastructure/db/schema";
+import { ContentBundleV2Schema } from "@/lib/schemas/content-v3";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
@@ -25,6 +28,7 @@ const GenerateBodySchema = z
     difficultyLabel: z.enum(["easy", "medium", "hard"]).default("medium"),
     subskillId: z.string().trim().max(80).optional(),
     userCode: z.string().max(12_000).optional(),
+    jobDescription: z.string().trim().min(40).max(8000).optional(),
   })
   .strict();
 
@@ -41,6 +45,17 @@ const GeneratedDrillSchema = z.object({
       space: z.string().min(1).max(200),
     })
     .default({ time: "O(n)", space: "O(n)" }),
+  test_cases: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        input_json: z.string().min(1),
+        expected_json: z.string().min(1),
+        is_sample: z.boolean().default(true),
+        failure_diagnosis: z.string().min(4).max(200).optional(),
+      }),
+    )
+    .min(1),
 });
 
 async function callAiStructured(
@@ -118,7 +133,11 @@ export async function POST(req: Request): Promise<Response> {
 
   // Direct 1-Click AI Generation requires Pro (or Elite for JD-to-DAG Sprint)
   const requiredFeature =
-    body.mode === "jd_sprint" ? "jd_to_dag_sprint" : "direct_ai_generation";
+    body.mode === "jd_sprint"
+      ? "jd_to_dag_sprint"
+      : body.mode === "mistake_autopsy"
+        ? "ai_mistake_autopsy"
+        : "direct_ai_generation";
 
   if (!canAccessFeature(entitlement.tier, requiredFeature)) {
     // BUG-07: Never leak choppedPromptPreview for free on 402
@@ -130,7 +149,9 @@ export async function POST(req: Request): Promise<Response> {
         message:
           body.mode === "jd_sprint"
             ? "JD-to-DAG Company Sprint generation is included in Cadence Elite."
-            : "Direct 1-Click AI Generation is included in Cadence Pro (40/mo) and Elite (150/mo).",
+            : body.mode === "mistake_autopsy"
+              ? "AI Mistake Autopsy is included in Cadence Pro (40/mo) and Elite (150/mo)."
+              : "Direct 1-Click AI Generation is included in Cadence Pro (40/mo) and Elite (150/mo).",
         upgradeUrl: "/pricing",
       },
       { status: 402 },
@@ -145,6 +166,58 @@ export async function POST(req: Request): Promise<Response> {
       { status: 503 },
     );
   }
+
+  if (body.mode === "jd_sprint" && !body.jobDescription) {
+    return NextResponse.json(
+      {
+        code: "JD_REQUIRED",
+        message: "Paste a job description (at least 40 characters) for Company Sprint generation. Your quota was not charged.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const slug = body.topicName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 32);
+  const itemId = `ai-${slug || "drill"}-${Date.now().toString(36)}`;
+
+  // Resolve target skill against effective DAG BEFORE charging monthly quota.
+  const [userNodes, userEdges] = await Promise.all([
+    ctx.db.orm
+      .select()
+      .from(userContentNodes)
+      .where(eq(userContentNodes.userId, auth.session.userId)),
+    ctx.db.orm
+      .select()
+      .from(userContentEdges)
+      .where(eq(userContentEdges.userId, auth.session.userId)),
+  ]);
+  const effectiveDag = ctx.catalog.buildEffectiveDag(userNodes, userEdges);
+  let resolvedSubskillId: string | null = null;
+  if (body.subskillId) {
+    const exact = effectiveDag.nodes.find((n) => n.id === body.subskillId);
+    if (exact) resolvedSubskillId = exact.id;
+  } else {
+    const needle = body.topicName.trim().toLowerCase();
+    const match =
+      effectiveDag.nodes.find((n) => n.id.toLowerCase() === needle) ??
+      effectiveDag.nodes.find((n) => n.name.toLowerCase() === needle) ??
+      effectiveDag.nodes.find((n) => n.aliases.some((a) => a.toLowerCase() === needle));
+    if (match) resolvedSubskillId = match.id;
+  }
+  if (!resolvedSubskillId) {
+    return NextResponse.json(
+      {
+        code: "SKILL_REQUIRED",
+        message: "Pick the skill this drill belongs to. Generation is not charged.",
+      },
+      { status: 400 },
+    );
+  }
+  const subskillId = resolvedSubskillId;
 
   const quota = await tryConsumeAiQuota(
     ctx.db.orm,
@@ -165,22 +238,14 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  const slug = body.topicName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 32);
-  const itemId = `ai-${slug || "drill"}-${Date.now().toString(36)}`;
-  const subskillId = body.subskillId ?? "dsa.arrays.sliding_window";
-
   const sysPrompt =
-    'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}}. Keep each hint under 300 characters and complexity_target.time / space concise (e.g. "O(n log n)").';
+    'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}, "test_cases": [{"id": string, "input_json": string, "expected_json": string, "is_sample": boolean}]}. Include at least 2 worked test_cases, keep each hint under 300 characters, and keep complexity_target.time / space concise (e.g. "O(n log n)").';
   const truncatedCode = body.userCode ? body.userCode.slice(0, 8000) : "";
   const userPrompt =
     body.mode === "mistake_autopsy"
       ? `Create a mistake autopsy & targeted fix drill for topic "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Learner code:\n${truncatedCode}`
       : body.mode === "jd_sprint"
-        ? `Given this target role / job description, design a focused 30-day technical interview sprint plan and one flagship coding drill targeting "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Include 2 worked examples, key architecture trade-offs, and 2 concise progressive hints (each under 250 characters). Keep complexity_target.time and space short (e.g. "O(n log n)").`
+        ? `Given this target role "${body.topicName}" and job description below, design a focused 30-day technical interview sprint plan and one flagship coding drill (${difficultyLabel}, ${targetLanguage}). Include 2 worked examples, key architecture trade-offs, and 2 concise progressive hints (each under 250 characters). Keep complexity_target.time and space short (e.g. "O(n log n)").\n\nJob description:\n${body.jobDescription ?? ""}`
         : `Create one self-contained ${difficultyLabel} coding drill on "${body.topicName}" (${subskillId}) in ${targetLanguage} with 2 worked examples, constraints, and 2 concise progressive hints.`;
 
   let llmRes = await callAiStructured(aiProvider, sysPrompt, userPrompt);
@@ -202,7 +267,62 @@ export async function POST(req: Request): Promise<Response> {
   const drillData = llmRes.parsed;
   const generatedVia = `${aiProvider.name}:${aiProvider.model}`;
 
-  // BUG-05: Persist generated item directly into user's workspace catalog
+  const bundleCandidate = {
+    bundle_version: 2 as const,
+    prompt_id: itemId,
+    micro_lessons: [],
+    dsa_problems: [
+      {
+        id: itemId,
+        skill_id: subskillId,
+        tier: 2,
+        archetype: drillData.archetype,
+        difficulty_elo: drillData.difficulty_elo,
+        par_minutes: drillData.par_minutes,
+        title: drillData.title,
+        statement_md: drillData.prompt,
+        constraints: [
+          `Time target: ${drillData.complexity_target.time}`,
+          `Space target: ${drillData.complexity_target.space}`,
+        ],
+        test_cases: drillData.test_cases,
+      },
+    ],
+    sql_drills: [],
+    core_cs_cards: [],
+    nodes: [],
+    plan_hints: [],
+  };
+
+  const validatedBundle = ContentBundleV2Schema.safeParse(bundleCandidate);
+  if (!validatedBundle.success) {
+    await refundAiQuota(ctx.db.orm, auth.session.userId, "direct");
+    const requestId = req.headers.get("x-request-id")?.trim() || crypto.randomUUID();
+    const issues = validatedBundle.error.issues.map(
+      (i) => `${i.path.join(".") || "$"}: ${i.message}`,
+    );
+    console.error(
+      JSON.stringify({
+        level: "error",
+        requestId,
+        path: "/api/ai/generate",
+        code: "AI_OUTPUT_INVALID",
+        issues,
+        timestamp: new Date().toISOString(),
+      }),
+    );
+    return NextResponse.json(
+      {
+        code: "AI_OUTPUT_INVALID",
+        error: "Generated drill did not pass bundle validation. Your monthly quota was refunded.",
+        issues,
+        requestId,
+      },
+      { status: 502 },
+    );
+  }
+
+  // Persist generated item directly into user's workspace catalog with stable ---HINTS--- separator
   let persisted = false;
   try {
     await ctx.db.orm
@@ -218,7 +338,7 @@ export async function POST(req: Request): Promise<Response> {
         difficultyElo: drillData.difficulty_elo,
         parMinutes: drillData.par_minutes,
         tags: [mode, difficultyLabel, "ai_generated"],
-        notes: `${drillData.prompt}\n\n### Complexity Target\n- Time: ${drillData.complexity_target.time}\n- Space: ${drillData.complexity_target.space}\n\n### Hints\n${drillData.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}`,
+        notes: `${drillData.prompt}\n\n### Complexity Target\n- Time: ${drillData.complexity_target.time}\n- Space: ${drillData.complexity_target.space}\n\n---HINTS---\n${drillData.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}`,
         createdAt: Date.now(),
       })
       .onConflictDoNothing();
@@ -233,20 +353,10 @@ export async function POST(req: Request): Promise<Response> {
     usedThisMonth: quota.usedAfter,
     limitThisMonth: entitlement.aiGenerationsLimit,
     persistedItemId: persisted ? itemId : null,
-    bundle: {
-      schema_version: "3.0" as const,
-      generated_via: generatedVia,
-      mode: body.mode,
-      item: {
-        id: itemId,
-        title: drillData.title,
-        subskills: [subskillId],
-        difficulty_label: difficultyLabel,
-        target_language: targetLanguage,
-        prompt: drillData.prompt,
-        hints: drillData.hints,
-        complexity_target: drillData.complexity_target,
-      },
-    },
+    generatedVia,
+    mode: body.mode,
+    hints: drillData.hints,
+    complexity_target: drillData.complexity_target,
+    bundle: validatedBundle.data,
   });
 }

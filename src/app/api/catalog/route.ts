@@ -99,7 +99,10 @@ export async function GET(req: Request): Promise<Response> {
         ...(locked
           ? {}
           : {
-              ...(extra?.statement_md ? { statement_md: extra.statement_md } : {}),
+              ...((extra?.statement_md ?? item.statement_md)
+                ? { statement_md: extra?.statement_md ?? item.statement_md }
+                : {}),
+              ...(item.hints && item.hints.length > 0 ? { hints: item.hints } : {}),
               ...(extra?.starter_code ? { starter_code: extra.starter_code } : {}),
               ...(extra?.judge_spec ? { judge_spec: extra.judge_spec } : {}),
               ...(extra?.test_cases

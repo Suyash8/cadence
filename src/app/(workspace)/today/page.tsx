@@ -23,6 +23,7 @@ import { PatternPlaybookView } from "@/components/studio/PatternPlaybookView";
 import { PeakEndModal } from "@/components/studio/PeakEndModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Drawer } from "@/components/ui/Drawer";
 import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
 import { HairlineProgress } from "@/components/ui/Progress";
@@ -44,6 +45,7 @@ import {
   type WasmJudgeResponse,
 } from "@/lib/sandbox/wasm-client";
 import { buildDatedPlanSummary } from "@/lib/ux/datedPlanSummary";
+import { deriveConsoleState, type ConsoleState } from "@/lib/ux/console-state";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { advanceQueue, resolveDeepLinkedItem } from "@/lib/ux/queueNavigator";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
@@ -99,6 +101,7 @@ function TodayStudioInner() {
     skillNameMap,
     planToday,
     planLoading,
+    refreshCatalog,
     refreshPlan,
     optimisticCompletePlanItem,
     optimisticFlagItem,
@@ -138,13 +141,25 @@ function TodayStudioInner() {
   const [savedIndicator, setSavedIndicator] = useState(false);
   const [hasRunOnce, setHasRunOnce] = useState(false);
   const [hintsUnlockedCount, setHintsUnlockedCount] = useState(0);
-  const [runOutput, setRunOutput] = useState<{
-    status: "idle" | "passed" | "needs_review";
-    message: string;
-    latencyMs: number;
-    judgeResult?: WasmJudgeResponse | null;
-    isSubmitRun?: boolean;
-  }>({ status: "idle", message: "", latencyMs: 0, judgeResult: null, isSubmitRun: false });
+  const [runOutput, setRunOutput] = useState<
+    ConsoleState & {
+      latencyMs: number;
+      judgeResult: WasmJudgeResponse | null;
+      isSubmitRun: boolean;
+    }
+  >({
+    ...deriveConsoleState({
+      sandboxConfigured: true,
+      hasJudgeSpec: false,
+      submitAttempted: false,
+      httpStatus: null,
+      serverCode: null,
+      verdict: null,
+    }),
+    latencyMs: 0,
+    judgeResult: null,
+    isSubmitRun: false,
+  });
   const [selectedCaseIdx, setSelectedCaseIdx] = useState(0);
   const sessionStartMasteryRef = useRef<number | null>(null);
   useEffect(() => {
@@ -154,6 +169,23 @@ function TodayStudioInner() {
   }, [planToday?.summary?.overallMasteryPct]);
   const [showFsrs, setShowFsrs] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [autopsyBusy, setAutopsyBusy] = useState(false);
+  const [autopsySaving, setAutopsySaving] = useState(false);
+  const [autopsyDrawerOpen, setAutopsyDrawerOpen] = useState(false);
+  const [autopsyResult, setAutopsyResult] = useState<{
+    bundle: {
+      bundle_version: 2;
+      prompt_id: string;
+      dsa_problems: Array<{
+        id: string;
+        title: string;
+        statement_md: string;
+        constraints: string[];
+      }>;
+    };
+    hints: string[];
+    complexityTarget: { time: string; space: string };
+  } | null>(null);
 
   // Strict Mode, Micro-Lesson & Guided Skeleton state (Deltas 01, 03, 07)
   const [strictMode, setStrictMode] = useState(false);
@@ -293,10 +325,6 @@ function TodayStudioInner() {
   const planItems = useMemo(() => plan?.items ?? [], [plan]);
   const completedCount = planItems.filter((i) => i.completed).length;
   const totalCount = planItems.length;
-  const activeIdx = Math.max(
-    0,
-    planItems.findIndex((i) => i.item_id === selectedItemId),
-  );
 
   const activeCatalogItem = selectedItemId ? catalogItemMap.get(selectedItemId) : undefined;
   const activeCoreCsCard = useMemo(
@@ -340,8 +368,16 @@ function TodayStudioInner() {
     [primarySkillId],
   );
 
-  const hintsList = useMemo<HintItem[]>(
-    () => [
+  const hintsList = useMemo<HintItem[]>(() => {
+    const itemHints = activeCatalogItem?.hints;
+    if (itemHints && itemHints.length > 0) {
+      return itemHints.map((body, idx) => ({
+        tier: Math.min(3, idx + 1) as 1 | 2 | 3,
+        title: `Hint ${idx + 1}`,
+        body_md: body,
+      }));
+    }
+    return [
       {
         tier: 1,
         title: "Intuition nudge",
@@ -357,9 +393,8 @@ function TodayStudioInner() {
         title: "Walkthrough & complexity",
         body_md: `Target ${playbook.complexity}. Watch for: ${playbook.traps[0] ?? "boundary inputs"}.`,
       },
-    ],
-    [playbook],
-  );
+    ];
+  }, [activeCatalogItem?.hints, playbook]);
 
   const activeFsrsCard = selectedItemId ? planToday?.cards?.[selectedItemId] ?? null : null;
   const fsrsOptions = useMemo(
@@ -391,7 +426,16 @@ function TodayStudioInner() {
     if (!selectedItemId) return;
     setHasRunOnce(false);
     setHintsUnlockedCount(0);
-    setRunOutput({ status: "idle", message: "", latencyMs: 0 });
+    setRunOutput({
+      status: "idle",
+      judged: false,
+      badgeLabel: null,
+      message: "",
+      showFixPrompt: false,
+      latencyMs: 0,
+      judgeResult: null,
+      isSubmitRun: false,
+    });
     setShowFsrs(false);
     setShowLessonMode(false);
     setConsecutiveMisses(0);
@@ -467,8 +511,13 @@ function TodayStudioInner() {
       setConsecutiveMisses((c) => c + 1);
       setRunOutput({
         status: "needs_review",
+        judged: false,
+        badgeLabel: "Needs input",
         message: "Buffer is still at starter template. Write your core invariant before running.",
+        showFixPrompt: false,
         latencyMs: 12,
+        judgeResult: null,
+        isSubmitRun: false,
       });
       return false;
     }
@@ -489,7 +538,10 @@ function TodayStudioInner() {
       if (activeCatalogItem?.judge_spec && publicCases.length > 0) {
         setRunOutput({
           status: "idle",
+          judged: false,
+          badgeLabel: null,
           message: `Running ${publicCases.length} public test cases in Python WASM...`,
+          showFixPrompt: false,
           latencyMs: 0,
           judgeResult: null,
           isSubmitRun: false,
@@ -511,7 +563,10 @@ function TodayStudioInner() {
           setConsecutiveMisses(0);
           setRunOutput({
             status: "passed",
-            message: `Self-checked (not verified): Passed ${jRes.passedCount}/${jRes.totalCount} public test cases in browser WASM. Press Submit (⌘⇧↵) for server-side verification.`,
+            judged: false,
+            badgeLabel: "Self-check passed",
+            message: `Self-checked (not verified): Passed ${jRes.passedCount}/${jRes.totalCount} public test cases in browser WASM.${sandboxConfigured ? " Press Submit (⌘⇧↵) for server-side verification." : ""}`,
+            showFixPrompt: false,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
             isSubmitRun: false,
@@ -520,7 +575,10 @@ function TodayStudioInner() {
           setConsecutiveMisses((c) => c + 1);
           setRunOutput({
             status: "needs_review",
+            judged: false,
+            badgeLabel: "Self-check failed",
             message: `Self-checked (not verified) · ${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} public test cases passed.`,
+            showFixPrompt: false,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
             isSubmitRun: false,
@@ -529,15 +587,27 @@ function TodayStudioInner() {
         return jRes.verdict === "PASS";
       }
 
-      setRunOutput({ status: "idle", message: "Running Python in browser WASM (3.0s limit)...", latencyMs: 0, judgeResult: null, isSubmitRun: false });
+      setRunOutput({
+        status: "idle",
+        judged: false,
+        badgeLabel: null,
+        message: "Running Python in browser WASM (3.0s limit)...",
+        showFixPrompt: false,
+        latencyMs: 0,
+        judgeResult: null,
+        isSubmitRun: false,
+      });
       const wasmRes = await runPythonInWasm(codeBuffer, 3000);
       if (wasmRes.ok) {
         setConsecutiveMisses(0);
         setRunOutput({
           status: "passed",
+          judged: false,
+          badgeLabel: "Self-check passed",
           message: wasmRes.stdout
             ? `WASM stdout:\n${wasmRes.stdout}`
-            : `Python WASM executed cleanly (${nonEmptyLines} lines). Press Submit (⌘⇧↵) to grade recall.`,
+            : `Python WASM executed cleanly (${nonEmptyLines} lines).${sandboxConfigured ? " Press Submit (⌘⇧↵) to grade recall." : ""}`,
+          showFixPrompt: false,
           latencyMs: wasmRes.elapsedMs,
           judgeResult: null,
           isSubmitRun: false,
@@ -546,7 +616,10 @@ function TodayStudioInner() {
         setConsecutiveMisses((c) => c + 1);
         setRunOutput({
           status: "needs_review",
+          judged: false,
+          badgeLabel: "Self-check failed",
           message: wasmRes.stderr || "Python execution error.",
+          showFixPrompt: false,
           latencyMs: wasmRes.elapsedMs,
           judgeResult: null,
           isSubmitRun: false,
@@ -559,8 +632,13 @@ function TodayStudioInner() {
     const t0 = performance.now();
     setRunOutput({
       status: "idle",
+      judged: false,
+      badgeLabel: null,
       message: `Compiling & running ${editorLang.toUpperCase()} in remote sandbox...`,
+      showFixPrompt: false,
       latencyMs: 0,
+      judgeResult: null,
+      isSubmitRun: false,
     });
     const execRes = await apiFetch<{
       ok?: boolean;
@@ -580,9 +658,18 @@ function TodayStudioInner() {
           "Remote C++, Java, and Go execution is included in Cadence Pro (50/day) and Elite (250/day).",
       });
       setRunOutput({
-        status: "needs_review",
-        message: "Remote compiled-language sandbox requires Cadence Pro or Elite.",
+        ...deriveConsoleState({
+          sandboxConfigured,
+          hasJudgeSpec: Boolean(activeCatalogItem?.judge_spec),
+          submitAttempted: false,
+          httpStatus: 402,
+          serverCode: null,
+          verdict: null,
+          message: "Remote compiled-language sandbox requires Cadence Pro or Elite.",
+        }),
         latencyMs: elapsedMs,
+        judgeResult: null,
+        isSubmitRun: false,
       });
       return false;
     }
@@ -590,24 +677,53 @@ function TodayStudioInner() {
       setConsecutiveMisses(0);
       setRunOutput({
         status: "passed",
+        judged: false,
+        badgeLabel: "Self-check passed",
         message: execRes.data.stdout || `${editorLang.toUpperCase()} executed cleanly.`,
+        showFixPrompt: false,
         latencyMs: elapsedMs,
+        judgeResult: null,
+        isSubmitRun: false,
       });
       return true;
     } else {
       setConsecutiveMisses((c) => c + 1);
       setRunOutput({
-        status: "needs_review",
+        status: "unavailable",
+        judged: false,
+        badgeLabel: "Not graded",
         message: execRes.data?.stderr ?? execRes.error ?? "Sandbox execution failed.",
+        showFixPrompt: false,
         latencyMs: elapsedMs,
+        judgeResult: null,
+        isSubmitRun: false,
       });
       return false;
     }
-  }, [activeCatalogItem, catalog?.entitlementTier, codeBuffer, editorLang]);
+  }, [activeCatalogItem, catalog?.entitlementTier, codeBuffer, editorLang, sandboxConfigured]);
 
   const handleSubmitDsa = useCallback(async () => {
     setHasRunOnce(true);
     setMobilePane("output");
+
+    if (!sandboxConfigured) {
+      setShowFsrs(false);
+      setRunOutput({
+        ...deriveConsoleState({
+          sandboxConfigured: false,
+          hasJudgeSpec: true,
+          submitAttempted: true,
+          httpStatus: null,
+          serverCode: null,
+          verdict: null,
+        }),
+        latencyMs: 0,
+        judgeResult: null,
+        isSubmitRun: true,
+      });
+      return;
+    }
+
     const nonEmptyLines = codeBuffer
       .split("\n")
       .map((l) => l.trim())
@@ -617,7 +733,10 @@ function TodayStudioInner() {
       setConsecutiveMisses((c) => c + 1);
       setRunOutput({
         status: "needs_review",
+        judged: false,
+        badgeLabel: "Needs input",
         message: "Write your solution before submitting.",
+        showFixPrompt: false,
         latencyMs: 0,
         judgeResult: null,
         isSubmitRun: true,
@@ -629,13 +748,17 @@ function TodayStudioInner() {
       setShowFsrs(false);
       setRunOutput({
         status: "idle",
+        judged: false,
+        badgeLabel: null,
         message: "Running server-side verification (public + hidden test cases)...",
+        showFixPrompt: false,
         latencyMs: 0,
         judgeResult: null,
         isSubmitRun: true,
       });
       const submitRes = await apiFetch<{
         verdict?: "PASS" | "WA" | "TLE" | "RE" | "CE";
+        code?: string;
         passedCases?: number;
         totalCases?: number;
         runtimeMs?: number;
@@ -663,12 +786,19 @@ function TodayStudioInner() {
         }
         setShowFsrs(false);
         setRunOutput({
-          status: "needs_review",
-          message:
-            submitRes.data?.message ??
-            submitRes.data?.error ??
-            submitRes.error ??
-            "Server-side verification failed. Please retry.",
+          ...deriveConsoleState({
+            sandboxConfigured,
+            hasJudgeSpec: true,
+            submitAttempted: true,
+            httpStatus: submitRes.status || 500,
+            serverCode: submitRes.data?.code ?? null,
+            verdict: null,
+            message:
+              submitRes.data?.message ??
+              submitRes.data?.error ??
+              submitRes.error ??
+              "Server-side verification failed. Please retry.",
+          }),
           latencyMs: 0,
           judgeResult: null,
           isSubmitRun: true,
@@ -683,8 +813,15 @@ function TodayStudioInner() {
         setConsecutiveMisses(0);
         setShowFsrs(true);
         setRunOutput({
-          status: "passed",
-          message: `Verified on server: All ${passedCases}/${totalCases} test cases passed (${runtimeMs}ms). Grade your recall (1–4) to lock your next FSRS-6 interval.`,
+          ...deriveConsoleState({
+            sandboxConfigured,
+            hasJudgeSpec: true,
+            submitAttempted: true,
+            httpStatus: submitRes.status,
+            serverCode: null,
+            verdict,
+            message: `Verified on server: All ${passedCases}/${totalCases} test cases passed (${runtimeMs}ms). Grade your recall (1–4) to lock your next FSRS-6 interval.`,
+          }),
           latencyMs: runtimeMs,
           judgeResult: null,
           isSubmitRun: true,
@@ -693,8 +830,15 @@ function TodayStudioInner() {
         setConsecutiveMisses((c) => c + 1);
         setShowFsrs(false);
         setRunOutput({
-          status: "needs_review",
-          message: `Server verdict ${verdict}: ${passedCases}/${totalCases} test cases passed.${failureSummary ? ` ${failureSummary}` : ""}`,
+          ...deriveConsoleState({
+            sandboxConfigured,
+            hasJudgeSpec: true,
+            submitAttempted: true,
+            httpStatus: submitRes.status,
+            serverCode: null,
+            verdict,
+            message: `Server verdict ${verdict}: ${passedCases}/${totalCases} test cases passed.${failureSummary ? ` ${failureSummary}` : ""}`,
+          }),
           latencyMs: runtimeMs,
           judgeResult: null,
           isSubmitRun: true,
@@ -706,7 +850,7 @@ function TodayStudioInner() {
     // Fallback for items without judge_spec: run local/remote check
     const remoteOk = await handleRunLocalCheck();
     setShowFsrs(remoteOk);
-  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, hintsUnlockedCount, selectedItemId]);
+  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, hintsUnlockedCount, sandboxConfigured, selectedItemId]);
 
   useEffect(() => {
     if (activeSqlDrill || activeCoreCsCard) return;
@@ -747,6 +891,105 @@ function TodayStudioInner() {
     window.addEventListener("mouseup", onUp);
   }
 
+  const handleRunAutopsy = useCallback(async () => {
+    if (autopsyBusy) return;
+    setAutopsyBusy(true);
+    const res = await apiFetch<{
+      ok?: boolean;
+      code?: string;
+      message?: string;
+      error?: string;
+      hints?: string[];
+      complexity_target?: { time: string; space: string };
+      bundle?: {
+        bundle_version: 2;
+        prompt_id: string;
+        dsa_problems: Array<{
+          id: string;
+          title: string;
+          statement_md: string;
+          constraints: string[];
+        }>;
+      };
+    }>("/api/ai/generate", {
+      method: "POST",
+      body: {
+        mode: "mistake_autopsy",
+        topicName: primarySkillName,
+        subskillId: primarySkillId,
+        targetLanguage: editorLang === "sql" ? "python" : editorLang,
+        difficultyLabel:
+          (activeCatalogItem as { difficulty_label?: "easy" | "medium" | "hard" } | undefined)
+            ?.difficulty_label ?? "medium",
+        userCode: codeBuffer,
+      },
+    });
+    setAutopsyBusy(false);
+
+    if (res.status === 402) {
+      setDailyLimitModal({
+        open: true,
+        message:
+          res.data?.message ??
+          "AI Mistake Autopsy is included in Cadence Pro (40/mo) and Elite (150/mo).",
+      });
+      return;
+    }
+
+    if (res.status === 400 && res.data?.code === "SKILL_REQUIRED") {
+      pushToast({
+        title: "Skill required",
+        description: `Could not match "${primarySkillName}" to a DAG skill.`,
+        tone: "error",
+      });
+      return;
+    }
+
+    if (!res.ok || !res.data?.bundle?.dsa_problems?.[0]) {
+      pushToast({
+        title: "Mistake autopsy unavailable",
+        description: res.data?.message ?? res.data?.error ?? res.error ?? "Please retry.",
+        tone: "error",
+      });
+      return;
+    }
+
+    setAutopsyResult({
+      bundle: res.data.bundle,
+      hints: res.data.hints ?? [],
+      complexityTarget: res.data.complexity_target ?? { time: "O(n)", space: "O(n)" },
+    });
+    setAutopsyDrawerOpen(true);
+  }, [activeCatalogItem, autopsyBusy, codeBuffer, editorLang, primarySkillId, primarySkillName, pushToast]);
+
+  const handleAddAutopsyToPractice = useCallback(async () => {
+    if (!autopsyResult || autopsySaving) return;
+    setAutopsySaving(true);
+    const res = await apiFetch<{ ok?: boolean; errors?: string[]; message?: string }>(
+      "/api/bridge/import",
+      {
+        method: "POST",
+        body: {
+          mode: "commit",
+          payloadJson: JSON.stringify(autopsyResult.bundle),
+          clientEventId: makeClientEventId("autopsy-commit"),
+        },
+      },
+    );
+    setAutopsySaving(false);
+    if (!res.ok || res.data?.ok === false) {
+      pushToast({
+        title: "Could not add drill to Practice",
+        description: res.data?.errors?.[0] ?? res.data?.message ?? res.error ?? "Please retry.",
+        tone: "error",
+      });
+      return;
+    }
+    await refreshCatalog();
+    setAutopsyDrawerOpen(false);
+    pushToast({ title: "Added to Practice", tone: "success" });
+  }, [autopsyResult, autopsySaving, pushToast, refreshCatalog]);
+
   const handleCommitFsrs = useCallback(
     async (grade: FsrsGrade) => {
       if (!selectedItemId || busy) return;
@@ -765,8 +1008,8 @@ function TodayStudioInner() {
             selfReportedPassed: solved,
           },
         });
-      } else if (!solved && !runOutput.isSubmitRun) {
-        // Logging a DSA miss without a prior submit: submit current buffer server-side
+      } else if (!solved && !runOutput.isSubmitRun && sandboxConfigured) {
+        // Logging a DSA miss without a prior submit: submit current buffer server-side when a sandbox exists
         await apiFetch("/api/judge/submit", {
           method: "POST",
           body: {
@@ -781,7 +1024,13 @@ function TodayStudioInner() {
       // Optimistic queue progress update
       if (solved) optimisticCompletePlanItem(selectedItemId);
 
-      const res = await apiFetch<AttemptFeedbackPayload & { message?: string }>("/api/attempts", {
+      const res = await apiFetch<
+        AttemptFeedbackPayload & {
+          message?: string;
+          recorded?: "miss" | "verified-pass" | "unverified-pass";
+          evidenceTier?: string;
+        }
+      >("/api/attempts", {
         method: "POST",
         body: {
           clientEventId: makeClientEventId("studio"),
@@ -836,10 +1085,18 @@ function TodayStudioInner() {
       const nextReviewDays = res.data?.feedback?.nextReviewDays;
       const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Interval updated";
       const gradeLabel = grade === 1 ? "Again" : grade === 2 ? "Hard" : grade === 3 ? "Good" : "Easy";
-      pushToast({
-        title: `Rated ${gradeLabel} · ${nextText}`,
-        tone: solved ? "success" : "neutral",
-      });
+      if (res.data?.recorded === "miss") {
+        pushToast({
+          title: "Recorded as a miss · not server-verified",
+          description: nextText ?? "Interval updated",
+          tone: "neutral",
+        });
+      } else {
+        pushToast({
+          title: `Rated ${gradeLabel} · ${nextText}`,
+          tone: solved ? "success" : "neutral",
+        });
+      }
 
       setSessionSummary((prev) => ({
         ...prev,
@@ -871,6 +1128,7 @@ function TodayStudioInner() {
       pushToast,
       refreshPlan,
       runOutput.isSubmitRun,
+      sandboxConfigured,
       selectedItemId,
     ],
   );
@@ -961,7 +1219,7 @@ function TodayStudioInner() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[12px] font-semibold tabular-nums text-[var(--text-ink)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
                 <span>
-                  Queue · {totalCount === 0 ? 0 : Math.min(activeIdx + 1, totalCount)} of{" "}
+                  Queue · {totalCount === 0 ? 0 : Math.min(completedCount + 1, totalCount)} of{" "}
                   {totalCount}
                 </span>
                 <ChevronDown size={13} className="text-[var(--text-muted)]" />
@@ -1003,10 +1261,16 @@ function TodayStudioInner() {
                               />
                             ) : (
                               <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                                {idx + 1}.
+                                {(it.position ?? idx) + 1}.
                               </span>
                             )}
-                            <span className="truncate">{meta?.title ?? it.item_id}</span>
+                            <span
+                              className={`truncate ${
+                                it.completed ? "line-through text-[var(--text-muted)]" : ""
+                              }`}
+                            >
+                              {meta?.title ?? it.item_id}
+                            </span>
                           </span>
                           <span className="font-mono text-[10.5px] text-[var(--text-muted)] shrink-0">
                             {it.expected_minutes}m
@@ -1436,12 +1700,12 @@ function TodayStudioInner() {
                       activeCatalogItem?.locked
                         ? "Upgrade to unlock this tier"
                         : !sandboxConfigured
-                          ? "Server-side code judging is not configured on this instance yet. Use Run for browser self-check."
+                          ? "This deployment has no code sandbox, so submitted code cannot be run or graded. Use Run for a browser self-check, or record the attempt as a miss."
                           : "Submit to server-side judge"
                     }
-                    onClick={handleSubmitDsa}
+                    onClick={() => void handleSubmitDsa()}
                   >
-                    {sandboxConfigured ? "Submit" : "Judge unavailable"}
+                    {sandboxConfigured ? "Submit" : "Verified judging unavailable"}
                     {sandboxConfigured && (
                       <Kbd className="bg-white/15 border-white/25 text-white">⌘⇧↵</Kbd>
                     )}
@@ -1477,14 +1741,20 @@ function TodayStudioInner() {
               >
                 <div className="flex h-9 items-center justify-between px-3 border-b border-[var(--border-subtle)]">
                   <span className="type-micro text-[var(--text-muted)]">TEST CONSOLE</span>
-                  {runOutput.status !== "idle" && (
-                    <Badge variant={runOutput.status === "passed" ? "confirmed" : "provisional"}>
+                  {runOutput.status !== "idle" && runOutput.badgeLabel && (
+                    <Badge
+                      variant={
+                        runOutput.status === "passed"
+                          ? "confirmed"
+                          : runOutput.status === "unavailable"
+                            ? "neutral"
+                            : "provisional"
+                      }
+                    >
                       {runOutput.judgeResult
                         ? `${runOutput.judgeResult.verdict} · ${runOutput.judgeResult.passedCount}/${runOutput.judgeResult.totalCount}`
-                        : runOutput.status === "passed"
-                          ? "Passed"
-                          : "Needs fix"}{" "}
-                      · {runOutput.latencyMs}ms
+                        : runOutput.badgeLabel}
+                      {runOutput.judged ? ` · ${runOutput.latencyMs}ms` : ""}
                     </Badge>
                   )}
                 </div>
@@ -1600,19 +1870,56 @@ function TodayStudioInner() {
                       {runOutput.judgeResult.error}
                     </pre>
                   )}
-                  {runOutput.isSubmitRun && runOutput.status === "needs_review" && !showFsrs && (
-                    <div className="flex items-center justify-between gap-2 pt-1 font-sans">
+                  {runOutput.showFixPrompt && !showFsrs && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-sans">
                       <span className="text-[12px] text-[var(--text-muted)]">
                         Fix the failing case and resubmit, or record this attempt as a miss.
                       </span>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void handleCommitFsrs(1)}
-                      >
-                        Log miss (Again)
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        {runOutput.judged && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            loading={autopsyBusy}
+                            disabled={autopsyBusy}
+                            onClick={() => void handleRunAutopsy()}
+                          >
+                            Run mistake autopsy
+                          </Button>
+                        )}
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleCommitFsrs(1)}
+                        >
+                          Log miss (Again)
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  {runOutput.status === "unavailable" && !showFsrs && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-sans">
+                      <span className="text-[12px] text-[var(--text-muted)]">
+                        Your code was not run. Nothing was graded.
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void handleRunLocalCheck()}
+                        >
+                          Run self-check (⌘↵)
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleCommitFsrs(1)}
+                        >
+                          Record as a miss
+                        </Button>
+                      </div>
                     </div>
                   )}
                   {consecutiveMisses >= 2 && plateauReading && !strictMode && (
@@ -1724,6 +2031,48 @@ function TodayStudioInner() {
         onPullBonus={() => void handlePullBonusDrill()}
         pulling={pullingBonus}
       />
+
+      {/* AI Mistake Autopsy Drawer */}
+      <Drawer
+        open={autopsyDrawerOpen}
+        onClose={() => setAutopsyDrawerOpen(false)}
+        title={autopsyResult?.bundle.dsa_problems[0]?.title ?? "Mistake Autopsy"}
+        subtitle="Targeted follow-up drill"
+        width={420}
+        modal
+        footer={
+          <Button
+            variant="primary"
+            className="w-full"
+            loading={autopsySaving}
+            disabled={!autopsyResult || autopsySaving}
+            onClick={() => void handleAddAutopsyToPractice()}
+          >
+            Add to Practice
+          </Button>
+        }
+      >
+        {autopsyResult?.bundle.dsa_problems[0] && (
+          <div className="space-y-4 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+            <SimpleMarkdown markdown={autopsyResult.bundle.dsa_problems[0].statement_md} />
+            <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-[12px] space-y-1">
+              <div className="type-micro text-[var(--text-muted)]">Complexity target</div>
+              <div>Time: {autopsyResult.complexityTarget.time}</div>
+              <div>Space: {autopsyResult.complexityTarget.space}</div>
+            </div>
+            {autopsyResult.hints.length > 0 && (
+              <div className="space-y-2">
+                <div className="type-micro text-[var(--text-muted)]">Hints</div>
+                <ol className="m-0 list-decimal space-y-1.5 pl-4">
+                  {autopsyResult.hints.map((hint, idx) => (
+                    <li key={`autopsy-hint-${idx}`}>{hint}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </div>
+        )}
+      </Drawer>
     </div>
   );
 }

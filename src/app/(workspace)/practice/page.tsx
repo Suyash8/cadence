@@ -54,6 +54,8 @@ interface ProfileSkillRow {
   id: string;
   p_mastery: number;
   counted_solves: number;
+  assisted_solves?: number;
+  last_evidence_at?: number | null;
 }
 
 function PracticeHubInner() {
@@ -136,6 +138,14 @@ function PracticeHubInner() {
   }, [mode, speedrunActive, srIndex]);
 
   const skillMap = useMemo(() => new Map(skills.map((s) => [s.id, s])), [skills]);
+  const nodeNameMap = useMemo(
+    () => new Map((catalog?.dagNodes ?? []).map((n) => [n.id, n.name])),
+    [catalog?.dagNodes],
+  );
+  const generatedDrills = useMemo(
+    () => (catalog?.items ?? []).filter((it) => it.tags.includes("ai_generated")),
+    [catalog?.items],
+  );
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -143,7 +153,10 @@ function PracticeHubInner() {
       .map((node) => {
         const s = skillMap.get(node.id);
         const pKnown = s?.p_mastery ?? 0.1;
-        const attempts = s?.counted_solves ?? 0;
+        const attempts =
+          (s?.counted_solves ?? 0) +
+          (s?.assisted_solves ?? 0) +
+          (s?.last_evidence_at !== null && s?.last_evidence_at !== undefined ? 1 : 0);
         const gapPct = Math.round((1 - pKnown) * 100);
         return {
           node,
@@ -275,6 +288,41 @@ function PracticeHubInner() {
             </div>
           </div>
 
+          {generatedDrills.length > 0 && (
+            <section className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5">
+                <span className="type-micro text-[var(--text-muted)]">Generated drills</span>
+                <Badge variant="neutral">{generatedDrills.length}</Badge>
+              </div>
+              <ul className="m-0 divide-y divide-[var(--border-subtle)] list-none p-0">
+                {generatedDrills.map((item) => {
+                  const subId = item.subskills[0] ?? "";
+                  const subName = nodeNameMap.get(subId) ?? subId;
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[var(--bg-surface)] transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-[13px] font-medium text-[var(--text-ink)]">
+                          {item.title}
+                        </div>
+                        <div className="text-[11px] text-[var(--text-muted)]">{subName}</div>
+                      </div>
+                      <Link
+                        href={`/today?item=${encodeURIComponent(item.id)}`}
+                        className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[var(--text-ink)] hover:text-[var(--brand-text)] no-underline"
+                      >
+                        Drill
+                        <ArrowRight size={12} />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
           {rows.length === 0 ? (
             <EmptyState
               icon={<Filter size={18} />}
@@ -330,16 +378,22 @@ function PracticeHubInner() {
                           </Badge>
                         </td>
                         <td className="px-3 w-36">
-                          <div className="flex items-center gap-2">
-                            <CardProgressBar
-                              valuePct={r.pKnown * 100}
-                              tone={r.pKnown >= 0.8 ? "confirmed" : r.pKnown >= 0.5 ? "provisional" : "brand"}
-                              label={`${r.node.name} mastery`}
-                            />
-                            <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)] w-8 text-right">
-                              {Math.round(r.pKnown * 100)}%
+                          {r.attempts === 0 ? (
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              Not assessed
                             </span>
-                          </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <CardProgressBar
+                                valuePct={r.pKnown * 100}
+                                tone={r.pKnown >= 0.8 ? "confirmed" : r.pKnown >= 0.5 ? "provisional" : "brand"}
+                                label={`${r.node.name} assessed mastery`}
+                              />
+                              <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)] whitespace-nowrap text-right">
+                                {Math.round(r.pKnown * 100)}% assessed
+                              </span>
+                            </div>
+                          )}
                         </td>
                         <td className="px-3 font-mono text-[11.5px] text-[var(--text-muted)] hidden sm:table-cell">
                           {r.nextReview}

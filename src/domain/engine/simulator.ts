@@ -213,7 +213,16 @@ export function computeSensitivity(
   const filteredNodes = dag.nodes.filter(
     (node) => relevantSubskillIds.has(node.id) || relevantDomains.has(node.domain),
   );
-  const candidateNodes = filteredNodes.length > 0 ? filteredNodes : dag.nodes;
+  const rawCandidates = filteredNodes.length > 0 ? filteredNodes : dag.nodes;
+  const trackId = state.config.track_id;
+  const candidateNodes = [...rawCandidates]
+    .sort((a, b) => {
+      const wa = a.interview_weights[trackId] ?? 0;
+      const wb = b.interview_weights[trackId] ?? 0;
+      if (wb !== wa) return wb - wa;
+      return a.id.localeCompare(b.id);
+    })
+    .slice(0, 24);
 
   const items: SensitivityItem[] = [];
   for (const node of candidateNodes) {

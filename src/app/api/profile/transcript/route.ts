@@ -1,91 +1,136 @@
-// src/app/api/profile/transcript/route.ts — BUG-09: Elite-Only Verified Skill Transcript PDF
+// src/app/api/profile/transcript/route.ts — Verifiable Skill Transcript PDF (zero simulation on request path)
 import { createHmac } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { canAccessFeature } from "@/domain/engine/entitlements";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { buildSinglePagePdf } from "@/infrastructure/billing/pdf-builder";
-import { requireAuth } from "../../_lib/http";
+import { userEngineStateV3 } from "@/infrastructure/db/schema";
+import { computeMeasurementSummary } from "@/lib/ux/measurement";
+import { requireAuth, serverErrorResponse } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 export async function GET(req: Request): Promise<Response> {
-  const ctx = await resolveAppContext(req);
-  const auth = await requireAuth(req, ctx, { mutate: false });
-  if (!auth.ok) return auth.response;
+  try {
+    const ctx = await resolveAppContext(req);
+    const auth = await requireAuth(req, ctx, { mutate: false });
+    if (!auth.ok) return auth.response;
 
-  const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
-  if (!canAccessFeature(entitlement.tier, "verified_skill_transcript")) {
-    return NextResponse.json(
-      {
-        code: "ENTITLEMENT_REQUIRED",
-        requiredTier: "elite",
-        feature: "verified_skill_transcript",
-        message:
-          "Verified Skill Transcript PDF export with cryptographic attestation is included in Cadence Elite.",
-        upgradeUrl: "/pricing",
+    const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
+    if (!canAccessFeature(entitlement.tier, "verified_skill_transcript")) {
+      return NextResponse.json(
+        {
+          code: "ENTITLEMENT_REQUIRED",
+          requiredTier: "elite",
+          feature: "verified_skill_transcript",
+          message:
+            "Verifiable Skill Transcript PDF export is included in Cadence Elite.",
+          upgradeUrl: "/pricing",
+        },
+        { status: 402 },
+      );
+    }
+
+    const signingSecret = process.env.TRANSCRIPT_SIGNING_SECRET ?? process.env.SESSION_SECRET;
+    if (!signingSecret) {
+      return NextResponse.json(
+        { error: "Transcript signing secret is not configured." },
+        { status: 503 },
+      );
+    }
+
+    const skills = await ctx.uow.withTransaction(async (repos) => {
+      return repos.skills.getAllSkills(auth.session.userId);
+    });
+
+    // Optional projection read (non-blocking if v3 row is not initialized yet)
+    await ctx.db.orm
+      .select({
+        confirmedCount: userEngineStateV3.confirmedCount,
+        overallMasteryBp: userEngineStateV3.overallMasteryBp,
+        streakDays: userEngineStateV3.streakDays,
+      })
+      .from(userEngineStateV3)
+      .where(eq(userEngineStateV3.userId, auth.session.userId))
+      .limit(1)
+      .catch(() => []);
+
+    // Only include skills confirmed via verified T1 evidence (never self-reported synced solves).
+    const confirmed = skills.filter(
+      (s) => s.verification_state === "CONFIRMED" && (s.counted_solves ?? 0) > 0,
+    );
+    const measurement = computeMeasurementSummary(skills);
+    const avgPct = measurement.meanAssessedMasteryPct ?? 0;
+
+    const issuedIso = new Date().toISOString();
+    const issuedDate = issuedIso.slice(0, 10);
+    const payload = `${auth.session.userId}|${confirmed.length}|${avgPct}|${issuedDate}`;
+    const verificationCode = createHmac("sha256", signingSecret)
+      .update(payload)
+      .digest("hex")
+      .slice(0, 16)
+      .toUpperCase();
+
+    const appUrl = (ctx.env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+    const verifyUrl = `${appUrl}/api/profile/transcript/verify?u=${encodeURIComponent(auth.session.userId)}&d=${issuedDate}&n=${confirmed.length}&m=${avgPct}&c=CAD-${verificationCode}`;
+
+    const isEmpty = confirmed.length === 0;
+    const title = isEmpty
+      ? "CADENCE - VERIFIED SKILL TRANSCRIPT (NO VERIFIED SKILLS YET)"
+      : "CADENCE - VERIFIED SKILL TRANSCRIPT";
+
+    const bodyLines = isEmpty
+      ? [
+          "No skill has server-verified evidence yet. Verified evidence requires a graded submission on a server-side sandbox.",
+          "----------------------------------------------------------------",
+          `Account ID:          ${auth.session.userId}`,
+          `Issued (UTC):        ${issuedIso}`,
+          `Verification code:   CAD-${verificationCode}`,
+          `Verify at:           ${verifyUrl}`,
+          `Plan Tier:           ${entitlement.tier.toUpperCase()}`,
+          `Assessed Skills:     ${measurement.assessedSkillCount}`,
+          `Assessed Mastery:    ${measurement.meanAssessedMasteryPct === null ? "Not assessed yet" : `${avgPct}%`}`,
+          "================================================================",
+          "Signed with HMAC-SHA256. This document is not a qualified digital signature.",
+        ]
+      : [
+          "================================================================",
+          `Account ID:          ${auth.session.userId}`,
+          `Issued (UTC):        ${issuedIso}`,
+          `Verification code:   CAD-${verificationCode}`,
+          `Verify at:           ${verifyUrl}`,
+          `Plan Tier:           ${entitlement.tier.toUpperCase()}`,
+          "----------------------------------------------------------------",
+          `Confirmed Skills:    ${confirmed.length} / ${skills.length}`,
+          `Assessed Mastery:    ${avgPct}% (BKT + FSRS Telemetry)`,
+          "----------------------------------------------------------------",
+          "Top Verified Competencies:",
+          ...[...confirmed]
+            .sort((a, b) => b.p_mastery - a.p_mastery)
+            .slice(0, 12)
+            .map(
+              (s) =>
+                `  - ${s.id.padEnd(36)} ${String(Math.round(s.p_mastery * 100)).padStart(3)}% (${s.verification_state})`,
+            ),
+          "================================================================",
+          "Signed with HMAC-SHA256. This document is not a qualified digital signature.",
+        ];
+
+    const pdfBytes = buildSinglePagePdf(title, bodyLines);
+
+    return new Response(Buffer.from(pdfBytes), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="cadence-skill-transcript-${issuedDate}.pdf"`,
+        "Cache-Control": "private, no-store",
       },
-      { status: 402 },
-    );
+    });
+  } catch (err) {
+    return serverErrorResponse(req, err, {
+      code: "TRANSCRIPT_FAILED",
+      publicMessage:
+        "Transcript generation failed. Nothing was charged. Retry, or quote the reference below.",
+    });
   }
-
-  const view = await ctx.runSimulation.execute(auth.session.userId);
-  const skills = (view as unknown as { skills?: Array<{ id: string; p_mastery: number; verification_state: string; counted_solves?: number }> }).skills ?? [];
-  // Only include skills confirmed via verified T1 evidence (never self-reported synced solves).
-  const confirmed = skills.filter(
-    (s) => s.verification_state === "CONFIRMED" && (s.counted_solves ?? 0) > 0,
-  );
-  const avgPct =
-    skills.length > 0
-      ? Math.round((skills.reduce((a, s) => a + s.p_mastery, 0) / skills.length) * 100)
-      : 0;
-
-  const issuedIso = new Date().toISOString();
-  const signingSecret = process.env.TRANSCRIPT_SIGNING_SECRET ?? process.env.SESSION_SECRET;
-  if (!signingSecret) {
-    return NextResponse.json(
-      { error: "Transcript signing secret is not configured." },
-      { status: 503 },
-    );
-  }
-  const payload = `${auth.session.userId}|${confirmed.length}|${avgPct}|${issuedIso.slice(0, 10)}`;
-  const verificationCode = createHmac("sha256", signingSecret)
-    .update(payload)
-    .digest("hex")
-    .slice(0, 16)
-    .toUpperCase();
-
-  const topSkills =
-    confirmed.length > 0
-      ? [...confirmed]
-          .sort((a, b) => b.p_mastery - a.p_mastery)
-          .slice(0, 12)
-          .map(
-            (s) =>
-              `  - ${s.id.padEnd(36)} ${String(Math.round(s.p_mastery * 100)).padStart(3)}% (${s.verification_state})`,
-          )
-      : ["  (No server-verified CONFIRMED skills yet; self-reported synced solves are excluded.)"];
-
-  const pdfBytes = buildSinglePagePdf("CADENCE — VERIFIED SKILL TRANSCRIPT", [
-    "================================================================",
-    `Account ID:          ${auth.session.userId}`,
-    `Issued (UTC):        ${issuedIso}`,
-    `Verification HMAC:   CAD-${verificationCode}`,
-    `Plan Tier:           ${entitlement.tier.toUpperCase()}`,
-    "----------------------------------------------------------------",
-    `Confirmed Skills:    ${confirmed.length} / ${skills.length}`,
-    `Overall Mastery:     ${avgPct}% (FSRS-6 + BKT-F Telemetry)`,
-    "----------------------------------------------------------------",
-    "Top Verified Competencies:",
-    ...topSkills,
-    "================================================================",
-    "Cryptographically signed by Cadence Labs Adaptive Engine.",
-  ]);
-
-  return new Response(Buffer.from(pdfBytes), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="cadence-skill-transcript-${issuedIso.slice(0, 10)}.pdf"`,
-      "Cache-Control": "private, no-store",
-    },
-  });
 }

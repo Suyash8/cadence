@@ -35,6 +35,7 @@ export interface AuthMeResponse {
 
 export interface PlanItemDto {
   item_id: string;
+  position?: number;
   subskills: string[];
   block: "recall" | "core" | "verify_remedial" | "timed_stretch";
   badge: "CORE" | "REMEDIAL" | "VERIFY-PROBE" | "FAST-TRACK" | "CARRIED-OVER" | "FSRS-DUE";
@@ -61,7 +62,8 @@ export interface PlanTodaySummary {
   sprintDays: number;
   dayNumber: number;
   streakDays: number;
-  overallMasteryPct: number;
+  overallMasteryPct: number | null;
+  assessedSkillCount?: number;
   confirmedCount: number;
   totalSkills: number;
 }
@@ -102,6 +104,7 @@ export interface CatalogItemDto {
   locked?: boolean;
   requiredTier?: "pro" | "elite" | null;
   statement_md?: string;
+  hints?: string[];
   starter_code?: Record<string, string>;
   judge_spec?: { entry_fn: string; comparator?: "exact" | "unordered_list" | "unordered_nested" | "float_1e5" };
   test_cases?: Array<{
