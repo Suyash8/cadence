@@ -49,17 +49,23 @@ async function main(): Promise<void> {
   const baseUrl = `http://127.0.0.1:${port}`;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cadence-e2e-pglite-"));
 
-  const server = spawn("npx", ["next", "start", "-H", "127.0.0.1", "-p", String(port)], {
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      DATABASE_URL: `pglite://${tmpDir}`,
-      APP_URL: baseUrl,
-      COOKIE_SECURE: "false",
-      ALLOW_SIGNUP: "true",
+  // Run Next directly: killing an `npx` wrapper leaves the server running and the script hanging.
+  const nextBin = path.join("node_modules", "next", "dist", "bin", "next");
+  const server = spawn(
+    process.execPath,
+    [nextBin, "start", "-H", "127.0.0.1", "-p", String(port)],
+    {
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        DATABASE_URL: `pglite://${tmpDir}`,
+        APP_URL: baseUrl,
+        COOKIE_SECURE: "false",
+        ALLOW_SIGNUP: "true",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
     },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  );
 
   let serverLogs = "";
   server.stdout.on("data", (d) => {
@@ -226,8 +232,8 @@ async function main(): Promise<void> {
       evidenceStatus: string;
     };
     assert(
-      profJson.skills.length === 120,
-      `Expected exactly 120 skills, got ${profJson.skills.length}`,
+      profJson.skills.length === 140,
+      `Expected exactly 140 skills, got ${profJson.skills.length}`,
     );
     assert(profJson.decisions.length >= 1, "Expected logged engine decisions");
     assert(
@@ -235,7 +241,7 @@ async function main(): Promise<void> {
       "Expected valid evidenceStatus",
     );
 
-    // 3.8: Assert every one of the 120 DAG nodes has at least one item, SQL drill, or Core CS card
+    // 3.8: Assert every one of the 140 DAG nodes has at least one item, SQL drill, or Core CS card
     const catRes = await fetch(`${baseUrl}/api/catalog`, {
       headers: { cookie: cookiePair },
     });
@@ -247,8 +253,8 @@ async function main(): Promise<void> {
       coreCsCards: Array<{ subskill_id: string }>;
     };
     assert(
-      catJson.dagNodes.length === 120,
-      `Expected 120 DAG nodes, got ${catJson.dagNodes.length}`,
+      catJson.dagNodes.length === 140,
+      `Expected 140 DAG nodes, got ${catJson.dagNodes.length}`,
     );
     const covered = new Set<string>();
     for (const it of catJson.items) for (const s of it.subskills) covered.add(s);
