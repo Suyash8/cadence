@@ -24,7 +24,7 @@ import {
   type TrialState,
 } from "@/domain/engine/entitlements";
 import type { DrizzleDb } from "../db/client";
-import { billingInvoices, paymentWebhookEvents, userEntitlements } from "../db/schema";
+import { billingInvoices, paymentWebhookEvents, userEntitlements, users } from "../db/schema";
 
 export interface ResolvedEntitlement {
   userId: string;
@@ -437,6 +437,13 @@ export async function activatePaidEntitlement(
   },
 ): Promise<void> {
   const nowMs = params.nowMs ?? Date.now();
+  // A late webhook for a deleted account is acknowledged, not retried forever on a foreign key.
+  const [owner] = await orm
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, params.userId))
+    .limit(1);
+  if (!owner) return;
   const [existing] = await orm
     .select()
     .from(userEntitlements)

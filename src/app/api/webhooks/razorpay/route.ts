@@ -25,6 +25,7 @@ interface RazorpayWebhookPayload {
   payload?: {
     payment?: {
       entity?: {
+        amount_refunded?: number;
         id?: string;
         amount?: number;
         currency?: string;
@@ -123,6 +124,11 @@ export async function POST(req: Request): Promise<Response> {
     },
     async (tx) => {
       if (eventType === "refund.processed" || eventType === "payment.refunded") {
+        // A partial refund is a price adjustment, not the end of the plan.
+        const refunded = payment?.amount_refunded ?? refund?.amount;
+        if (payment?.amount !== undefined && refunded !== undefined && refunded < payment.amount) {
+          return;
+        }
         const refundPaymentId = payment?.id ?? refund?.payment_id;
         if (refundPaymentId) {
           await markInvoiceRefunded(tx, "razorpay", refundPaymentId);

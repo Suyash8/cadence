@@ -28,6 +28,10 @@ interface StripeWebhookEvent {
       id?: string;
       customer?: string;
       subscription?: string;
+      invoice?: string;
+      payment_intent?: string;
+      amount?: number;
+      amount_refunded?: number;
       amount_total?: number;
       amount_paid?: number;
       currency?: string;
@@ -122,7 +126,9 @@ export async function POST(req: Request): Promise<Response> {
     async (tx) => {
       if (!userId) return;
       if (eventType === "checkout.session.completed" || eventType === "invoice.paid") {
-        const paymentId = obj?.id ?? eventId;
+        // One payment, one id: a subscription's checkout session names the same invoice that
+        // invoice.paid carries, so the second event is recognised as a duplicate.
+        const paymentId = obj?.invoice ?? obj?.payment_intent ?? obj?.id ?? eventId;
         const alreadyCredited = await hasInvoiceForPayment(tx, "stripe", paymentId);
         if (!alreadyCredited) {
           await activatePaidEntitlement(tx, {
@@ -144,7 +150,15 @@ export async function POST(req: Request): Promise<Response> {
       } else if (eventType === "customer.subscription.deleted") {
         await markEntitlementCanceled(tx, userId);
       } else if (eventType === "charge.refunded" || eventType === "charge.dispute.created") {
-        if (obj?.id) await markInvoiceRefunded(tx, "stripe", obj.id);
+        const partial =
+          eventType === "charge.refunded" &&
+          obj?.amount !== undefined &&
+          obj.amount_refunded !== undefined &&
+          obj.amount_refunded < obj.amount;
+        if (partial) return;
+        for (const id of [obj?.invoice, obj?.payment_intent]) {
+          if (id) await markInvoiceRefunded(tx, "stripe", id);
+        }
         await markEntitlementRefunded(tx, userId);
       }
     },

@@ -431,9 +431,7 @@ export const billingInvoices = pgTable(
   "billing_invoices",
   {
     invoiceId: text("invoice_id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
     provider: text("provider").notNull(),
     providerPaymentId: text("provider_payment_id").notNull(),
     tier: text("tier").notNull(),
