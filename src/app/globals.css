@@ -331,12 +331,27 @@
   width: 34%;
 }
 
+/* Two-column splits. The breakpoint lives in the class: a hand-written class
+ * cannot take a responsive variant, and `md:l-split-196` silently did nothing,
+ * which left both the settings rail and the SQL lab stacked at every width. */
 .l-split-220 {
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .l-split-196 {
-  grid-template-columns: 196px 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 48rem) {
+  .l-split-196 {
+    grid-template-columns: 196px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .l-split-220 {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
 }
 
 .l-viewport {
@@ -395,6 +410,21 @@
 
 .plate-strong {
   border-color: var(--line-strong);
+}
+
+/* Visually hidden, still read by assistive tech. Defined here rather than left
+ * to a utility class: a clipped table that leaks back into the layout is a
+ * real overlap bug, so the rule that hides it lives with the surfaces. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* An inset panel, for code, tables and readouts that sit inside a card. */

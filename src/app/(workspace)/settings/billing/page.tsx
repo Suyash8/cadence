@@ -158,6 +158,24 @@ export default function BillingSettingsPage() {
     ent && ent.remoteRunsLimit > 0
       ? Math.min(100, Math.round((ent.remoteRunsToday / ent.remoteRunsLimit) * 100))
       : 0;
+  // Say what this account's plan actually is. A missing renewal date is not a
+  // Starter plan, and an owner account is never billed or renewed.
+  const planNote = (() => {
+    if (ent?.currentPeriodEnd) {
+      return `Active until ${new Date(ent.currentPeriodEnd).toLocaleDateString()} · ${ent.billingRail}`;
+    }
+    if (ent?.localOwnerBypass) {
+      return "Owner access on this machine. Nothing is billed, and nothing renews.";
+    }
+    if (tier === "starter") return "Starter plan. Your progress is kept.";
+    if (ent?.status === "grace_period") {
+      return "The last payment did not go through. Access continues for now.";
+    }
+    if (ent?.status === "canceled") {
+      return "Cancelled. Access ends when the current period closes.";
+    }
+    return "Active. No renewal date is on file for this plan.";
+  })();
 
   return (
     <div className="space-y-6">
@@ -184,7 +202,7 @@ export default function BillingSettingsPage() {
       </div>
 
       {/* Active Plan Spec Table */}
-      <section className="plate pt-5 space-y-5">
+      <section className="plate p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -196,32 +214,32 @@ export default function BillingSettingsPage() {
                 {ent?.localOwnerBypass ? "Local owner" : ent?.status ?? "active"}
               </Badge>
             </div>
-            <p className="m-0 text-caption text-ink-muted">
-              {ent?.currentPeriodEnd
-                ? `Active until ${new Date(ent.currentPeriodEnd).toLocaleDateString()} · ${ent.billingRail}`
-                : "Starter plan. Your progress is kept."}
-            </p>
+            <p className="m-0 text-caption text-ink-muted">{planNote}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              disabled={extending}
-              onClick={() => void handleExtendSprintPass()}
-            >
-              <Zap size={13} />
-              {extending ? "Opening UPI..." : "Extend 90-day pass"}
-            </Button>
-            {tier !== "starter" && (
+          {/* An owner account has no order, no subscription and no renewal to
+           * act on, so the billing controls stay off the page entirely. */}
+          {!ent?.localOwnerBypass && (
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
-                disabled={canceling}
-                onClick={() => void handleManageOrCancel()}
+                disabled={extending}
+                onClick={() => void handleExtendSprintPass()}
               >
-                {canceling ? "Opening..." : "Manage subscription"}
+                <Zap size={13} />
+                {extending ? "Opening UPI..." : "Extend 90-day pass"}
               </Button>
-            )}
-          </div>
+              {tier !== "starter" && (
+                <Button
+                  variant="secondary"
+                  disabled={canceling}
+                  onClick={() => void handleManageOrCancel()}
+                >
+                  {canceling ? "Opening..." : "Manage subscription"}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Live Quota Spec Rows */}
@@ -261,7 +279,7 @@ export default function BillingSettingsPage() {
       </section>
 
       {/* GST Invoices Table */}
-      <section className="plate pt-5 space-y-4">
+      <section className="plate p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FileText size={15} className="text-ink-muted" />

@@ -74,17 +74,21 @@ export function HairlineProgress({
 export function CardProgressBar({
   valuePct,
   label,
+  ariaLabel,
   tone = "confirmed",
   className,
 }: {
   valuePct: number;
   label: string;
+  /** Names the bar for assistive tech when the visible name is already on screen. */
+  ariaLabel?: string;
   tone?: "confirmed" | "provisional" | "brand" | "weak" | "neutral";
   className?: string;
 }) {
   const mapped: ProgressTone =
     tone === "weak" ? "danger" : tone === "provisional" ? "reward" : tone === "neutral" ? "neutral" : "action";
-  return <Progress value={valuePct} label={label} tone={mapped} className={className} />;
+  const naming = ariaLabel ? { ariaLabel } : { label };
+  return <Progress value={valuePct} {...naming} tone={mapped} className={className} />;
 }
 
 /** A ring gauge. Stroke colour comes from a token, never a literal. */

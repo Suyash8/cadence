@@ -283,6 +283,13 @@
   --heat-4: var(--action-deep);
 }
 
+/* Ink at 22% reads as 1.5:1 on the cream ground, so the prerequisite edges all but
+   disappear in light mode. 46% puts them at ~3:1 without touching any label. This
+   needs the higher-specificity selector: the derived token above is set on :root. */
+:root[data-theme="light"] {
+  --dag-edge-idle: color-mix(in srgb, var(--ink) 46%, transparent);
+}
+
 /* ------------------------------------------------------------------ shape
  * Radius: these four and nothing else. A card inside a card is a bug.
  */

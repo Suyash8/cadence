@@ -97,7 +97,7 @@ export function CoreCsScenarioPanel({
                 onKeyDown={(e) => {
                   if (e.key === "Escape") e.currentTarget.blur();
                 }}
-                placeholder="Esc leaves the box. Space reveals the answer."
+                placeholder="Esc leaves the box, then Space reveals the answer."
                 className="w-full rounded-sm border border-line-strong bg-card px-3 py-2 text-body text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-ground"
               />
             </div>

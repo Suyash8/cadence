@@ -126,6 +126,9 @@ function TodayStudioInner() {
   const { pushToast } = useToast();
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  // One graded attempt per drill per visit: the miss/rate controls stay disabled once the
+  // server has recorded this item, so a second click cannot log the same review twice.
+  const [recordedItemId, setRecordedItemId] = useState<string | null>(null);
   const [queueMenuOpen, setQueueMenuOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<"playbook" | "problem" | "hints" | "notes">("playbook");
   const [mobilePane, setMobilePane] = useState<"problem" | "code" | "output">("problem");
@@ -326,11 +329,15 @@ function TodayStudioInner() {
     if (hasSql) void warmBrowserPglite();
   }, [catalogItemMap, planToday?.plan?.items]);
 
-  // Select initial or deep-linked item deterministically
+  // Select initial or deep-linked item deterministically. A deep link selects once per
+  // link, so a plan refresh after an attempt cannot drag the queue back to it.
+  const deepLinkResolvedRef = useRef<string | null>(null);
   useEffect(() => {
     const items = planToday?.plan?.items ?? [];
     if (requestedItemId || requestedSkillId) {
       if (requestedSkillId && !catalog) return;
+      const linkKey = `${requestedItemId ?? ""}|${requestedSkillId ?? ""}`;
+      if (deepLinkResolvedRef.current === linkKey) return;
       const resolved = resolveDeepLinkedItem({
         requestedItemId,
         requestedSkillId,
@@ -339,7 +346,10 @@ function TodayStudioInner() {
         coreCsCards: catalog?.coreCsCards ?? [],
         sqlDrills: catalog?.sqlDrills ?? [],
       });
-      if (resolved) setSelectedItemId(resolved);
+      if (resolved) {
+        deepLinkResolvedRef.current = linkKey;
+        setSelectedItemId(resolved);
+      }
       return;
     }
     if (items.length === 0) return;
@@ -349,10 +359,23 @@ function TodayStudioInner() {
     });
   }, [catalog, planToday?.plan?.items, requestedItemId, requestedSkillId]);
 
+  useEffect(() => {
+    setRecordedItemId(null);
+  }, [selectedItemId]);
+
   const plan = planToday?.plan ?? null;
   const planItems = useMemo(() => plan?.items ?? [], [plan]);
   const completedCount = planItems.filter((i) => i.completed).length;
   const totalCount = planItems.length;
+  // The counter names the card on screen, so it moves with the queue instead of sitting on
+  // completed+1 while a skip or a miss shows a different drill.
+  const queuePosition = useMemo(() => {
+    const idx = selectedItemId
+      ? planItems.findIndex((i) => i.item_id === selectedItemId)
+      : -1;
+    if (idx >= 0) return idx + 1;
+    return Math.min(completedCount + 1, Math.max(1, totalCount));
+  }, [completedCount, planItems, selectedItemId, totalCount]);
 
   const activeCatalogItem = selectedItemId ? catalogItemMap.get(selectedItemId) : undefined;
   const activeCoreCsCard = useMemo(
@@ -365,6 +388,24 @@ function TodayStudioInner() {
       selectedItemId ? (catalog?.sqlDrills.find((d) => d.id === selectedItemId) ?? null) : null,
     [catalog?.sqlDrills, selectedItemId],
   );
+  // Only link out when the problem has an external original. Problems written in this repo
+  // carry platform "cadence" and point at our own deployment, so they get no link: there is
+  // no "original" to open, and from a local build the link would jump to production.
+  const externalOriginalUrl = useMemo(() => {
+    const item = activeCatalogItem as { url?: string | null; platform?: string } | undefined;
+    const raw = item?.url?.trim();
+    if (!raw) return null;
+    if (item?.platform === "cadence") return null;
+    try {
+      const host = new URL(raw).host;
+      if (host === "cadence-liart-phi.vercel.app") return null;
+      if (typeof window !== "undefined" && host === window.location.host) return null;
+    } catch {
+      return null;
+    }
+    return raw;
+  }, [activeCatalogItem]);
+
   const activePlanItem = useMemo(
     () => planItems.find((i) => i.item_id === selectedItemId) ?? null,
     [planItems, selectedItemId],
@@ -1042,7 +1083,7 @@ function TodayStudioInner() {
 
   const handleCommitFsrs = useCallback(
     async (grade: FsrsGrade) => {
-      if (!selectedItemId || busy) return;
+      if (!selectedItemId || busy || recordedItemId === selectedItemId) return;
       setBusy(true);
       const solved = grade >= 2;
 
@@ -1135,6 +1176,8 @@ function TodayStudioInner() {
       const nextReviewDays = res.data?.feedback?.nextReviewDays;
       const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Review scheduled";
       const gradeLabel = grade === 1 ? "Again" : grade === 2 ? "Hard" : grade === 3 ? "Good" : "Easy";
+      setRecordedItemId(selectedItemId);
+
       if (res.data?.recorded === "miss") {
         pushToast({
           title: "Recorded as a miss. Not server-verified.",
@@ -1205,6 +1248,7 @@ function TodayStudioInner() {
       primarySkillId,
       primarySkillName,
       pushToast,
+      recordedItemId,
       refreshPlan,
       runOutput.isSubmitRun,
       sandboxConfigured,
@@ -1314,8 +1358,7 @@ function TodayStudioInner() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-strong bg-card px-2.5 font-mono text-caption font-semibold tabular-nums text-ink hover:bg-sunk cursor-pointer"
               >
                 <span>
-                  Queue {totalCount === 0 ? 0 : Math.min(completedCount + 1, totalCount)} of{" "}
-                  {totalCount}
+                  Queue {totalCount === 0 ? 0 : queuePosition} of {totalCount}
                 </span>
                 <ChevronDown size={13} className="text-ink-muted" />
               </button>
@@ -1394,9 +1437,9 @@ function TodayStudioInner() {
             {!strictMode && primarySkillId && (
               <Link
                 href={`/roadmap?skill=${encodeURIComponent(primarySkillId)}`}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-sm border border-line bg-sunk px-2 py-0.5 text-micro font-medium text-ink-soft hover:text-ink no-underline truncate max-w-50"
+                className="hidden sm:inline-flex min-w-0 max-w-50 items-center gap-1.5 rounded-sm border border-line bg-sunk px-2 py-0.5 text-micro font-medium text-ink-soft no-underline hover:text-ink"
               >
-                {primarySkillName}
+                <span className="truncate">{primarySkillName}</span>
               </Link>
             )}
           </div>
@@ -1433,9 +1476,13 @@ function TodayStudioInner() {
               <>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || recordedItemId === selectedItemId}
                   onClick={() => void handleCommitFsrs(1)}
-                  title="Records this item as a miss and offers an AI Mistake Autopsy"
+                  title={
+                    recordedItemId === selectedItemId
+                      ? "This drill is already recorded for this visit"
+                      : "Records this item as a miss and offers an AI Mistake Autopsy"
+                  }
                   className="inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
                 >
                   {activeCoreCsCard ? "Record a miss" : "I don't know"}
@@ -1678,9 +1725,9 @@ function TodayStudioInner() {
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h1 className="type-h2 m-0 text-ink">{displayTitle}</h1>
-                    {!strictMode && activeCatalogItem?.url && (
+                    {!strictMode && externalOriginalUrl && (
                       <a
-                        href={activeCatalogItem.url}
+                        href={externalOriginalUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-caption font-medium text-action-text no-underline hover:underline"
@@ -1729,7 +1776,7 @@ function TodayStudioInner() {
                         </Button>
                       </div>
                     ) : (
-                      <div className="plate pt-4 space-y-3 text-body leading-normal text-ink-soft">
+                      <div className="plate p-4 space-y-3 text-body leading-normal text-ink-soft">
                         {activeCatalogItem?.statement_md ? (
                           <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
                         ) : (
@@ -1751,7 +1798,9 @@ function TodayStudioInner() {
                             {activeCatalogItem?.par_minutes ?? 20} min target
                           </Badge>
                           {!strictMode && (
-                            <Badge variant="neutral">{playbook.complexity} expected</Badge>
+                            <Badge variant="neutral" className="cd-badge--wrap">
+                              {playbook.complexity} expected
+                            </Badge>
                           )}
                         </div>
                       </div>
@@ -1809,12 +1858,12 @@ function TodayStudioInner() {
             >
               {/* 40px Editor Chrome Toolbar */}
               <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-sunk px-3">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <select
                     aria-label="Language"
                     value={editorLang}
                     onChange={(e) => setCustomLang(e.target.value as EditorLanguage)}
-                    className="h-7 rounded-sm border border-line-strong bg-card px-2 text-caption font-medium text-ink cursor-pointer"
+                    className="h-7 shrink-0 rounded-sm border border-line-strong bg-card px-2 text-caption font-medium text-ink cursor-pointer"
                   >
                     {availableLangs.includes("python") && <option value="python">Python 3</option>}
                     {availableLangs.includes("cpp") && <option value="cpp">C++</option>}
@@ -1842,7 +1891,7 @@ function TodayStudioInner() {
                     />
                   )}
                   {savedIndicator && (
-                    <span className="hidden sm:inline font-mono text-micro text-ink-muted">
+                    <span className="hidden min-w-0 truncate whitespace-nowrap font-mono text-micro text-ink-muted sm:inline">
                       Saved in this browser
                     </span>
                   )}
@@ -2063,7 +2112,7 @@ function TodayStudioInner() {
                         <Button
                           variant="secondary"
                           size="sm"
-                          disabled={busy}
+                          disabled={busy || recordedItemId === selectedItemId}
                           onClick={() => void handleCommitFsrs(1)}
                         >
                           Log a miss

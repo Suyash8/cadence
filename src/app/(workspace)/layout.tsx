@@ -51,6 +51,8 @@ const PRIMARY_NAV = [
   { href: "/bridge", label: "AI bridge", shortLabel: "Bridge", chord: ["G", "B"] as [string, string], icon: ArrowLeftRight },
 ] as const;
 
+const RAIL_STORAGE_KEY = "cadence-rail-collapsed";
+
 function isFocusRoute(pathname: string): boolean {
   return pathname === "/today" || pathname === "/roadmap";
 }
@@ -73,8 +75,9 @@ function WorkspaceChrome({
   const { me, planToday, catalog, clearWorkspace } = useWorkspace();
   const { pushToast } = useToast();
 
-  // Sweller Cognitive Load Rule: 56px collapsed on /today and /roadmap, 216px expanded elsewhere
-  const [collapsed, setCollapsed] = useState<boolean>(() => isFocusRoute(pathname));
+  // One rule on every route: the rail starts expanded, and the only thing that
+  // collapses it is the user's own toggle, remembered across routes and visits.
+  const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [themePref, setThemePref] = useState<ThemePreference>("system");
   const [chordArmed, setChordArmed] = useState(false);
@@ -85,8 +88,24 @@ function WorkspaceChrome({
   const chordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setCollapsed(isFocusRoute(pathname));
-  }, [pathname]);
+    try {
+      setCollapsed(window.localStorage.getItem(RAIL_STORAGE_KEY) === "true");
+    } catch {
+      // A blocked storage read leaves the rail expanded.
+    }
+  }, []);
+
+  function toggleRail() {
+    setCollapsed((current) => {
+      const next = !current;
+      try {
+        window.localStorage.setItem(RAIL_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage failures; the rail still toggles for this visit.
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     setThemePref(readThemePreference());
@@ -177,7 +196,7 @@ function WorkspaceChrome({
       // 3. Single-key workspace controls
       if (e.key === "[") {
         e.preventDefault();
-        setCollapsed((c) => !c);
+        toggleRail();
         return;
       }
 
@@ -305,7 +324,7 @@ function WorkspaceChrome({
             label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             size="sm"
             variant="ghost"
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={toggleRail}
           >
             {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           </IconButton>

@@ -167,6 +167,13 @@
   overflow-x: auto;
 }
 
+/* A narrow header wraps the segmented control instead of scrolling its last tab out of
+   view behind a native scrollbar. */
+.cd-tabs--wrap {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
 .cd-tab {
   position: relative;
   display: inline-flex;

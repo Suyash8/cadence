@@ -1,11 +1,12 @@
 "use client";
 
-import { CreditCard, Download, Monitor, Moon, Save, Sun, Trash2 } from "lucide-react";
+import { Download, Monitor, Moon, Save, Sun, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Modal } from "@/components/ui/Modal";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import {
@@ -200,17 +201,21 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:l-split-196">
+      <div className="grid gap-6 l-split-196">
         {/* Left Nav / Mobile Horizontal Strip */}
-        <nav aria-label="Sections" className="flex gap-1 overflow-x-auto md:flex-col md:border-r md:border-line md:pr-3">
+        <nav
+          aria-label="Sections"
+          className="plate grid h-fit grid-cols-2 gap-1 p-2 md:flex md:flex-col"
+        >
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`relative h-8 shrink-0 rounded-sm px-2.5 text-left text-caption border-0 cursor-pointer transition-colors ${
+              aria-current={tab === t.id ? "page" : undefined}
+              className={`h-8 w-full cursor-pointer rounded-sm border-0 px-2.5 text-left text-caption transition-colors ${
                 tab === t.id
-                  ? "bg-transparent text-ink font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-0.5 before:bg-ink"
+                  ? "bg-sunk font-semibold text-ink"
                   : "bg-transparent text-ink-muted hover:bg-sunk hover:text-ink"
               }`}
             >
@@ -219,15 +224,14 @@ export default function SettingsPage() {
           ))}
           <Link
             href="/bridge"
-            className="flex h-8 shrink-0 items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted hover:bg-sunk hover:text-ink no-underline"
+            className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink"
           >
             AI bridge
           </Link>
           <Link
             href="/settings/billing"
-            className="flex h-8 shrink-0 items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink hover:bg-sunk no-underline"
+            className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink"
           >
-            <CreditCard size={13} />
             Plan and billing
           </Link>
         </nav>
@@ -235,7 +239,7 @@ export default function SettingsPage() {
         {/* Right Form Column */}
         <div className="max-w-2xl space-y-6">
           {tab === "appearance" && (
-            <section className="plate pt-5 space-y-4">
+            <section className="plate p-5 space-y-4">
               <div>
                 <h2 className="type-micro m-0">Theme</h2>
                 <p className="mt-1.5 mb-0 text-caption text-ink-soft">
@@ -271,34 +275,26 @@ export default function SettingsPage() {
           )}
 
           {(tab === "editor" || tab === "fsrs") && (
-            <form onSubmit={(e) => void handleSaveSettings(e)} className="plate pt-5 space-y-4">
+            <form onSubmit={(e) => void handleSaveSettings(e)} className="plate p-5 space-y-4">
               <h2 className="type-micro m-0">
                 {tab === "editor" ? "Editor" : "Scheduling"}
               </h2>
 
               {tab === "editor" ? (
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="set-lang"
-                      className="block text-caption font-medium text-ink"
-                    >
-                      Default language
-                    </label>
-                    <select
-                      id="set-lang"
-                      value={targetLanguage}
-                      onChange={(e) =>
-                        setTargetLanguage(e.target.value as "python" | "cpp" | "java" | "go")
-                      }
-                      className="cadence-input"
-                    >
-                      <option value="python">Python 3</option>
-                      <option value="cpp">C++</option>
-                      <option value="java">Java</option>
-                      <option value="go">Go</option>
-                    </select>
-                  </div>
+                  <Select
+                    id="set-lang"
+                    label="Default language"
+                    value={targetLanguage}
+                    onChange={(e) =>
+                      setTargetLanguage(e.target.value as "python" | "cpp" | "java" | "go")
+                    }
+                  >
+                    <option value="python">Python 3</option>
+                    <option value="cpp">C++</option>
+                    <option value="java">Java</option>
+                    <option value="go">Go</option>
+                  </Select>
 
                   <div className="space-y-1">
                     <Input
@@ -344,79 +340,55 @@ export default function SettingsPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="set-archetype"
-                      className="block text-caption font-medium text-ink"
-                    >
-                      Company type
-                    </label>
-                    <select
-                      id="set-archetype"
-                      value={companyArchetype}
-                      onChange={(e) => {
-                        setCompanyArchetype(e.target.value);
-                        try {
-                          window.localStorage.setItem("cadence-company-archetype", e.target.value);
-                        } catch {
-                          // ignore
-                        }
-                      }}
-                      className="cadence-input"
-                    >
-                      <option value="FAANG / Big Tech">FAANG / Big Tech</option>
-                      <option value="High-Growth Startup">High-Growth Startup</option>
-                      <option value="Quant / Low-Latency">Quant / Low-Latency</option>
-                      <option value="Systems / Infra">Systems / Infra</option>
-                    </select>
-                  </div>
+                  <Select
+                    id="set-archetype"
+                    label="Company type"
+                    value={companyArchetype}
+                    onChange={(e) => {
+                      setCompanyArchetype(e.target.value);
+                      try {
+                        window.localStorage.setItem("cadence-company-archetype", e.target.value);
+                      } catch {
+                        // ignore
+                      }
+                    }}
+                  >
+                    <option value="FAANG / Big Tech">FAANG / Big Tech</option>
+                    <option value="High-Growth Startup">High-Growth Startup</option>
+                    <option value="Quant / Low-Latency">Quant / Low-Latency</option>
+                    <option value="Systems / Infra">Systems / Infra</option>
+                  </Select>
                 </div>
               ) : (
                 <div className="space-y-4">
                   {availableTracks.length > 0 && (
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="set-track"
-                        className="block text-caption font-medium text-ink"
-                      >
-                        Track
-                      </label>
-                      <select
-                        id="set-track"
-                        value={trackId}
-                        onChange={(e) => setTrackId(e.target.value)}
-                        className="cadence-input"
-                      >
-                        {availableTracks.map((tr) => (
-                          <option key={tr.id} value={tr.id}>
-                            {tr.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <Select
+                      id="set-track"
+                      label="Track"
+                      value={trackId}
+                      onChange={(e) => setTrackId(e.target.value)}
+                    >
+                      {availableTracks.map((tr) => (
+                        <option key={tr.id} value={tr.id}>
+                          {tr.name}
+                        </option>
+                      ))}
+                    </Select>
                   )}
 
                   {availableLoopProfiles.length > 0 && (
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="set-loop"
-                        className="block text-caption font-medium text-ink"
-                      >
-                        Interview loop
-                      </label>
-                      <select
-                        id="set-loop"
-                        value={loopProfileId}
-                        onChange={(e) => setLoopProfileId(e.target.value)}
-                        className="cadence-input"
-                      >
-                        {availableLoopProfiles.map((lp) => (
-                          <option key={lp.id} value={lp.id}>
-                            {lp.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <Select
+                      id="set-loop"
+                      label="Interview loop"
+                      value={loopProfileId}
+                      onChange={(e) => setLoopProfileId(e.target.value)}
+                    >
+                      {availableLoopProfiles.map((lp) => (
+                        <option key={lp.id} value={lp.id}>
+                          {lp.name}
+                        </option>
+                      ))}
+                    </Select>
                   )}
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -465,7 +437,7 @@ export default function SettingsPage() {
 
           {tab === "data" && (
             <div className="space-y-6">
-              <section className="plate pt-5 space-y-3">
+              <section className="plate p-5 space-y-3">
                 <h2 className="type-micro m-0">Export JSON</h2>
                 <p className="m-0 text-caption text-ink-soft">
                   Download every skill record, review interval and attempt, with a timestamp.

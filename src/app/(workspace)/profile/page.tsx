@@ -268,6 +268,7 @@ export default function ProfileReadinessPage() {
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedTabs
             ariaLabel="Loop template"
+            className="cd-tabs--wrap"
             value={templateId}
             onChange={setTemplateId}
             tabs={SERVER_LOOP_PROFILES.map((t) => ({ id: t.id, label: t.name }))}
@@ -525,27 +526,29 @@ export default function ProfileReadinessPage() {
           )}
 
           {/* Screen-Reader Accessible Telemetry Table */}
-          <table className="sr-only">
-            <caption>Mastery by domain</caption>
-            <thead>
-              <tr>
-                <th scope="col">Domain</th>
-                <th scope="col">Mastered</th>
-                <th scope="col">Average</th>
-              </tr>
-            </thead>
-            <tbody>
-              {domainBreakdown.map((d) => (
-                <tr key={d.key}>
-                  <td>{d.label}</td>
-                  <td>
-                    {d.mastered} of {d.total}
-                  </td>
-                  <td>{d.avgPct}%</td>
+          <div className="visually-hidden">
+            <table>
+              <caption>Mastery by domain</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Domain</th>
+                  <th scope="col">Mastered</th>
+                  <th scope="col">Average</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {domainBreakdown.map((d) => (
+                  <tr key={d.key}>
+                    <td>{d.label}</td>
+                    <td>
+                      {d.mastered} of {d.total}
+                    </td>
+                    <td>{d.avgPct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {/* 3 Domain Bars */}
           <div className="grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3">
