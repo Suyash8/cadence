@@ -9962,6 +9962,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.ah.subarray-sum-k",
+      "platform": "cadence",
+      "slug": "subarray-sum-k",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ah.prefix_sums",
+      "title": "Count Subarrays With Sum k",
+      "subskills": ["ah.prefix_sums"],
+      "archetype": "prefix_sum_hash",
+      "difficulty_elo": 1500,
+      "par_minutes": 25,
+      "tags": ["prefix_sum", "hash_map", "counting"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given an array of integers and a target `k`, count how many contiguous subarrays sum exactly to `k`. Values may be negative, zero or positive, and the array may contain duplicates.\n\n### Examples\n- **Input:** `nums = [1,1,1], k = 2` -> **Output:** `2`\n- **Input:** `nums = [1,2,3], k = 3` -> **Output:** `2`\n- **Input:** `nums = [1,-1,0], k = 0` -> **Output:** `3`\n\n### Constraints\n- `1 <= nums.length <= 2 * 10^4`\n- `-1000 <= nums[i] <= 1000`, `-10^7 <= k <= 10^7`\n- Negative values mean a sliding window does not work; prefix sums with a count map do it in O(n).\n\n### Edge cases to handle\n- A prefix sum of 0 must be in the map before the first element, so subarrays starting at index 0 are counted.\n- Zero-valued elements create extra subarrays with the same sum, so counts must accumulate rather than be stored as booleans.\n- Negative values make the running sum non-monotonic, which breaks any two-pointer shrink logic.\n- The empty subarray is never counted.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef subarray_sum(nums: List[int], k: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int subarraySum(std::vector<int> nums, int k) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int subarraySum(int[] nums, int k) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc subarraySum(nums []int, k int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "subarray_sum",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 1, 1], 2],
+          "input": "nums=[1,1,1], k=2",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 2, 3], 3],
+          "input": "nums=[1,2,3], k=3",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1, -1, 0], 0],
+          "input": "nums=[1,-1,0], k=0",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1], 0],
+          "input": "nums=[1], k=0",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[0, 0], 0],
+          "input": "nums=[0,0], k=0",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[-1, -1, 1], 0],
+          "input": "nums=[-1,-1,1], k=0",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[3, 4, 7, 2, -3, 1, 4, 2], 7],
+          "input": "nums=[3,4,7,2,-3,1,4,2], k=7",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1000], 1000],
+          "input": "nums=[1000], k=1000",
+          "expected": 1,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.bs.first-last-position",
+      "platform": "cadence",
+      "slug": "first-last-position",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=bs.classic_boundaries",
+      "title": "First and Last Position of a Target",
+      "subskills": ["bs.classic_boundaries"],
+      "archetype": "two_bounds",
+      "difficulty_elo": 1300,
+      "par_minutes": 20,
+      "tags": ["binary_search", "bounds", "duplicates"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a sorted array of integers that may contain duplicates and a target, return `[first, last]`, the first and last index where the target appears. Return `[-1, -1]` when it is absent. Both searches must be O(log n).\n\n### Examples\n- **Input:** `nums = [5,7,7,8,8,10], target = 8` -> **Output:** `[3,4]`\n- **Input:** `nums = [5,7,7,8,8,10], target = 6` -> **Output:** `[-1,-1]`\n- **Input:** `nums = [], target = 0` -> **Output:** `[-1,-1]`\n\n### Constraints\n- `0 <= nums.length <= 10^5`\n- `nums` is sorted ascending.\n- A linear scan is O(n) and does not meet the bound.\n\n### Edge cases to handle\n- A single occurrence gives the same index twice.\n- The target may appear at index 0 or at the last index, so bounds must allow the ends.\n- A target smaller than every element, or larger, is absent.\n- After finding one match, a naive expansion is O(n) when every element equals the target, so both bounds need their own binary search.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef search_range(nums: List[int], target: int) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> searchRange(std::vector<int> nums, int target) {\n        return {-1, -1};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] searchRange(int[] nums, int target) {\n        return new int[]{-1, -1};\n    }\n}\n",
+        "go": "package main\n\nfunc searchRange(nums []int, target int) []int {\n\treturn []int{-1, -1}\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "search_range",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[5, 7, 7, 8, 8, 10], 8],
+          "input": "nums=[5,7,7,8,8,10], target=8",
+          "expected": [3, 4],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[5, 7, 7, 8, 8, 10], 6],
+          "input": "nums=[5,7,7,8,8,10], target=6",
+          "expected": [-1, -1],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[], 0],
+          "input": "nums=[], target=0",
+          "expected": [-1, -1],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1], 1],
+          "input": "nums=[1], target=1",
+          "expected": [0, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 1, 1], 1],
+          "input": "nums=[1,1,1], target=1",
+          "expected": [0, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[2, 3], 2],
+          "input": "nums=[2,3], target=2",
+          "expected": [0, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[2, 3], 4],
+          "input": "nums=[2,3], target=4",
+          "expected": [-1, -1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[-5, -5, -3], -5],
+          "input": "nums=[-5,-5,-3], target=-5",
+          "expected": [0, 1],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.sw.max-average",
+      "platform": "cadence",
+      "slug": "max-average",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=sw.fixed",
+      "title": "Largest Average of k Consecutive Values",
+      "subskills": ["sw.fixed"],
+      "archetype": "fixed_window_average",
+      "difficulty_elo": 1200,
+      "par_minutes": 15,
+      "tags": ["sliding_window", "average"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given an array of integers and a window size `k`, return the largest average of any `k` consecutive values. Assume `1 <= k <= nums.length`.\n\n### Examples\n- **Input:** `nums = [1,12,-5,-6,50,3], k = 4` -> **Output:** `12.75`\n- **Input:** `nums = [5], k = 1` -> **Output:** `5.0`\n- **Input:** `nums = [-1,-2,-3], k = 2` -> **Output:** `-1.5`\n\n### Constraints\n- `1 <= nums.length <= 10^5`\n- `1 <= k <= nums.length`\n- `-10^4 <= nums[i] <= 10^4`\n\n### Edge cases to handle\n- All-negative arrays still have a largest average, and it is negative.\n- `k` equal to the length has one window, the whole array.\n- The average must not be integer-divided: return a real number.\n- A window that ends at the last index must be compared before the loop exits.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef max_average(nums: List[int], k: int) -> float:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    double maxAverage(std::vector<int> nums, int k) {\n        return 0.0;\n    }\n};\n",
+        "java": "class Solution {\n    public double maxAverage(int[] nums, int k) {\n        return 0.0;\n    }\n}\n",
+        "go": "package main\n\nfunc maxAverage(nums []int, k int) float64 {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "max_average",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 12, -5, -6, 50, 3], 4],
+          "input": "nums=[1,12,-5,-6,50,3], k=4",
+          "expected": 12.75,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[5], 1],
+          "input": "nums=[5], k=1",
+          "expected": 5.0,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[-1, -2, -3], 2],
+          "input": "nums=[-1,-2,-3], k=2",
+          "expected": -1.5,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 2, 3], 3],
+          "input": "nums=[1,2,3], k=3",
+          "expected": 2.0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[0, 0, 0], 1],
+          "input": "nums=[0,0,0], k=1",
+          "expected": 0.0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[-5, -1], 1],
+          "input": "nums=[-5,-1], k=1",
+          "expected": -1.0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[3, 3, 4, 3], 2],
+          "input": "nums=[3,3,4,3], k=2",
+          "expected": 3.5,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[10000, -10000], 1],
+          "input": "nums=[10000,-10000], k=1",
+          "expected": 10000.0,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
