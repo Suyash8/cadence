@@ -1,0 +1,60 @@
+# docker-compose.local.yml — Internal Personal Development Stack (Non-Marketed)
+# Runs PostgreSQL 16 + Redis 7 + Piston (C++/Java/Go) + Cadence dev server locally.
+# LOCAL_OWNER_ELITE_BYPASS is strictly ignored when NODE_ENV=production.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cadence
+      POSTGRES_PASSWORD: cadence_local_dev_password
+      POSTGRES_DB: cadence
+    ports:
+      - "5432:5432"
+    volumes:
+      - cadence_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cadence -d cadence"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+
+  piston:
+    image: ghcr.io/engineer-man/piston:latest
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "2000:2000"
+    tmpfs:
+      - /tmp:rw,exec,size=512m
+
+  web:
+    image: node:20-alpine
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://cadence:cadence_local_dev_password@postgres:5432/cadence
+      REDIS_URL: redis://redis:6379
+      PISTON_API_URL: http://piston:2000
+      LOCAL_OWNER_ELITE_BYPASS: "true"
+    volumes:
+      - .:/app
+    command: ["sh", "-c", "npm run dev"]
+
+volumes:
+  cadence_pgdata:
