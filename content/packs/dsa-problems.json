@@ -9171,6 +9171,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.remove-value-list",
+      "platform": "cadence",
+      "slug": "remove-value-list",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.linked_list_refs",
+      "title": "Remove Every Node With a Given Value",
+      "subskills": ["found.linked_list_refs"],
+      "archetype": "pointer_splicing",
+      "difficulty_elo": 1100,
+      "par_minutes": 15,
+      "tags": ["linked_list", "pointers"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the values of a singly linked list and a target value, remove every node whose value equals the target and return the remaining values in order.\n\n### Examples\n- **Input:** `values = [1,2,6,3,4,5,6], target = 6` -> **Output:** `[1,2,3,4,5]`\n- **Input:** `values = [], target = 1` -> **Output:** `[]`\n- **Input:** `values = [7,7,7], target = 7` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nodes <= 10^4`\n- `-10^5 <= value <= 10^5`\n- One pass with a dummy head, so removing the first node needs no special case.\n\n### Edge cases to handle\n- Removing the head must work, which a dummy node before the head makes uniform.\n- Removing every node leaves an empty list, not a node holding a stale value.\n- Consecutive matches must all be removed in one pass.\n- A target that never appears returns the list unchanged.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef remove_value(values: List[int], target: int) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> removeValue(std::vector<int> values, int target) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] removeValue(int[] values, int target) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc removeValue(values []int, target int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "remove_value",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 6, 3, 4, 5, 6], 6],
+          "input": "values=[1,2,6,3,4,5,6], target=6",
+          "expected": [1, 2, 3, 4, 5],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[], 1],
+          "input": "values=[], target=1",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[7, 7, 7], 7],
+          "input": "values=[7,7,7], target=7",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 2, 3], 9],
+          "input": "values=[1,2,3], target=9",
+          "expected": [1, 2, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 1, 2, 1], 1],
+          "input": "values=[1,1,2,1], target=1",
+          "expected": [2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[5], 5],
+          "input": "values=[5], target=5",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[-1, 0, -1], -1],
+          "input": "values=[-1,0,-1], target=-1",
+          "expected": [0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[2, 2, 3, 2], 2],
+          "input": "values=[2,2,3,2], target=2",
+          "expected": [3],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.longest-run",
+      "platform": "cadence",
+      "slug": "longest-run",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.loops_invariants",
+      "title": "Longest Run of Equal Values",
+      "subskills": ["found.loops_invariants"],
+      "archetype": "loop_invariant_scan",
+      "difficulty_elo": 1050,
+      "par_minutes": 12,
+      "tags": ["loop_invariant", "scan", "runs"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Return the length of the longest run of equal, adjacent values in an array. An empty array has no runs, so its answer is 0.\n\n### Examples\n- **Input:** `[1,1,2,2,2,3]` -> **Output:** `3`\n- **Input:** `[1,2,3]` -> **Output:** `1`\n- **Input:** `[]` -> **Output:** `0`\n\n### Constraints\n- `0 <= nums.length <= 10^5`\n- `-10^9 <= nums[i] <= 10^9`\n- One pass, tracking the current run and the best run so far.\n\n### Edge cases to handle\n- An empty array returns 0, not 1.\n- A run that ends at the last element must be compared with the best before the loop exits.\n- All values equal means the answer is the array length.\n- Non-adjacent repeats do not extend a run: `[1,2,1]` has a longest run of 1.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef longest_run(nums: List[int]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int longestRun(std::vector<int> nums) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int longestRun(int[] nums) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc longestRun(nums []int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "longest_run",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 1, 2, 2, 2, 3]],
+          "input": "[1,1,2,2,2,3]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 2, 3]],
+          "input": "[1,2,3]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[5]],
+          "input": "[5]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 1, 1, 1]],
+          "input": "[1,1,1,1]",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 2, 1]],
+          "input": "[1,2,1]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[0, 0, 1, 1, 1, 0]],
+          "input": "[0,0,1,1,1,0]",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[-2, -2, -3]],
+          "input": "[-2,-2,-3]",
+          "expected": 2,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.flatten-nested",
+      "platform": "cadence",
+      "slug": "flatten-nested",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.recursion_stack",
+      "title": "Flatten a Nested List",
+      "subskills": ["found.recursion_stack"],
+      "archetype": "recursive_traversal",
+      "difficulty_elo": 1200,
+      "par_minutes": 18,
+      "tags": ["recursion", "nested_structure"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A list may contain integers or other lists, nested to any depth. Return a flat list of every integer in left-to-right order. The nesting is given as nested JSON arrays.\n\n### Examples\n- **Input:** `[1,[2,[3,4]],5]` -> **Output:** `[1,2,3,4,5]`\n- **Input:** `[]` -> **Output:** `[]`\n- **Input:** `[[],[1],[[2]]]` -> **Output:** `[1,2]`\n\n### Constraints\n- Total elements, including nested containers, at most 10^5\n- Nesting depth at most 1000\n- A recursive solution must handle depth 1000 without exceeding the default recursion limit.\n\n### Edge cases to handle\n- Empty nested lists contribute nothing but must not stop the walk.\n- A list containing only empty lists flattens to an empty list.\n- Integers may be negative or zero; do not test truthiness to decide whether to keep a value.\n- Depth can exceed a shallow guess, so the recursion must follow the structure rather than a fixed number of levels.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef flatten(nested: List) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> flatten(std::vector<std::any> nested) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<Integer> flatten(List<Object> nested) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc flatten(nested []any) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "flatten",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, [2, [3, 4]], 5]],
+          "input": "[1,[2,[3,4]],5]",
+          "expected": [1, 2, 3, 4, 5],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[[], [1], [[2]]]],
+          "input": "[[],[1],[[2]]]",
+          "expected": [1, 2],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[[[]]]],
+          "input": "[[[]]]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[0, [-1]]],
+          "input": "[0,[-1]]",
+          "expected": [0, -1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 2, 3]],
+          "input": "[1,2,3]",
+          "expected": [1, 2, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[[[[9]]]]],
+          "input": "[[[[[9]]]]]",
+          "expected": [9],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, [2, [3, [4, [5]]]]]],
+          "input": "[1,[2,[3,[4,[5]]]]]",
+          "expected": [1, 2, 3, 4, 5],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
