@@ -1,0 +1,274 @@
+/* Surfaces and marks: card, pill, avatar, badge, keycap. */
+
+/* =================================================================== card
+ * Two surfaces, no nesting. Separation is a 1px border plus a fill change.
+ */
+.cd-card {
+  display: block;
+  padding: var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.cd-card--sunk {
+  background-color: var(--surface-sunk);
+}
+
+.cd-card--hero {
+  padding: var(--s-8);
+  border-radius: var(--r-lg);
+}
+
+.cd-card--interactive {
+  cursor: pointer;
+  transition:
+    transform var(--d-1) var(--e-out),
+    border-color var(--d-1) var(--e-out);
+}
+
+.cd-card--interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+}
+
+.cd-card--interactive:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cd-card--interactive:active {
+  transform: translateY(2px);
+}
+
+/* The non-interactive states the state matrix draws. */
+.cd-card--loading {
+  border-color: var(--line);
+}
+
+.cd-card--disabled {
+  background-color: var(--surface-sunk);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.cd-card--error {
+  border-color: var(--danger);
+}
+
+.cd-card--success {
+  border-color: var(--action);
+}
+
+/* =================================================================== pill
+ * Filters, tags and statuses. Pill radius, sentence case, no caps.
+ */
+.cd-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: var(--h-sm);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background-color: var(--surface);
+  color: var(--ink-soft);
+  font: var(--t-caption);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--d-1) var(--e-out),
+    border-color var(--d-1) var(--e-out),
+    color var(--d-1) var(--e-out);
+}
+
+.cd-pill:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.cd-pill:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cd-pill[aria-pressed="true"],
+.cd-pill[data-active="true"] {
+  background-color: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+  font-weight: 800;
+}
+
+.cd-pill--action {
+  background-color: var(--action-soft);
+  border-color: var(--action-soft);
+  color: var(--action-text);
+}
+
+.cd-pill--reward {
+  background-color: var(--reward-soft);
+  border-color: var(--reward-soft);
+  color: var(--reward-text);
+}
+
+.cd-pill--info {
+  background-color: var(--info-soft);
+  border-color: var(--info-soft);
+  color: var(--info-text);
+}
+
+.cd-pill--danger {
+  background-color: var(--danger-soft);
+  border-color: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.cd-pill--neutral {
+  background-color: var(--surface-sunk);
+  border-color: var(--surface-sunk);
+  color: var(--ink-soft);
+}
+
+.cd-pill--outline {
+  background-color: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+/* ================================================================= avatar
+ * Pill, initials, deterministic colour from a hash of the id. The four
+ * meaning colours only, as a soft fill with the readable strong text.
+ */
+.cd-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--h-md);
+  height: var(--h-md);
+  border-radius: var(--r-pill);
+  font: var(--t-caption);
+  font-weight: 800;
+  text-transform: none;
+  background-color: var(--surface-sunk);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.cd-avatar--sm {
+  width: var(--h-sm);
+  height: var(--h-sm);
+  font: var(--t-micro);
+}
+
+.cd-avatar--lg {
+  width: var(--h-lg);
+  height: var(--h-lg);
+  font: var(--t-h3);
+}
+
+.cd-avatar--action {
+  background-color: var(--action-soft);
+  color: var(--action-text);
+}
+
+.cd-avatar--reward {
+  background-color: var(--reward-soft);
+  color: var(--reward-text);
+}
+
+.cd-avatar--info {
+  background-color: var(--info-soft);
+  color: var(--info-text);
+}
+
+.cd-avatar--danger {
+  background-color: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.cd-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ================================================================== badge
+ * A mark, not a button: pill, sentence case, quiet fill.
+ */
+.cd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  height: var(--s-6);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background-color: var(--surface);
+  color: var(--ink-soft);
+  font: var(--t-micro);
+  white-space: nowrap;
+}
+
+.cd-badge__dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--r-pill);
+  background-color: currentColor;
+}
+
+.cd-badge--confirmed {
+  border-color: var(--action-deep);
+  color: var(--action-text);
+}
+
+.cd-badge--provisional {
+  border-color: var(--reward-deep);
+  color: var(--reward-text);
+}
+
+.cd-badge--weak,
+.cd-badge--bottleneck {
+  border-color: var(--danger);
+  color: var(--danger-text);
+}
+
+.cd-badge--info {
+  border-color: var(--info);
+  color: var(--info-text);
+}
+
+/* ==================================================================== kbd
+ * A keycap: soft square, hairline, no shadow.
+ */
+.cd-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--s-6);
+  height: var(--s-6);
+  padding: 0 var(--s-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background-color: var(--surface);
+  color: var(--ink-soft);
+  font: var(--t-micro);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.cd-kbd--active {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+}
+
+.cd-kbd__sep {
+  font: var(--t-micro);
+  color: var(--ink-muted);
+}
