@@ -181,7 +181,8 @@ describe("Block 4: Measurement, evidence integrity, queue interleaving, FSRS cap
       );
       expect(transcriptRes.status).toBe(200);
       const pdfText = Buffer.from(await transcriptRes.arrayBuffer()).toString("latin1");
-      expect(pdfText).toContain("Confirmed Skills:    0 /");
+      expect(pdfText).toContain("NO VERIFIED SKILLS YET");
+      expect(pdfText).not.toContain("Confirmed Skills:    0 /");
 
       // 4.11: Seed 1,000 synthetic telemetry events and verify loadUserEngineStateTx reads a bounded tail
       const batch = Array.from({ length: 1000 }, (_, i) => ({

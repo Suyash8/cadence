@@ -15,6 +15,7 @@ import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import type { MeasurementSummary } from "@/lib/ux/measurement";
 import { apiFetch } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
+import { useToast } from "../../_components/ToastProvider";
 import { formatFailureTag } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
 
@@ -83,6 +84,8 @@ interface ProfileFullPayload {
 
 export default function ProfileReadinessPage() {
   const { authLoading, catalog, planToday, profileCache, setProfileCache } = useWorkspace();
+  const { pushToast } = useToast();
+  const [transcriptBusy, setTranscriptBusy] = useState(false);
   const [data, setData] = useState<ProfileFullPayload | null>(
     (profileCache as ProfileFullPayload | null) ?? null,
   );
@@ -113,19 +116,56 @@ export default function ProfileReadinessPage() {
   const entitlementTier = data?.entitlementTier ?? catalog?.entitlementTier ?? "starter";
   const isStarterGated = Boolean(data?.simulationGated) || entitlementTier === "starter";
 
-  function handleExportTranscript() {
-    if (!transcriptConfigured) return;
+  async function handleExportTranscript() {
+    if (!transcriptConfigured || transcriptBusy) return;
     if (entitlementTier !== "elite") {
       setUpgradeModal({
         open: true,
         requiredTier: "elite",
-        title: "Export Verified Skill Transcript PDF",
+        title: "Export Verifiable Skill Transcript PDF",
         message:
           "Verifiable Skill Transcript PDFs with FSRS-6 domain mastery are included in Cadence Elite.",
       });
       return;
     }
-    window.location.href = "/api/profile/transcript";
+    setTranscriptBusy(true);
+    try {
+      const res = await fetch("/api/profile/transcript", { credentials: "same-origin" });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string;
+          error?: string;
+          requestId?: string;
+        } | null;
+        pushToast({
+          title: "Transcript export failed",
+          description: [
+            body?.message ?? body?.error ?? `HTTP ${res.status}`,
+            body?.requestId ? `ref ${body.requestId}` : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          tone: "error",
+        });
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cadence-skill-transcript-${new Date().toISOString().slice(0, 10)}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      pushToast({ title: "Transcript downloaded", tone: "success" });
+    } catch {
+      pushToast({
+        title: "Transcript export failed",
+        description: "Network error while downloading transcript PDF.",
+        tone: "error",
+      });
+    } finally {
+      setTranscriptBusy(false);
+    }
   }
 
   useEffect(() => {
@@ -250,17 +290,17 @@ export default function ProfileReadinessPage() {
           {entitlementTier === "elite" ? (
             <button
               type="button"
-              disabled={!transcriptConfigured}
+              disabled={!transcriptConfigured || transcriptBusy}
               title={
                 transcriptConfigured
                   ? "Download your Verifiable Skill Transcript PDF"
                   : "Transcript PDF export is not configured on this instance"
               }
-              onClick={handleExportTranscript}
+              onClick={() => void handleExportTranscript()}
               className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download size={13} />
-              Export Transcript PDF
+              {transcriptBusy ? "Exporting..." : "Export Transcript PDF"}
             </button>
           ) : (
             <button
