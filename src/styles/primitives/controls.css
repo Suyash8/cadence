@@ -1,0 +1,219 @@
+/* Controls: buttons and icon buttons. */
+
+/* ================================================================= button
+ * Always a pill, always a 4px bottom shadow. Press translates down 2px and
+ * shortens the shadow: the control is physically pushed, never recoloured.
+ */
+.cd-btn {
+  --m-press-shadow: var(--lift-press);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  padding: 0 var(--s-5);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  font: var(--t-body);
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: var(--lift-3);
+  transition:
+    transform var(--d-1) var(--e-out),
+    box-shadow var(--d-1) var(--e-out),
+    background-color var(--d-1) var(--e-out),
+    border-color var(--d-1) var(--e-out),
+    color var(--d-1) var(--e-out);
+}
+
+.cd-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-2px);
+}
+
+.cd-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(2px);
+  box-shadow: var(--m-press-shadow);
+}
+
+.cd-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cd-btn:disabled,
+.cd-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.cd-btn--sm {
+  height: var(--h-sm);
+  padding: 0 var(--s-4);
+  font: var(--t-caption);
+  font-weight: 800;
+}
+
+.cd-btn--md {
+  height: var(--h-md);
+}
+
+.cd-btn--lg {
+  height: var(--h-lg);
+  padding: 0 var(--s-7);
+  font: var(--t-body-lg);
+  font-weight: 800;
+}
+
+.cd-btn--full {
+  width: 100%;
+}
+
+.cd-btn--primary {
+  --m-press-shadow: 0 2px 0 var(--action-deep);
+  background-color: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+  box-shadow: var(--lift-2);
+}
+
+.cd-btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--action);
+  border-color: var(--action-deep);
+}
+
+.cd-btn--secondary {
+  --m-press-shadow: 0 2px 0 var(--line-strong);
+  background-color: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.cd-btn--secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--ink-soft);
+}
+
+.cd-btn--ghost {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--ink-soft);
+  box-shadow: none;
+}
+
+.cd-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.cd-btn--quiet {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--ink-muted);
+  box-shadow: none;
+}
+
+.cd-btn--quiet:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: transparent;
+  color: var(--ink);
+}
+
+.cd-btn--danger {
+  --m-press-shadow: 0 2px 0 var(--danger-shadow);
+  background-color: var(--danger-deep);
+  border-color: var(--danger-deep);
+  color: var(--on-danger);
+  box-shadow: 0 4px 0 var(--danger-shadow);
+}
+
+.cd-btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--danger-shadow);
+}
+
+.cd-btn__spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--r-pill);
+  animation: m-spin var(--d-5) linear infinite;
+}
+
+/* ============================================================= icon button
+ * A square pill, 36/44/56. The label is required and is never drawn.
+ */
+.cd-icon-btn {
+  --m-press-shadow: 0 2px 0 var(--line-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--h-sm);
+  height: var(--h-sm);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background-color: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: var(--lift-3);
+  transition:
+    transform var(--d-1) var(--e-out),
+    box-shadow var(--d-1) var(--e-out),
+    background-color var(--d-1) var(--e-out),
+    border-color var(--d-1) var(--e-out);
+}
+
+.cd-icon-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-2px);
+  border-color: var(--ink-soft);
+}
+
+.cd-icon-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(2px);
+  box-shadow: var(--m-press-shadow);
+}
+
+.cd-icon-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cd-icon-btn:disabled,
+.cd-icon-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.cd-icon-btn--md {
+  width: var(--h-md);
+  height: var(--h-md);
+}
+
+.cd-icon-btn--lg {
+  width: var(--h-lg);
+  height: var(--h-lg);
+}
+
+.cd-icon-btn--primary {
+  background-color: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+}
+
+.cd-icon-btn--ghost {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+
+.cd-icon-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--surface-sunk);
+}
