@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowRight, CheckCircle2, Code2, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, makeClientEventId, setCsrfToken } from "../_components/api-client";
@@ -50,6 +52,12 @@ type DiagnosticStepPayload =
       stepType: "ready_to_synthesize";
       domainEstimates: Partial<Record<Domain, { theta: number; se: number; count: number }>>;
     };
+
+const ONBOARDING_STEPS = [
+  { id: "mcq", num: 1, label: "Adaptive Calibration" },
+  { id: "coding_probe", num: 2, label: "Practical Code Check" },
+  { id: "ready_to_synthesize", num: 3, label: "Your Custom Sprint" },
+] as const;
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -153,7 +161,7 @@ export default function OnboardingPage() {
     });
     setBusy(false);
     if (!res.ok || !res.data) {
-      setError(res.error ?? "Failed to record MCQ response.");
+      setError(res.error ?? "Failed to record response.");
       return;
     }
     setMcqFeedback(res.data);
@@ -190,11 +198,14 @@ export default function OnboardingPage() {
     });
     setBusy(false);
     if (!res.ok || !res.data) {
-      setError(res.error ?? "Failed to submit coding probe.");
+      setError(res.error ?? "Failed to submit coding check.");
       return;
     }
+    const modeLabel = res.data.executionVerified
+      ? "verified by test suite"
+      : "logged as self-check";
     setProbeFeedback(
-      `Recorded ${step.probe.title}: ${res.data.solved ? "SOLVED" : "FAILED"} (${res.data.tier}, execution_verified=${String(res.data.executionVerified)})`,
+      `Saved ${step.probe.title}: ${res.data.solved ? "Solved" : "Needs practice"} (${modeLabel}).`,
     );
     await loadStep(skippedDomains, skipCoding);
   }
@@ -229,11 +240,11 @@ export default function OnboardingPage() {
     }
     if (syncRes.data.unavailable) {
       setSyncMessage(
-        `Sync unavailable (${syncRes.data.reason ?? "network/rate-limit"}) — continuing safely.`,
+        "LeetCode sync is unavailable right now — you can connect it later in Settings.",
       );
     } else {
       setSyncMessage(
-        `Imported ${syncRes.data.newlySynced.length} recent AC item(s) as T4 PROVISIONAL evidence.`,
+        `Imported ${syncRes.data.newlySynced.length} recent accepted solve(s) as your starting estimate.`,
       );
     }
   }
@@ -252,7 +263,7 @@ export default function OnboardingPage() {
     });
     setBusy(false);
     if (!res.ok) {
-      setError(res.error ?? "Failed to synthesize Day 1 roadmap.");
+      setError(res.error ?? "Failed to build Day 1 roadmap.");
       return;
     }
     router.replace("/today");
@@ -310,13 +321,16 @@ export default function OnboardingPage() {
           ? 100
           : 0;
 
+  const activeStepNum =
+    step?.stepType === "ready_to_synthesize" ? 3 : step?.stepType === "coding_probe" ? 2 : 1;
+
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       {/* Full-bleed 3px progress line across viewport */}
       <div className="h-[3px] w-full bg-subtle fixed top-0 inset-x-0 z-30">
         <div
-          className="h-full transition-[width] duration-300"
-          style={{ width: `${topProgressPct}%`, backgroundColor: "var(--brand-fill)" }}
+          className="h-full bg-brand transition-[width] duration-300"
+          style={{ width: `${topProgressPct}%` }}
         />
       </div>
 
@@ -340,60 +354,79 @@ export default function OnboardingPage() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-5"
+        className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6"
       >
+        {/* 3-Step Visual Stepper */}
+        <nav aria-label="Onboarding progress" className="grid grid-cols-3 gap-3">
+          {ONBOARDING_STEPS.map((s) => {
+            const done = activeStepNum > s.num;
+            const current = activeStepNum === s.num;
+            return (
+              <div
+                key={s.id}
+                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border transition-colors ${
+                  current
+                    ? "border-accent bg-elevated text-ink"
+                    : done
+                      ? "border-hairline bg-surface text-ink"
+                      : "border-hairline bg-canvas text-muted"
+                }`}
+              >
+                <span
+                  className={`w-5 h-5 rounded-full text-[11px] font-mono-tabular font-semibold inline-flex items-center justify-center shrink-0 ${
+                    done
+                      ? "bg-confirmed-soft text-confirmed"
+                      : current
+                        ? "bg-brand text-white"
+                        : "bg-subtle text-muted"
+                  }`}
+                >
+                  {done ? <CheckCircle2 size={13} /> : s.num}
+                </span>
+                <span className="text-xs font-medium truncate">{s.label}</span>
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* Header Banner */}
         <div className="cadence-card p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-xl font-semibold m-0">
+            <h1 className="text-xl font-semibold tracking-tight m-0 text-ink">
               {step?.stepType === "ready_to_synthesize"
-                ? "Your Diagnostic Report"
+                ? "Your Starting Readiness Profile"
                 : step?.stepType === "coding_probe"
-                  ? "Step 2 of 2 · Optional Coding Probes"
-                  : "Step 1 of 2 · Adaptive Skill Check"}
+                  ? "Optional Practical Coding Check"
+                  : "Adaptive Skill Calibration"}
             </h1>
-            <span
-              className="text-xs font-medium px-2.5 py-0.5 rounded-full"
-              style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-muted)" }}
-            >
+            <span className="cadence-badge cadence-badge-neutral">
               {step?.stepType === "ready_to_synthesize"
-                ? "All done"
+                ? "Ready to launch"
                 : step?.stepType === "coding_probe"
                   ? "~12 min each · optional"
-                  : "~10–15 min · adapts to your level"}
+                  : "~10–15 min · adapts in real time"}
             </span>
           </div>
+
           {step?.stepType === "mcq" && (
             <div className="space-y-1.5">
-              {(() => {
-                const answered =
-                  step.domainProgress.dsa.answered +
-                  step.domainProgress.sql.answered +
-                  step.domainProgress.core_cs.answered;
-                const cap =
-                  step.domainProgress.dsa.cap +
-                  step.domainProgress.sql.cap +
-                  step.domainProgress.core_cs.cap;
-                const pct = cap > 0 ? Math.min(100, Math.round((answered / cap) * 100)) : 0;
-                return (
-                  <>
-                    <div className="cadence-progress-track">
-                      <div
-                        className="cadence-progress-fill"
-                        style={{ width: `${pct}%`, backgroundColor: "var(--brand-fill)" }}
-                      />
-                    </div>
-                    <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                      {answered} of up to {cap} quick questions answered — skip any topic you want
-                      to start fresh.
-                    </p>
-                  </>
-                );
-              })()}
+              <div className="cadence-progress-track">
+                <div
+                  className="cadence-progress-fill bg-brand"
+                  style={{ width: `${topProgressPct}%` }}
+                />
+              </div>
+              <p className="text-xs text-muted m-0">
+                {mcqAnswered} of up to {mcqCap} adaptive questions answered — each answer narrows
+                your starting skill estimate so Day 1 matches your actual level.
+              </p>
             </div>
           )}
+
           {step?.stepType === "ready_to_synthesize" && (
-            <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-              Here&apos;s your personalized starting point before we build Day 1 of your plan.
+            <p className="text-sm text-muted m-0">
+              Here is your calibrated starting point across all three tracks before we generate your
+              Day 1 queue.
             </p>
           )}
         </div>
@@ -401,8 +434,7 @@ export default function OnboardingPage() {
         {error && (
           <div
             role="alert"
-            className="p-3 rounded border text-xs font-medium"
-            style={{ borderColor: "var(--status-weak)", color: "var(--status-weak)" }}
+            className="p-3.5 rounded-lg border border-weak bg-weak-soft text-weak text-xs font-medium"
           >
             {error}
           </div>
@@ -410,23 +442,17 @@ export default function OnboardingPage() {
 
         {mcqFeedback && (
           <div
-            className="border-l-2 pl-3.5 py-1 text-xs space-y-0.5"
+            className={`border-l-2 pl-3.5 py-1 text-xs space-y-0.5 ${
+              mcqFeedback.correct ? "border-confirmed" : "border-provisional"
+            }`}
             aria-live="polite"
-            style={{
-              borderColor: mcqFeedback.correct
-                ? "var(--status-confirmed)"
-                : "var(--status-provisional)",
-            }}
           >
             <div
-              className="font-semibold"
-              style={{
-                color: mcqFeedback.correct
-                  ? "var(--status-confirmed)"
-                  : "var(--status-provisional)",
-              }}
+              className={`font-semibold ${
+                mcqFeedback.correct ? "text-confirmed" : "text-provisional"
+              }`}
             >
-              {mcqFeedback.correct ? "✓ Correct" : "Not quite"}
+              {mcqFeedback.correct ? "Correct" : "Not quite"}
             </div>
             <p className="m-0 text-muted">{mcqFeedback.rationale}</p>
           </div>
@@ -434,7 +460,7 @@ export default function OnboardingPage() {
 
         {probeFeedback && (
           <div
-            className="border-l-2 border-hairline-strong pl-3.5 py-1 text-xs text-muted"
+            className="border-l-2 border-confirmed pl-3.5 py-1 text-xs text-muted"
             aria-live="polite"
           >
             {probeFeedback}
@@ -442,30 +468,30 @@ export default function OnboardingPage() {
         )}
 
         {!step ? (
-          <div className="cadence-card p-6 text-sm text-muted">Loading...</div>
+          <div className="cadence-card p-6 text-sm text-muted">Loading calibration...</div>
         ) : step.stepType === "mcq" ? (
-          <section className="border border-hairline rounded-lg bg-elevated p-6 space-y-5">
+          <section className="cadence-card p-6 space-y-5">
             <div className="flex items-center justify-between gap-2 text-xs text-muted">
               <span className="font-medium text-ink">
                 Question {mcqAnswered + 1} · {formatDomainShort(step.item.domain)}
               </span>
-              <span className="font-mono-tabular">~90s pace · keys 1–4</span>
+              <span className="font-mono-tabular">~90s pace · press 1–4</span>
             </div>
 
             <h2 className="text-base font-medium m-0 leading-relaxed text-ink">
               {step.item.question}
             </h2>
 
-            <div className="space-y-2" role="radiogroup" aria-label="Answer options">
+            <div className="space-y-2.5" role="radiogroup" aria-label="Answer options">
               {step.item.options.map((opt, idx) => {
                 const optionIdx = idx as 0 | 1 | 2 | 3;
                 const checked = selectedIdx === optionIdx;
                 return (
                   <label
                     key={optionIdx}
-                    className={`flex items-center gap-3 p-3 rounded-md border cursor-pointer text-sm transition-colors ${
+                    className={`flex items-center gap-3 p-3.5 rounded-lg border cursor-pointer text-sm transition-colors ${
                       checked
-                        ? "border-accent bg-surface text-ink font-medium"
+                        ? "border-accent bg-brand-soft text-ink font-medium"
                         : "border-hairline hover:bg-surface text-ink"
                     }`}
                   >
@@ -477,11 +503,9 @@ export default function OnboardingPage() {
                       className="sr-only"
                     />
                     <kbd
-                      className="w-6 h-6 rounded border text-xs font-mono-tabular inline-flex items-center justify-center shrink-0"
-                      style={{
-                        borderColor: checked ? "var(--accent-text)" : "var(--border-strong)",
-                        color: checked ? "var(--accent-text)" : "var(--text-muted)",
-                      }}
+                      className={`cadence-kbd shrink-0 ${
+                        checked ? "border-accent text-accent bg-elevated" : ""
+                      }`}
                     >
                       {idx + 1}
                     </kbd>
@@ -491,7 +515,7 @@ export default function OnboardingPage() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-hairline">
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -513,60 +537,65 @@ export default function OnboardingPage() {
                 type="button"
                 disabled={busy || selectedIdx === null}
                 onClick={handleSubmitMcq}
-                className="cadence-btn-primary px-4 py-1.5 text-xs"
+                className="cadence-btn-primary px-4 py-1.5 text-xs inline-flex items-center gap-1.5"
               >
-                {busy ? "Checking..." : "Next (Enter)"}
+                {busy ? "Checking..." : "Next"}
+                <ArrowRight size={13} />
               </button>
             </div>
           </section>
         ) : step.stepType === "coding_probe" ? (
           <section className="space-y-4">
-            <div className="cadence-card p-4 space-y-2">
+            <div className="cadence-card p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs">
-                  <span
-                    className="px-2 py-0.5 rounded border font-mono-tabular"
-                    style={{ borderColor: "var(--border-subtle)" }}
-                  >
-                    Session B · Probe {step.completedGroups + 1}/{step.totalGroups}
+                  <span className="cadence-badge cadence-badge-neutral font-mono-tabular">
+                    <Code2 size={12} />
+                    Probe {step.completedGroups + 1}/{step.totalGroups}
                   </span>
                   <span
-                    className="px-2 py-0.5 rounded border font-mono-tabular"
-                    style={{
-                      borderColor: "var(--border-subtle)",
-                      color:
-                        step.executionMode === "sandbox"
-                          ? "var(--status-confirmed)"
-                          : "var(--status-provisional)",
-                    }}
+                    className={`cadence-badge ${
+                      step.executionMode === "sandbox"
+                        ? "cadence-badge-confirmed"
+                        : "cadence-badge-provisional"
+                    }`}
                   >
                     {step.executionMode === "sandbox"
-                      ? "SANDBOX VERIFIED · T1"
-                      : "MANUAL MODE · execution_verified=false · T3"}
+                      ? "Auto-graded test suite"
+                      : "Self-checked mode"}
                   </span>
                 </div>
-                <span className="text-xs font-mono-tabular" style={{ color: "var(--text-muted)" }}>
-                  12 min probe · Elo {step.probe.difficulty_elo}
+                <span className="text-xs font-mono-tabular text-muted">
+                  Target {step.probe.par_minutes} min
                 </span>
               </div>
 
-              <h2 className="text-base font-semibold m-0">{step.probe.title}</h2>
-              <p className="text-sm whitespace-pre-wrap m-0">{step.probe.prompt}</p>
-            </div>
+              <h2 className="text-base font-semibold m-0 text-ink">{step.probe.title}</h2>
+              <p className="text-sm whitespace-pre-wrap m-0 text-muted leading-relaxed">
+                {step.probe.prompt}
+              </p>
 
-            <PhaseTimer
-              key={step.probe.id}
-              itemId={step.probe.id}
-              onSessionUpdate={(sess, totalMs) => {
-                setTimerSession(sess);
-                setTimerTotalMs(totalMs);
-              }}
-            />
+              <div className="pt-3 border-t border-hairline">
+                <PhaseTimer
+                  key={step.probe.id}
+                  itemId={step.probe.id}
+                  onSessionUpdate={(sess, totalMs) => {
+                    setTimerSession(sess);
+                    setTimerTotalMs(totalMs);
+                  }}
+                />
+              </div>
+            </div>
 
             <CodeEditor
               value={sourceCode}
               language={me?.profile.target_language ?? "python"}
               onChange={setSourceCode}
+              onReset={() => {
+                if (me) {
+                  setSourceCode(step.probe.starter_templates[me.profile.target_language]);
+                }
+              }}
               ariaLabel="Diagnostic coding probe editor"
             />
 
@@ -574,10 +603,9 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 onClick={handleSkipCodingSession}
-                className="px-3 py-1.5 text-xs rounded border cursor-pointer"
-                style={{ borderColor: "var(--border-subtle)", color: "var(--text-ink)" }}
+                className="cadence-btn-secondary px-3.5 py-1.5 text-xs"
               >
-                Skip Coding Probes
+                Skip coding check
               </button>
 
               {step.executionMode === "sandbox" ? (
@@ -585,10 +613,9 @@ export default function OnboardingPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => handleSubmitProbe()}
-                  className="px-4 py-1.5 text-xs font-semibold rounded cursor-pointer"
-                  style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
+                  className="cadence-btn-primary px-4 py-1.5 text-xs"
                 >
-                  Run & Submit Probe (T1)
+                  {busy ? "Running tests..." : "Run & Submit"}
                 </button>
               ) : (
                 <div className="flex items-center gap-2">
@@ -596,53 +623,58 @@ export default function OnboardingPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleSubmitProbe(false)}
-                    className="px-3 py-1.5 text-xs rounded border cursor-pointer"
-                    style={{ borderColor: "var(--status-weak)", color: "var(--status-weak)" }}
+                    className="cadence-pill cadence-pill-weak text-xs py-1.5 px-3"
                   >
-                    Self-Report Failed (T3)
+                    Need more practice
                   </button>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => handleSubmitProbe(true)}
-                    className="px-4 py-1.5 text-xs font-semibold rounded cursor-pointer"
-                    style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
+                    className="cadence-btn-primary px-4 py-1.5 text-xs"
                   >
-                    Self-Report Solved (T3)
+                    Mark as solved
                   </button>
                 </div>
               )}
             </div>
           </section>
         ) : step.stepType === "cooldown" ? (
-          <section className="cadence-card p-5 space-y-4">
-            <h2 className="text-base font-semibold m-0">Diagnostic Retest Cooldown Active</h2>
-            <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-              Diagnostic retests are spaced by 14 days to prevent practice-effect inflation. Next
-              eligible retest:{" "}
-              <span className="font-mono-tabular" style={{ color: "var(--text-ink)" }}>
-                {new Date(step.nextAllowedAtMs).toLocaleString()}
+          <section className="cadence-card p-6 space-y-4">
+            <h2 className="text-base font-semibold m-0 text-ink">
+              Calibration Retest Cooldown Active
+            </h2>
+            <p className="text-sm text-muted m-0 leading-relaxed">
+              Full diagnostic retests are spaced by 14 days so practice effects don&apos;t distort
+              your skill model. Next eligible retest:{" "}
+              <span className="font-mono-tabular text-ink font-medium">
+                {new Date(step.nextAllowedAtMs).toLocaleDateString()}
               </span>{" "}
               ({Math.ceil(step.cooldownRemainingMs / 86_400_000)} day(s) remaining).
             </p>
             <div>
-              <a
+              <Link
                 href="/today"
-                className="inline-block px-4 py-2 text-xs font-semibold rounded no-underline"
-                style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
+                className="cadence-btn-primary px-4 py-2 text-xs no-underline inline-flex items-center gap-1.5"
               >
                 Return to Today
-              </a>
+                <ArrowRight size={13} />
+              </Link>
             </div>
           </section>
         ) : (
-          <section className="border border-hairline rounded-lg bg-elevated p-6 space-y-6">
+          <section className="cadence-card p-6 space-y-6">
             <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-accent">
+                <Sparkles size={13} />
+                Calibration complete
+              </div>
               <h2 className="text-lg font-semibold m-0 text-ink">Starting Readiness Summary</h2>
               <p className="text-sm text-muted m-0">
-                Skipped domains start gently so you build momentum on Day 1.
+                Any skipped domains start gently so you build early momentum on Day 1.
               </p>
             </div>
+
             <div className="space-y-4">
               {(["dsa", "sql", "core_cs"] as const).map((dom) => {
                 const est = step.domainEstimates[dom];
@@ -670,16 +702,10 @@ export default function OnboardingPage() {
                     </div>
                     <div className="cadence-progress-track">
                       <div
-                        className="cadence-progress-fill"
-                        style={{
-                          width: `${pct}%`,
-                          backgroundColor:
-                            pct >= 70
-                              ? "var(--status-confirmed)"
-                              : pct >= 42
-                                ? "var(--brand-fill)"
-                                : "var(--text-muted)",
-                        }}
+                        className={`cadence-progress-fill ${
+                          pct >= 70 ? "bg-confirmed" : pct >= 42 ? "bg-brand" : "bg-muted"
+                        }`}
+                        style={{ width: `${pct}%` }}
                       />
                     </div>
                   </div>
@@ -687,50 +713,39 @@ export default function OnboardingPage() {
               })}
             </div>
 
-            <div
-              className="border-t pt-4 space-y-2"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              <label htmlFor="onboard-lc" className="block text-xs font-medium">
-                Optional LeetCode username import (recent ACs enter at T4 PROVISIONAL)
+            <div className="border-t border-hairline pt-5 space-y-2.5">
+              <label htmlFor="onboard-lc" className="block text-xs font-medium text-ink">
+                Optional: Connect your LeetCode username to import recent solves
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   id="onboard-lc"
                   type="text"
+                  placeholder="your-leetcode-handle"
                   value={leetcodeUsername}
                   onChange={(e) => setLeetcodeUsername(e.target.value)}
-                  className="px-3 py-1.5 text-sm rounded border flex-1 min-w-48"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-subtle)",
-                    color: "var(--text-ink)",
-                  }}
+                  className="cadence-input flex-1 min-w-48"
                 />
                 <button
                   type="button"
                   disabled={busy || !leetcodeUsername.trim()}
                   onClick={handleImportLeetCode}
-                  className="px-3 py-1.5 text-xs rounded border cursor-pointer"
-                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-ink)" }}
+                  className="cadence-btn-secondary px-3.5 py-2 text-xs"
                 >
-                  Import Recent ACs
+                  Import Recent Solves
                 </button>
               </div>
-              {syncMessage && (
-                <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                  {syncMessage}
-                </p>
-              )}
+              {syncMessage && <p className="text-xs text-muted m-0">{syncMessage}</p>}
             </div>
 
             <button
               type="button"
               disabled={busy}
               onClick={handleSynthesizePlan}
-              className="cadence-btn-primary px-5 py-2.5 text-sm"
+              className="cadence-btn-primary px-5 py-2.5 text-sm inline-flex items-center gap-2"
             >
-              {busy ? "Building Your Plan..." : "Launch Day 1 Plan →"}
+              {busy ? "Building Your Plan..." : "Launch Day 1 Plan"}
+              <ArrowRight size={15} />
             </button>
           </section>
         )}
