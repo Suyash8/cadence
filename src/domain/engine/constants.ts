@@ -86,7 +86,7 @@ export const INVENTORY_CONSTANTS = {
 } as const;
 
 /**
- * FSRS-4.5 17 default weights matching the open-source reference implementation.
+ * FSRS-6 17 default weights matching the open-source reference implementation.
  */
 export const FSRS_CONSTANTS = {
   WEIGHTS: [

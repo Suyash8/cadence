@@ -76,19 +76,52 @@ export default function BillingSettingsPage() {
   async function handleExtendSprintPass() {
     setExtending(true);
     const tier = data?.entitlement.tier === "elite" ? "elite" : "pro";
-    const res = await apiFetch<{ orderId?: string; message?: string }>(
-      "/api/billing/razorpay/create",
-      {
-        method: "POST",
-        body: { tier, billingCycle: "sprint_90d" },
-      },
-    );
+    const res = await apiFetch<{
+      orderId?: string;
+      subscriptionId?: string;
+      keyId?: string;
+      amountMinor?: number;
+      currency?: string;
+      message?: string;
+    }>("/api/billing/razorpay/create", {
+      method: "POST",
+      body: { tier, billingCycle: "sprint_90d" },
+    });
     setExtending(false);
+    if (!res.ok) {
+      pushToast({
+        title: res.data?.message ?? res.error ?? "Unable to create extension order",
+        durationMs: 3600,
+      });
+      return;
+    }
+    const checkoutRef = res.data?.orderId ?? res.data?.subscriptionId;
+    if (res.data?.keyId && checkoutRef && typeof window !== "undefined") {
+      const win = window as unknown as {
+        Razorpay?: new (opts: Record<string, unknown>) => { open: () => void };
+      };
+      if (win.Razorpay) {
+        new win.Razorpay({
+          key: res.data.keyId,
+          order_id: res.data.orderId,
+          subscription_id: res.data.subscriptionId,
+          amount: res.data.amountMinor,
+          currency: res.data.currency ?? "INR",
+          name: "Cadence",
+          description: `Cadence ${tier.toUpperCase()} — 90-Day Sprint Pass`,
+        }).open();
+        return;
+      }
+      window.location.href = `/pricing?tier=${tier}&cycle=sprint_90d`;
+      return;
+    }
     pushToast({
-      title: res.ok
-        ? res.data?.message ?? `90-Day UPI Sprint extension order (${res.data?.orderId}) ready`
-        : "Unable to create extension order",
-      durationMs: 3200,
+      title:
+        res.data?.message ??
+        (checkoutRef
+          ? `90-Day Sprint Pass (${checkoutRef}) prepared. Open Pricing to complete checkout.`
+          : "Open Pricing to complete your 90-Day Sprint Pass extension."),
+      durationMs: 3600,
     });
   }
 

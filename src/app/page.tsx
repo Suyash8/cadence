@@ -11,7 +11,7 @@ import {
 import { ThemeToggle } from "./_components/ThemeToggle";
 
 const PROOF_METRICS = [
-  { value: "72", label: WORKSPACE_COPY["proof.stat1"], sub: "42 DSA · 8 SQL · 22 Core CS" },
+  { value: "120", label: WORKSPACE_COPY["proof.stat1"], sub: "61 DSA · 15 SQL · 44 Core CS" },
   { value: "36", label: WORKSPACE_COPY["proof.stat2"], sub: "Real PGlite PostgreSQL 16" },
   { value: "1,000", label: WORKSPACE_COPY["proof.stat3"], sub: "Monte Carlo pass odds" },
   { value: "3", label: WORKSPACE_COPY["proof.stat4"], sub: "Starter · Pro · Elite (UPI & USD)" },
@@ -181,6 +181,15 @@ export default async function HomePage() {
             <a href="#pricing" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
               Pricing
             </a>
+            <Link href="/terms" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
+              Terms
+            </Link>
+            <Link href="/privacy" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
+              Privacy
+            </Link>
+            <Link href="/refund" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
+              Refunds
+            </Link>
             <Link href="/login" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
               Sign in
             </Link>

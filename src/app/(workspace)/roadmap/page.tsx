@@ -29,11 +29,11 @@ import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { useWorkspace, type DagNodeDto } from "../../_components/WorkspaceContext";
 
 interface ProfileSkillDto {
-  subskill_id: string;
+  id: string;
   elo: number;
-  bkt_p_known: number;
-  evidence_count: number;
-  verification_state: string;
+  p_mastery: number;
+  counted_solves: number;
+  verification_state?: string;
 }
 
 interface ProfileApiMinimal {
@@ -107,15 +107,15 @@ function computeTopologicalLayout(
     maxRows = Math.max(maxRows, colNodes.length);
     colNodes.forEach((node, rowIdx) => {
       const s = skillMap.get(node.id);
-      const pKnown = s ? s.bkt_p_known : 0;
-      const attempts = s ? s.evidence_count : 0;
+      const pKnown = s ? s.p_mastery : 0;
+      const attempts = s ? s.counted_solves : 0;
       const roiPct = leverMap.get(node.id) ?? (pKnown < 0.7 ? Number(((1 - pKnown) * 4.2).toFixed(1)) : 0.8);
       const isTopBottleneck = node.id === topBottleneckId || (roiPct >= 4.5 && attempts > 0);
       const planLocked = Boolean(node.locked);
       const locked =
         planLocked ||
         (node.prerequisites.length > 0 &&
-          node.prerequisites.every((pid) => (skillMap.get(pid)?.bkt_p_known ?? 0) < 0.45));
+          node.prerequisites.every((pid) => (skillMap.get(pid)?.p_mastery ?? 0) < 0.45));
 
       const status = translateSkillTelemetry({
         pKnown,
@@ -193,7 +193,7 @@ function RoadmapDagInner() {
 
   const skillMap = useMemo(() => {
     const m = new Map<string, ProfileSkillDto>();
-    for (const s of profile?.skills ?? []) m.set(s.subskill_id, s);
+    for (const s of profile?.skills ?? []) m.set(s.id, s);
     return m;
   }, [profile?.skills]);
 

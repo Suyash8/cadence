@@ -11,7 +11,7 @@ const SHORTCUT_GROUPS: Array<{
     title: "Global Navigation (Two-Key Chords)",
     items: [
       { label: "Today's Queue (Focus Studio)", chord: ["G", "T"] },
-      { label: "72-Node Skill Dependency Graph", chord: ["G", "R"] },
+      { label: "120-Node Skill Dependency Graph", chord: ["G", "R"] },
       { label: "Practice Hub & Speedrun", chord: ["G", "P"] },
       { label: "Executive Readiness & Telemetry", chord: ["G", "M"] },
       { label: "AI Bridge Prompt Compiler", chord: ["G", "B"] },
@@ -42,7 +42,7 @@ const SHORTCUT_GROUPS: Array<{
     title: "Skill Graph & Practice Hub",
     items: [
       { label: "Focus Inline Search / Filter", keys: ["/"] },
-      { label: "Zoom In / Zoom Out / Fit All 72 Nodes", keys: ["+", "-", "0"] },
+      { label: "Zoom In / Zoom Out / Fit All 120 Nodes", keys: ["+", "-", "0"] },
     ],
   },
 ];

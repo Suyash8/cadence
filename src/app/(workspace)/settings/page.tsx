@@ -219,7 +219,12 @@ export default function SettingsPage() {
             </button>
           ))}
           <Link
-            href="/settings/billing"
+            href="/bridge"
+            className="flex h-9 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] no-underline"
+          >
+            AI Bridge
+          </Link>
+            <Link href="/settings/billing"
             className="flex h-9 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[13px] font-medium text-[var(--brand-text)] hover:bg-[var(--brand-soft)] no-underline"
           >
             <CreditCard size={14} />
@@ -289,8 +294,8 @@ export default function SettingsPage() {
                       className="cadence-input"
                     >
                       <option value="python">Python 3</option>
-                      <option value="cpp">C++20</option>
-                      <option value="java">Java 21</option>
+                      <option value="cpp">C++</option>
+                      <option value="java">Java</option>
                       <option value="go">Go</option>
                     </select>
                   </div>
@@ -310,8 +315,8 @@ export default function SettingsPage() {
                     <div className="flex flex-wrap gap-2">
                       {(
                         [
-                          { id: "step_by_step", label: "Step-by-Step Hand-Holding" },
-                          { id: "concise", label: "Concise Staff-Level" },
+                          { id: "step_by_step", label: "Step-by-step guided" },
+                          { id: "concise", label: "Concise" },
                         ] as const
                       ).map((opt) => (
                         <button
@@ -458,7 +463,7 @@ export default function SettingsPage() {
               <section className="cadence-card p-6 space-y-3">
                 <h2 className="type-h3 m-0 text-[var(--text-ink)]">Export Full JSON Snapshot</h2>
                 <p className="m-0 text-[13px] text-[var(--text-secondary)]">
-                  Download a deterministic timestamped backup of all 72 skill records, FSRS
+                  Download a deterministic timestamped backup of all 120 skill records, FSRS
                   intervals, and attempt history.
                 </p>
                 <div>
@@ -472,7 +477,7 @@ export default function SettingsPage() {
               <section className="rounded-[8px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] p-6 space-y-3">
                 <h2 className="type-h3 m-0 text-[var(--status-weak)]">Danger Zone</h2>
                 <p className="m-0 text-[13px] text-[var(--text-secondary)]">
-                  Delete account and all 72 skill records permanently. Export your JSON snapshot
+                  Delete account and all 120 skill records permanently. Export your JSON snapshot
                   first — there is no undo.
                 </p>
                 <div>
@@ -495,8 +500,8 @@ export default function SettingsPage() {
           setConfirmResetText("");
           setDeletePassword("");
         }}
-        title="Delete account and 72 skill records?"
-        description={WORKSPACE_COPY["confirm.wipeProgress"]}
+        title="Delete account and 120 skill records?"
+        description={WORKSPACE_COPY["confirm.deleteAccount"]}
         dismissOnBackdrop={false}
         footer={
           <>

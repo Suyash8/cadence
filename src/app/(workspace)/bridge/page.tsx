@@ -116,7 +116,7 @@ export default function BridgePage() {
     [learnerContext],
   );
 
-  // Compile Bridge 2.0 template + register server prompt_id
+  // Compile AI Bridge template + register server prompt_id
   const handleCompile = useCallback(
     async (e?: FormEvent) => {
       e?.preventDefault();
@@ -359,7 +359,7 @@ export default function BridgePage() {
   }
 
   if (authLoading) {
-    return <WorkspaceSkeleton label="Loading AI Bridge 2.0..." />;
+    return <WorkspaceSkeleton label="Loading AI Bridge..." />;
   }
 
   const repairPrompt =
@@ -412,7 +412,7 @@ export default function BridgePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="type-micro text-[var(--brand-text)]">DIRECT AI &amp; BRIDGE 2.0</div>
+          <div className="type-micro text-[var(--brand-text)]">DIRECT AI &amp; BRIDGE</div>
           <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["bridge.title"]}</h1>
           <p className="m-0 max-w-2xl text-[13.5px] text-[var(--text-secondary)]">
             Generate targeted drills in 1 click on Pro/Elite, or validate custom JSON bundles with

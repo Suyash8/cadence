@@ -62,7 +62,7 @@ const TRACK_CARDS = [
   {
     id: "general_swe",
     title: "General SWE",
-    body: "Balanced DSA, SQL, and Core CS across 72 nodes.",
+    body: "Balanced DSA, SQL, and Core CS across 120 nodes.",
     sprintDays: 30,
   },
   {
@@ -659,7 +659,7 @@ export default function OnboardingPage() {
               <div className="flex items-center gap-1.5">
                 {(
                   [
-                    { id: "step_by_step", label: "Step-by-Step Hand-Holding" },
+                    { id: "step_by_step", label: "Step-by-step guided" },
                     { id: "concise", label: "Concise" },
                   ] as const
                 ).map((opt) => (
@@ -859,7 +859,7 @@ export default function OnboardingPage() {
                 {WORKSPACE_COPY["onb.step3.title"]}
               </h1>
               <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
-                Your 72-node Skill DAG is seeded. Today&apos;s Queue prioritizes the highest-ROI
+                Your 120-node Skill DAG is seeded. Today&apos;s Queue prioritizes the highest-ROI
                 bottlenecks first.
               </p>
             </div>

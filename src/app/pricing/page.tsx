@@ -38,7 +38,7 @@ export default async function PricingPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-12 md:px-8 md:py-16">
+      <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-12 md:px-8 md:py-16">
         <PricingClient initialCurrency={initialCurrency} />
       </main>
     </div>

@@ -73,10 +73,18 @@ export async function apiFetch<T>(
         }
       }
       const errMsg =
+        (typeof parsed?.message === "string" ? parsed.message : null) ??
         (typeof parsed?.error === "string" ? parsed.error : null) ??
         (errors.length > 0 ? errors.join("; ") : null) ??
         `Request failed (HTTP ${res.status})`;
-      return { ok: false, status: res.status, data: null, error: errMsg, errors };
+      // Preserve parsed error payload (e.g. HTTP 402 requiredTier, code, resetsAtIso) for UpgradeModal
+      return {
+        ok: false,
+        status: res.status,
+        data: (parsed as T | null) ?? null,
+        error: errMsg,
+        errors,
+      };
     }
 
     return {

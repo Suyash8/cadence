@@ -67,7 +67,7 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
       if (!res.ok || !res.data) {
         setStatus({
           tier,
-          message: "Please sign in first to start UPI checkout.",
+          message: res.status === 401 ? "Please sign in first to start UPI checkout." : (res.error ?? "Unable to initialize UPI checkout right now."),
         });
         return;
       }
@@ -123,7 +123,7 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
       if (!res.ok) {
         setStatus({
           tier,
-          message: "Please sign in first to start Stripe Checkout.",
+          message: res.status === 401 ? "Please sign in first to start Stripe Checkout." : (res.error ?? "Unable to initialize Stripe Checkout right now."),
         });
         return;
       }
@@ -147,9 +147,9 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
     <div className="space-y-10">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl space-y-2">
-          <div className="type-micro text-[var(--brand-text)]">CADENCE 4.0 COMMERCIAL PLANS</div>
+          <div className="type-micro text-[var(--brand-text)]">CADENCE PLANS</div>
           <h1 className="type-h1 m-0 text-[var(--text-ink)]">
-            Fair, transparent plans for every stage of your prep.
+            Choose a plan for your interview timeline.
           </h1>
           <p className="m-0 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
             Zero-loss downgrades, prepaid 90-day UPI Sprint Passes with no auto-renew, and instant
@@ -182,7 +182,7 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
 
       {status && (
         <div
-          role="status"
+          role="alert"
           className="rounded-[8px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-4 py-3 text-[13px] text-[var(--text-ink)]"
         >
           {status.message}
@@ -208,7 +208,7 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="type-h3 m-0 text-[var(--text-ink)]">{plan.name}</h2>
-                      {isPro && <Badge variant="bottleneck">Most Popular</Badge>}
+                      {isPro && <Badge variant="bottleneck">Recommended</Badge>}
                       {tierKey === "elite" && <Badge variant="confirmed">Staff / L5</Badge>}
                     </div>
                     <p className="mt-1 mb-0 text-[12.5px] text-[var(--text-muted)]">
