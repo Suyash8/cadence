@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeftRight,
   BarChart3,
   CalendarCheck,
   FastForward,
@@ -9,7 +10,6 @@ import {
   RefreshCw,
   Search,
   Settings,
-  Sparkles,
   SunMoon,
   Target,
   X,
@@ -42,7 +42,7 @@ function renderIcon(kind: PaletteItem["icon"]) {
     case "practice":
       return <FlaskConical {...props} />;
     case "bridge":
-      return <Sparkles {...props} />;
+      return <ArrowLeftRight {...props} />;
     case "settings":
       return <Settings {...props} />;
     default:
@@ -109,7 +109,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "nav-bridge",
         group: "Pages",
-        label: "Bring Your Own AI",
+        label: "Custom Packs",
         hint: "5",
         icon: "bridge",
         onSelect: () => router.push("/bridge"),

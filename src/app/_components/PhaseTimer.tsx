@@ -1,5 +1,6 @@
 "use client";
 
+import { Pause, Play, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, makeClientEventId } from "./api-client";
 
@@ -34,11 +35,10 @@ function formatMs(ms: number): string {
 const PHASES: ReadonlyArray<{
   id: "think" | "code" | "debug";
   label: string;
-  suggestedMin: number;
 }> = [
-  { id: "think", label: "Think", suggestedMin: 3 },
-  { id: "code", label: "Code", suggestedMin: 7 },
-  { id: "debug", label: "Debug", suggestedMin: 2 },
+  { id: "think", label: "Think" },
+  { id: "code", label: "Code" },
+  { id: "debug", label: "Debug" },
 ];
 
 export function PhaseTimer({
@@ -59,7 +59,6 @@ export function PhaseTimer({
     onSessionUpdateRef.current = onSessionUpdate;
   }, [onSessionUpdate]);
 
-  // Restore existing active timer session for this item (reload persistence §3)
   useEffect(() => {
     let active = true;
     setSession(null);
@@ -113,12 +112,7 @@ export function PhaseTimer({
         setSession(res.data.session);
         setTickMs(Date.now());
         onSessionUpdateRef.current?.(res.data.session, res.data.totalActiveMs);
-
-        if (res.data.idleGapDetected) {
-          setNotice("Idle gap > 90s recorded; paused inactive interval.");
-        } else {
-          setNotice(null);
-        }
+        setNotice(res.data.idleGapDetected ? "Paused after idle time." : null);
       } finally {
         inFlightRef.current = false;
         setBusy(false);
@@ -127,7 +121,6 @@ export function PhaseTimer({
     [itemId, session],
   );
 
-  // Local 1-second display tick + 15-second server heartbeat while running
   useEffect(() => {
     if (!session || session.pausedAt !== null || session.completedAt !== null) {
       return;
@@ -142,7 +135,6 @@ export function PhaseTimer({
     };
   }, [sendAction, session]);
 
-  // Listen to global `Space` and `T` keyboard shortcuts
   useEffect(() => {
     function onToggle() {
       if (!session) {
@@ -190,112 +182,95 @@ export function PhaseTimer({
   const totalMs = thinkMs + codeMs + debugMs;
 
   return (
-    <div className="cadence-card p-3 space-y-2.5" data-cadence-timer="true">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <span
-            className="text-xs uppercase tracking-wider font-medium"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Phase Timer (server-backed)
-          </span>
-          <span className="text-xl font-semibold font-mono-tabular" aria-live="off">
-            {formatMs(totalMs)}
-          </span>
-          {session && session.idleGapCount > 0 && (
-            <span
-              className="text-xs font-mono-tabular px-1.5 py-0.5 rounded border"
-              style={{ borderColor: "var(--border-subtle)", color: "var(--status-provisional)" }}
-            >
-              IDLE GAPS: {session.idleGapCount}
-            </span>
-          )}
-        </div>
+    <div className="flex flex-wrap items-center justify-between gap-3" data-cadence-timer="true">
+      {/* Inline clock + play/pause/stop */}
+      <div className="flex items-center gap-2.5">
+        <span className="font-mono-tabular text-base font-semibold text-ink" aria-live="off">
+          {formatMs(totalMs)}
+        </span>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {!session && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => sendAction("phase_start", "think")}
-              className="px-3 py-1 text-xs font-semibold rounded cursor-pointer"
-              style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
-            >
-              Start Timer (Space)
-            </button>
-          )}
-          {session && session.completedAt === null && session.pausedAt === null && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => sendAction("pause")}
-              className="px-2.5 py-1 text-xs font-medium rounded border cursor-pointer"
-              style={{ borderColor: "var(--border-subtle)", color: "var(--text-ink)" }}
-            >
-              Pause (Space)
-            </button>
-          )}
-          {session && session.completedAt === null && session.pausedAt !== null && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => sendAction("resume")}
-              className="px-2.5 py-1 text-xs font-semibold rounded cursor-pointer"
-              style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
-            >
-              Resume (Space)
-            </button>
-          )}
-          {session && session.completedAt === null && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => sendAction("complete")}
-              className="px-2.5 py-1 text-xs font-medium rounded border cursor-pointer"
-              style={{ borderColor: "var(--border-subtle)", color: "var(--text-ink)" }}
-            >
-              Stop & Lock
-            </button>
-          )}
-        </div>
+        {!session && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void sendAction("phase_start", "think")}
+            className="cadence-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
+            title="Start timer (Space)"
+          >
+            <Play size={12} strokeWidth={2} />
+            Start
+          </button>
+        )}
+        {session && session.completedAt === null && session.pausedAt === null && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void sendAction("pause")}
+            className="cadence-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
+            title="Pause timer (Space)"
+          >
+            <Pause size={12} strokeWidth={2} />
+            Pause
+          </button>
+        )}
+        {session && session.completedAt === null && session.pausedAt !== null && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void sendAction("resume")}
+            className="cadence-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
+            title="Resume timer (Space)"
+          >
+            <Play size={12} strokeWidth={2} />
+            Resume
+          </button>
+        )}
+        {session && session.completedAt === null && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void sendAction("complete")}
+            aria-label="Stop timer"
+            title="Stop timer"
+            className="p-1.5 rounded-md text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
+          >
+            <Square size={12} strokeWidth={2} />
+          </button>
+        )}
+        {notice && <span className="text-[11px] text-muted">{notice}</span>}
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      {/* Segmented Think / Code / Debug */}
+      <div
+        className="inline-flex items-center rounded-md border border-hairline bg-surface p-0.5"
+        role="group"
+        aria-label="Timer phase"
+      >
         {PHASES.map((ph) => {
-          const ms = ph.id === "think" ? thinkMs : ph.id === "code" ? codeMs : debugMs;
           const activePhase = session?.currentPhase === ph.id && session?.completedAt === null;
+          const ms = ph.id === "think" ? thinkMs : ph.id === "code" ? codeMs : debugMs;
+          const mins = Math.floor(ms / 60_000);
           return (
             <button
               key={ph.id}
               type="button"
               disabled={busy || Boolean(session && session.completedAt !== null)}
-              onClick={() => sendAction("phase_start", ph.id)}
-              className="p-2 rounded border text-left cursor-pointer"
+              onClick={() => void sendAction("phase_start", ph.id)}
+              className="px-2.5 py-1 text-xs rounded-[4px] border-0 cursor-pointer transition-colors inline-flex items-center gap-1"
               style={{
-                borderColor: activePhase ? "var(--accent-text)" : "var(--border-subtle)",
-                backgroundColor: activePhase ? "var(--bg-canvas)" : "var(--bg-surface)",
+                backgroundColor: activePhase ? "var(--bg-elevated)" : "transparent",
+                color: activePhase ? "var(--text-ink)" : "var(--text-muted)",
+                fontWeight: activePhase ? 600 : 500,
               }}
             >
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium">{ph.label}</span>
-                <span style={{ color: "var(--text-muted)" }}>~{ph.suggestedMin}m</span>
-              </div>
-              <div className="font-mono-tabular text-sm font-semibold mt-0.5">{formatMs(ms)}</div>
+              {ph.label}
+              {mins > 0 && (
+                <span className="font-mono-tabular text-[10px] opacity-75">{mins}m</span>
+              )}
             </button>
           );
         })}
       </div>
-
-      {notice && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-xs m-0"
-          style={{ color: "var(--status-provisional)" }}
-        >
-          {notice}
-        </p>
-      )}
     </div>
   );
 }

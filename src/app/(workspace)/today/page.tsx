@@ -11,12 +11,9 @@ import {
   ExternalLink,
   FastForward,
   Flag,
-  Flame,
-  Info,
+  MoreHorizontal,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
-  Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -29,11 +26,9 @@ import { useToast } from "../../_components/ToastProvider";
 import {
   FAILURE_TAG_ORDER,
   explainPlanItemReason,
-  formatBadgeLabel,
   formatBlockTitle,
   formatFailureTag,
   formatNextReview,
-  formatVerificationState,
 } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
 
@@ -62,11 +57,14 @@ interface SyncedItemDto {
   matchedItemId: string | null;
 }
 
-const BLOCK_ORDER: ReadonlyArray<{
-  key: "recall" | "core" | "verify_remedial" | "timed_stretch";
-}> = [{ key: "recall" }, { key: "core" }, { key: "verify_remedial" }, { key: "timed_stretch" }];
+const BLOCK_ORDER: ReadonlyArray<"recall" | "core" | "verify_remedial" | "timed_stretch"> = [
+  "recall",
+  "core",
+  "verify_remedial",
+  "timed_stretch",
+];
 
-const QUICK_FAILURE_TAGS = FAILURE_TAG_ORDER.slice(0, 7);
+const QUICK_FAILURE_TAGS = FAILURE_TAG_ORDER.slice(0, 6);
 
 function TodayWorkspace() {
   const searchParams = useSearchParams();
@@ -81,26 +79,26 @@ function TodayWorkspace() {
     refreshPlan,
     optimisticCompletePlanItem,
     optimisticFlagItem,
+    developerMode,
   } = useWorkspace();
   const { pushToast } = useToast();
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [scratchpads, setScratchpads] = useState<Record<string, string>>({});
   const [showScratchpad, setShowScratchpad] = useState(false);
-  const [showInspector, setShowInspector] = useState(false);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const overflowRef = useRef<HTMLDivElement | null>(null);
 
-  // Server-backed timer state
   const [timerSession, setTimerSession] = useState<TimerSessionDto | null>(null);
   const [timerMs, setTimerMs] = useState(0);
 
-  // 2-second segmented pill logger state
-  const [solved, setSolved] = useState(true);
-  const [hintsUsed, setHintsUsed] = useState<0 | 1 | 2 | 3>(0);
-  const [confidence, setConfidence] = useState<1 | 2 | 3 | 4 | 5>(3);
+  // Sticky 1-row completion bar state
+  const [outcomeMode, setOutcomeMode] = useState<"none" | "solved" | "stuck">("none");
+  const [hintsUsed, setHintsUsed] = useState<0 | 1 | 2>(0);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
-  // Focus-return LeetCode auto-sync state
+  // Focus-return LeetCode sync state
   const [matchedExternalAc, setMatchedExternalAc] = useState<SyncedItemDto | null>(null);
   const [recentSynced, setRecentSynced] = useState<SyncedItemDto[]>([]);
   const openedExternalRef = useRef<{ itemId: string; title: string; openedAt: number } | null>(
@@ -108,10 +106,21 @@ function TodayWorkspace() {
   );
   const lastAutoSyncRef = useRef(0);
 
-  // Select initial item or honor ?item=... from Cmd+K
+  useEffect(() => {
+    if (!overflowOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (overflowRef.current && !overflowRef.current.contains(e.target as Node)) {
+        setOverflowOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [overflowOpen]);
+
   useEffect(() => {
     if (requestedItemId) {
       setSelectedItemId(requestedItemId);
+      setOutcomeMode("none");
       return;
     }
     const items = planToday?.plan?.items ?? [];
@@ -133,19 +142,22 @@ function TodayWorkspace() {
     activeCatalogItem?.domain === "sql" ? "sql" : (me?.profile.target_language ?? "python");
   const scratchpad = selectedItemId ? (scratchpads[selectedItemId] ?? "") : "";
 
+  const selectItem = useCallback((id: string) => {
+    setSelectedItemId(id);
+    setOutcomeMode("none");
+    setHintsUsed(0);
+    setSelectedTags([]);
+    setMatchedExternalAc(null);
+    setShowScratchpad(false);
+  }, []);
+
   const selectNextUnfinished = useCallback(
     (justCompletedId?: string) => {
       const items = plan?.items ?? [];
       const next = items.find((it) => !it.completed && it.item_id !== justCompletedId);
-      if (next) {
-        setSelectedItemId(next.item_id);
-        setSolved(true);
-        setHintsUsed(0);
-        setSelectedTags([]);
-        setMatchedExternalAc(null);
-      }
+      if (next) selectItem(next.item_id);
     },
-    [plan],
+    [plan, selectItem],
   );
 
   const runLeetCodeSync = useCallback(
@@ -161,20 +173,16 @@ function TodayWorkspace() {
         }
         return;
       }
-
       const res = await apiFetch<{
         unavailable?: boolean;
         reason?: string;
         newlySynced?: SyncedItemDto[];
-      }>("/api/leetcode/sync", {
-        method: "POST",
-        body: { username },
-      });
+      }>("/api/leetcode/sync", { method: "POST", body: { username } });
 
       if (!res.ok || !res.data || res.data.unavailable) {
         if (!silent) {
           pushToast({
-            title: "LeetCode sync unavailable",
+            title: "Sync unavailable",
             description: res.data?.reason ?? "Could not reach LeetCode right now.",
             tone: "error",
           });
@@ -192,36 +200,22 @@ function TodayWorkspace() {
         );
         if (match) {
           setMatchedExternalAc(match);
-          pushToast({
-            title: `Detected solve: ${match.title}`,
-            description: "Click Log Attempt below to credit your progress and update mastery.",
-            tone: "success",
-          });
+          pushToast({ title: `Detected solve: ${match.title}`, tone: "success" });
         } else if (!silent) {
-          pushToast({
-            title: `Synced ${synced.length} new submission(s)`,
-            description: "Your recent LeetCode solves have been added.",
-            tone: "success",
-          });
+          pushToast({ title: `Synced ${synced.length} new submission(s)`, tone: "success" });
         }
         void refreshPlan();
       } else if (!silent) {
-        pushToast({
-          title: "Already up to date",
-          description: "No new LeetCode submissions since your last sync.",
-          tone: "info",
-        });
+        pushToast({ title: "Already up to date", tone: "info" });
       }
     },
     [me?.profile.leetcode_username, pushToast, refreshPlan, selectedItemId],
   );
 
-  // Focus-return auto-sync after opening an external LeetCode problem
   useEffect(() => {
     function handleReturn() {
       if (document.visibilityState !== "visible") return;
-      if (!openedExternalRef.current) return;
-      if (!me?.profile.leetcode_username) return;
+      if (!openedExternalRef.current || !me?.profile.leetcode_username) return;
       const now = Date.now();
       if (now - openedExternalRef.current.openedAt < 10_000) return;
       if (now - lastAutoSyncRef.current < 30_000) return;
@@ -236,14 +230,8 @@ function TodayWorkspace() {
     };
   }, [me?.profile.leetcode_username, runLeetCodeSync]);
 
-  async function handleLogAttempt(
-    e?: FormEvent<HTMLFormElement>,
-    overrideTier?: "T2" | "T3",
-    overrideSolved?: boolean,
-  ): Promise<void> {
-    e?.preventDefault();
+  async function handleSaveAttempt(isSolved: boolean, overrideTier?: "T2" | "T3"): Promise<void> {
     if (!selectedItemId) return;
-    const isSolved = overrideSolved ?? solved;
     const submittedTier =
       overrideTier ??
       (matchedExternalAc && matchedExternalAc.matchedItemId === selectedItemId && timerSession
@@ -265,9 +253,7 @@ function TodayWorkspace() {
       });
     }
 
-    if (isSolved) {
-      optimisticCompletePlanItem(selectedItemId);
-    }
+    if (isSolved) optimisticCompletePlanItem(selectedItemId);
 
     const res = await apiFetch<AttemptFeedbackPayload>("/api/attempts", {
       method: "POST",
@@ -280,7 +266,6 @@ function TodayWorkspace() {
         timed: Boolean(activeTimerId),
         ...(activeTimerId ? { timerSessionId: activeTimerId } : {}),
         ...(timerMs > 0 ? { elapsedMinutes: Math.max(0.5, timerMs / 60_000) } : {}),
-        confidence,
         patternCorrect: isSolved ? true : !selectedTags.includes("wrong_pattern"),
         failureTags: isSolved ? [] : selectedTags,
         isProbeAttempt: activePlanItem?.badge === "VERIFY-PROBE",
@@ -301,30 +286,18 @@ function TodayWorkspace() {
     const fb = res.data.feedback;
     const primaryDelta = fb?.skillDeltas[0];
     const badges: string[] = [];
-    let title = isSolved ? "Nice work — attempt logged" : "Logged for review";
-    let description: string | undefined;
-
+    let title = isSolved ? "Logged solve" : "Scheduled for follow-up";
     if (primaryDelta) {
       const eloDiff = primaryDelta.eloAfter - primaryDelta.eloBefore;
       const sign = eloDiff >= 0 ? "+" : "";
-      badges.push(`Elo ${sign}${eloDiff} (${primaryDelta.eloBefore} → ${primaryDelta.eloAfter})`);
-      const mBefore = Math.round(primaryDelta.masteryBefore * 100);
+      badges.push(`Elo ${sign}${eloDiff}`);
       const mAfter = Math.round(primaryDelta.masteryAfter * 100);
       const skillTitle = skillNameMap.get(primaryDelta.subskillId) ?? "Skill";
-      badges.push(`${skillTitle} ${mBefore}% → ${mAfter}%`);
-      if (primaryDelta.newlyConfirmed) {
-        title = `Skill Mastered: ${skillTitle}`;
-      }
+      badges.push(`${skillTitle} ${mAfter}%`);
+      if (primaryDelta.newlyConfirmed) title = `Mastered: ${skillTitle}`;
     }
-
     const nextRevLabel = formatNextReview(fb?.nextReviewDays ?? null);
-    if (nextRevLabel) {
-      badges.push(nextRevLabel);
-    }
-
-    if (!isSolved && selectedTags.length > 0) {
-      description = `Tagged: ${selectedTags.map((t) => formatFailureTag(t, true)).join(", ")}. We'll schedule a targeted follow-up.`;
-    }
+    if (nextRevLabel) badges.push(nextRevLabel);
 
     const hasNext = Boolean(
       plan?.items.find((it) => !it.completed && it.item_id !== selectedItemId),
@@ -332,19 +305,20 @@ function TodayWorkspace() {
 
     pushToast({
       title,
-      ...(description ? { description } : {}),
       tone: isSolved ? "reward" : "info",
       badges,
       ...(isSolved && hasNext
         ? {
             action: {
-              label: "Next Problem",
+              label: "Next problem",
               onClick: () => selectNextUnfinished(selectedItemId),
             },
           }
         : {}),
     });
 
+    setOutcomeMode("none");
+    setHintsUsed(0);
     setSelectedTags([]);
     setMatchedExternalAc(null);
     openedExternalRef.current = null;
@@ -367,15 +341,9 @@ function TodayWorkspace() {
       },
     });
     if (res.ok) {
-      pushToast({
-        title: `Tagged ${item.title}`,
-        description: `Saved "${formatFailureTag(tag)}" to sharpen your next recommendations.`,
-        tone: "success",
-      });
+      pushToast({ title: `Saved: ${formatFailureTag(tag, true)}`, tone: "success" });
       setRecentSynced((prev) => prev.filter((s) => s.submissionId !== item.submissionId));
       void refreshPlan();
-    } else {
-      pushToast({ title: res.error ?? "Could not tag item", tone: "error" });
     }
   }
 
@@ -386,41 +354,36 @@ function TodayWorkspace() {
       body: { itemId, reason: "Flagged from Today workspace" },
     });
     if (res.ok) {
-      pushToast({
-        title: "Problem removed from your queue",
-        description: "We won't recommend this item again.",
-        tone: "info",
-      });
+      pushToast({ title: "Removed from queue", tone: "info" });
       void refreshPlan();
     } else {
-      pushToast({ title: res.error ?? "Could not flag item", tone: "error" });
+      pushToast({ title: res.error ?? "Could not remove item", tone: "error" });
     }
   }
 
   async function handlePullForward(): Promise<void> {
+    setOverflowOpen(false);
     setBusy(true);
     const res = await apiFetch<{ pulledItems: unknown[]; alreadyApplied: boolean }>(
       "/api/plan/pull-forward",
-      {
-        method: "POST",
-        body: { clientEventId: makeClientEventId("pull") },
-      },
+      { method: "POST", body: { clientEventId: makeClientEventId("pull") } },
     );
     setBusy(false);
     if (!res.ok || !res.data) {
-      pushToast({ title: res.error ?? "Could not pull forward items", tone: "error" });
+      pushToast({ title: res.error ?? "Could not add extra practice", tone: "error" });
       return;
     }
     pushToast({
       title: res.data.alreadyApplied
         ? "Extra practice already added today"
-        : `Added ${res.data.pulledItems.length} fresh problem(s)`,
+        : `Added ${res.data.pulledItems.length} problem(s)`,
       tone: res.data.alreadyApplied ? "info" : "success",
     });
     void refreshPlan();
   }
 
   async function handleCloseDay(): Promise<void> {
+    setOverflowOpen(false);
     setBusy(true);
     const res = await apiFetch<{ alreadyClosed: boolean }>("/api/plan/close-day", {
       method: "POST",
@@ -428,22 +391,22 @@ function TodayWorkspace() {
     });
     setBusy(false);
     if (!res.ok || !res.data) {
-      pushToast({ title: res.error ?? "Could not wrap up today", tone: "error" });
+      pushToast({ title: res.error ?? "Could not wrap up day", tone: "error" });
       return;
     }
     pushToast({
       title: res.data.alreadyClosed
-        ? "Today is already wrapped up"
-        : "Great session — tomorrow's plan is ready",
+        ? "Already wrapped up today"
+        : "Wrapped up — tomorrow's plan is ready",
       tone: "success",
     });
     void refreshPlan();
   }
 
-  function toggleTag(tag: string): void {
-    setSelectedTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
-    );
+  function handleFormSubmit(e: FormEvent<HTMLFormElement>): void {
+    e.preventDefault();
+    if (outcomeMode === "solved") void handleSaveAttempt(true);
+    else if (outcomeMode === "stuck") void handleSaveAttempt(false);
   }
 
   if (authLoading || (!planToday && planLoading)) {
@@ -451,22 +414,20 @@ function TodayWorkspace() {
   }
 
   const allItems = plan?.items ?? [];
-  const completedItemsCount = allItems.filter((i) => i.completed).length;
+  const completedCount = allItems.filter((i) => i.completed).length;
   const remainingMinutes = allItems
     .filter((i) => !i.completed)
     .reduce((sum, i) => sum + i.expected_minutes, 0);
   const progressPct =
-    allItems.length > 0 ? Math.round((completedItemsCount / allItems.length) * 100) : 0;
+    allItems.length > 0 ? Math.round((completedCount / allItems.length) * 100) : 0;
   const summary = planToday?.summary;
+
   const activePrimarySubskillId =
     activeCatalogItem?.subskills[0] ?? activePlanItem?.subskills[0] ?? "";
-  const activePrimarySkillName =
-    skillNameMap.get(activePrimarySubskillId) ?? "your target interview track";
+  const activePrimarySkillName = skillNameMap.get(activePrimarySubskillId) ?? "Core Practice";
   const activeRecentFailure = activePrimarySubskillId
     ? planToday?.recentFailuresBySkill?.[activePrimarySubskillId]
     : undefined;
-
-  const isExternalProblem = Boolean(activeCatalogItem?.url);
   const coachingNote = explainPlanItemReason({
     badge: activePlanItem?.badge ?? "CORE",
     skillName: activePrimarySkillName,
@@ -474,67 +435,26 @@ function TodayWorkspace() {
     recentFailureDays: activeRecentFailure?.daysAgo ?? null,
   });
 
-  return (
-    <div className="space-y-6">
-      {/* Daily Readiness Hero */}
-      <section className="cadence-card p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight m-0">
-                Day {summary?.dayNumber ?? plan?.day_number ?? 1} of{" "}
-                {summary?.sprintDays ?? me?.profile.sprint_days ?? 15}
-              </h1>
-              {summary && summary.streakDays > 0 && (
-                <span
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                  style={{
-                    backgroundColor: "var(--provisional-soft)",
-                    color: "var(--status-provisional)",
-                  }}
-                >
-                  <Flame size={13} strokeWidth={2} />
-                  {summary.streakDays} day streak
-                </span>
-              )}
-              {plan?.is_recovery_day && (
-                <span
-                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                  style={{
-                    backgroundColor: "var(--confirmed-soft)",
-                    color: "var(--status-confirmed)",
-                  }}
-                >
-                  Light Recovery Day
-                </span>
-              )}
-            </div>
-            <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-              {summary
-                ? `${summary.overallMasteryPct}% overall mastery · ${summary.confirmedCount} of ${summary.totalSkills} skills mastered`
-                : "Your personalized daily coaching queue."}
-            </p>
-          </div>
+  const promoteWrapUp = progressPct >= 80 && !plan?.closed;
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void runLeetCodeSync(false)}
-              className="cadence-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
-            >
-              <RefreshCw size={13} strokeWidth={1.75} />
-              Sync LeetCode
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handlePullForward()}
-              className="cadence-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
-            >
-              <FastForward size={13} strokeWidth={1.75} />
-              Add Extra
-            </button>
+  return (
+    <div className="space-y-5">
+      {/* Slim 48px Top Bar with 2px full-bleed progress line */}
+      <div className="relative h-12 flex items-center justify-between gap-4 border-b border-hairline pb-1">
+        <div className="flex items-baseline gap-2.5 min-w-0">
+          <h1 className="text-lg font-semibold tracking-tight m-0 text-ink shrink-0">
+            Day {summary?.dayNumber ?? plan?.day_number ?? 1} of{" "}
+            {summary?.sprintDays ?? me?.profile.sprint_days ?? 15}
+          </h1>
+          <span className="text-xs text-muted font-mono-tabular truncate">
+            {completedCount}/{allItems.length} done
+            {remainingMinutes > 0 ? ` · ~${remainingMinutes}m left` : ""}
+            {summary && summary.streakDays > 0 ? ` · ${summary.streakDays}d streak` : ""}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {promoteWrapUp && (
             <button
               type="button"
               disabled={busy}
@@ -544,95 +464,99 @@ function TodayWorkspace() {
               <CalendarCheck size={13} strokeWidth={1.75} />
               Wrap Up Day
             </button>
-          </div>
-        </div>
-
-        {/* Today's Progress Bar */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium">
-              {completedItemsCount} of {allItems.length} completed
-            </span>
-            <span className="font-mono-tabular" style={{ color: "var(--text-muted)" }}>
-              {remainingMinutes > 0 ? `~${remainingMinutes} min left` : "All done for today"}
-            </span>
-          </div>
-          <div className="cadence-progress-track">
-            <div
-              className="cadence-progress-fill"
-              style={{
-                width: `${progressPct}%`,
-                backgroundColor:
-                  progressPct >= 100 ? "var(--status-confirmed)" : "var(--brand-fill)",
-              }}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Coaching Alert (only if probes or AI bridge requests are waiting) */}
-      {planToday && planToday.bridgeRequests.length > 0 && (
-        <div
-          className="cadence-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm"
-          style={{ backgroundColor: "var(--brand-soft)", borderColor: "var(--brand-fill)" }}
-        >
-          <span className="inline-flex items-center gap-2">
-            <Sparkles size={15} strokeWidth={1.75} style={{ color: "var(--accent-text)" }} />
-            <span>
-              Want fresh practice problems tailored to your weak spots? Your AI Bridge has{" "}
-              <strong>{planToday.bridgeRequests.length}</strong> suggestion(s) ready.
-            </span>
-          </span>
-          <Link
-            href="/bridge"
-            className="text-xs font-semibold inline-flex items-center gap-1 no-underline"
-            style={{ color: "var(--accent-text)" }}
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void runLeetCodeSync(false)}
+            aria-label="Sync LeetCode"
+            title="Sync LeetCode"
+            className="p-1.5 rounded-md text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
           >
-            Open AI Bridge
-            <ArrowRight size={13} strokeWidth={1.75} />
-          </Link>
-        </div>
-      )}
+            <RefreshCw size={15} strokeWidth={1.75} />
+          </button>
 
-      {/* Focus-return detected LeetCode AC prompt */}
+          <div className="relative" ref={overflowRef}>
+            <button
+              type="button"
+              aria-label="More actions"
+              aria-expanded={overflowOpen}
+              onClick={() => setOverflowOpen((v) => !v)}
+              className="p-1.5 rounded-md text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
+            >
+              <MoreHorizontal size={16} strokeWidth={1.75} />
+            </button>
+            {overflowOpen && (
+              <div
+                role="menu"
+                className="cadence-card-elevated absolute right-0 top-9 w-48 p-1 space-y-0.5 z-30"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void handlePullForward()}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer text-left"
+                >
+                  <FastForward size={13} className="text-muted" />
+                  Add extra practice
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void handleCloseDay()}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer text-left"
+                >
+                  <CalendarCheck size={13} className="text-muted" />
+                  Wrap up today
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 2px Progress Line along bottom edge */}
+        <div className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-transparent">
+          <div
+            className="h-full transition-[width] duration-300"
+            style={{
+              width: `${progressPct}%`,
+              backgroundColor: progressPct >= 100 ? "var(--status-confirmed)" : "var(--brand-fill)",
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Inline detected LeetCode AC prompt */}
       {matchedExternalAc && (
-        <div
-          className="cadence-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
-          style={{
-            backgroundColor: "var(--confirmed-soft)",
-            borderColor: "var(--status-confirmed)",
-          }}
-        >
-          <span className="inline-flex items-center gap-2 font-medium">
-            <CheckCircle2 size={16} strokeWidth={2} style={{ color: "var(--status-confirmed)" }} />
-            Saw you solved <strong>{matchedExternalAc.title}</strong> on LeetCode — log it now?
+        <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-md border border-hairline bg-surface text-xs">
+          <span className="inline-flex items-center gap-2 text-ink">
+            <span className="cadence-dot" style={{ backgroundColor: "var(--status-confirmed)" }} />
+            Detected accepted solve for <strong>{matchedExternalAc.title}</strong>
           </span>
           <button
             type="button"
             disabled={busy}
-            onClick={() => void handleLogAttempt(undefined, timerSession ? "T2" : "T3", true)}
-            className="cadence-btn-primary px-3 py-1.5 text-xs"
+            onClick={() => void handleSaveAttempt(true, timerSession ? "T2" : "T3")}
+            className="cadence-btn-primary px-3 py-1 text-xs"
           >
-            Log Verified Solve
+            Log solve
           </button>
         </div>
       )}
 
-      {/* Recent Synced Quick-Tagger */}
+      {/* Subtle quick-tag bar for newly synced solves */}
       {recentSynced.length > 0 && (
-        <div className="cadence-card p-3.5 text-xs space-y-2">
-          <div className="font-semibold">
-            Recent LeetCode Solves — flag anything that felt shaky:
-          </div>
-          {recentSynced.map((s) => (
-            <div key={s.submissionId} className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{s.title}</span>
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-md border border-hairline bg-surface text-xs">
+          <span className="text-muted">Quick-tag synced solve:</span>
+          {recentSynced.slice(0, 1).map((s) => (
+            <div key={s.submissionId} className="flex flex-wrap items-center gap-1.5">
+              <span className="font-medium text-ink">{s.title}</span>
               {(["wrong_pattern", "implementation_bug", "tle_complexity"] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => void handleTagSyncedFailure(s, t)}
-                  className="cadence-pill text-xs py-1 px-2.5"
+                  className="cadence-pill text-xs py-0.5 px-2"
                 >
                   {formatFailureTag(t, true)}
                 </button>
@@ -642,405 +566,213 @@ function TodayWorkspace() {
         </div>
       )}
 
+      {/* Main Split Focus Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Queue */}
-        <section className="lg:col-span-5 space-y-3" aria-label="Today's queue">
+        {/* Flat Borderless Queue */}
+        <section className="lg:col-span-5" aria-label="Today's queue">
           {!plan || allItems.length === 0 ? (
-            <div className="cadence-card p-6 text-center space-y-3">
-              <CheckCircle2
-                size={28}
-                strokeWidth={1.5}
-                className="mx-auto"
-                style={{ color: "var(--text-muted)" }}
-              />
-              <div className="text-sm font-semibold">No problems queued for today</div>
-              <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                Pull forward extra practice or take a quick diagnostic to personalize your plan.
+            <div className="py-12 text-center space-y-3 border border-hairline rounded-lg">
+              <div className="text-sm font-medium text-ink">Nothing queued for today</div>
+              <p className="text-xs text-muted m-0">
+                Add extra practice or run the diagnostic to build your queue.
               </p>
-              <div className="flex justify-center gap-2">
+              <div className="flex justify-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => void handlePullForward()}
-                  className="cadence-btn-primary px-3.5 py-2 text-xs"
+                  className="cadence-btn-primary px-3.5 py-1.5 text-xs"
                 >
-                  Add Extra Practice
+                  Add extra practice
                 </button>
                 <Link
                   href="/onboarding"
-                  className="cadence-btn-secondary px-3.5 py-2 text-xs no-underline inline-flex items-center"
+                  className="cadence-btn-secondary px-3.5 py-1.5 text-xs no-underline inline-flex items-center"
                 >
                   Diagnostic
                 </Link>
               </div>
             </div>
           ) : (
-            BLOCK_ORDER.map(({ key }) => {
-              const items = plan.items.filter((i) => i.block === key);
-              if (items.length === 0) return null;
-              return (
-                <div key={key} className="space-y-2">
-                  <div className="flex items-center justify-between px-1">
-                    <h2
-                      className="text-xs font-semibold uppercase tracking-wider m-0"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {formatBlockTitle(key)}
+            <div className="space-y-5">
+              {BLOCK_ORDER.map((blockKey) => {
+                const items = plan.items.filter((i) => i.block === blockKey);
+                if (items.length === 0) return null;
+                return (
+                  <div key={blockKey}>
+                    <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted px-2 pb-1.5 m-0">
+                      {formatBlockTitle(blockKey)}
                     </h2>
-                    {showInspector && (
-                      <span
-                        className="text-[11px] font-mono-tabular"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        budget {plan.blocks[key] ?? 0}m
-                      </span>
-                    )}
-                  </div>
+                    <ul className="list-none m-0 p-0 divide-y divide-hairline border-t border-b border-hairline">
+                      {items.map((item) => {
+                        const meta = catalogItemMap.get(item.item_id);
+                        const isSelected = selectedItemId === item.item_id;
+                        const skillId = meta?.subskills[0] ?? item.subskills[0] ?? "";
+                        const skillName = skillNameMap.get(skillId) ?? "General";
+                        const dotColor = item.completed
+                          ? "var(--status-confirmed)"
+                          : item.badge === "VERIFY-PROBE" || item.badge === "REMEDIAL"
+                            ? "var(--status-provisional)"
+                            : "var(--border-strong)";
 
-                  <div className="space-y-2">
-                    {items.map((item) => {
-                      const meta = catalogItemMap.get(item.item_id);
-                      const isSelected = selectedItemId === item.item_id;
-                      const skillId = meta?.subskills[0] ?? item.subskills[0] ?? "";
-                      const skillName = skillNameMap.get(skillId) ?? "General";
-                      const failCtx = planToday?.recentFailuresBySkill?.[skillId];
-                      return (
-                        <button
-                          key={item.item_id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedItemId(item.item_id);
-                            setSolved(true);
-                            setHintsUsed(0);
-                            setSelectedTags([]);
-                            setMatchedExternalAc(null);
-                          }}
-                          className="w-full text-left p-3.5 rounded-[10px] border cursor-pointer transition-colors space-y-1.5"
-                          style={{
-                            borderColor: isSelected ? "var(--brand-fill)" : "var(--border-subtle)",
-                            backgroundColor: isSelected ? "var(--brand-soft)" : "var(--bg-surface)",
-                            boxShadow: isSelected ? "var(--shadow-sm)" : "none",
-                          }}
-                        >
-                          <div className="flex items-start gap-2.5">
-                            {item.completed ? (
-                              <CheckCircle2
-                                size={17}
-                                strokeWidth={2}
-                                className="shrink-0 mt-0.5"
-                                style={{ color: "var(--status-confirmed)" }}
-                              />
-                            ) : (
-                              <Circle
-                                size={17}
-                                strokeWidth={1.75}
-                                className="shrink-0 mt-0.5"
-                                style={{
-                                  color: isSelected ? "var(--accent-text)" : "var(--border-strong)",
-                                }}
-                              />
-                            )}
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <span
-                                  className={`text-sm font-semibold truncate ${item.completed ? "line-through opacity-75" : ""}`}
+                        return (
+                          <li
+                            key={item.item_id}
+                            className={`group flex items-center gap-1 transition-colors ${
+                              isSelected
+                                ? "border-l-2 border-l-accent bg-surface"
+                                : "border-l-2 border-l-transparent hover:bg-surface"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => selectItem(item.item_id)}
+                              className="flex-1 min-w-0 flex items-center gap-2.5 py-2.5 pl-2.5 pr-1 text-left bg-transparent border-0 cursor-pointer"
+                            >
+                              {item.completed ? (
+                                <CheckCircle2
+                                  size={15}
+                                  strokeWidth={2}
+                                  className="shrink-0"
+                                  style={{ color: "var(--status-confirmed)" }}
+                                />
+                              ) : (
+                                <Circle
+                                  size={15}
+                                  strokeWidth={1.6}
+                                  className="shrink-0 text-muted"
+                                />
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <div
+                                  className={`text-sm truncate ${
+                                    item.completed
+                                      ? "line-through text-muted"
+                                      : isSelected
+                                        ? "font-semibold text-ink"
+                                        : "font-medium text-ink"
+                                  }`}
                                 >
                                   {meta?.title ?? item.item_id}
-                                </span>
-                                <span
-                                  className="text-xs font-mono-tabular shrink-0"
-                                  style={{ color: "var(--text-muted)" }}
-                                >
-                                  {item.expected_minutes}m
-                                </span>
+                                </div>
+                                <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                                  <span
+                                    className="cadence-dot"
+                                    style={{ backgroundColor: dotColor }}
+                                  />
+                                  <span className="truncate">{skillName}</span>
+                                </div>
                               </div>
-                              <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                                <span style={{ color: "var(--text-muted)" }}>{skillName}</span>
-                                <span style={{ color: "var(--border-strong)" }}>·</span>
-                                <span
-                                  className="font-medium"
-                                  style={{
-                                    color:
-                                      item.badge === "VERIFY-PROBE" || item.badge === "REMEDIAL"
-                                        ? "var(--status-provisional)"
-                                        : "var(--text-muted)",
-                                  }}
-                                >
-                                  {formatBadgeLabel(item.badge)}
-                                </span>
-                              </div>
-                              {isSelected && failCtx && (
-                                <p
-                                  className="text-xs m-0 pt-0.5"
-                                  style={{ color: "var(--accent-text)" }}
-                                >
-                                  Recent: {formatFailureTag(failCtx.tag, true)}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
+                              <span className="text-xs font-mono-tabular text-muted shrink-0 pr-1">
+                                {item.expected_minutes}m
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleFlagItem(item.item_id)}
+                              title="Remove from queue"
+                              aria-label={`Remove ${meta?.title ?? item.item_id}`}
+                              className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 mr-1 rounded text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-opacity"
+                            >
+                              <Flag size={13} strokeWidth={1.75} />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
-                </div>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </section>
 
-        {/* Right Active Coaching Panel */}
-        <section className="lg:col-span-7 space-y-4" aria-label="Active coaching panel">
+        {/* Single Cohesive Right Focus Surface */}
+        <section className="lg:col-span-7" aria-label="Active focus pane">
           {selectedItemId ? (
-            <>
-              {/* Problem Header + "Why this problem?" */}
-              <div className="cadence-card p-5 space-y-3">
+            <div className="border border-hairline rounded-lg bg-elevated overflow-hidden">
+              {/* Top: Title, coaching note, CTA, inline timer */}
+              <div className="p-5 space-y-4 border-b border-hairline">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-2 text-xs text-muted">
                       <span
-                        className="text-xs font-medium px-2 py-0.5 rounded-full"
+                        className="cadence-dot"
                         style={{
-                          backgroundColor: "var(--bg-subtle)",
-                          color: "var(--text-ink)",
+                          backgroundColor: activePlanItem?.completed
+                            ? "var(--status-confirmed)"
+                            : "var(--accent-text)",
                         }}
-                      >
-                        {activePrimarySkillName}
-                      </span>
-                      {activePlanItem && (
-                        <span
-                          className="text-xs font-medium px-2 py-0.5 rounded-full"
-                          style={{
-                            backgroundColor: "var(--brand-soft)",
-                            color: "var(--accent-text)",
-                          }}
-                        >
-                          {formatBadgeLabel(activePlanItem.badge)}
-                        </span>
-                      )}
+                      />
+                      <span>{activePrimarySkillName}</span>
                       {activeCatalogItem?.url && activeCatalogItem.verified_at === null && (
-                        <span
-                          title="External link has not been live-checked yet"
-                          className="inline-flex items-center gap-1 text-xs"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          <ShieldAlert size={13} strokeWidth={1.75} />
+                        <span title="External link not yet live-checked" className="inline-flex">
+                          <ShieldAlert size={12} strokeWidth={1.75} />
                         </span>
                       )}
                     </div>
-                    <h2 className="text-xl font-semibold tracking-tight m-0">
+                    <h2 className="text-lg font-semibold tracking-tight m-0 text-ink">
                       {activeCatalogItem?.title ?? selectedItemId}
                     </h2>
+                    <p className="text-sm text-muted m-0 leading-relaxed">{coachingNote}</p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    {isExternalProblem && activeCatalogItem?.url && (
-                      <a
-                        href={activeCatalogItem.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                          openedExternalRef.current = {
-                            itemId: selectedItemId,
-                            title: activeCatalogItem.title,
-                            openedAt: Date.now(),
-                          };
-                        }}
-                        className="cadence-btn-primary px-3.5 py-2 text-xs no-underline inline-flex items-center gap-1.5"
-                      >
-                        Open on LeetCode
-                        <ExternalLink size={13} strokeWidth={1.75} />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void handleFlagItem(selectedItemId)}
-                      title="Remove this problem from my queue"
-                      aria-label="Flag and remove problem"
-                      className="cadence-btn-secondary p-2 inline-flex items-center"
+                  {activeCatalogItem?.url && (
+                    <a
+                      href={activeCatalogItem.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        openedExternalRef.current = {
+                          itemId: selectedItemId,
+                          title: activeCatalogItem.title,
+                          openedAt: Date.now(),
+                        };
+                      }}
+                      className="cadence-btn-primary px-3.5 py-2 text-xs no-underline inline-flex items-center gap-1.5 shrink-0"
                     >
-                      <Flag size={14} strokeWidth={1.75} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* 1-sentence coaching note */}
-                <div
-                  className="rounded-lg px-3.5 py-2.5 text-sm flex items-start gap-2"
-                  style={{ backgroundColor: "var(--bg-subtle)" }}
-                >
-                  <Info
-                    size={15}
-                    strokeWidth={1.75}
-                    className="shrink-0 mt-0.5"
-                    style={{ color: "var(--accent-text)" }}
-                  />
-                  <span>{coachingNote}</span>
+                      Open on LeetCode
+                      <ExternalLink size={13} strokeWidth={1.75} />
+                    </a>
+                  )}
                 </div>
 
                 {activeCatalogItem?.domain === "sql" && (
                   <Link
                     href="/practice?tab=sql"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold no-underline"
-                    style={{ color: "var(--accent-text)" }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-accent no-underline"
                   >
-                    Run this in the instant SQL Sandbox
-                    <ArrowRight size={13} strokeWidth={1.75} />
+                    Open in SQL Sandbox
+                    <ArrowRight size={12} />
                   </Link>
                 )}
+
+                <div className="pt-3 border-t border-hairline">
+                  <PhaseTimer
+                    key={selectedItemId}
+                    itemId={selectedItemId}
+                    onSessionUpdate={(sess, totalMs) => {
+                      setTimerSession(sess);
+                      setTimerMs(totalMs);
+                    }}
+                  />
+                </div>
               </div>
 
-              {/* Phase Timer */}
-              <PhaseTimer
-                key={selectedItemId}
-                itemId={selectedItemId}
-                onSessionUpdate={(sess, totalMs) => {
-                  setTimerSession(sess);
-                  setTimerMs(totalMs);
-                }}
-              />
-
-              {/* 2-Second Segmented Pill Logger */}
-              <form
-                onSubmit={(e) => void handleLogAttempt(e)}
-                className="cadence-card p-5 space-y-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold m-0">How did it go?</h3>
-                  <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-                    {activeCatalogItem?.par_minutes
-                      ? `Target: ${activeCatalogItem.par_minutes}m`
-                      : "Takes 2 seconds"}
-                  </span>
-                </div>
-
-                {/* Outcome pills */}
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Attempt outcome">
-                  <button
-                    type="button"
-                    aria-pressed={solved}
-                    onClick={() => setSolved(true)}
-                    className="cadence-pill cadence-pill-confirmed flex-1 min-w-36 py-2"
-                  >
-                    <CheckCircle2 size={15} strokeWidth={2} />
-                    Solved it
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={!solved}
-                    onClick={() => setSolved(false)}
-                    className="cadence-pill cadence-pill-weak flex-1 min-w-36 py-2"
-                  >
-                    Need more practice
-                  </button>
-                </div>
-
-                {/* Hints & Confidence */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {solved && (
-                    <div className="space-y-2">
-                      <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
-                        Hints used
-                      </span>
-                      <div className="flex gap-1.5" role="group" aria-label="Hints used">
-                        {([0, 1, 2, 3] as const).map((h) => (
-                          <button
-                            key={h}
-                            type="button"
-                            aria-pressed={hintsUsed === h}
-                            onClick={() => setHintsUsed(h)}
-                            className="cadence-pill flex-1 py-1.5 px-2 text-xs"
-                          >
-                            {h === 3 ? "3+" : h}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
-                      Confidence (1 = guessed, 5 = solid)
-                    </span>
-                    <div className="flex gap-1.5" role="group" aria-label="Confidence level">
-                      {([1, 2, 3, 4, 5] as const).map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          aria-pressed={confidence === c}
-                          onClick={() => setConfidence(c)}
-                          className="cadence-pill flex-1 py-1.5 px-2 text-xs font-mono-tabular"
-                        >
-                          {c}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Plain-English failure reason chips */}
-                {!solved && (
-                  <div className="space-y-2">
-                    <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
-                      What tripped you up? (optional)
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {QUICK_FAILURE_TAGS.map((tag) => (
-                        <button
-                          key={tag}
-                          type="button"
-                          aria-pressed={selectedTags.includes(tag)}
-                          onClick={() => toggleTag(tag)}
-                          className="cadence-pill text-xs py-1.5 px-3"
-                        >
-                          {formatFailureTag(tag, true)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="cadence-btn-primary px-5 py-2.5 text-sm inline-flex items-center gap-1.5"
-                  >
-                    {busy ? "Saving..." : solved ? "Save Solve" : "Save & Schedule Follow-Up"}
-                    <ArrowRight size={15} strokeWidth={2} />
-                  </button>
-
-                  {activePlanItem?.completed && (
-                    <button
-                      type="button"
-                      onClick={() => selectNextUnfinished(selectedItemId)}
-                      className="cadence-btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1"
-                    >
-                      Next Problem
-                      <ArrowRight size={13} strokeWidth={1.75} />
-                    </button>
-                  )}
-                </div>
-              </form>
-
-              {/* Collapsible Scratchpad */}
-              <div className="cadence-card overflow-hidden">
+              {/* Middle: Collapsible Scratchpad */}
+              <div className="border-b border-hairline">
                 <button
                   type="button"
                   onClick={() => setShowScratchpad((v) => !v)}
-                  className="w-full px-4 py-3 flex items-center justify-between bg-transparent border-0 cursor-pointer text-sm font-medium"
-                  style={{ color: "var(--text-ink)" }}
+                  className="w-full px-5 py-2.5 flex items-center justify-between bg-transparent border-0 cursor-pointer text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <Code2 size={15} strokeWidth={1.75} style={{ color: "var(--text-muted)" }} />
-                    Notes & Scratchpad
+                    <Code2 size={14} strokeWidth={1.75} />
+                    Notes &amp; scratchpad
                   </span>
-                  {showScratchpad ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  {showScratchpad ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                 </button>
                 {showScratchpad && (
-                  <div className="px-4 pb-4 space-y-2">
-                    <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                      Use this scratchpad to sketch your approach before coding on LeetCode.
-                    </p>
+                  <div className="px-5 pb-4">
                     <CodeEditor
                       value={scratchpad}
                       language={editorLang}
@@ -1054,55 +786,119 @@ function TodayWorkspace() {
                 )}
               </div>
 
-              {/* Optional Engine Inspector (hidden by default) */}
-              <div className="px-1">
-                <button
-                  type="button"
-                  onClick={() => setShowInspector((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-xs bg-transparent border-0 cursor-pointer p-0"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  <Wrench size={12} strokeWidth={1.75} />
-                  {showInspector ? "Hide engine details" : "Show engine details"}
-                </button>
-                {showInspector && (
-                  <div
-                    className="mt-2 cadence-card p-3 text-xs font-mono-tabular space-y-1"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    <div>Item ID: {selectedItemId}</div>
-                    <div>
-                      Sub-skills:{" "}
-                      {(activeCatalogItem?.subskills ?? activePlanItem?.subskills ?? []).join(", ")}
+              {/* Bottom: 1-row sticky completion bar */}
+              <form onSubmit={handleFormSubmit} className="px-5 py-3.5 bg-surface space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2" role="group" aria-label="Mark outcome">
+                    <button
+                      type="button"
+                      aria-pressed={outcomeMode === "solved"}
+                      onClick={() => setOutcomeMode((m) => (m === "solved" ? "none" : "solved"))}
+                      className="cadence-pill cadence-pill-confirmed text-xs py-1.5 px-3"
+                    >
+                      <CheckCircle2 size={14} strokeWidth={2} />
+                      Solved
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={outcomeMode === "stuck"}
+                      onClick={() => setOutcomeMode((m) => (m === "stuck" ? "none" : "stuck"))}
+                      className="cadence-pill cadence-pill-weak text-xs py-1.5 px-3"
+                    >
+                      Got Stuck
+                    </button>
+                  </div>
+
+                  {activePlanItem?.completed && outcomeMode === "none" && (
+                    <button
+                      type="button"
+                      onClick={() => selectNextUnfinished(selectedItemId)}
+                      className="cadence-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1"
+                    >
+                      Next problem
+                      <ArrowRight size={13} />
+                    </button>
+                  )}
+                </div>
+
+                {outcomeMode === "solved" && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
+                    <div className="flex items-center gap-1.5" role="group" aria-label="Hints used">
+                      {(
+                        [
+                          { val: 0, label: "Clean" },
+                          { val: 1, label: "1 hint" },
+                          { val: 2, label: "2+ hints" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          aria-pressed={hintsUsed === opt.val}
+                          onClick={() => setHintsUsed(opt.val)}
+                          className="cadence-pill text-xs py-1 px-2.5"
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
                     </div>
-                    <div>
-                      Estimated difficulty: Elo{" "}
-                      {activeCatalogItem?.difficulty_elo ?? activePlanItem?.difficulty_elo ?? 1400}
-                    </div>
-                    {planToday?.summary && (
-                      <div>
-                        Mastery status:{" "}
-                        {formatVerificationState(
-                          activePlanItem?.completed ? "PROVISIONAL" : "UNVERIFIED",
-                        )}
-                      </div>
-                    )}
-                    <div>
-                      Submission source:{" "}
-                      {matchedExternalAc && timerSession
-                        ? "LeetCode synced + timer"
-                        : "Manual self-log"}
-                    </div>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="cadence-btn-primary px-4 py-1.5 text-xs"
+                    >
+                      {busy ? "Saving..." : "Save"}
+                    </button>
                   </div>
                 )}
-              </div>
-            </>
+
+                {outcomeMode === "stuck" && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {QUICK_FAILURE_TAGS.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          aria-pressed={selectedTags.includes(tag)}
+                          onClick={() =>
+                            setSelectedTags((prev) =>
+                              prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+                            )
+                          }
+                          className="cadence-pill text-xs py-1 px-2.5"
+                        >
+                          {formatFailureTag(tag, true)}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="cadence-btn-primary px-4 py-1.5 text-xs"
+                    >
+                      {busy ? "Saving..." : "Save"}
+                    </button>
+                  </div>
+                )}
+              </form>
+
+              {developerMode && (
+                <div className="px-5 py-2.5 border-t border-hairline text-[11px] font-mono-tabular text-muted flex flex-wrap gap-3">
+                  <span>id={selectedItemId}</span>
+                  <span>
+                    elo=
+                    {activeCatalogItem?.difficulty_elo ?? activePlanItem?.difficulty_elo ?? 1400}
+                  </span>
+                  <span>
+                    skills=
+                    {(activeCatalogItem?.subskills ?? activePlanItem?.subskills ?? []).join(",")}
+                  </span>
+                </div>
+              )}
+            </div>
           ) : (
-            <div
-              className="cadence-card p-8 text-center text-sm"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Select a problem from your queue to start practicing.
+            <div className="py-12 text-center text-sm text-muted border border-hairline rounded-lg">
+              Select a problem from your queue.
             </div>
           )}
         </section>
