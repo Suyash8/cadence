@@ -1,0 +1,203 @@
+/* Fields: input, textarea, select, switch. */
+
+/* ================================================================= fields
+ * 12px radius, 44px tall, focus ring at 2px offset, error and success drawn.
+ */
+.cd-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  width: 100%;
+}
+
+.cd-field__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.cd-field__label {
+  font: var(--t-caption);
+  color: var(--ink-soft);
+}
+
+.cd-field__optional {
+  font: var(--t-micro);
+  color: var(--ink-muted);
+}
+
+.cd-field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cd-field__input {
+  width: 100%;
+  height: var(--h-md);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: var(--t-body);
+  transition:
+    border-color var(--d-1) var(--e-out),
+    box-shadow var(--d-1) var(--e-out);
+}
+
+.cd-field__input::placeholder {
+  color: var(--ink-muted);
+}
+
+.cd-field__input:hover:not(:disabled) {
+  border-color: var(--ink-muted);
+}
+
+.cd-field__input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-color: var(--ink);
+}
+
+.cd-field__input:disabled {
+  background-color: var(--surface-sunk);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.cd-field--invalid .cd-field__input {
+  border-color: var(--danger);
+}
+
+.cd-field--valid .cd-field__input {
+  border-color: var(--action-deep);
+}
+
+.cd-field--with-leading .cd-field__input {
+  padding-left: var(--s-9);
+}
+
+.cd-field--with-trailing .cd-field__input {
+  padding-right: var(--s-9);
+}
+
+.cd-field__leading {
+  position: absolute;
+  left: var(--s-3);
+  display: flex;
+  align-items: center;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.cd-field__trailing {
+  position: absolute;
+  right: var(--s-2);
+  display: flex;
+  align-items: center;
+}
+
+.cd-field__textarea {
+  height: auto;
+  min-height: var(--s-10);
+  padding: var(--s-3);
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.cd-field__select {
+  appearance: none;
+  padding-right: var(--s-9);
+  cursor: pointer;
+}
+
+.cd-field__chevron {
+  position: absolute;
+  right: var(--s-3);
+  display: flex;
+  align-items: center;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.cd-field__message {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin: 0;
+  min-height: var(--s-4);
+  font: var(--t-caption);
+  color: var(--ink-muted);
+}
+
+.cd-field__message--error {
+  color: var(--danger-text);
+}
+
+.cd-field__message--success {
+  color: var(--action-text);
+}
+
+/* ================================================================= switch
+ * 48x28 track, 20px thumb, 140ms travel, --action when on.
+ */
+.cd-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: var(--ink);
+  font: var(--t-body);
+}
+
+.cd-switch__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 48px;
+  height: 28px;
+  flex: none;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background-color: var(--surface-sunk);
+  border: 1px solid var(--line-strong);
+  transition:
+    background-color var(--d-1) var(--e-out),
+    border-color var(--d-1) var(--e-out);
+}
+
+.cd-switch__thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-pill);
+  background-color: var(--surface);
+  border: 1px solid var(--line-strong);
+  transform: translateX(0);
+  transition: transform var(--d-1) var(--e-out);
+}
+
+.cd-switch[aria-checked="true"] .cd-switch__track {
+  background-color: var(--action);
+  border-color: var(--action-deep);
+}
+
+.cd-switch[aria-checked="true"] .cd-switch__thumb {
+  transform: translateX(20px);
+  border-color: var(--action-deep);
+}
+
+.cd-switch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-pill);
+}
+
+.cd-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
