@@ -1,0 +1,99 @@
+import { z } from "zod";
+import { jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { resolveAppContext } from "../_lib/runtime";
+
+const SettingsPatchSchema = z
+  .object({
+    target_language: z.enum(["python", "cpp", "java", "go"]).optional(),
+    track_id: z.string().min(1).max(80).optional(),
+    loop_profile_id: z.string().min(1).max(80).optional(),
+    sprint_days: z.number().int().min(7).max(30).optional(),
+    sprint_daily_minutes: z.number().int().min(30).max(480).optional(),
+    maintenance_daily_minutes: z.number().int().min(15).max(360).optional(),
+    timezone: z.string().min(1).max(80).optional(),
+    rollover_hour: z.number().int().min(0).max(23).optional(),
+    leetcode_username: z.string().trim().min(1).max(80).nullable().optional(),
+    onboarding_completed: z.boolean().optional(),
+  })
+  .strict();
+
+function isValidTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function GET(req: Request): Promise<Response> {
+  const ctx = await resolveAppContext(req);
+  const auth = await requireAuth(req, ctx, { mutate: false });
+  if (!auth.ok) return auth.response;
+
+  const profile = await ctx.uow.withTransaction((repos) =>
+    repos.userData.getProfile(auth.session.userId),
+  );
+  if (!profile) {
+    return jsonResponse({ error: "User profile not found." }, 404);
+  }
+  return jsonResponse({
+    profile,
+    availableTracks: Object.values(ctx.catalog.tracks).map((t) => ({ id: t.id, name: t.name })),
+    availableLoopProfiles: Object.values(ctx.catalog.loopProfiles).map((lp) => ({
+      id: lp.id,
+      name: lp.name,
+    })),
+  });
+}
+
+export async function PATCH(req: Request): Promise<Response> {
+  const ctx = await resolveAppContext(req);
+  const auth = await requireAuth(req, ctx, { mutate: true });
+  if (!auth.ok) return auth.response;
+
+  const parsed = await parseJsonBody(req, SettingsPatchSchema);
+  if (!parsed.ok) return parsed.response;
+
+  const p = parsed.data;
+  if (p.track_id !== undefined && !ctx.catalog.tracks[p.track_id]) {
+    return jsonResponse({ error: `Unknown track_id "${p.track_id}".` }, 400);
+  }
+  if (p.loop_profile_id !== undefined && !ctx.catalog.loopProfiles[p.loop_profile_id]) {
+    return jsonResponse({ error: `Unknown loop_profile_id "${p.loop_profile_id}".` }, 400);
+  }
+  if (p.timezone !== undefined && !isValidTimeZone(p.timezone)) {
+    return jsonResponse({ error: `Invalid IANA timezone "${p.timezone}".` }, 400);
+  }
+
+  const nowMs = ctx.clock.nowMs();
+  const updated = await ctx.uow.withTransaction((repos) =>
+    repos.userData.updateSettings(
+      auth.session.userId,
+      {
+        ...(p.target_language !== undefined ? { target_language: p.target_language } : {}),
+        ...(p.track_id !== undefined ? { track_id: p.track_id } : {}),
+        ...(p.loop_profile_id !== undefined ? { loop_profile_id: p.loop_profile_id } : {}),
+        ...(p.sprint_days !== undefined ? { sprint_days: p.sprint_days } : {}),
+        ...(p.sprint_daily_minutes !== undefined
+          ? { sprint_daily_minutes: p.sprint_daily_minutes }
+          : {}),
+        ...(p.maintenance_daily_minutes !== undefined
+          ? { maintenance_daily_minutes: p.maintenance_daily_minutes }
+          : {}),
+        ...(p.timezone !== undefined ? { timezone: p.timezone } : {}),
+        ...(p.rollover_hour !== undefined ? { rollover_hour: p.rollover_hour } : {}),
+        ...(p.leetcode_username !== undefined ? { leetcode_username: p.leetcode_username } : {}),
+        ...(p.onboarding_completed !== undefined
+          ? { onboarding_completed: p.onboarding_completed }
+          : {}),
+      },
+      nowMs,
+    ),
+  );
+
+  if (!updated) {
+    return jsonResponse({ error: "User profile not found." }, 404);
+  }
+  return jsonResponse({ profile: updated });
+}

@@ -1,0 +1,138 @@
+import { z } from "zod";
+import { verifyCsrfAndOrigin } from "@/infrastructure/auth/csrf";
+import {
+  formatSessionCookie,
+  getSessionCookieName,
+  validateAndSlideSession,
+  type SessionRecord,
+} from "@/infrastructure/auth/session";
+import type { AppContext } from "./runtime";
+
+export function jsonResponse(
+  body: unknown,
+  status: number = 200,
+  extraHeaders?: Record<string, string>,
+): Response {
+  const headers = new Headers({
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+  });
+  if (extraHeaders) {
+    for (const [k, v] of Object.entries(extraHeaders)) {
+      headers.set(k, v);
+    }
+  }
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+export async function parseJsonBody<T>(
+  req: Request,
+  schema: z.ZodType<T>,
+): Promise<{ ok: true; data: T } | { ok: false; response: Response }> {
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    return {
+      ok: false,
+      response: jsonResponse({ error: "Invalid JSON request body." }, 400),
+    };
+  }
+
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      response: jsonResponse(
+        {
+          error: "Validation failed.",
+          issues: parsed.error.issues.map((i) => `${i.path.join(".") || "$"}: ${i.message}`),
+        },
+        400,
+      ),
+    };
+  }
+
+  return { ok: true, data: parsed.data };
+}
+
+export function extractSessionCookie(req: Request, cookieSecure: boolean): string | null {
+  const cookieHeader = req.headers.get("cookie");
+  if (!cookieHeader) return null;
+  const targetName = getSessionCookieName(cookieSecure);
+
+  for (const part of cookieHeader.split(";")) {
+    const eqIdx = part.indexOf("=");
+    if (eqIdx === -1) continue;
+    const name = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    if (name === targetName) {
+      return val;
+    }
+  }
+  return null;
+}
+
+export function buildExpiredSessionCookie(cookieSecure: boolean): string {
+  return formatSessionCookie("", cookieSecure, 0);
+}
+
+export function requireOriginCheck(req: Request, ctx: AppContext): Response | null {
+  const csrf = verifyCsrfAndOrigin({
+    method: req.method,
+    originHeader: req.headers.get("origin"),
+    hostHeader: req.headers.get("host"),
+    appUrl: ctx.env.APP_URL,
+    csrfHeader: req.headers.get("x-csrf-token"),
+    sessionCsrfToken: null,
+    requireSessionToken: false,
+  });
+  if (!csrf.ok) {
+    return jsonResponse({ error: csrf.reason }, 403);
+  }
+  return null;
+}
+
+export async function requireAuth(
+  req: Request,
+  ctx: AppContext,
+  options: { mutate?: boolean } = {},
+): Promise<
+  { ok: true; session: SessionRecord; rawToken: string } | { ok: false; response: Response }
+> {
+  const rawToken = extractSessionCookie(req, ctx.env.COOKIE_SECURE);
+  if (!rawToken) {
+    return { ok: false, response: jsonResponse({ error: "Authentication required." }, 401) };
+  }
+
+  const session = await validateAndSlideSession(ctx.db, rawToken, ctx.clock.nowMs());
+  if (!session) {
+    return { ok: false, response: jsonResponse({ error: "Invalid or expired session." }, 401) };
+  }
+
+  if (options.mutate !== false) {
+    const csrf = verifyCsrfAndOrigin({
+      method: req.method,
+      originHeader: req.headers.get("origin"),
+      hostHeader: req.headers.get("host"),
+      appUrl: ctx.env.APP_URL,
+      csrfHeader: req.headers.get("x-csrf-token"),
+      sessionCsrfToken: session.csrfToken,
+      requireSessionToken: true,
+    });
+    if (!csrf.ok) {
+      return { ok: false, response: jsonResponse({ error: csrf.reason }, 403) };
+    }
+  }
+
+  return { ok: true, session, rawToken };
+}
+
+export function extractClientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return req.headers.get("x-real-ip")?.trim() || "127.0.0.1";
+}

@@ -1,0 +1,11 @@
+{
+  "data": {
+    "matchedUser": null,
+    "recentAcSubmissionList": null
+  },
+  "errors": [
+    {
+      "message": "That user does not exist."
+    }
+  ]
+}

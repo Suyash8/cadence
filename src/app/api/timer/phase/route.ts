@@ -1,0 +1,67 @@
+import { z } from "zod";
+import { reconstructTimerSessionFromEvents } from "@/application";
+import { jsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { resolveAppContext } from "../../_lib/runtime";
+
+const TimerPhasePostSchema = z
+  .object({
+    sessionId: z.string().min(1).optional(),
+    itemId: z.string().min(1),
+    action: z.enum(["phase_start", "phase_end", "pause", "resume", "heartbeat", "complete"]),
+    phase: z.enum(["think", "code", "debug"]).optional(),
+    clientTimestampMs: z.number().int().min(0).optional(),
+    clientEventId: z.string().min(1),
+  })
+  .strict();
+
+export async function GET(req: Request): Promise<Response> {
+  const ctx = await resolveAppContext(req);
+  const auth = await requireAuth(req, ctx, { mutate: false });
+  if (!auth.ok) return auth.response;
+
+  const url = new URL(req.url);
+  const sessionId = url.searchParams.get("sessionId");
+
+  return ctx.uow.withTransaction(async (repos) => {
+    if (sessionId) {
+      const [session, events] = await Promise.all([
+        repos.timer.getSession(auth.session.userId, sessionId),
+        repos.telemetry.listEvents(auth.session.userId),
+      ]);
+      const reconstructed = reconstructTimerSessionFromEvents(
+        auth.session.userId,
+        sessionId,
+        events,
+      );
+      if (!session && !reconstructed) {
+        return jsonResponse({ error: "Timer session not found." }, 404);
+      }
+      return jsonResponse({ session: session ?? reconstructed, reconstructed });
+    }
+
+    const active = await repos.timer.listActiveSessions(auth.session.userId);
+    return jsonResponse({ sessions: active });
+  });
+}
+
+export async function POST(req: Request): Promise<Response> {
+  const ctx = await resolveAppContext(req);
+  const auth = await requireAuth(req, ctx, { mutate: true });
+  if (!auth.ok) return auth.response;
+
+  const parsed = await parseJsonBody(req, TimerPhasePostSchema);
+  if (!parsed.ok) return parsed.response;
+
+  const b = parsed.data;
+  const result = await ctx.startTimerPhase.execute({
+    userId: auth.session.userId,
+    itemId: b.itemId,
+    action: b.action,
+    clientEventId: b.clientEventId,
+    ...(b.sessionId !== undefined ? { sessionId: b.sessionId } : {}),
+    ...(b.phase !== undefined ? { phase: b.phase } : {}),
+    ...(b.clientTimestampMs !== undefined ? { clientTimestampMs: b.clientTimestampMs } : {}),
+  });
+
+  return jsonResponse(result);
+}
