@@ -2,23 +2,23 @@ import Link from "next/link";
 
 export default function RefundPolicyPage() {
   return (
-    <main className="mx-auto max-w-[68ch] px-6 py-16 text-[var(--text-ink)]">
-      <div className="mb-8 flex items-center justify-between border-b border-[var(--rule-ink)] pb-4">
-        <Link href="/" className="font-mono-tabular text-[13px] font-semibold text-[var(--text-ink)] no-underline">
+    <main className="mx-auto l-prose-68 px-6 py-16 text-ink">
+      <div className="mb-8 flex items-center justify-between border-b border-line pb-4">
+        <Link href="/" className="font-mono-tabular text-caption font-semibold text-ink no-underline">
           Cadence
         </Link>
-        <Link href="/pricing" className="font-mono-tabular text-[10.5px] uppercase tracking-[0.085em] text-[var(--text-muted)] no-underline hover:text-[var(--text-ink)]">
+        <Link href="/pricing" className="font-mono-tabular text-micro uppercase  text-ink-muted no-underline hover:text-ink">
           Pricing
         </Link>
       </div>
       <h1 className="type-h1 mb-2">Refunds and cancellation</h1>
-      <p className="mb-8 font-mono-tabular text-[11px] text-[var(--text-muted)]">
+      <p className="mb-8 font-mono-tabular text-micro text-ink-muted">
         Effective 20 Dec 2026 · Cadence Labs Technologies Pvt. Ltd.
       </p>
-      <div className="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
-        <section className="border-t border-[var(--rule-ink)] pt-4 mt-8">
-          <h2 className="type-h3 mb-2 font-medium text-[var(--text-ink)]">
-            <span className="mr-2 font-mono-tabular text-[11px] text-[var(--text-muted)]">01</span>
+      <div className="text-body leading-relaxed text-ink-soft">
+        <section className="border-t border-line pt-4 mt-8">
+          <h2 className="type-h3 mb-2 font-medium text-ink">
+            <span className="mr-2 font-mono-tabular text-micro text-ink-muted">01</span>
             Monthly and yearly plans
           </h2>
           <p className="m-0">
@@ -26,9 +26,9 @@ export default function RefundPolicyPage() {
             paid for. Yearly plans are refundable in full within 7 days of purchase.
           </p>
         </section>
-        <section className="border-t border-[var(--rule-ink)] pt-4 mt-8">
-          <h2 className="type-h3 mb-2 font-medium text-[var(--text-ink)]">
-            <span className="mr-2 font-mono-tabular text-[11px] text-[var(--text-muted)]">02</span>
+        <section className="border-t border-line pt-4 mt-8">
+          <h2 className="type-h3 mb-2 font-medium text-ink">
+            <span className="mr-2 font-mono-tabular text-micro text-ink-muted">02</span>
             90-day UPI passes
           </h2>
           <p className="m-0">
@@ -36,9 +36,9 @@ export default function RefundPolicyPage() {
             used fewer than 3 generated drills.
           </p>
         </section>
-        <section className="border-t border-[var(--rule-ink)] pt-4 mt-8">
-          <h2 className="type-h3 mb-2 font-medium text-[var(--text-ink)]">
-            <span className="mr-2 font-mono-tabular text-[11px] text-[var(--text-muted)]">03</span>
+        <section className="border-t border-line pt-4 mt-8">
+          <h2 className="type-h3 mb-2 font-medium text-ink">
+            <span className="mr-2 font-mono-tabular text-micro text-ink-muted">03</span>
             Processing
           </h2>
           <p className="m-0">

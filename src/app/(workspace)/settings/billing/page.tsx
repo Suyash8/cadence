@@ -163,28 +163,23 @@ export default function BillingSettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="type-micro text-[var(--brand-text)]">Billing</div>
-          <h1 className="type-h1 m-0 text-[var(--text-ink)]">Plan, usage and invoices</h1>
-          <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+          <div className="type-micro text-action-text">Billing</div>
+          <h1 className="type-h1 m-0 text-ink">Plan, usage and invoices</h1>
+          <p className="m-0 text-body text-ink-soft">
             Your plan, this month&apos;s usage, and past invoices.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/settings"
-            className="cadence-btn-secondary inline-flex h-9 items-center px-3.5 text-[12.5px] no-underline"
-          >
-            Back
-          </Link>
-          <Link
-            href="/pricing"
-            data-cta="primary"
-            className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[12.5px] no-underline"
-          >
-            Compare plans
-            <ArrowRight size={13} />
-          </Link>
+          <Button asChild variant="secondary" size="md">
+            <Link href="/settings">Back</Link>
+          </Button>
+          <Button asChild variant="primary" size="md">
+            <Link href="/pricing">
+              Compare plans
+              <ArrowRight size={14} />
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -193,15 +188,15 @@ export default function BillingSettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <CreditCard size={15} className="text-[var(--text-muted)]" />
-              <h2 className="type-h3 m-0 text-[var(--text-ink)] capitalize">
+              <CreditCard size={15} className="text-ink-muted" />
+              <h2 className="type-h3 m-0 text-ink capitalize">
                 {tier} plan
               </h2>
               <Badge variant={tier === "starter" ? "neutral" : "confirmed"}>
                 {ent?.localOwnerBypass ? "Local owner" : ent?.status ?? "active"}
               </Badge>
             </div>
-            <p className="m-0 text-[13px] text-[var(--text-muted)]">
+            <p className="m-0 text-caption text-ink-muted">
               {ent?.currentPeriodEnd
                 ? `Active until ${new Date(ent.currentPeriodEnd).toLocaleDateString()} · ${ent.billingRail}`
                 : "Starter plan. Your progress is kept."}
@@ -230,14 +225,14 @@ export default function BillingSettingsPage() {
         </div>
 
         {/* Live Quota Spec Rows */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 border-t border-[var(--rule-ink)] pt-4">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 border-t border-line pt-4">
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[12.5px]">
-              <span className="flex items-center gap-1.5 font-medium text-[var(--text-ink)]">
-                <Sparkles size={13} className="text-[var(--text-muted)]" />
+            <div className="flex items-center justify-between text-caption">
+              <span className="flex items-center gap-1.5 font-medium text-ink">
+                <Sparkles size={13} className="text-ink-muted" />
                 Generated drills this month
               </span>
-              <span className="font-mono-tabular text-[12px] text-[var(--text-muted)]">
+              <span className="font-mono-tabular text-caption text-ink-muted">
                 {ent?.aiGenerationsUsed ?? 0} / {ent?.aiGenerationsLimit ?? 0}
               </span>
             </div>
@@ -248,12 +243,12 @@ export default function BillingSettingsPage() {
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[12.5px]">
-              <span className="flex items-center gap-1.5 font-medium text-[var(--text-ink)]">
-                <ShieldCheck size={13} className="text-[var(--text-muted)]" />
+            <div className="flex items-center justify-between text-caption">
+              <span className="flex items-center gap-1.5 font-medium text-ink">
+                <ShieldCheck size={13} className="text-ink-muted" />
                 Server runs today (C++, Java, Go)
               </span>
-              <span className="font-mono-tabular text-[12px] text-[var(--text-muted)]">
+              <span className="font-mono-tabular text-caption text-ink-muted">
                 {ent?.remoteRunsToday ?? 0} / {ent?.remoteRunsLimit ?? 0}
               </span>
             </div>
@@ -269,14 +264,14 @@ export default function BillingSettingsPage() {
       <section className="plate pt-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileText size={15} className="text-[var(--text-muted)]" />
-            <h2 className="type-h3 m-0 text-[var(--text-ink)]">Invoices</h2>
+            <FileText size={15} className="text-ink-muted" />
+            <h2 className="type-h3 m-0 text-ink">Invoices</h2>
           </div>
-          <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">SAC 999293</span>
+          <span className="font-mono-tabular text-micro text-ink-muted">SAC 999293</span>
         </div>
 
         {invoices.length === 0 ? (
-          <p className="m-0 text-[13px] text-[var(--text-muted)]">
+          <p className="m-0 text-caption text-ink-muted">
             No invoices yet. Payments through Razorpay or Stripe appear here with the GST breakdown.
           </p>
         ) : (
@@ -296,13 +291,13 @@ export default function BillingSettingsPage() {
               <tbody>
                 {invoices.map((inv) => (
                   <tr key={inv.invoiceId}>
-                    <td className="font-mono-tabular text-[11.5px] text-[var(--text-ink)]">
+                    <td className="font-mono-tabular text-micro text-ink">
                       {inv.invoiceId}
                     </td>
-                    <td className="font-mono-tabular text-[var(--text-secondary)]">
+                    <td className="font-mono-tabular text-ink-soft">
                       {new Date(inv.issuedAt).toLocaleDateString()}
                     </td>
-                    <td className="capitalize text-[var(--text-ink)]">
+                    <td className="capitalize text-ink">
                       {inv.tier} ({inv.billingCycle})
                     </td>
                     <td className="num">
@@ -311,13 +306,13 @@ export default function BillingSettingsPage() {
                     <td className="num">
                       {formatMinorCurrency(inv.gstMinor, inv.currency)}
                     </td>
-                    <td className="num font-medium text-[var(--text-ink)]">
+                    <td className="num font-medium text-ink">
                       {formatMinorCurrency(inv.totalMinor, inv.currency)}
                     </td>
                     <td className="num">
                       <a
                         href={`/api/billing/invoices/${encodeURIComponent(inv.invoiceId)}/pdf`}
-                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--brand-text)] hover:underline no-underline"
+                        className="inline-flex items-center gap-1 text-caption font-medium text-action-text hover:underline no-underline"
                       >
                         <Download size={12} />
                         PDF

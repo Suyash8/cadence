@@ -1,4 +1,8 @@
-// src/components/ui/Tabs.tsx — Cadence 2.0 C04 Segmented Control & Underline Tab Bar
+// src/components/ui/Tabs.tsx — design system v3 Tabs primitive
+//
+// Two shapes: a segmented control (a sunk track with a raised active pill) and
+// underline tabs (a rule under the row, an action bar under the selection).
+// Both keep the same props the callers already pass.
 "use client";
 
 import * as React from "react";
@@ -27,11 +31,7 @@ export function SegmentedTabs({
   className?: string;
 }) {
   return (
-    <div
-      role="tablist"
-      aria-label={ariaLabel}
-      className={cn("cadence-tablist", className)}
-    >
+    <div role="tablist" aria-label={ariaLabel} className={cn("cd-tabs", className)}>
       {tabs.map((tab) => {
         const active = tab.id === value;
         return (
@@ -43,14 +43,10 @@ export function SegmentedTabs({
             aria-disabled={tab.disabled || undefined}
             disabled={tab.disabled}
             onClick={() => !tab.disabled && onChange(tab.id)}
-            className="cadence-tab"
+            className="cd-tab"
           >
             <span>{tab.label}</span>
-            {tab.badge !== undefined && (
-              <span className="font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
-                {tab.badge}
-              </span>
-            )}
+            {tab.badge !== undefined && <span className="cd-tab__badge">{tab.badge}</span>}
           </button>
         );
       })}
@@ -75,7 +71,7 @@ export function UnderlineTabs({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cn("cadence-tablist px-4", className)}
+      className={cn("cd-tabs cd-tabs--underline", className)}
     >
       {tabs.map((tab) => {
         const active = tab.id === value;
@@ -88,15 +84,11 @@ export function UnderlineTabs({
             aria-disabled={tab.disabled || undefined}
             title={tab.disabled ? tab.lockedTitle : undefined}
             onClick={() => !tab.disabled && onChange(tab.id)}
-            className="cadence-tab"
+            className="cd-tab"
           >
-            {tab.disabled && <Lock size={12} aria-hidden="true" />}
+            {tab.disabled && <Lock size={14} aria-hidden="true" />}
             <span>{tab.label}</span>
-            {tab.badge !== undefined && (
-              <span className="inline-flex h-[18px] items-center rounded-[4px] bg-[var(--bg-subtle)] px-1.5 font-mono text-[10.5px] font-semibold tabular-nums text-[var(--text-muted)]">
-                {tab.badge}
-              </span>
-            )}
+            {tab.badge !== undefined && <span className="cd-tab__badge">{tab.badge}</span>}
           </button>
         );
       })}

@@ -3,6 +3,7 @@
 import { Pause, Play, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, makeClientEventId } from "./api-client";
+import { Button } from "@/components/ui/Button";
 
 export interface TimerSessionDto {
   id: string;
@@ -190,40 +191,40 @@ export function PhaseTimer({
         </span>
 
         {!session && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => void sendAction("phase_start", "think")}
-            className="cadence-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
             title="Start timer (Space)"
           >
-            <Play size={12} strokeWidth={2} />
+            <Play size={14} strokeWidth={2} />
             Start
-          </button>
+          </Button>
         )}
         {session && session.completedAt === null && session.pausedAt === null && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => void sendAction("pause")}
-            className="cadence-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
             title="Pause timer (Space)"
           >
-            <Pause size={12} strokeWidth={2} />
+            <Pause size={14} strokeWidth={2} />
             Pause
-          </button>
+          </Button>
         )}
         {session && session.completedAt === null && session.pausedAt !== null && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => void sendAction("resume")}
-            className="cadence-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
             title="Resume timer (Space)"
           >
-            <Play size={12} strokeWidth={2} />
+            <Play size={14} strokeWidth={2} />
             Resume
-          </button>
+          </Button>
         )}
         {session && session.completedAt === null && (
           <button
@@ -237,7 +238,7 @@ export function PhaseTimer({
             <Square size={12} strokeWidth={2} />
           </button>
         )}
-        {notice && <span className="text-[11px] text-muted">{notice}</span>}
+        {notice && <span className="text-micro text-muted">{notice}</span>}
       </div>
 
       {/* Segmented Think / Code / Debug */}
@@ -256,7 +257,7 @@ export function PhaseTimer({
               type="button"
               disabled={busy || Boolean(session && session.completedAt !== null)}
               onClick={() => void sendAction("phase_start", ph.id)}
-              className="px-2.5 py-1 text-xs rounded-[4px] border-0 cursor-pointer transition-colors inline-flex items-center gap-1"
+              className="px-2.5 py-1 text-xs rounded-sm border-0 cursor-pointer transition-colors inline-flex items-center gap-1"
               style={{
                 backgroundColor: activePhase ? "var(--bg-elevated)" : "transparent",
                 color: activePhase ? "var(--text-ink)" : "var(--text-muted)",
@@ -265,7 +266,7 @@ export function PhaseTimer({
             >
               {ph.label}
               {mins > 0 && (
-                <span className="font-mono-tabular text-[10px] opacity-75">{mins}m</span>
+                <span className="font-mono-tabular text-micro opacity-75">{mins}m</span>
               )}
             </button>
           );

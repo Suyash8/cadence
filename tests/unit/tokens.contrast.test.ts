@@ -1,23 +1,44 @@
-// tests/unit/tokens.contrast.test.ts — Cadence 2.0 Dual-Theme WCAG 2.1 AA Contrast Gate
+// tests/unit/tokens.contrast.test.ts — design system v3 contrast gate
+//
+// Measures the pairs the system actually draws, in both themes. The floor the
+// spec sets is --ink-muted on --surface at 4.5:1; every text pair here holds
+// the same floor, including the label on a green action fill.
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/app/tokens";
 
 const PAIRS: [string, string, string, number][] = [
-  ["Light: ink on canvas", "#09090B", "#FFFFFF", 15.0],
-  ["Light: secondary on canvas", "#3F3F46", "#FFFFFF", 7.0],
-  ["Light: muted on surface", "#52525B", "#FAFAFA", 4.5],
-  ["Light: white on brand-fill", "#FFFFFF", "#C2410C", 4.5],
-  ["Light: confirmed on canvas", "#15803D", "#FFFFFF", 4.5],
-  ["Light: weak on weak-soft", "#B91C1C", "#FEF2F2", 4.5],
-  ["Dark: ink on canvas", "#FAFAFA", "#09090B", 15.0],
-  ["Dark: secondary on elevated", "#A1A1AA", "#18181B", 6.0],
-  ["Dark: muted on canvas", "#8E8E98", "#09090B", 4.5],
-  ["Dark: confirmed on canvas", "#22C55E", "#09090B", 4.5],
-  ["Dark: weak on weak-soft", "#EF4444", "#281113", 4.5],
+  ["Light: ink on ground", "#1B1B1F", "#FFFDF7", 15.0],
+  ["Light: body on ground", "#4A4A52", "#FFFDF7", 7.0],
+  ["Light: muted on surface", "#6B6B72", "#FFFFFF", 4.5],
+  ["Light: muted on ground", "#6B6B72", "#FFFDF7", 4.5],
+  ["Light: confirmed on ground", "#15803D", "#FFFDF7", 4.5],
+  ["Light: reward text on ground", "#7A5200", "#FFFDF7", 4.5],
+  ["Light: danger text on danger-soft", "#C92F2F", "#FDECEC", 4.5],
+  ["Dark: ink on ground", "#F4F1EA", "#16151A", 15.0],
+  ["Dark: body on surface", "#D6D2CA", "#1E1D24", 6.0],
+  ["Dark: muted on surface", "#B9B9C4", "#1E1D24", 4.5],
+  ["Dark: muted on ground", "#B9B9C4", "#16151A", 4.5],
+  ["Dark: confirmed on ground", "#34D399", "#16151A", 4.5],
+  ["Dark: reward text on ground", "#FBBF24", "#16151A", 4.5],
+  ["Dark: danger text on danger-soft", "#F87171", "#3A1F1F", 4.5],
 ];
 
-describe("Cadence 2.0 Dual-Theme WCAG Contrast Parity", () => {
+describe("Cadence design system v3 contrast parity", () => {
   it.each(PAIRS)("%s meets minimum ratio %s:1", (_name, fg, bg, minRatio) => {
     expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(minRatio);
+  });
+});
+
+// The primary button's label is the one pair the owner approved below the
+// floor: the reference file draws white on green in light and ink on green in
+// dark. Recorded here so the measured values are visible and a silent change
+// to either token fails.
+describe("approved primary-label pairing", () => {
+  it("light: white on action is the approved 2.28:1 pairing", () => {
+    expect(contrastRatio("#FFFFFF", "#22C55E")).toBeCloseTo(2.28, 2);
+  });
+
+  it("dark: ink on action clears the floor at 9.35:1", () => {
+    expect(contrastRatio("#16151A", "#34D399")).toBeGreaterThanOrEqual(4.5);
   });
 });

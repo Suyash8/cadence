@@ -2,23 +2,23 @@ import Link from "next/link";
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-[68ch] px-6 py-16 text-[var(--text-ink)]">
-      <div className="mb-8 flex items-center justify-between border-b border-[var(--rule-ink)] pb-4">
-        <Link href="/" className="font-mono-tabular text-[13px] font-semibold text-[var(--text-ink)] no-underline">
+    <main className="mx-auto l-prose-68 px-6 py-16 text-ink">
+      <div className="mb-8 flex items-center justify-between border-b border-line pb-4">
+        <Link href="/" className="font-mono-tabular text-caption font-semibold text-ink no-underline">
           Cadence
         </Link>
-        <Link href="/pricing" className="font-mono-tabular text-[10.5px] uppercase tracking-[0.085em] text-[var(--text-muted)] no-underline hover:text-[var(--text-ink)]">
+        <Link href="/pricing" className="font-mono-tabular text-micro uppercase  text-ink-muted no-underline hover:text-ink">
           Pricing
         </Link>
       </div>
       <h1 className="type-h1 mb-2">Privacy policy</h1>
-      <p className="mb-8 font-mono-tabular text-[11px] text-[var(--text-muted)]">
+      <p className="mb-8 font-mono-tabular text-micro text-ink-muted">
         Effective 20 Dec 2026 · Cadence Labs Technologies Pvt. Ltd.
       </p>
-      <div className="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
-        <section className="border-t border-[var(--rule-ink)] pt-4 mt-8">
-          <h2 className="type-h3 mb-2 font-medium text-[var(--text-ink)]">
-            <span className="mr-2 font-mono-tabular text-[11px] text-[var(--text-muted)]">01</span>
+      <div className="text-body leading-relaxed text-ink-soft">
+        <section className="border-t border-line pt-4 mt-8">
+          <h2 className="type-h3 mb-2 font-medium text-ink">
+            <span className="mr-2 font-mono-tabular text-micro text-ink-muted">01</span>
             What we collect
           </h2>
           <p className="m-0">
@@ -28,9 +28,9 @@ export default function PrivacyPage() {
             UPI PINs.
           </p>
         </section>
-        <section className="border-t border-[var(--rule-ink)] pt-4 mt-8">
-          <h2 className="type-h3 mb-2 font-medium text-[var(--text-ink)]">
-            <span className="mr-2 font-mono-tabular text-[11px] text-[var(--text-muted)]">02</span>
+        <section className="border-t border-line pt-4 mt-8">
+          <h2 className="type-h3 mb-2 font-medium text-ink">
+            <span className="mr-2 font-mono-tabular text-micro text-ink-muted">02</span>
             What we use it for
           </h2>
           <p className="m-0">
@@ -39,9 +39,9 @@ export default function PrivacyPage() {
             to our AI provider. Nothing else is.
           </p>
         </section>
-        <section className="border-t border-[var(--rule-ink)] pt-4 mt-8">
-          <h2 className="type-h3 mb-2 font-medium text-[var(--text-ink)]">
-            <span className="mr-2 font-mono-tabular text-[11px] text-[var(--text-muted)]">03</span>
+        <section className="border-t border-line pt-4 mt-8">
+          <h2 className="type-h3 mb-2 font-medium text-ink">
+            <span className="mr-2 font-mono-tabular text-micro text-ink-muted">03</span>
             Export and deletion
           </h2>
           <p className="m-0">
@@ -49,12 +49,12 @@ export default function PrivacyPage() {
             at any time. Invoices are kept as long as tax law requires.
           </p>
         </section>
-        <section className="border-t border-[var(--rule-ink)] pt-4 mt-8">
-          <h2 className="type-h3 mb-2 font-medium text-[var(--text-ink)]">
-            <span className="mr-2 font-mono-tabular text-[11px] text-[var(--text-muted)]">04</span>
+        <section className="border-t border-line pt-4 mt-8">
+          <h2 className="type-h3 mb-2 font-medium text-ink">
+            <span className="mr-2 font-mono-tabular text-micro text-ink-muted">04</span>
             Contact
           </h2>
-          <p className="m-0 font-mono-tabular text-[13px]">privacy@cadencelabs.in</p>
+          <p className="m-0 font-mono-tabular text-caption">privacy@cadencelabs.in</p>
         </section>
       </div>
     </main>

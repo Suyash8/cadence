@@ -40,18 +40,18 @@ export function FsrsBar({
   }, [disabled, onRate]);
 
   return (
-    <div className="border-t border-[var(--rule-ink)] bg-[var(--bg-surface)] px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-      <div className="mb-2 flex items-center justify-between text-[12px] text-[var(--text-muted)]">
+    <div className="border-t border-line bg-sunk px-4 py-3 l-safe-bottom-lg">
+      <div className="mb-2 flex items-center justify-between text-caption text-ink-muted">
         <span>How well did you recall it? (1 to 4)</span>
-        <span className="font-mono-tabular text-[10.5px] uppercase tracking-[0.06em]">Next review</span>
+        <span className="font-mono-tabular text-micro uppercase ">Next review</span>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {options.map((opt) => {
           const isFlashed = flashed === opt.grade;
           const hoverCls =
             opt.grade === 1
-              ? "hover:border-[var(--brand-border)] hover:bg-[var(--brand-soft)]"
-              : "hover:border-[var(--text-ink)] hover:bg-[var(--bg-hover)]";
+              ? "hover:border-action-deep hover:bg-action-soft"
+              : "hover:border-ink hover:bg-sunk";
 
           return (
             <button
@@ -59,22 +59,22 @@ export function FsrsBar({
               type="button"
               disabled={disabled}
               onClick={() => onRate(opt.grade)}
-              className={`flex h-[52px] max-sm:h-[56px] flex-col items-center justify-center rounded-[3px] border cursor-pointer transition-colors duration-120 disabled:opacity-45 ${
+              className={`flex h-13 max-sm:h-14 flex-col items-center justify-center rounded-sm border cursor-pointer transition-colors duration-120 disabled:opacity-45 ${
                 isFlashed
-                  ? "border-[var(--text-ink)] bg-[var(--text-ink)] text-[var(--bg-canvas)]"
-                  : `border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-ink)] ${hoverCls}`
+                  ? "border-ink bg-ink text-ground"
+                  : `border-line-strong bg-card text-ink ${hoverCls}`
               }`}
             >
-              <span className="flex items-center gap-1.5 text-[13px] font-semibold">
+              <span className="flex items-center gap-1.5 text-caption font-semibold">
                 <kbd
                   aria-hidden="true"
-                  className="hidden rounded-[2px] border border-[var(--border-strong)] bg-transparent px-1 font-mono-tabular text-[10.5px] sm:inline"
+                  className="hidden rounded-sm border border-line-strong bg-transparent px-1 font-mono-tabular text-micro sm:inline"
                 >
                   {opt.keycap}
                 </kbd>
                 {opt.label}
               </span>
-              <span className="font-mono-tabular text-[11px] opacity-75">
+              <span className="font-mono-tabular text-micro opacity-75">
                 {opt.intervalText}
               </span>
             </button>

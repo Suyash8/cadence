@@ -197,7 +197,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <div
-      className="fixed inset-0 z-[var(--z-modal)] flex items-start justify-center px-4 pt-[14vh]"
+      className="fixed inset-0 z-modal flex items-start justify-center px-4 l-cmdk-top"
       style={{ backgroundColor: "var(--bg-scrim)" }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -209,11 +209,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-label="Commands"
-        className="flex w-[min(600px,92vw)] max-h-[440px] flex-col overflow-hidden rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-elevated)]"
+        className="flex l-cmdk-width max-h-110 flex-col overflow-hidden rounded-sm border border-line-strong bg-card"
       >
         {/* 48px Search Input */}
-        <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-[var(--border-hairline)] px-4">
-          <Search size={16} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+        <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-4">
+          <Search size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
           <input
             ref={inputRef}
             data-cmd-search="true"
@@ -222,7 +222,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search skills, pages and actions"
             aria-label="Search skills, pages and actions"
-            className="h-full flex-1 border-0 bg-transparent text-[14px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="h-full flex-1 border-0 bg-transparent text-body text-ink placeholder:text-ink-muted focus:outline-none"
           />
           <Kbd>ESC</Kbd>
         </div>
@@ -230,14 +230,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         {/* Grouped Results */}
         <div className="flex-1 overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
-            <div className="px-4 py-8 text-center text-[13px] text-[var(--text-muted)]">
+            <div className="px-4 py-8 text-center text-caption text-ink-muted">
               No matching skill or command for &ldquo;{query}&rdquo;. Try &ldquo;SQL&rdquo;,
               &ldquo;Graphs&rdquo;, or &ldquo;Theme&rdquo;.
             </div>
           ) : (
             Array.from(grouped.entries()).map(([groupName, rows]) => (
               <div key={groupName} className="mb-1 last:mb-0">
-                <div className="flex h-7 items-center px-3 type-micro text-[var(--text-muted)]">
+                <div className="flex h-7 items-center px-3 type-micro text-ink-muted">
                   {groupName}
                 </div>
                 {rows.map(({ entry, flatIdx }) => {
@@ -252,29 +252,29 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                         onClose();
                         entry.onSelect();
                       }}
-                      className={`relative flex h-[38px] w-full items-center justify-between gap-3 rounded-[6px] px-3 text-left border-0 cursor-pointer ${
+                      className={`relative flex h-9.5 w-full items-center justify-between gap-3 rounded-sm px-3 text-left border-0 cursor-pointer ${
                         active
-                          ? "bg-[var(--bg-hover)] text-[var(--text-ink)]"
-                          : "bg-transparent text-[var(--text-secondary)]"
+                          ? "bg-sunk text-ink"
+                          : "bg-transparent text-ink-soft"
                       }`}
                     >
                       {active && (
                         <span
                           aria-hidden="true"
-                          className="absolute inset-y-1.5 left-0 w-[2px] rounded-r bg-[var(--brand-fill)]"
+                          className="absolute inset-y-1.5 left-0 w-0.5 rounded-r bg-action"
                         />
                       )}
                       <span className="flex min-w-0 items-center gap-2.5">
                         <Icon
                           size={15}
                           className={
-                            active ? "text-[var(--text-ink)]" : "text-[var(--text-muted)]"
+                            active ? "text-ink" : "text-ink-muted"
                           }
                           aria-hidden="true"
                         />
-                        <span className="truncate text-[13px] font-medium">{entry.label}</span>
+                        <span className="truncate text-caption font-medium">{entry.label}</span>
                         {entry.meta && (
-                          <span className="hidden truncate text-[12px] text-[var(--text-muted)] sm:inline">
+                          <span className="hidden truncate text-caption text-ink-muted sm:inline">
                             {entry.meta}
                           </span>
                         )}
@@ -295,7 +295,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         </div>
 
         {/* 32px Footer Hint Bar */}
-        <div className="flex h-8 shrink-0 items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 font-mono text-[11px] text-[var(--text-muted)]">
+        <div className="flex h-8 shrink-0 items-center justify-between border-t border-line bg-sunk px-4 font-mono text-micro text-ink-muted">
           <span>↑↓ Navigate · ↵ Open · ⌘⇧L Theme · Esc Close</span>
           <span>120 skills</span>
         </div>

@@ -9,6 +9,7 @@ import { SegmentedTabs } from "@/components/ui/Tabs";
 import { PLAN_CATALOG } from "@/domain/engine/entitlements";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { getDisplayPrice } from "@/lib/ux/pricingDisplay";
+import { Button } from "@/components/ui/Button";
 
 type WorkbenchTab = "queue" | "dag" | "sql";
 
@@ -59,9 +60,9 @@ export function LandingInteractivePreview() {
   }
 
   return (
-    <div className="min-w-0 overflow-hidden bg-[var(--bg-elevated)]">
+    <div className="min-w-0 overflow-hidden bg-card">
       {/* Workbench Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-3 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-ground px-3 py-1.5">
         <SegmentedTabs
           ariaLabel="Interactive engine preview"
           value={tab}
@@ -73,23 +74,23 @@ export function LandingInteractivePreview() {
             { id: "sql", label: WORKSPACE_COPY["workbench.tab3"] },
           ]}
         />
-        <span className="font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
+        <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
           {tab === "sql" ? "PostgreSQL 16" : tab === "dag" ? "120 skills · 6 tiers" : "3 drills a day"}
         </span>
       </div>
 
       {/* Tab Body */}
-      <div className="min-h-[344px] min-w-0 p-3.5">
+      <div className="min-h-72 min-w-0 p-3.5">
         {tab === "queue" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="type-micro">Today&apos;s queue</span>
-              <span className="font-mono-tabular text-[11px] text-[var(--text-ink)]">
+              <span className="font-mono-tabular text-micro text-ink">
                 {checkedIds.length} of {DEMO_QUEUE.length} done
               </span>
             </div>
 
-            <div className="border-t border-[var(--rule-ink)]">
+            <div className="border-t border-line">
               {DEMO_QUEUE.map((item) => {
                 const done = checkedIds.includes(item.id);
                 return (
@@ -98,34 +99,34 @@ export function LandingInteractivePreview() {
                     type="button"
                     aria-pressed={done}
                     onClick={() => toggleQueue(item.id)}
-                    className="flex w-full items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-transparent py-2 text-left hover:bg-[var(--bg-surface)] cursor-pointer transition-colors border-x-0 border-t-0"
+                    className="flex w-full items-center justify-between gap-3 border-b border-line bg-transparent py-2 text-left hover:bg-sunk cursor-pointer transition-colors border-x-0 border-t-0"
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
                       <span
-                        className={`mt-0.5 flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-[2px] border ${
+                        className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${
                           done
-                            ? "border-[var(--text-ink)] bg-[var(--text-ink)] text-[var(--bg-canvas)]"
-                            : "border-[var(--border-strong)] bg-transparent"
+                            ? "border-ink bg-ink text-ground"
+                            : "border-line-strong bg-transparent"
                         }`}
                       >
                         {done && <Check size={10} strokeWidth={2.5} />}
                       </span>
                       <div className="min-w-0">
                         <div
-                          className={`text-[12.5px] font-medium ${
-                            done ? "line-through text-[var(--text-muted)]" : "text-[var(--text-ink)]"
+                          className={`text-caption font-medium ${
+                            done ? "line-through text-ink-muted" : "text-ink"
                           }`}
                         >
                           {item.title}
                         </div>
-                        <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+                        <div className="mt-0.5 text-micro text-ink-muted">
                           {item.meta}
                         </div>
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2.5">
                       <Badge variant={done ? "confirmed" : item.status}>{item.domain}</Badge>
-                      <span className="font-mono-tabular text-[11px] text-[var(--text-muted)] text-right min-w-[28px]">
+                      <span className="font-mono-tabular text-micro text-ink-muted text-right min-w-7">
                         {item.mins}
                       </span>
                     </div>
@@ -134,7 +135,7 @@ export function LandingInteractivePreview() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule-ink)] pt-2 font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 font-mono-tabular text-micro text-ink-muted">
               <span>
                 Example queue ({checkedIds.length} of {DEMO_QUEUE.length} checked)
               </span>
@@ -150,7 +151,7 @@ export function LandingInteractivePreview() {
               <Badge variant="bottleneck">Biggest gap</Badge>
             </div>
 
-            <div className="cadence-dag-grid border border-[var(--border-hairline)] p-4">
+            <div className="cadence-dag-grid border border-line p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {DEMO_DAG_NODES.map((node) => {
                   const selected = focusedNode === node.id;
@@ -161,21 +162,21 @@ export function LandingInteractivePreview() {
                       onClick={() => setFocusedNode(node.id)}
                       className={`border-0 border-t px-2 py-1.5 text-left cursor-pointer transition-colors ${
                         node.status === "bottleneck"
-                          ? "border-t-[var(--brand-fill)] bg-[var(--brand-soft)]"
+                          ? "border-t-action bg-action-soft"
                           : selected
-                            ? "border-t-[var(--text-ink)] bg-[var(--bg-surface)]"
-                            : "border-t-[var(--rule-ink)] bg-transparent hover:bg-[var(--bg-surface)]"
+                            ? "border-t-ink bg-sunk"
+                            : "border-t-line bg-transparent hover:bg-sunk"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[12px] font-semibold text-[var(--text-ink)] truncate">
+                        <span className="text-caption font-semibold text-ink truncate">
                           {node.label}
                         </span>
-                        <span className="font-mono-tabular text-[10.5px] text-[var(--text-secondary)]">
+                        <span className="font-mono-tabular text-micro text-ink-soft">
                           {node.pct > 0 ? `${node.pct}%` : "New"}
                         </span>
                       </div>
-                      <div className="mt-2 h-[2px] w-full bg-[var(--border-hairline)]">
+                      <div className="mt-2 h-0.5 w-full bg-line">
                         <div
                           className="h-full"
                           style={{
@@ -187,10 +188,10 @@ export function LandingInteractivePreview() {
                           }}
                         />
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between font-mono-tabular text-[9.5px] uppercase text-[var(--text-muted)]">
+                      <div className="mt-1.5 flex items-center justify-between font-mono-tabular text-micro uppercase text-ink-muted">
                         <span>Tier {node.tier}</span>
                         {node.roi ? (
-                          <span className="text-[var(--brand-text)]">
+                          <span className="text-action-text">
                             {node.roi} pass odds
                           </span>
                         ) : (
@@ -203,10 +204,10 @@ export function LandingInteractivePreview() {
               </div>
             </div>
 
-            <div className="border-t border-[var(--rule-ink)] pt-2 text-[12px] text-[var(--text-secondary)]">
-              Solving <strong className="text-[var(--text-ink)]">Topological Sort</strong> also
-              counts toward <strong className="text-[var(--text-ink)]">Graph BFS and DFS</strong>,
-              and unlocks <strong className="text-[var(--text-ink)]">Tarjan SCC</strong>.
+            <div className="border-t border-line pt-2 text-caption text-ink-soft">
+              Solving <strong className="text-ink">Topological Sort</strong> also
+              counts toward <strong className="text-ink">Graph BFS and DFS</strong>,
+              and unlocks <strong className="text-ink">Tarjan SCC</strong>.
             </div>
           </div>
         )}
@@ -215,38 +216,34 @@ export function LandingInteractivePreview() {
           <div className="space-y-3 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="type-micro">Department Top Three Salaries · PostgreSQL 16</span>
-              <button
-                type="button"
-                onClick={() => setUseDenseRank((v) => !v)}
-                className="cadence-btn-secondary inline-flex h-7 items-center px-2.5 font-mono-tabular text-[11px]"
-              >
+              <Button variant="secondary" size="sm" onClick={() => setUseDenseRank((v) => !v)}>
                 {useDenseRank ? "Back to RANK()" : "Use DENSE_RANK()"}
-              </button>
+              </Button>
             </div>
 
             {/* Monospace SQL Snippet */}
-            <pre className="field m-0 overflow-x-auto p-3 font-mono text-[12px] leading-[1.6] text-[var(--text-ink)]">
+            <pre className="m-0 overflow-x-auto rounded-md border border-line bg-sunk p-3 font-mono text-caption leading-normal text-ink">
               <code>
-                <span style={{ color: "var(--syn-keyword)" }}>SELECT</span> dept, emp, salary,{" "}
+                <span style={{ color: "var(--syn-keyword)" }}>SELECT</span> dept, emp, salary,{"\n  "}
                 <span style={{ color: "var(--syn-function)", fontWeight: 600 }}>
                   {useDenseRank ? "DENSE_RANK()" : "RANK()"}
                 </span>{" "}
-                <span style={{ color: "var(--syn-keyword)" }}>OVER</span> (
-                <span style={{ color: "var(--syn-keyword)" }}>PARTITION BY</span> dept{" "}
+                <span style={{ color: "var(--syn-keyword)" }}>OVER</span> ({"\n    "}
+                <span style={{ color: "var(--syn-keyword)" }}>PARTITION BY</span> dept{"\n    "}
                 <span style={{ color: "var(--syn-keyword)" }}>ORDER BY</span> salary{" "}
-                <span style={{ color: "var(--syn-keyword)" }}>DESC</span>) AS rnk{"\n"}
+                <span style={{ color: "var(--syn-keyword)" }}>DESC</span>{"\n  "}) AS rnk{"\n"}
                 <span style={{ color: "var(--syn-keyword)" }}>FROM</span> employees;
               </code>
             </pre>
 
             {/* Status Strip (hairline row, no fill) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--rule-ink)] py-1.5 text-[11.5px]">
-              <span className={useDenseRank ? "text-[var(--text-ink)]" : "text-[var(--brand-text)]"}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line py-1.5 text-micro">
+              <span className={useDenseRank ? "text-ink" : "text-action-text"}>
                 {useDenseRank
                   ? "Match. 4 rows, 4 columns."
                   : "2 cells differ. RANK() skipped rank 2 after the tie. DENSE_RANK() does not."}
               </span>
-              <span className="font-mono-tabular text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
                 PostgreSQL 16
               </span>
             </div>
@@ -273,22 +270,22 @@ export function LandingInteractivePreview() {
                     const mismatch = !useDenseRank && row.actual !== row.expected;
                     return (
                       <tr key={row.emp}>
-                        <td className="text-[var(--text-secondary)]">{row.dept}</td>
+                        <td className="text-ink-soft">{row.dept}</td>
                         <td>{row.emp}</td>
                         <td className="num">{row.salary}</td>
                         <td
                           className={`num ${
                             mismatch
-                              ? "bg-[var(--brand-soft)] outline outline-1 -outline-offset-1 outline-[var(--brand-border)]"
+                              ? "bg-action-soft outline outline-1 -outline-offset-1 outline-action-deep"
                               : ""
                           }`}
                         >
                           {mismatch ? (
                             <span className="inline-flex items-center gap-1.5">
-                              <span className="line-through text-[var(--brand-text)]">
+                              <span className="line-through text-action-text">
                                 {row.actual}
                               </span>
-                              <span className="font-medium text-[var(--text-ink)]">
+                              <span className="font-medium text-ink">
                                 {row.expected}
                               </span>
                             </span>
@@ -355,16 +352,16 @@ const COMPARISON_ROWS: Array<{
 
 function PlanCell({ value }: { value: string | boolean }) {
   if (value === true) {
-    return <Check size={13} className="inline text-[var(--text-ink)]" aria-label="Included" />;
+    return <Check size={13} className="inline text-ink" aria-label="Included" />;
   }
   if (value === false) {
     return (
-      <span className="font-mono-tabular text-[var(--text-disabled)]" aria-label="Not included">
+      <span className="font-mono-tabular text-ink-muted" aria-label="Not included">
         —
       </span>
     );
   }
-  return <span className="text-[12.5px] text-[var(--text-secondary)]">{value}</span>;
+  return <span className="text-caption text-ink-soft">{value}</span>;
 }
 
 export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
@@ -373,16 +370,16 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
   return (
     <section
       id="pricing"
-      className="scroll-mt-16 border-t border-[var(--rule-ink)] bg-[var(--bg-canvas)] py-14 md:py-18"
+      className="scroll-mt-16 border-t border-line bg-ground py-14 md:py-18"
     >
-      <div className="mx-auto max-w-[1160px] px-5 md:px-8 space-y-8">
+      <div className="mx-auto max-w-290 px-5 md:px-8 space-y-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl space-y-2">
-            <div className="type-micro border-b border-[var(--rule-ink)] pb-2">Pricing</div>
-            <h2 className="type-h1 m-0 text-[var(--text-ink)]">
+            <div className="type-micro border-b border-line pb-2">Pricing</div>
+            <h2 className="type-h1 m-0 text-ink">
               Free to start. Pay when you have a loop to prepare for.
             </h2>
-            <p className="m-0 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+            <p className="m-0 text-body leading-normal text-ink-soft">
               UPI passes in INR that do not auto-renew, and card subscriptions in USD.
             </p>
           </div>
@@ -398,7 +395,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
             />
             <Link
               href="/pricing"
-              className="font-mono-tabular text-[10.5px] uppercase tracking-[0.085em] text-[var(--text-ink)] hover:underline no-underline"
+              className="font-mono-tabular text-micro uppercase  text-ink hover:underline no-underline"
             >
               Compare all three plans
             </Link>
@@ -406,91 +403,87 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
         </div>
 
         {/* Desktop Comparison Table */}
-        <div className="hidden md:block cadence-table-wrap border-t border-[var(--rule-ink)]">
+        <div className="hidden md:block cadence-table-wrap border-t border-line">
           <table>
             <thead>
               <tr>
-                <th scope="col" className="w-[34%] align-bottom py-4">
+                <th scope="col" className="l-bar-34 align-bottom py-4">
                   Plan
                 </th>
-                <th scope="col" className="w-[22%] align-top py-4 normal-case tracking-normal font-sans">
-                  <div className="text-[13px] font-semibold text-[var(--text-ink)]">
+                <th scope="col" className="l-bar-22 align-top py-4 normal-case tracking-normal font-sans">
+                  <div className="text-caption font-semibold text-ink">
                     {WORKSPACE_COPY["pricing.free.title"]}
                   </div>
-                  <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">
+                  <div className="mt-1 type-kpi-xl text-ink">
                     {currency === "INR" ? "₹0" : "$0"}
                   </div>
-                  <div className="mt-0.5 font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                  <div className="mt-0.5 font-mono-tabular text-micro text-ink-muted">
                     / mo
                   </div>
                   <div className="mt-3">
-                    <Link
-                      href={hasSession ? "/today" : "/signup"}
-                      className="cadence-btn-secondary inline-flex h-8 w-full items-center justify-center gap-1.5 text-[12px] no-underline"
-                    >
-                      {hasSession ? "Open workspace" : "Start free"}
-                      <ArrowRight size={13} />
-                    </Link>
+                    <Button asChild variant="secondary" size="sm" full>
+                      <Link href={hasSession ? "/today" : "/signup"}>
+                        {hasSession ? "Open workspace" : "Start free"}
+                        <ArrowRight size={14} />
+                      </Link>
+                    </Button>
                   </div>
                 </th>
                 <th
                   scope="col"
-                  className="w-[22%] align-top py-4 normal-case tracking-normal font-sans border-t-2 border-t-[var(--text-ink)] bg-[var(--bg-surface)]"
+                  className="l-bar-22 align-top py-4 normal-case tracking-normal font-sans border-t-2 border-t-ink bg-sunk"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                    <span className="text-caption font-semibold text-ink">
                       {WORKSPACE_COPY["pricing.pro.title"]}
                     </span>
                     <Badge variant="confirmed">For SDE-1 and SDE-2 loops</Badge>
                   </div>
-                  <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">
+                  <div className="mt-1 type-kpi-xl text-ink">
                     {getDisplayPrice("pro", currency, "monthly").formatted}
                   </div>
-                  <div className="mt-0.5 font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                  <div className="mt-0.5 font-mono-tabular text-micro text-ink-muted">
                     / mo · {getDisplayPrice("pro", currency, "sprint_90d").formatted} / 90d
                   </div>
                   <div className="mt-3">
-                    <Link
-                      href="/pricing?plan=pro"
-                      data-cta="primary"
-                      className="cadence-btn-primary inline-flex h-8 w-full items-center justify-center gap-1.5 text-[12px] no-underline"
-                    >
-                      {currency === "INR" ? "Get Pro with UPI" : "Get Pro"}
-                      <ArrowRight size={13} />
-                    </Link>
+                    <Button asChild variant="primary" size="sm" full>
+                      <Link href="/pricing?plan=pro">
+                        {currency === "INR" ? "Get Pro with UPI" : "Get Pro"}
+                        <ArrowRight size={14} />
+                      </Link>
+                    </Button>
                   </div>
                 </th>
-                <th scope="col" className="w-[22%] align-top py-4 normal-case tracking-normal font-sans">
+                <th scope="col" className="l-bar-22 align-top py-4 normal-case tracking-normal font-sans">
                   <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-semibold text-[var(--text-ink)]">Elite</span>
+                    <span className="text-caption font-semibold text-ink">Elite</span>
                     <Badge variant="neutral">For staff-level loops</Badge>
                   </div>
-                  <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">
+                  <div className="mt-1 type-kpi-xl text-ink">
                     {getDisplayPrice("elite", currency, "monthly").formatted}
                   </div>
-                  <div className="mt-0.5 font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                  <div className="mt-0.5 font-mono-tabular text-micro text-ink-muted">
                     / mo · {getDisplayPrice("elite", currency, "sprint_90d").formatted} / 90d
                   </div>
                   <div className="mt-3">
-                    <Link
-                      href="/pricing?plan=elite"
-                      className="cadence-btn-secondary inline-flex h-8 w-full items-center justify-center gap-1.5 text-[12px] no-underline"
-                    >
-                      See Elite
-                      <ArrowRight size={13} />
-                    </Link>
+                    <Button asChild variant="secondary" size="sm" full>
+                      <Link href="/pricing?plan=elite">
+                        See Elite
+                        <ArrowRight size={14} />
+                      </Link>
+                    </Button>
                   </div>
                 </th>
               </tr>
             </thead>
             <tbody>
               {COMPARISON_ROWS.map((row) => (
-                <tr key={row.label} className="h-[30px]">
-                  <td className="text-[12.5px] font-medium text-[var(--text-ink)]">{row.label}</td>
+                <tr key={row.label} className="h-7.5">
+                  <td className="text-caption font-medium text-ink">{row.label}</td>
                   <td>
                     <PlanCell value={row.starter} />
                   </td>
-                  <td className="bg-[var(--bg-surface)]">
+                  <td className="bg-sunk">
                     <PlanCell value={row.pro} />
                   </td>
                   <td>
@@ -542,39 +535,35 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
             <div
               key={plan.key}
               className={`border-t pt-4 space-y-3 ${
-                plan.primary ? "border-t-2 border-[var(--text-ink)]" : "border-[var(--rule-ink)]"
+                plan.primary ? "border-t-2 border-ink" : "border-line"
               }`}
             >
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
+                <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
                   {plan.name}
                 </span>
                 <div className="text-right">
-                  <span className="type-kpi text-[var(--text-ink)]">{plan.price}</span>
-                  <span className="ml-1.5 font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                  <span className="type-kpi text-ink">{plan.price}</span>
+                  <span className="ml-1.5 font-mono-tabular text-micro text-ink-muted">
                     {plan.suffix}
                   </span>
                 </div>
               </div>
-              <p className="m-0 text-[12.5px] text-[var(--text-muted)]">{plan.sub}</p>
-              <ul className="m-0 list-none space-y-1.5 p-0 text-[12.5px] text-[var(--text-secondary)]">
+              <p className="m-0 text-caption text-ink-muted">{plan.sub}</p>
+              <ul className="m-0 list-none space-y-1.5 p-0 text-caption text-ink-soft">
                 {plan.features.map((feat) => (
                   <li key={feat} className="flex items-start gap-2">
-                    <Check size={13} className="mt-0.5 shrink-0 text-[var(--text-ink)]" aria-hidden="true" />
+                    <Check size={13} className="mt-0.5 shrink-0 text-ink" aria-hidden="true" />
                     <span>{feat}</span>
                   </li>
                 ))}
               </ul>
-              <Link
-                href={plan.href}
-                data-cta={plan.primary ? "primary" : undefined}
-                className={`${
-                  plan.primary ? "cadence-btn-primary" : "cadence-btn-secondary"
-                } inline-flex h-10 w-full items-center justify-center gap-1.5 text-[13px] no-underline`}
-              >
-                {plan.cta}
-                <ArrowRight size={13} />
-              </Link>
+              <Button asChild variant={plan.primary ? "primary" : "secondary"} size="md" full>
+                <Link href={plan.href}>
+                  {plan.cta}
+                  <ArrowRight size={16} />
+                </Link>
+              </Button>
             </div>
           ))}
         </div>
@@ -636,18 +625,18 @@ export function LandingEditorialShowcase() {
           className="scroll-mt-20 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12"
         >
           <div className={`space-y-4 lg:col-span-6 ${idx % 2 === 1 ? "lg:order-2" : ""}`}>
-            <div className="type-micro border-b border-[var(--rule-ink)] pb-2">{row.kicker}</div>
-            <h2 className="type-h1 m-0 text-[var(--text-ink)]">{row.title}</h2>
-            <p className="m-0 max-w-[60ch] text-[14px] leading-[1.62] text-[var(--text-secondary)]">
+            <div className="type-micro border-b border-line pb-2">{row.kicker}</div>
+            <h2 className="type-h1 m-0 text-ink">{row.title}</h2>
+            <p className="m-0 l-prose text-body leading-normal text-ink-soft">
               {row.body}
             </p>
-            <ul className="m-0 list-none border-t border-[var(--border-subtle)] p-0">
+            <ul className="m-0 list-none border-t border-line p-0">
               {row.spec.map((item) => (
                 <li
                   key={item}
-                  className="flex items-center gap-2 border-b border-[var(--border-subtle)] py-1.5 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-secondary)]"
+                  className="flex items-center gap-2 border-b border-line py-1.5 font-mono-tabular text-micro uppercase  text-ink-soft"
                 >
-                  <span aria-hidden="true" className="inline-block h-1 w-1 shrink-0 bg-[var(--text-ink)]" />
+                  <span aria-hidden="true" className="inline-block h-1 w-1 shrink-0 bg-ink" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -655,19 +644,19 @@ export function LandingEditorialShowcase() {
           </div>
 
           <div className={`min-w-0 lg:col-span-6 ${idx % 2 === 1 ? "lg:order-1" : ""}`}>
-            <div className="border border-[var(--border-strong)] bg-[var(--bg-elevated)]">
-              <div className="flex h-8 items-center justify-between border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-3">
-                <span className="font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
+            <div className="border border-line-strong bg-card">
+              <div className="flex h-8 items-center justify-between border-b border-line bg-ground px-3">
+                <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
                   {row.codeTitle}
                 </span>
                 <Kbd>⌘K</Kbd>
               </div>
-              <div className="feed-stock font-mono-tabular text-[11.5px] leading-[1.6] text-[var(--text-ink)]">
+              <div className="feed-stock font-mono-tabular text-micro leading-normal text-ink">
                 {row.codeLines.map((line, i) => (
                   <div
                     key={line}
                     className={`overflow-x-auto whitespace-nowrap px-3 py-1.5 ${
-                      i < row.codeLines.length - 1 ? "border-b border-[var(--border-subtle)]" : ""
+                      i < row.codeLines.length - 1 ? "border-b border-line" : ""
                     }`}
                   >
                     {line}

@@ -12,7 +12,7 @@ export function PatternPlaybookView({
 }) {
   if (strictMode) {
     return (
-      <div className="border-t border-[var(--rule-ink)] pt-4 text-left text-[12.5px] text-[var(--text-secondary)]">
+      <div className="border-t border-line pt-4 text-left text-caption text-ink-soft">
         The playbook is off in strict mode. Work out the invariant yourself, as you would in the
         room.
       </div>
@@ -24,17 +24,17 @@ export function PatternPlaybookView({
       {/* Pattern Header & Big-O Target */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="type-micro text-[var(--brand-text)]">{playbook.patternName}</div>
+          <div className="type-micro text-action-text">{playbook.patternName}</div>
           <Badge variant="neutral">{playbook.complexity}</Badge>
         </div>
-        <p className="m-0 text-[14px] leading-[1.6] text-[var(--text-ink)] font-medium">
+        <p className="m-0 text-body leading-normal text-ink font-medium">
           {playbook.invariant}
         </p>
       </div>
 
       {/* Monochrome Declarative SVG Invariant Diagram */}
       <div className="field p-3.5">
-        <div className="mb-2 type-micro text-[var(--text-muted)]">How the invariant holds</div>
+        <div className="mb-2 type-micro text-ink-muted">How the invariant holds</div>
         <svg
           viewBox="0 0 360 72"
           className="w-full h-auto"
@@ -81,11 +81,11 @@ export function PatternPlaybookView({
 
       {/* When to Spot */}
       <div className="space-y-2">
-        <div className="type-micro text-[var(--text-muted)]">When to use it</div>
-        <div className="flex items-start gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+        <div className="type-micro text-ink-muted">When to use it</div>
+        <div className="flex items-start gap-2 rounded-sm border border-line bg-sunk px-3 py-2.5 text-caption leading-normal text-ink-soft">
           <CheckCircle2
             size={14}
-            className="mt-0.5 shrink-0 text-[var(--status-confirmed)]"
+            className="mt-0.5 shrink-0 text-action-text"
             aria-hidden="true"
           />
           <span>{playbook.whenToUse}</span>
@@ -95,15 +95,15 @@ export function PatternPlaybookView({
       {/* Max 3 Common Traps (Miller's Law) */}
       <div className="space-y-2">
         <div className="type-micro">Common mistakes</div>
-        <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--rule-ink)]">
+        <div className="divide-y divide-line border-t border-line">
           {playbook.traps.slice(0, 3).map((trap) => (
-            <div key={trap} className="flex items-start gap-2.5 px-3 py-2.5 text-[13px]">
+            <div key={trap} className="flex items-start gap-2.5 px-3 py-2.5 text-caption">
               <AlertTriangle
                 size={14}
-                className="mt-0.5 shrink-0 text-[var(--status-provisional)]"
+                className="mt-0.5 shrink-0 text-reward-text"
                 aria-hidden="true"
               />
-              <span className="text-[var(--text-secondary)] leading-[1.45]">{trap}</span>
+              <span className="text-ink-soft leading-normal">{trap}</span>
             </div>
           ))}
         </div>
@@ -112,7 +112,7 @@ export function PatternPlaybookView({
       {/* Skeleton Reference */}
       <div className="space-y-1.5">
         <div className="type-micro">Smallest correct shape</div>
-        <pre className="field m-0 overflow-x-auto p-3 font-mono text-[12px] leading-[1.6] text-[var(--text-ink)]">
+        <pre className="field m-0 overflow-x-auto p-3 font-mono text-caption leading-normal text-ink">
           <code>{playbook.template}</code>
         </pre>
       </div>

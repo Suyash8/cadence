@@ -1,0 +1,276 @@
+/* Route-facing aliases. These are the instrument-era class names the
+ * current pages still render; they resolve to the v3 tokens so the pages move
+ * with the system until phase 2 migrates them. */
+
+/* ================================================= instrument-era aliases
+ * Route code still renders these names. They resolve to the same tokens, so
+ * the pages move with the system until phase 2 migrates them.
+ */
+.cadence-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: var(--h-sm);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background-color: var(--surface);
+  color: var(--ink-soft);
+  font: var(--t-caption);
+  cursor: pointer;
+  transition:
+    background-color var(--d-1) var(--e-out),
+    border-color var(--d-1) var(--e-out),
+    color var(--d-1) var(--e-out);
+}
+
+.cadence-pill:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.cadence-pill[aria-pressed="true"],
+.cadence-pill[data-active="true"] {
+  background-color: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+  font-weight: 800;
+}
+
+.cadence-pill-weak[aria-pressed="true"],
+.cadence-pill-weak[data-active="true"] {
+  background-color: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger-text);
+}
+
+.cadence-pill-confirmed[aria-pressed="true"],
+.cadence-pill-confirmed[data-active="true"] {
+  background-color: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+}
+
+.cadence-input {
+  width: 100%;
+  height: var(--h-md);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: var(--t-body);
+  transition:
+    border-color var(--d-1) var(--e-out),
+    box-shadow var(--d-1) var(--e-out);
+}
+
+.cadence-input::placeholder {
+  color: var(--ink-muted);
+}
+
+.cadence-input:hover:not(:disabled) {
+  border-color: var(--ink-muted);
+}
+
+.cadence-input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-color: var(--ink);
+}
+
+.cadence-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.cadence-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  height: var(--s-6);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background-color: var(--surface);
+  color: var(--ink-soft);
+  font: var(--t-micro);
+  white-space: nowrap;
+}
+
+.cadence-badge-neutral,
+.cadence-badge-provisional,
+.cadence-badge-info {
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+
+.cadence-badge-brand,
+.cadence-badge-weak {
+  border-color: var(--danger);
+  color: var(--danger-text);
+}
+
+.cadence-badge-confirmed {
+  border-color: var(--action-deep);
+  color: var(--action-text);
+}
+
+.cadence-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--r-pill);
+  background-color: currentColor;
+}
+
+.cadence-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--s-6);
+  height: var(--s-6);
+  padding: 0 var(--s-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background-color: var(--surface);
+  color: var(--ink-soft);
+  font: var(--t-micro);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cadence-tablist {
+  display: flex;
+  gap: var(--s-5);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+
+.cadence-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex: none;
+  height: var(--h-md);
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--ink-muted);
+  font: var(--t-caption);
+  cursor: pointer;
+  transition: color var(--d-1) var(--e-out);
+}
+
+.cadence-tab:hover:not([aria-disabled="true"]) {
+  color: var(--ink);
+}
+
+.cadence-tab[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.cadence-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  border-radius: var(--r-pill);
+  background-color: var(--action);
+}
+
+.cadence-tab[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cadence-skeleton {
+  background-color: var(--surface-sunk);
+  border-radius: var(--r-sm);
+  animation: m-pulse var(--d-5) var(--e-in-out) infinite;
+}
+
+.cadence-progress-track {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background-color: var(--surface-sunk);
+}
+
+.cadence-progress-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  transform-origin: left;
+  transition:
+    transform var(--d-4) var(--e-in-out),
+    width var(--d-4) var(--e-in-out);
+}
+
+.cadence-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.cadence-table-wrap table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.cadence-table-wrap thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--surface-sunk);
+  text-align: left;
+  font: var(--t-micro);
+  color: var(--ink-muted);
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.cadence-table-wrap tbody td {
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--line);
+  font: var(--t-caption);
+  color: var(--ink);
+  vertical-align: baseline;
+}
+
+.cadence-table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cadence-table-wrap tbody tr:hover td {
+  background-color: var(--surface-sunk);
+}
+
+.cadence-table-wrap td.num,
+.cadence-table-wrap th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-modal);
+  padding: 0;
+  max-width: min(32rem, calc(100vw - 2rem));
+  width: 100%;
+  margin: auto;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--bg-scrim);
+}

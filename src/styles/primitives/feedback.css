@@ -1,0 +1,151 @@
+/* Feedback: progress, skeleton, empty state, tooltip. */
+
+/* =============================================================== progress
+ * Pill track, --action fill, optional label row, 400ms width.
+ */
+.cd-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  width: 100%;
+}
+
+.cd-progress__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font: var(--t-caption);
+  color: var(--ink-soft);
+}
+
+.cd-progress__value {
+  font: var(--t-caption);
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-progress__track {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background-color: var(--surface-sunk);
+}
+
+.cd-progress__fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background-color: var(--action);
+  transition: width var(--d-4) var(--e-in-out);
+}
+
+.cd-progress--reward .cd-progress__fill {
+  background-color: var(--reward);
+}
+
+.cd-progress--danger .cd-progress__fill {
+  background-color: var(--danger);
+}
+
+.cd-progress--neutral .cd-progress__fill {
+  background-color: var(--ink-muted);
+}
+
+/* The ring gauge travels on its dash offset, at the progress duration. */
+.cd-ring__fill {
+  transition: stroke-dashoffset var(--d-4) var(--e-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-ring__fill {
+    transition: none;
+  }
+}
+
+/* ============================================================= empty state */
+.cd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  width: 100%;
+  max-width: 460px;
+  padding: var(--s-6);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background-color: var(--surface);
+  text-align: left;
+}
+
+.cd-empty__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--ink-muted);
+}
+
+.cd-empty__title {
+  margin: 0;
+  font: var(--t-h3);
+  color: var(--ink);
+}
+
+.cd-empty__description {
+  margin: 0;
+  max-width: 60ch;
+  font: var(--t-body);
+  color: var(--ink-soft);
+}
+
+.cd-empty__progress {
+  width: 100%;
+  max-width: 280px;
+}
+
+/* ================================================================ skeleton
+ * A sunk block at the radius of what it replaces. Opacity pulse, no shimmer.
+ */
+.cd-skeleton {
+  display: block;
+  border-radius: var(--r-sm);
+  background-color: var(--surface-sunk);
+  animation: m-pulse var(--d-5) var(--e-in-out) infinite;
+}
+
+.cd-skeleton--sm {
+  border-radius: var(--r-sm);
+}
+
+.cd-skeleton--md {
+  border-radius: var(--r-md);
+}
+
+.cd-skeleton--lg {
+  border-radius: var(--r-lg);
+}
+
+.cd-skeleton--pill {
+  border-radius: var(--r-pill);
+}
+
+/* ================================================================ tooltip */
+.cd-tooltip {
+  position: absolute;
+  z-index: var(--z-tooltip);
+  max-width: 280px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: var(--t-caption);
+  box-shadow: var(--shadow-tooltip);
+  pointer-events: none;
+}
+
+.cd-tooltip__anchor {
+  position: relative;
+  display: inline-flex;
+}

@@ -1,22 +1,20 @@
-// src/components/ui/Badge.tsx — Cadence 2.0 C05 Badge, Filter Pill & Mastery Chip
+// src/components/ui/Badge.tsx — design system v3 Badge primitive
+//
+// A badge is a mark, not a control: sentence case, pill, quiet fill. The
+// variant names are the instrument-era ones the callers pass, kept as they
+// are and re-pointed at the four meaning colours.
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export type BadgeVariant =
-  | "neutral"
-  | "confirmed"
-  | "provisional"
-  | "weak"
-  | "bottleneck"
-  | "info";
+export type BadgeVariant = "neutral" | "confirmed" | "provisional" | "weak" | "bottleneck" | "info";
 
 const BADGE_CLS: Record<BadgeVariant, string> = {
-  neutral: "bg-transparent border-[var(--border-hairline)] text-[var(--text-muted)]",
-  confirmed: "bg-transparent border-[var(--border-strong)] text-[var(--text-ink)]",
-  provisional: "bg-transparent border-[var(--border-hairline)] text-[var(--text-muted)]",
-  weak: "bg-transparent border-[var(--brand-border)] text-[var(--brand-text)]",
-  bottleneck: "bg-transparent border-[var(--brand-border)] text-[var(--brand-text)]",
-  info: "bg-transparent border-[var(--border-hairline)] text-[var(--text-muted)]",
+  neutral: "",
+  confirmed: "cd-badge--confirmed",
+  provisional: "cd-badge--provisional",
+  weak: "cd-badge--weak",
+  bottleneck: "cd-badge--bottleneck",
+  info: "cd-badge--info",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -24,28 +22,10 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   dot?: boolean;
 }
 
-export function Badge({
-  variant = "neutral",
-  dot = false,
-  className,
-  children,
-  ...props
-}: BadgeProps) {
+export function Badge({ variant = "neutral", dot = false, className, children, ...props }: BadgeProps) {
   return (
-    <span
-      className={cn(
-        "inline-flex h-[18px] items-center gap-1.5 rounded-[2px] border px-1.5 font-mono-tabular text-[10px] font-medium uppercase tracking-[0.06em] leading-none whitespace-nowrap",
-        BADGE_CLS[variant],
-        className,
-      )}
-      {...props}
-    >
-      {dot && (
-        <span
-          aria-hidden="true"
-          className="h-[5px] w-[5px] rounded-full bg-current shrink-0"
-        />
-      )}
+    <span className={cn("cd-badge", BADGE_CLS[variant], className)} {...props}>
+      {dot && <span aria-hidden="true" className="cd-badge__dot" />}
       {children}
     </span>
   );

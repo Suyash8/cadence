@@ -1,0 +1,17 @@
+/* src/styles/primitives.css — Cadence design system v3, drawn elements
+ *
+ * Every element the application draws lives here, as a class the primitive in
+ * src/components/ui/ renders. A component passes structure and state; these
+ * files own colour, radius, lift, type step and motion, and they read all of
+ * them from tokens.css and motion.css. No hex, no duration and no font size is
+ * written in any of them.
+ */
+@import "./primitives/legacy.css";
+@import "./primitives/controls.css";
+@import "./primitives/surfaces.css";
+@import "./primitives/forms.css";
+@import "./primitives/feedback.css";
+@import "./primitives/new.css";
+@import "./primitives/overlays.css";
+@import "./primitives/markdown.css";
+@import "./primitives/learning-path.css";

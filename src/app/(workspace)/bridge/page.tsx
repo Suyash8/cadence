@@ -482,9 +482,9 @@ export default function BridgePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="type-micro text-[var(--brand-text)]">AI bridge</div>
-          <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["bridge.title"]}</h1>
-          <p className="m-0 max-w-2xl text-[13.5px] text-[var(--text-secondary)]">
+          <div className="type-micro text-action-text">AI bridge</div>
+          <h1 className="type-h1 m-0 text-ink">{WORKSPACE_COPY["bridge.title"]}</h1>
+          <p className="m-0 max-w-2xl text-body text-ink-soft">
             Generate a drill on Pro or Elite, or paste JSON from any model and we check it against
             the schema and a real database.
           </p>
@@ -569,21 +569,21 @@ export default function BridgePage() {
       {generateError && (
         <div
           role="alert"
-          className="rounded-[8px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] p-3.5"
+          className="rounded-sm border border-danger bg-danger-soft p-3.5"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
-              <div className="text-[13px] font-semibold text-[var(--status-weak)]">
+              <div className="text-caption font-semibold text-danger-text">
                 {generateError.message}
               </div>
-              <div className="font-mono text-[11px] leading-[1.5] text-[var(--text-muted)]">
+              <div className="font-mono text-micro leading-normal text-ink-muted">
                 {generateError.code ? `${generateError.code} · ` : ""}
                 {generateError.requestId
                   ? `requestId ${generateError.requestId}`
                   : "no request id returned"}
               </div>
               {generateError.issues.length > 0 && (
-                <ul className="m-0 list-disc space-y-0.5 pl-4 text-[11.5px] text-[var(--text-secondary)]">
+                <ul className="m-0 list-disc space-y-0.5 pl-4 text-micro text-ink-soft">
                   {generateError.issues.slice(0, 4).map((issue) => (
                     <li key={issue}>{issue}</li>
                   ))}
@@ -603,7 +603,7 @@ export default function BridgePage() {
               <button
                 type="button"
                 onClick={() => setGenerateError(null)}
-                className="h-8 rounded-[6px] border-0 bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] cursor-pointer"
+                className="h-8 rounded-sm border-0 bg-transparent px-2 text-micro font-medium text-ink-soft hover:text-ink cursor-pointer"
               >
                 Dismiss
               </button>
@@ -613,7 +613,7 @@ export default function BridgePage() {
       )}
 
       {/* 50/50 Split Workbench */}
-      <div className="grid grid-cols-1 border-t border-[var(--rule-ink)] lg:grid-cols-2">
+      <div className="grid grid-cols-1 border-t border-line lg:grid-cols-2">
         {/* LEFT PANE: 6-Template Prompt Compiler + Learner Context Preview */}
         <section
           className={`flex flex-col gap-4 py-5 lg:pr-6 ${
@@ -621,7 +621,7 @@ export default function BridgePage() {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="type-micro text-[var(--text-muted)]">1 · Template</span>
+            <span className="type-micro text-ink-muted">1 · Template</span>
             <Badge variant="neutral">6 templates</Badge>
           </div>
 
@@ -635,16 +635,16 @@ export default function BridgePage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setTemplateId(tpl.id)}
-                  className={`flex flex-col gap-1 rounded-[6px] border p-2.5 text-left cursor-pointer transition-colors ${
+                  className={`flex flex-col gap-1 rounded-sm border p-2.5 text-left cursor-pointer transition-colors ${
                     active
-                      ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
-                      : "border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
+                      ? "border-action bg-action-soft"
+                      : "border-line bg-sunk hover:border-line-strong"
                   }`}
                 >
-                  <span className="text-[12.5px] font-semibold text-[var(--text-ink)]">
+                  <span className="text-caption font-semibold text-ink">
                     {tpl.shortLabel}
                   </span>
-                  <span className="text-[11px] leading-[1.35] text-[var(--text-muted)] line-clamp-2">
+                  <span className="text-micro leading-normal text-ink-muted line-clamp-2">
                     {tpl.outputs}
                   </span>
                 </button>
@@ -685,9 +685,9 @@ export default function BridgePage() {
                 <div className="space-y-1">
                   <label
                     htmlFor="jd-sprint-skill"
-                    className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                    className="block text-caption font-medium text-ink-soft"
                   >
-                    Skill this sprint drills <span className="text-[var(--status-weak)]">*</span>
+                    Skill this sprint drills <span className="text-danger-text">*</span>
                   </label>
                   <select
                     id="jd-sprint-skill"
@@ -696,7 +696,7 @@ export default function BridgePage() {
                     required
                     value={sprintSkillId}
                     onChange={(e) => setSprintSkillId(e.target.value)}
-                    className="h-9 w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-[13px] font-medium text-[var(--text-ink)] focus:outline-none focus:border-[var(--brand-fill)]"
+                    className="h-9 w-full rounded-sm border border-line-strong bg-card px-3 text-caption font-medium text-ink focus:outline-none focus:border-action"
                   >
                     <option value="">
                       {sprintSkillCount > 0
@@ -731,7 +731,7 @@ export default function BridgePage() {
                       </optgroup>
                     )}
                   </select>
-                  <p className="m-0 text-[11px] leading-[1.45] text-[var(--text-muted)]">
+                  <p className="m-0 text-micro leading-normal text-ink-muted">
                     The sprint&apos;s flagship drill is generated for this skill. Required for
                     Company Sprint.
                   </p>
@@ -739,7 +739,7 @@ export default function BridgePage() {
                 <div className="space-y-1">
                   <label
                     htmlFor="jd-sprint-textarea"
-                    className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                    className="block text-caption font-medium text-ink-soft"
                   >
                     Paste the job description
                   </label>
@@ -750,7 +750,7 @@ export default function BridgePage() {
                     value={jdText}
                     onChange={(e) => setJdText(e.target.value)}
                     placeholder="Paste the job description. 40 characters minimum."
-                    className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-[12.5px] leading-[1.5] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
+                    className="w-full rounded-sm border border-line-strong bg-card px-3 py-2 text-caption leading-normal text-ink placeholder:text-ink-muted focus:outline-none focus:border-action"
                   />
                 </div>
               </div>
@@ -758,12 +758,12 @@ export default function BridgePage() {
           </form>
 
           {/* Collapsible Anonymized Learner Context Packet */}
-          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <div className="rounded-sm border border-line bg-sunk">
             <button
               type="button"
               onClick={() => setShowContextPacket((v) => !v)}
               aria-expanded={showContextPacket}
-              className="flex h-9 w-full items-center justify-between px-3 text-[12px] font-medium text-[var(--text-secondary)] bg-transparent border-0 cursor-pointer"
+              className="flex h-9 w-full items-center justify-between px-3 text-caption font-medium text-ink-soft bg-transparent border-0 cursor-pointer"
             >
               <span>What we send about you</span>
               <ChevronDown
@@ -772,7 +772,7 @@ export default function BridgePage() {
               />
             </button>
             {showContextPacket && (
-              <pre className="m-0 border-t border-[var(--border-hairline)] p-3 font-mono text-[11px] leading-[1.55] text-[var(--text-muted)] whitespace-pre-wrap">
+              <pre className="m-0 border-t border-line p-3 font-mono text-micro leading-normal text-ink-muted whitespace-pre-wrap">
                 {contextPacketPreview}
               </pre>
             )}
@@ -781,7 +781,7 @@ export default function BridgePage() {
           {compiledPrompt ? (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                <span className="font-mono text-micro tabular-nums text-ink-muted">
                   {compiledPrompt.length.toLocaleString()} chars · ~
                   {Math.round(compiledPrompt.length / 4)} tokens
                 </span>
@@ -799,12 +799,12 @@ export default function BridgePage() {
                   {WORKSPACE_COPY["bridge.copy"]}
                 </Button>
               </div>
-              <pre className="m-0 max-h-[260px] overflow-auto rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-[11.5px] leading-[1.55] text-[var(--text-secondary)] whitespace-pre-wrap">
+              <pre className="m-0 max-h-65 overflow-auto rounded-sm border border-line bg-sunk p-3 font-mono text-micro leading-normal text-ink-soft whitespace-pre-wrap">
                 {compiledPrompt}
               </pre>
             </div>
           ) : (
-            <div className="border-t border-[var(--rule-ink)] pt-4 text-[12.5px] text-[var(--text-muted)]">
+            <div className="border-t border-line pt-4 text-caption text-ink-muted">
               Pick a template, then build the prompt. It lists the skill IDs the model is allowed to
               use.
             </div>
@@ -813,12 +813,12 @@ export default function BridgePage() {
 
         {/* RIGHT PANE: 4-Stage Auto-Sanitizer, PGlite Dry-Run, 1-Click Repair & Visual Preview */}
         <section
-          className={`flex flex-col gap-4 border-t border-[var(--rule-ink)] py-5 lg:border-t-0 lg:border-l lg:pl-6 ${
+          className={`flex flex-col gap-4 border-t border-line py-5 lg:border-t-0 lg:border-l lg:pl-6 ${
             mobilePane === "compile" ? "hidden lg:flex" : "flex"
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="type-micro text-[var(--text-muted)]">2 · Import</span>
+            <span className="type-micro text-ink-muted">2 · Import</span>
             <SegmentedTabs
               ariaLabel="Importer view"
               value={rightTab}
@@ -841,29 +841,29 @@ export default function BridgePage() {
               onChange={(e) => setBundleText(e.target.value)}
               placeholder='Paste the model&apos;s JSON here. Code fences, smart quotes and trailing commas are fixed automatically.&#10;{"bundle_version": 2, "prompt_id": "...", "micro_lessons": [], "dsa_problems": [], "sql_drills": []}'
               aria-label="Model response"
-              className={`w-full rounded-[6px] border p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none ${
+              className={`w-full rounded-sm border p-3 font-mono text-caption leading-normal text-ink placeholder:text-ink-muted focus:outline-none ${
                 issues.length > 0
-                  ? "border-[var(--status-weak)] bg-[var(--status-weak-soft)]"
+                  ? "border-danger bg-danger-soft"
                   : parsedBundle
-                    ? "border-[var(--status-confirmed)] bg-[var(--bg-canvas)]"
-                    : "border-[var(--border-strong)] bg-[var(--bg-canvas)] focus:border-[var(--brand-fill)]"
+                    ? "border-action-deep bg-ground"
+                    : "border-line-strong bg-ground focus:border-action"
               }`}
             />
           ) : (
             parsedBundle && (
-              <div className="space-y-2 max-h-[300px] overflow-y-auto border-t border-[var(--rule-ink)] pt-3">
+              <div className="space-y-2 max-h-75 overflow-y-auto border-t border-line pt-3">
                 {parsedBundle.micro_lessons.map((l) => (
                   <div
                     key={l.id}
                     className="field p-3 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                      <span className="text-caption font-semibold text-ink">
                         {l.title}
                       </span>
                       <Badge variant="confirmed">Lesson · tier {l.tier}</Badge>
                     </div>
-                    <p className="m-0 text-[12px] text-[var(--text-secondary)]">{l.mental_model}</p>
+                    <p className="m-0 text-caption text-ink-soft">{l.mental_model}</p>
                   </div>
                 ))}
                 {parsedBundle.dsa_problems.map((p) => (
@@ -872,7 +872,7 @@ export default function BridgePage() {
                     className="field p-3 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                      <span className="text-caption font-semibold text-ink">
                         {p.title}
                       </span>
                       <Badge variant="neutral">{p.test_cases.length} tests</Badge>
@@ -885,7 +885,7 @@ export default function BridgePage() {
                     className="field p-3 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                      <span className="text-caption font-semibold text-ink">
                         {s.title}
                       </span>
                       <Badge variant="confirmed">SQL, checked</Badge>
@@ -898,7 +898,7 @@ export default function BridgePage() {
                     className="field p-3 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                      <span className="text-caption font-semibold text-ink">
                         {c.title}
                       </span>
                       <Badge variant="info">Core CS card</Badge>
@@ -911,12 +911,12 @@ export default function BridgePage() {
 
           {/* Auto-Sanitizer Diff Pill */}
           {(autoFixes.length > 0 || warnings.length > 0) && (
-            <div className="rounded-[6px] border border-[var(--status-provisional)] bg-[var(--status-provisional-soft)] px-3 py-2 text-[12px] text-[var(--status-provisional)] space-y-0.5">
+            <div className="rounded-sm border border-reward-deep bg-reward-soft px-3 py-2 text-caption text-reward-text space-y-0.5">
               <div className="flex items-center gap-1.5 font-semibold">
                 <Wrench size={13} />
                 <span>Fixed {autoFixes.length + warnings.length} formatting problems</span>
               </div>
-              <div className="text-[11.5px] opacity-90">
+              <div className="text-micro opacity-90">
                 {[...autoFixes, ...warnings].join(" · ")}
               </div>
             </div>
@@ -925,17 +925,17 @@ export default function BridgePage() {
           {/* Live PGlite Verification Badge */}
           {pgliteStatus && (
             <div
-              className={`flex items-center justify-between rounded-[6px] border px-3 py-2 text-[12px] font-medium ${
+              className={`flex items-center justify-between rounded-sm border px-3 py-2 text-caption font-medium ${
                 pgliteStatus.errors.length === 0
-                  ? "border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] text-[var(--status-confirmed)]"
-                  : "border-[var(--status-weak)] bg-[var(--status-weak-soft)] text-[var(--status-weak)]"
+                  ? "border-action-deep bg-action-soft text-action-text"
+                  : "border-danger bg-danger-soft text-danger-text"
               }`}
             >
               <span className="flex items-center gap-1.5">
                 <Database size={13} />
                 Ran {pgliteStatus.passed} of {pgliteStatus.checked} SQL drills against a real database
               </span>
-              <span className="font-mono text-[11px]">PostgreSQL 16</span>
+              <span className="font-mono text-micro">PostgreSQL 16</span>
             </div>
           )}
 
@@ -943,10 +943,10 @@ export default function BridgePage() {
           {issues.length > 0 && (
             <div
               role="alert"
-              className="rounded-[6px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] p-3 space-y-2.5"
+              className="rounded-sm border border-danger bg-danger-soft p-3 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--status-weak)]">
+                <span className="flex items-center gap-1.5 text-caption font-semibold text-danger-text">
                   <AlertTriangle size={14} />
                   {issues.length} {issues.length === 1 ? "problem" : "problems"}
                 </span>
@@ -964,7 +964,7 @@ export default function BridgePage() {
                   Copy repair prompt
                 </Button>
               </div>
-              <ul className="m-0 list-none space-y-1 p-0 font-mono text-[11.5px] text-[var(--status-weak)]">
+              <ul className="m-0 list-none space-y-1 p-0 font-mono text-micro text-danger-text">
                 {issues.slice(0, 6).map((iss, idx) => (
                   <li key={`${iss.path}-${idx}`}>
                     • <strong>{iss.path}</strong>: {iss.message}
@@ -976,7 +976,7 @@ export default function BridgePage() {
 
           {/* Valid Summary + Commit */}
           {parsedBundle && issues.length === 0 && (
-            <div className="flex items-center gap-2 rounded-[6px] border border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] px-3 py-2 text-[12.5px] font-medium text-[var(--status-confirmed)]">
+            <div className="flex items-center gap-2 rounded-sm border border-action-deep bg-action-soft px-3 py-2 text-caption font-medium text-action-text">
               <CheckCircle2 size={14} />
               <span>
                 Valid. {parsedBundle.micro_lessons.length} lessons,{" "}
@@ -988,11 +988,11 @@ export default function BridgePage() {
 
           <div className="flex flex-col items-end gap-2">
             {issues.length > 0 && (
-              <div className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[12px] text-[var(--text-secondary)] space-y-1">
-                <div className="font-medium text-[var(--text-ink)]">
+              <div className="w-full rounded-sm border border-line bg-sunk px-3 py-2 text-caption text-ink-soft space-y-1">
+                <div className="font-medium text-ink">
                   Fix the problems above before importing.
                 </div>
-                <ul className="m-0 list-disc pl-4 font-mono text-[11px] text-[var(--status-weak)]">
+                <ul className="m-0 list-disc pl-4 font-mono text-micro text-danger-text">
                   {issues.slice(0, 3).map((iss, idx) => (
                     <li key={`commit-err-${iss.path}-${idx}`}>
                       {iss.path}: {iss.message}

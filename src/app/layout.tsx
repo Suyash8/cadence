@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Nunito, Roboto_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { ThemeScript } from "@/components/theme/ThemeScript";
 import "./globals.css";
 
-const inter = Inter({
+const nunito = Nunito({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
   variable: "--font-sans",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const robotoMono = Roboto_Mono({
   subsets: ["latin"],
+  weight: ["400", "500", "700"],
   display: "swap",
   variable: "--font-mono",
 });
@@ -29,7 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${nunito.variable} ${robotoMono.variable}`}
       suppressHydrationWarning
     >
       <head>

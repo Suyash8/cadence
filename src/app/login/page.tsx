@@ -69,11 +69,11 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
+    <div className="min-h-screen flex flex-col bg-ground text-ink">
       <header className="flex h-14 items-center justify-between px-4 md:px-8">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] no-underline transition-colors"
+          className="inline-flex items-center gap-1.5 text-caption font-medium text-ink-soft hover:text-ink no-underline transition-colors"
         >
           <ArrowLeft size={14} aria-hidden="true" />
           <span>Back</span>
@@ -86,15 +86,15 @@ function LoginForm() {
         tabIndex={-1}
         className="flex flex-1 items-center justify-center px-4 py-10"
       >
-        <div className="w-full max-w-[400px] space-y-6">
-          <div className="border-t-2 border-[var(--text-ink)] pt-6 space-y-5">
+        <div className="w-full max-w-100 space-y-6">
+          <div className="border-t-2 border-ink pt-6 space-y-5">
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2">
                 <CadenceMark size={14} />
                 <span className="type-micro">Sign in</span>
               </div>
-              <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["login.h1"]}</h1>
-              <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+              <h1 className="type-h1 m-0 text-ink">{WORKSPACE_COPY["login.h1"]}</h1>
+              <p className="m-0 text-body text-ink-soft">
                 {WORKSPACE_COPY["login.sub"]}
               </p>
             </div>
@@ -103,7 +103,7 @@ function LoginForm() {
               <div
                 key={shakeKey}
                 role="alert"
-                className="cadence-shake border-l-2 border-[var(--brand-fill)] pl-3 py-1 text-[12.5px] text-[var(--brand-text)]"
+                className="cadence-shake border-l-2 border-action pl-3 py-1 text-caption text-action-text"
               >
                 {error}
               </div>
@@ -159,26 +159,26 @@ function LoginForm() {
               </Button>
             </form>
 
-            <div className="flex items-center justify-between border-t border-[var(--rule-ink)] pt-4 text-[12px] text-[var(--text-muted)]">
+            <div className="flex items-center justify-between border-t border-line pt-4 text-caption text-ink-muted">
               <span>
                 No account yet?{" "}
                 <Link
                   href="/signup"
-                  className="font-medium text-[var(--text-ink)] no-underline hover:underline"
+                  className="font-medium text-ink no-underline hover:underline"
                 >
                   Create one
                 </Link>
               </span>
               <Link
                 href="/reset-password"
-                className="text-[12px] text-[var(--text-muted)] no-underline hover:text-[var(--text-ink)] hover:underline"
+                className="text-caption text-ink-muted no-underline hover:text-ink hover:underline"
               >
                 Forgot your password?
               </Link>
             </div>
           </div>
 
-          <p className="m-0 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+          <p className="m-0 font-mono-tabular text-micro uppercase  text-ink-muted">
             120 skills · SQL in the browser · spaced review
           </p>
         </div>
@@ -189,7 +189,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[var(--bg-canvas)]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-ground" />}>
       <LoginForm />
     </Suspense>
   );

@@ -288,7 +288,7 @@ export function CodeEditor({
             ) : (
               <span className="font-medium text-ink">{LANGUAGE_LABELS[language]}</span>
             )}
-            <span className="text-[11px] font-mono-tabular text-muted">
+            <span className="text-micro font-mono-tabular text-muted">
               {lineCount} {lineCount === 1 ? "line" : "lines"}
             </span>
           </div>
@@ -298,7 +298,7 @@ export function CodeEditor({
               type="button"
               onClick={() => setFontSize((s) => (s === 13 ? 14 : s === 14 ? 15 : 13))}
               title="Cycle editor font size"
-              className="px-1.5 py-0.5 rounded text-[11px] font-mono-tabular text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
+              className="px-1.5 py-0.5 rounded text-micro font-mono-tabular text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
             >
               {fontSize}px
             </button>
@@ -307,7 +307,7 @@ export function CodeEditor({
                 type="button"
                 onClick={onReset}
                 title="Reset starter template"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-micro text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
               >
                 <RotateCcw size={11} />
                 Reset

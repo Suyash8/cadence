@@ -486,14 +486,14 @@ export default function OnboardingPage() {
   const baselineProgressText = serverEvidence?.evidenceProgressText ?? diagnosticPrior.progressText;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
+    <div className="min-h-screen flex flex-col bg-ground text-ink">
       {/* Sticky Top Bar + 2px Hairline Endowed Progress */}
-      <header className="sticky top-0 z-[var(--z-sticky)] bg-[var(--bg-canvas)] border-b border-[var(--rule-ink)]">
-        <div className="mx-auto flex h-12 max-w-[960px] items-center justify-between px-4 md:px-6">
-          <div className="flex items-center gap-2 font-semibold text-[13.5px] text-[var(--text-ink)]">
+      <header className="sticky top-0 z-sticky bg-ground border-b border-line">
+        <div className="mx-auto flex h-12 max-w-240 items-center justify-between px-4 md:px-6">
+          <div className="flex items-center gap-2 font-semibold text-body text-ink">
             <CadenceMark size={14} />
             <span>Cadence</span>
-            <span className="ml-2 font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <span className="ml-2 font-mono-tabular text-micro uppercase  text-ink-muted">
               Step {stepIndex} of 3
             </span>
           </div>
@@ -507,12 +507,12 @@ export default function OnboardingPage() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-[760px] flex-1 flex-col px-4 py-8 space-y-6"
+        className="mx-auto flex w-full max-w-190 flex-1 flex-col px-4 py-8 space-y-6"
       >
         {/* Numbered Ruled Stepper */}
         <nav
           aria-label="Steps"
-          className="grid grid-cols-2 border-y border-[var(--rule-ink)] sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]"
+          className="grid grid-cols-2 border-y border-line sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line"
         >
           {[
             { num: "01", label: WORKSPACE_COPY["onb.step0"], done: true, active: false },
@@ -522,16 +522,16 @@ export default function OnboardingPage() {
           ].map((node) => (
             <div
               key={node.label}
-              className={`flex items-center gap-2 px-3 py-2 text-[12px] ${
+              className={`flex items-center gap-2 px-3 py-2 text-caption ${
                 node.active
-                  ? "border-t-2 border-t-[var(--text-ink)] bg-[var(--bg-surface)] text-[var(--text-ink)] font-medium"
+                  ? "border-t-2 border-t-ink bg-sunk text-ink font-medium"
                   : node.done
-                    ? "text-[var(--text-ink)]"
-                    : "text-[var(--text-muted)]"
+                    ? "text-ink"
+                    : "text-ink-muted"
               }`}
             >
-              <span className="font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
-                {node.done ? <Check size={11} strokeWidth={2.5} className="inline text-[var(--text-ink)]" /> : node.num}
+              <span className="font-mono-tabular text-micro text-ink-muted">
+                {node.done ? <Check size={11} strokeWidth={2.5} className="inline text-ink" /> : node.num}
               </span>
               <span className="truncate">{node.label}</span>
             </div>
@@ -541,7 +541,7 @@ export default function OnboardingPage() {
         {error && (
           <div
             role="alert"
-            className="border-l-2 border-[var(--brand-fill)] pl-3 py-1 text-[12.5px] text-[var(--brand-text)]"
+            className="border-l-2 border-action pl-3 py-1 text-caption text-action-text"
           >
             {error}
           </div>
@@ -552,16 +552,16 @@ export default function OnboardingPage() {
           <section className="space-y-6">
             <div className="space-y-1.5">
               <div className="type-micro">Step 1 · Target loop</div>
-              <h1 className="type-h1 m-0 text-[var(--text-ink)]">
+              <h1 className="type-h1 m-0 text-ink">
                 {WORKSPACE_COPY["onb.step1.title"]}
               </h1>
-              <p className="m-0 text-[14px] text-[var(--text-secondary)]">
+              <p className="m-0 text-body text-ink-soft">
                 Pick the loop closest to what you are preparing for. You can change it later in
                 Settings.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 border-t border-[var(--rule-ink-strong)] md:grid-cols-3 md:divide-x divide-y md:divide-y-0 divide-[var(--rule-ink)]">
+            <div className="grid grid-cols-1 border-t border-line-strong md:grid-cols-3 md:divide-x divide-y md:divide-y-0 divide-line">
               {TRACK_CARDS.map((card, idx) => {
                 const active = selectedTrack === card.id;
                 return (
@@ -572,23 +572,23 @@ export default function OnboardingPage() {
                     onClick={() => setSelectedTrack(card.id)}
                     className={`flex flex-col justify-between gap-2 border-0 p-4 text-left cursor-pointer transition-colors ${
                       active
-                        ? "border-t-2 border-t-[var(--text-ink)] bg-[var(--bg-surface)]"
-                        : "bg-transparent hover:bg-[var(--bg-surface)]"
+                        ? "border-t-2 border-t-ink bg-sunk"
+                        : "bg-transparent hover:bg-sunk"
                     }`}
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[13.5px] font-semibold text-[var(--text-ink)]">
-                          <span className="mr-2 font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
+                        <span className="text-body font-semibold text-ink">
+                          <span className="mr-2 font-mono-tabular text-micro text-ink-muted">
                             0{idx + 1}
                           </span>
                           {card.title}
                         </span>
-                        <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                        <span className="font-mono-tabular text-micro text-ink-muted">
                           {card.sprintDays}d
                         </span>
                       </div>
-                      <p className="m-0 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
+                      <p className="m-0 text-caption leading-normal text-ink-soft">
                         {card.body}
                       </p>
                     </div>
@@ -597,8 +597,8 @@ export default function OnboardingPage() {
               })}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 border-t border-[var(--rule-ink)] pt-5 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-[12px] font-medium text-[var(--text-muted)]">
+            <div className="grid grid-cols-1 gap-4 border-t border-line pt-5 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-caption font-medium text-ink-muted">
                 <span>Target role</span>
                 <select
                   aria-label="Target role"
@@ -624,7 +624,7 @@ export default function OnboardingPage() {
                 <button
                   type="button"
                   onClick={() => setShowLeetCode((v) => !v)}
-                  className="inline-flex h-9 items-center justify-between rounded-[3px] border border-[var(--border-hairline)] bg-transparent px-3 text-[12.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-ink)] cursor-pointer"
+                  className="inline-flex h-9 items-center justify-between rounded-sm border border-line bg-transparent px-3 text-caption font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
                 >
                   <span>Import LeetCode history (optional)</span>
                   <ChevronDown
@@ -653,12 +653,12 @@ export default function OnboardingPage() {
                   </Button>
                 </div>
                 {syncMessage && (
-                  <p className="m-0 text-[12px] text-[var(--text-secondary)]">{syncMessage}</p>
+                  <p className="m-0 text-caption text-ink-soft">{syncMessage}</p>
                 )}
               </div>
             )}
 
-            <div className="flex items-center justify-between border-t border-[var(--rule-ink)] pt-4">
+            <div className="flex items-center justify-between border-t border-line pt-4">
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -682,15 +682,15 @@ export default function OnboardingPage() {
           <section className="space-y-6">
             <div className="space-y-1.5">
               <div className="type-micro">Step 1 · Starting point</div>
-              <h1 className="type-h1 m-0 text-[var(--text-ink)]">
+              <h1 className="type-h1 m-0 text-ink">
                 Where are you starting from?
               </h1>
-              <p className="m-0 text-[14px] text-[var(--text-secondary)]">
+              <p className="m-0 text-body text-ink-soft">
                 This sets the difficulty of your first drill and how much starter code you get.
               </p>
             </div>
 
-            <div className="border-t border-[var(--rule-ink)] divide-y divide-[var(--border-subtle)]">
+            <div className="border-t border-line divide-y divide-line">
               {FLOOR_CARDS.map((card) => {
                 const active = selectedFloor === card.id;
                 return (
@@ -708,14 +708,14 @@ export default function OnboardingPage() {
                     }}
                     className={`flex w-full flex-col gap-1 border-0 py-3.5 px-3 text-left cursor-pointer transition-colors ${
                       active
-                        ? "border-l-2 border-l-[var(--text-ink)] bg-[var(--bg-surface)]"
-                        : "bg-transparent hover:bg-[var(--bg-surface)]"
+                        ? "border-l-2 border-l-ink bg-sunk"
+                        : "bg-transparent hover:bg-sunk"
                     }`}
                   >
-                    <span className="text-[13.5px] font-semibold text-[var(--text-ink)]">
+                    <span className="text-body font-semibold text-ink">
                       {card.title}
                     </span>
-                    <span className="text-[12.5px] leading-[1.45] text-[var(--text-secondary)]">
+                    <span className="text-caption leading-normal text-ink-soft">
                       {card.sub}
                     </span>
                   </button>
@@ -723,12 +723,12 @@ export default function OnboardingPage() {
               })}
             </div>
 
-            <div className="border-t border-[var(--rule-ink)] pt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="border-t border-line pt-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-[13px] font-medium text-[var(--text-ink)]">
+                <div className="text-caption font-medium text-ink">
                   Explanation depth
                 </div>
-                <div className="text-[12px] text-[var(--text-muted)]">
+                <div className="text-caption text-ink-muted">
                   Changes how much detail lessons and generated prompts include.
                 </div>
               </div>
@@ -752,7 +752,7 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-[var(--rule-ink)] pt-4">
+            <div className="flex items-center justify-between border-t border-line pt-4">
               <Button variant="ghost" onClick={() => setPhase("track")}>
                 Back
               </Button>
@@ -767,24 +767,24 @@ export default function OnboardingPage() {
         {/* STEP 2: Adaptive Calibration */}
         {phase === "calibrate" && step?.stepType === "mcq" && (
           <section className="w-full space-y-5">
-            <div className="border-t-2 border-[var(--text-ink)] pt-5 space-y-5">
+            <div className="border-t-2 border-ink pt-5 space-y-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="neutral">{formatDomainShort(step.item.domain)}</Badge>
-                  <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                  <span className="font-mono-tabular text-micro text-ink-muted">
                     Question {mcqAnswered + 1} of {Math.max(mcqAnswered + 1, mcqCap)}
                   </span>
                 </div>
-                <span className="font-mono-tabular text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
                   Untimed · Keyboard 1–4
                 </span>
               </div>
 
-              <h1 className="type-h2 m-0 text-[var(--text-ink)] leading-[1.45]">
+              <h1 className="type-h2 m-0 text-ink leading-normal">
                 {step.item.question}
               </h1>
 
-              <div className="border-t border-[var(--rule-ink)]" role="radiogroup" aria-label="Answer options">
+              <div className="border-t border-line" role="radiogroup" aria-label="Answer options">
                 {step.item.options.map((opt, idx) => {
                   const chosen = selectedIdx === idx;
                   return (
@@ -794,16 +794,16 @@ export default function OnboardingPage() {
                       role="radio"
                       aria-checked={chosen}
                       onClick={() => setSelectedIdx(idx as 0 | 1 | 2 | 3)}
-                      className={`flex min-h-[44px] w-full items-center gap-3 border-0 border-b border-b-[var(--border-subtle)] px-3 py-2.5 text-left text-[13.5px] cursor-pointer transition-colors ${
+                      className={`flex min-h-11 w-full items-center gap-3 border-0 border-b border-b-line px-3 py-2.5 text-left text-body cursor-pointer transition-colors ${
                         chosen
-                          ? "border-l-2 border-l-[var(--text-ink)] bg-[var(--bg-surface)] text-[var(--text-ink)] font-medium"
-                          : "bg-transparent text-[var(--text-ink)] hover:bg-[var(--bg-surface)]"
+                          ? "border-l-2 border-l-ink bg-sunk text-ink font-medium"
+                          : "bg-transparent text-ink hover:bg-sunk"
                       }`}
                     >
                       <Kbd active={chosen} hideOnTouch={false}>
                         {idx + 1}
                       </Kbd>
-                      <span className="leading-[1.45]">{opt}</span>
+                      <span className="leading-normal">{opt}</span>
                     </button>
                   );
                 })}
@@ -811,20 +811,20 @@ export default function OnboardingPage() {
 
               {lastOutcome && (
                 <div
-                  className={`border-l-2 pl-3 py-1 text-[12.5px] ${
+                  className={`border-l-2 pl-3 py-1 text-caption ${
                     lastOutcome.correct
-                      ? "border-[var(--text-ink)] text-[var(--text-ink)]"
-                      : "border-[var(--brand-fill)] text-[var(--text-secondary)]"
+                      ? "border-ink text-ink"
+                      : "border-action text-ink-soft"
                   }`}
                 >
-                  <span className="mr-2 font-mono-tabular text-[10px] uppercase">
+                  <span className="mr-2 font-mono-tabular text-micro uppercase">
                     {lastOutcome.correct ? "OK" : "MISS"}
                   </span>
                   {lastOutcome.rationale}
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rule-ink)] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -841,7 +841,7 @@ export default function OnboardingPage() {
                   onClick={() => void handleSubmitMcq()}
                 >
                   Confirm answer
-                  <Kbd hideOnTouch className="border-[var(--bg-canvas)]/30 text-[var(--bg-canvas)]">
+                  <Kbd hideOnTouch className="border-ground/30 text-ground">
                     ↵
                   </Kbd>
                 </Button>
@@ -849,7 +849,7 @@ export default function OnboardingPage() {
             </div>
 
             {/* Live Knowledge Frontier Strip */}
-            <div className="flex flex-wrap items-center gap-2 border-t border-[var(--rule-ink)] pt-3">
+            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
               <span className="type-micro mr-1">Where you are now</span>
               {(["dsa", "sql", "core_cs"] as const).map((d) => {
                 const logged = frontierLog.find((f) => f.domain === d);
@@ -875,11 +875,11 @@ export default function OnboardingPage() {
 
         {/* Optional Practical Coding Probe */}
         {phase === "calibrate" && step?.stepType === "coding_probe" && (
-          <section className="border-t-2 border-[var(--text-ink)] pt-5 space-y-4">
+          <section className="border-t-2 border-ink pt-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Code2 size={15} className="text-[var(--text-muted)]" />
-                <h2 className="type-h2 m-0 text-[var(--text-ink)]">{step.probe.title}</h2>
+                <Code2 size={15} className="text-ink-muted" />
+                <h2 className="type-h2 m-0 text-ink">{step.probe.title}</h2>
               </div>
               <Button
                 variant="ghost"
@@ -892,7 +892,7 @@ export default function OnboardingPage() {
                 Skip coding check
               </Button>
             </div>
-            <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+            <p className="m-0 text-body leading-normal text-ink-soft">
               {step.probe.prompt}
             </p>
             <PhaseTimer
@@ -908,7 +908,7 @@ export default function OnboardingPage() {
               language={me?.profile.target_language ?? "python"}
             />
             {probeFeedback && (
-              <p className="m-0 font-mono-tabular text-[12px] text-[var(--text-ink)]">{probeFeedback}</p>
+              <p className="m-0 font-mono-tabular text-caption text-ink">{probeFeedback}</p>
             )}
             <div className="flex flex-wrap justify-end gap-2">
               {step.executionMode === "manual" ? (
@@ -931,40 +931,40 @@ export default function OnboardingPage() {
 
         {/* STEP 3: Baseline Reveal */}
         {phase === "baseline" && (
-          <section className="border-t-2 border-[var(--text-ink)] pt-5 space-y-6">
+          <section className="border-t-2 border-ink pt-5 space-y-6">
             <div className="space-y-1.5">
               <div className="type-micro">Step 3 · Starting point</div>
-              <h1 className="type-h1 m-0 text-[var(--text-ink)]">
+              <h1 className="type-h1 m-0 text-ink">
                 {WORKSPACE_COPY["onb.step3.title"]}
               </h1>
-              <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+              <p className="m-0 text-body text-ink-soft">
                 Your 120-skill graph is ready. Today&apos;s queue starts with the biggest gaps.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 border-t border-[var(--rule-ink)] pt-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 border-t border-line pt-5 sm:grid-cols-2">
               <div>
                 <div className="type-micro">Estimated range</div>
-                <div className="mt-2 type-kpi-xl text-[var(--text-ink)]">
+                <div className="mt-2 type-kpi-xl text-ink">
                   {baselinePriorRange
                     ? `${baselinePriorRange[0]}–${baselinePriorRange[1]}%`
                     : "Pending"}
                 </div>
-                <div className="mt-1.5 text-[12px] text-[var(--text-muted)]">
+                <div className="mt-1.5 text-caption text-ink-muted">
                   {baselineProgressText}
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="type-micro">By domain</div>
-                <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                <div className="divide-y divide-line border-t border-line">
                   {(["dsa", "sql", "core_cs"] as const).map((d) => {
                     const est =
                       step?.stepType === "ready_to_synthesize" ? step.domainEstimates[d] : undefined;
                     const human = humanizeEstimate(est);
                     return (
-                      <div key={d} className="flex items-center justify-between py-2 text-[12.5px]">
-                        <span className="font-medium text-[var(--text-ink)]">
+                      <div key={d} className="flex items-center justify-between py-2 text-caption">
+                        <span className="font-medium text-ink">
                           {formatDomainShort(d)}
                         </span>
                         <Badge variant={human.variant}>{human.label}</Badge>
@@ -975,7 +975,7 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-[var(--rule-ink)] pt-4">
+            <div className="flex justify-end border-t border-line pt-4">
               <Button
                 variant="primary"
                 size="lg"

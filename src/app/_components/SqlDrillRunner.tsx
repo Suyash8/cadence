@@ -283,9 +283,9 @@ export function SqlDrillRunner({
   );
 
   return (
-    <div className="flex h-full flex-col bg-[var(--bg-canvas)]">
+    <div className="flex h-full flex-col bg-ground">
       {/* Mobile 3-Segment Switcher (<1024px) */}
-      <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 lg:hidden">
+      <div className="flex items-center justify-between border-b border-line bg-sunk px-3 py-2 lg:hidden">
         <SegmentedTabs
           ariaLabel="SQL studio view"
           value={mobilePane}
@@ -303,22 +303,22 @@ export function SqlDrillRunner({
       </div>
 
       {/* Main Split: 220px Schema Explorer + 1fr SQL Editor & Cell Diff */}
-      <div className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-[220px_1fr]">
+      <div className="grid flex-1 min-h-0 grid-cols-1 lg:l-split-220">
         {/* Left 220px Schema Explorer */}
         <aside
-          className={`border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-y-auto p-3 space-y-3 ${
+          className={`border-r border-line bg-sunk overflow-y-auto p-3 space-y-3 ${
             mobilePane === "schema" ? "block" : "hidden lg:block"
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 type-micro text-[var(--text-muted)]">
+            <span className="flex items-center gap-1.5 type-micro text-ink-muted">
               <Database size={12} />
               Schema
             </span>
             <Badge variant="neutral">PG 16</Badge>
           </div>
 
-          <p className="m-0 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
+          <p className="m-0 text-caption leading-normal text-ink-soft">
             {drill.prompt}
           </p>
 
@@ -326,25 +326,25 @@ export function SqlDrillRunner({
             {parsedTables.map((tbl) => (
               <div
                 key={tbl.name}
-                className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] overflow-hidden"
+                className="rounded-sm border border-line bg-card overflow-hidden"
               >
-                <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-[11.5px] font-semibold text-[var(--text-ink)]">
+                <div className="border-b border-line bg-sunk px-2.5 py-1.5 font-mono text-micro font-semibold text-ink">
                   {tbl.name}
                 </div>
-                <div className="divide-y divide-[var(--border-subtle)]">
+                <div className="divide-y divide-line">
                   {tbl.columns.map((col) => (
                     <div
                       key={col.name}
-                      className="flex items-center justify-between gap-1 px-2.5 py-1 font-mono text-[11px]"
+                      className="flex items-center justify-between gap-1 px-2.5 py-1 font-mono text-micro"
                     >
-                      <span className="truncate text-[var(--text-ink)]">{col.name}</span>
+                      <span className="truncate text-ink">{col.name}</span>
                       <span className="flex items-center gap-1 shrink-0">
                         {col.key !== "NONE" && (
-                          <span className="rounded bg-[var(--brand-soft)] px-1 text-[9.5px] font-semibold text-[var(--brand-text)]">
+                          <span className="rounded bg-action-soft px-1 text-micro font-semibold text-action-text">
                             {col.key}
                           </span>
                         )}
-                        <span className="text-[var(--text-muted)]">{col.pgType}</span>
+                        <span className="text-ink-muted">{col.pgType}</span>
                       </span>
                     </div>
                   ))}
@@ -357,7 +357,7 @@ export function SqlDrillRunner({
             <button
               type="button"
               onClick={() => onFlagged(drill.id)}
-              className="text-[11.5px] text-[var(--text-muted)] hover:text-[var(--text-ink)] bg-transparent border-0 p-0 cursor-pointer"
+              className="text-micro text-ink-muted hover:text-ink bg-transparent border-0 p-0 cursor-pointer"
             >
               Report a problem
             </button>
@@ -371,12 +371,12 @@ export function SqlDrillRunner({
           }`}
         >
           {/* 40px Editor Toolbar */}
-          <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
+          <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-sunk px-3">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[12px] font-semibold text-[var(--text-ink)]">
+              <span className="font-mono text-caption font-semibold text-ink">
                 PostgreSQL 16
               </span>
-              <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
+              <span className="hidden sm:inline font-mono text-micro text-ink-muted">
                 {drill.order_sensitive ? "Row order matters" : "Row order does not matter"}
               </span>
             </div>
@@ -406,7 +406,7 @@ export function SqlDrillRunner({
 
           {/* SQL CodeMirror Editor */}
           <div
-            className={`flex-1 min-h-[200px] overflow-auto ${
+            className={`flex-1 min-h-50 overflow-auto ${
               mobilePane === "diff" ? "hidden lg:block" : "block"
             }`}
           >
@@ -415,11 +415,11 @@ export function SqlDrillRunner({
 
           {/* Output Tabs & Cell Diff Grid */}
           <div
-            className={`border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] ${
+            className={`border-t border-line bg-sunk ${
               mobilePane === "query" ? "hidden lg:block" : "block"
             }`}
           >
-            <div className="flex h-9 items-center justify-between px-3 border-b border-[var(--border-hairline)]">
+            <div className="flex h-9 items-center justify-between px-3 border-b border-line">
               <div className="flex items-center gap-3">
                 {(
                   [
@@ -435,10 +435,10 @@ export function SqlDrillRunner({
                       setOutputTab(t.id);
                       if (t.id === "reference") setHintsUsed((h) => Math.max(1, h));
                     }}
-                    className={`h-9 border-b-2 bg-transparent px-1 text-[12px] font-medium cursor-pointer border-x-0 border-t-0 ${
+                    className={`h-9 border-b-2 bg-transparent px-1 text-caption font-medium cursor-pointer border-x-0 border-t-0 ${
                       outputTab === t.id
-                        ? "border-b-[var(--brand-fill)] text-[var(--text-ink)]"
-                        : "border-b-transparent text-[var(--text-muted)] hover:text-[var(--text-ink)]"
+                        ? "border-b-action text-ink"
+                        : "border-b-transparent text-ink-muted hover:text-ink"
                     }`}
                   >
                     {t.label}
@@ -464,13 +464,13 @@ export function SqlDrillRunner({
             {outputTab === "diff" && (
               <>
                 {!outcome ? (
-                  <div className="px-4 py-6 text-[13px] text-[var(--text-muted)]">
+                  <div className="px-4 py-6 text-caption text-ink-muted">
                     Run the query (<Kbd hideOnTouch={false}>⌘↵</Kbd>) to see the cell diff.
                   </div>
                 ) : !outcome.ok ? (
                   <div
                     role="alert"
-                    className="bg-[var(--status-weak-soft)] px-4 py-3 font-mono text-[12.5px] text-[var(--status-weak)]"
+                    className="bg-danger-soft px-4 py-3 font-mono text-caption text-danger-text"
                   >
                     {outcome.error}
                   </div>
@@ -485,7 +485,7 @@ export function SqlDrillRunner({
             )}
 
             {outputTab === "plan" && (
-              <pre className="m-0 max-h-[220px] overflow-auto bg-[var(--bg-canvas)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-secondary)]">
+              <pre className="m-0 max-h-55 overflow-auto bg-ground p-3 font-mono text-caption leading-normal text-ink-soft">
                 {explainLines
                   ? explainLines.join("\n")
                   : "Press ⌘⇧E or click EXPLAIN to inspect the PostgreSQL query plan."}
@@ -494,11 +494,11 @@ export function SqlDrillRunner({
 
             {outputTab === "reference" && (
               drill.reference_query ? (
-                <pre className="m-0 max-h-[220px] overflow-auto bg-[var(--bg-canvas)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)]">
+                <pre className="m-0 max-h-55 overflow-auto bg-ground p-3 font-mono text-caption leading-normal text-ink">
                   {drill.reference_query}
                 </pre>
               ) : (
-                <div className="bg-[var(--bg-canvas)] p-4 text-[12.5px] text-[var(--text-secondary)]">
+                <div className="bg-ground p-4 text-caption text-ink-soft">
                   Reference SQL solutions for this tier are included in Cadence Pro. You can still
                   read the full schema, run queries, and inspect cell diffs here.
                 </div>
@@ -506,7 +506,7 @@ export function SqlDrillRunner({
             )}
 
             {feedback && (
-              <div className="border-t border-[var(--border-hairline)] bg-[var(--status-confirmed-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--status-confirmed)]">
+              <div className="border-t border-line bg-action-soft px-3 py-1.5 text-caption font-medium text-action-text">
                 {feedback}
               </div>
             )}
@@ -520,7 +520,7 @@ export function SqlDrillRunner({
               />
             )}
             {outcome?.ok && cellDiff && !cellDiff.passed && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-[12px] text-[var(--text-secondary)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-sunk px-4 py-2.5 text-caption text-ink-soft">
                 <span>The rows do not match yet. Fix the query, or log a miss.</span>
                 <Button
                   variant="secondary"

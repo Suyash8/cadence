@@ -11,50 +11,50 @@ export function SqlDiffGrid({
   columns: string[];
 }) {
   return (
-    <div className="flex flex-col border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+    <div className="flex flex-col border-t border-line bg-ground">
       <div
         role={diff.passed ? "status" : "alert"}
         aria-live={diff.passed ? "polite" : "assertive"}
-        className={`flex min-h-9 flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[12.5px] font-medium ${
+        className={`flex min-h-9 flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-caption font-medium ${
           diff.passed
-            ? "bg-[var(--status-confirmed-soft)] text-[var(--status-confirmed)]"
-            : "bg-[var(--status-weak-soft)] text-[var(--status-weak)]"
+            ? "bg-action-soft text-action-text"
+            : "bg-danger-soft text-danger-text"
         }`}
       >
         <span>{diff.diagnosis}</span>
-        <span className="font-mono text-[11px] tabular-nums">{latencyMs}ms PGlite</span>
+        <span className="font-mono text-micro tabular-nums">{latencyMs}ms PGlite</span>
       </div>
 
-      <div className="overflow-x-auto max-h-[260px]">
-        <table className="w-full border-collapse font-mono text-[12.5px] tabular-nums">
-          <thead className="sticky top-0 z-[1] bg-[var(--bg-surface)]">
-            <tr className="border-b border-[var(--border-strong)]">
+      <div className="overflow-x-auto max-h-65">
+        <table className="w-full border-collapse font-mono text-caption tabular-nums">
+          <thead className="sticky top-0 z-1 bg-sunk">
+            <tr className="border-b border-line-strong">
               {columns.map((c) => (
                 <th
                   key={c}
                   scope="col"
-                  className="px-2.5 py-2 text-left text-[11.5px] font-semibold text-[var(--text-secondary)] whitespace-nowrap"
+                  className="px-2.5 py-2 text-left text-micro font-semibold text-ink-soft whitespace-nowrap"
                 >
                   {c}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)]">
+          <tbody className="divide-y divide-line">
             {diff.cells.map((row, rIdx) => (
-              <tr key={rIdx} className="h-8 bg-[var(--bg-elevated)]">
+              <tr key={rIdx} className="h-8 bg-card">
                 {row.map((cell) => (
                   <td
                     key={cell.colName}
                     className={`px-2.5 py-1.5 whitespace-nowrap ${
                       cell.matched
-                        ? "text-[var(--text-ink)]"
-                        : "bg-[var(--status-weak-soft)] ring-1 ring-inset ring-[var(--status-weak)]"
+                        ? "text-ink"
+                        : "bg-danger-soft ring-1 ring-inset ring-danger"
                     }`}
                   >
                     {cell.matched ? (
                       cell.actual === null ? (
-                        <span className="rounded bg-[var(--bg-subtle)] px-1 text-[11px] italic text-[var(--text-muted)]">
+                        <span className="rounded bg-sunk px-1 text-micro italic text-ink-muted">
                           NULL
                         </span>
                       ) : (
@@ -62,11 +62,11 @@ export function SqlDiffGrid({
                       )
                     ) : (
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="text-[var(--status-weak)] line-through">
+                        <span className="text-danger-text line-through">
                           {cell.actual ?? "NULL"}
                         </span>
-                        <span className="text-[var(--text-muted)]">→</span>
-                        <span className="font-semibold text-[var(--status-confirmed)]">
+                        <span className="text-ink-muted">→</span>
+                        <span className="font-semibold text-action-text">
                           {cell.expected ?? "NULL"}
                         </span>
                       </span>

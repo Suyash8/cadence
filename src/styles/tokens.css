@@ -1,122 +1,429 @@
-/* src/styles/tokens.css — Cadence instrument tokens
+/* src/styles/tokens.css — Cadence design system v3, "playful"
  *
- * The system is one object: a printed instrument panel on warm paper.
- * Surfaces are paper stock, never floating cards. Separation comes from
- * hairlines at 6-22% ink, never from shadow. There is one accent, the
- * red-orange of a VU meter's red zone, and it only marks something that
- * is failing, over a line, or in the red.
+ * Cream ground, green action, amber reward. Rounded, chunky, pressable.
+ * This file is the only place a colour, a radius, a duration or a font size
+ * is written as a literal. Everything else reads a name from here.
  *
- * Every token name here is load-bearing: components read these variables
- * directly. Renaming one breaks the app, so the names stayed and the
- * values changed.
+ * Token names from the instrument direction are load-bearing: components read
+ * them directly. They stayed, and their values were re-pointed at the new
+ * system. The names the new system introduces are added alongside them.
+ *
+ * Meaning rules (design system v3 §1.2):
+ *   green  = the action, or progress
+ *   amber  = reward or attention
+ *   blue   = information only
+ *   red    = failure only
+ * A colour outside those four meanings is a bug.
  */
 
+/* -------------------------------------------------------------- primitives
+ * The palette itself. Only these two blocks carry hex, and every other
+ * colour token in this file is an alias onto one of them.
+ */
 :root,
 [data-theme="light"] {
+  --confetti-streak-third: var(--line);
+  --path-road-fill: color-mix(in srgb, var(--line) 55%, var(--ink-muted));
+  --path-road-outline: color-mix(in srgb, var(--line) 25%, var(--ink-muted));
   color-scheme: light dark;
 
-  /* Paper stock. 0 is the desk, 1 is a recessed field, 2 is a raised sheet. */
-  --paper-0: #faf8f3;
-  --paper-1: #f3f0e7;
-  --paper-2: #fdfbf6;
+  --c-ground: #fffdf7;
+  --c-surface: #ffffff;
+  --c-surface-sunk: #f5f1e8;
 
-  --bg-canvas: var(--paper-0);
-  --bg-surface: var(--paper-1);
-  --bg-elevated: var(--paper-2);
-  --bg-subtle: #efece2;
-  --bg-hover: #e9e5d9;
-  --bg-active: #e1dccd;
-  --bg-scrim: rgba(20, 18, 14, 0.38);
+  --c-ink: #1b1b1f;
+  --c-ink-soft: #4a4a52;
+  --c-ink-muted: #6b6b72;
 
-  /* Hairlines, measured as ink alpha. */
-  --border-hairline: rgba(20, 18, 14, 0.14);
-  --border-subtle: rgba(20, 18, 14, 0.07);
-  --border-strong: rgba(20, 18, 14, 0.26);
+  --c-line: #e8e3d8;
+  --c-line-strong: #d8d1c2;
+
+  --c-action: #22c55e;
+  --c-action-deep: #16a34a;
+  --c-action-soft: #e9f9ef;
+  /* Green that holds 4.5:1 as text on cream. --action-deep does not (3.2:1). */
+  --c-action-text: #15803d;
+  /* Label on a green fill. White in light, ink in dark: the approved
+   * reference file draws it that way, and it is the owner's call. */
+  --c-on-action: #ffffff;
+
+  --c-reward: #fbbf24;
+  --c-reward-deep: #d99a06;
+  /* Amber that holds 4.5:1 as text on cream. --reward-deep does not (2.4:1). */
+  --c-reward-text: #7a5200;
+  --c-reward-soft: #fdf3dc;
+
+  --c-info: #38bdf8;
+  --c-info-text: #0369a1;
+  --c-info-soft: #e6f6fd;
+
+  --c-danger: #ef4444;
+  --c-danger-deep: #c92f2f;
+  --c-danger-text: #c92f2f;
+  --c-danger-shadow: #a82828;
+  --c-danger-soft: #fdecec;
+  --c-on-danger: #ffffff;
+
+  /* Focus is the information blue, as the approved plates draw it (img-13,
+   * img-24). The written spec's ink ring was overruled on review. */
+  --c-focus: #38bdf8;
+  --c-scrim: rgba(27, 27, 31, 0.42);
+  --c-inverse: #ffffff;
+}
+
+:root[data-theme="dark"],
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-ground: #16151a;
+  --c-surface: #1e1d24;
+  --c-surface-sunk: #26252d;
+
+  --c-ink: #f4f1ea;
+  --c-ink-soft: #d6d2ca;
+  /* #b9b9c4 on --c-surface is 8.6:1. It is this light to hold the floor. */
+  --c-ink-muted: #b9b9c4;
+
+  --c-line: #3a3944;
+  --c-line-strong: #4a4956;
+
+  --c-action: #34d399;
+  --c-action-deep: #0f8a5f;
+  --c-action-soft: #17352a;
+  --c-action-text: #34d399;
+  --c-on-action: #16151a;
+  --confetti-streak-third: var(--ink-muted);
+  --path-road-fill: var(--line);
+  --path-road-outline: transparent;
+
+  --c-reward: #fbbf24;
+  --c-reward-deep: #b98305;
+  --c-reward-text: #fbbf24;
+  --c-reward-soft: #3b2e12;
+
+  --c-info: #38bdf8;
+  --c-info-text: #38bdf8;
+  --c-info-soft: #102f3d;
+
+  --c-danger: #f87171;
+  --c-danger-deep: #b03a3a;
+  --c-danger-text: #f87171;
+  --c-danger-shadow: #8f2e2e;
+  --c-danger-soft: #3a1f1f;
+  --c-on-danger: #ffffff;
+
+  --c-focus: #38bdf8;
+  --c-scrim: rgba(8, 7, 10, 0.66);
+  --c-inverse: #16151a;
+}
+
+/* System dark before JS sets data-theme. Same primitives as the block above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --c-ground: #16151a;
+    --c-surface: #1e1d24;
+    --c-surface-sunk: #26252d;
+
+    --c-ink: #f4f1ea;
+    --c-ink-soft: #d6d2ca;
+    --c-ink-muted: #b9b9c4;
+
+    --c-line: #3a3944;
+    --c-line-strong: #4a4956;
+
+    --c-action: #34d399;
+    --c-action-deep: #0f8a5f;
+    --c-action-soft: #17352a;
+    --c-action-text: #34d399;
+    --c-on-action: #16151a;
+    --confetti-streak-third: var(--ink-muted);
+    --path-road-fill: var(--line);
+    --path-road-outline: transparent;
+
+    --c-reward: #fbbf24;
+    --c-reward-deep: #b98305;
+    --c-reward-text: #fbbf24;
+    --c-reward-soft: #3b2e12;
+
+    --c-info: #38bdf8;
+    --c-info-text: #38bdf8;
+    --c-info-soft: #102f3d;
+
+    --c-danger: #f87171;
+    --c-danger-deep: #b03a3a;
+    --c-danger-text: #f87171;
+    --c-danger-shadow: #8f2e2e;
+    --c-danger-soft: #3a1f1f;
+    --c-on-danger: #ffffff;
+
+    --c-focus: #38bdf8;
+    --c-scrim: rgba(8, 7, 10, 0.66);
+    --c-inverse: #16151a;
+  }
+}
+
+/* ----------------------------------------------------------------- colour
+ * The names the system is written against (v3 §2), plus the instrument-era
+ * aliases that components still read. Both resolve to the same primitives.
+ */
+:root {
+  --ground: var(--c-ground);
+  --surface: var(--c-surface);
+  --surface-sunk: var(--c-surface-sunk);
+
+  --ink: var(--c-ink);
+  --ink-soft: var(--c-ink-soft);
+  --ink-muted: var(--c-ink-muted);
+
+  --line: var(--c-line);
+  --line-strong: var(--c-line-strong);
+
+  --action: var(--c-action);
+  --action-deep: var(--c-action-deep);
+  --action-soft: var(--c-action-soft);
+  --action-text: var(--c-action-text);
+  --on-action: var(--c-on-action);
+
+  --reward: var(--c-reward);
+  --reward-deep: var(--c-reward-deep);
+  --reward-text: var(--c-reward-text);
+  --reward-soft: var(--c-reward-soft);
+
+  --info: var(--c-info);
+  --info-text: var(--c-info-text);
+  --info-soft: var(--c-info-soft);
+
+  --danger: var(--c-danger);
+  --danger-deep: var(--c-danger-deep);
+  --danger-text: var(--c-danger-text);
+  --danger-shadow: var(--c-danger-shadow);
+  --danger-soft: var(--c-danger-soft);
+  --on-danger: var(--c-on-danger);
+
+  --focus: var(--c-focus);
+
+  /* ---- instrument-era aliases (kept: components read them directly) ---- */
+  --paper-0: var(--ground);
+  --paper-1: var(--surface-sunk);
+  --paper-2: var(--surface);
+
+  --bg-canvas: var(--ground);
+  --bg-surface: var(--surface-sunk);
+  --bg-elevated: var(--surface);
+  --bg-subtle: var(--surface-sunk);
+  /* Fill change on hover and press, mixed from ink so no new hex is needed. */
+  --bg-hover: color-mix(in srgb, var(--ink) 5%, var(--surface));
+  --bg-active: color-mix(in srgb, var(--ink) 9%, var(--surface));
+  --bg-scrim: var(--c-scrim);
+
+  --border-hairline: var(--line);
+  --border-subtle: var(--line);
+  --border-strong: var(--line-strong);
   --border-top-highlight: transparent;
   --highlight-top: transparent;
-  --rule-ink: rgba(20, 18, 14, 0.14);
-  --rule-ink-strong: rgba(20, 18, 14, 0.34);
-  --dag-grid-dot: rgba(20, 18, 14, 0.18);
-  --dag-edge-idle: rgba(20, 18, 14, 0.2);
-  --selection-bg: #f2dfc9;
+  --rule-ink: var(--line);
+  --rule-ink-strong: var(--line-strong);
+  --dag-grid-dot: color-mix(in srgb, var(--ink) 18%, transparent);
+  --dag-edge-idle: color-mix(in srgb, var(--ink) 22%, transparent);
+  --selection-bg: var(--action-soft);
 
-  /* Ink. Warm black, never pure. */
-  --text-ink: #14120e;
-  --text-secondary: rgba(20, 18, 14, 0.72);
-  --text-muted: rgba(20, 18, 14, 0.52);
-  --text-disabled: rgba(20, 18, 14, 0.3);
-  --text-inverse: #faf8f3;
+  --text-ink: var(--ink);
+  --text-secondary: var(--ink-soft);
+  --text-muted: var(--ink-muted);
+  --text-disabled: color-mix(in srgb, var(--ink) 38%, transparent);
+  --text-inverse: var(--c-inverse);
 
-  /* One accent: the red zone of a VU needle. */
-  --brand-fill: #b23a18;
-  --brand-fill-hover: #992f12;
-  --brand-fill-ink: #fdfbf6;
-  --brand-hover: #992f12;
-  --brand-active: #852a10;
-  --brand-text: #a8331a;
-  --accent-text: #a8331a;
-  --brand-soft: rgba(178, 58, 24, 0.07);
-  --brand-border: rgba(178, 58, 24, 0.34);
-  --focus-ring: #b23a18;
+  --brand-fill: var(--action);
+  --brand-fill-hover: var(--action-deep);
+  --brand-fill-ink: var(--on-action);
+  --brand-hover: var(--action-deep);
+  --brand-active: var(--action-deep);
+  --brand-text: var(--action-text);
+  --accent-text: var(--action-text);
+  --brand-soft: var(--action-soft);
+  --brand-border: var(--action-deep);
+  --focus-ring: var(--focus);
 
-  /* Status. Confirmed is ink; only a failing reading gets the red. */
-  --status-confirmed: #14120e;
-  --status-confirmed-soft: rgba(20, 18, 14, 0.05);
-  --confirmed-soft: rgba(20, 18, 14, 0.05);
-  --status-provisional: #6b6046;
-  --status-provisional-soft: rgba(107, 96, 70, 0.09);
-  --provisional-soft: rgba(107, 96, 70, 0.09);
-  --status-weak: #b23a18;
-  --status-weak-soft: rgba(178, 58, 24, 0.08);
-  --weak-soft: rgba(178, 58, 24, 0.08);
-  --status-info: #4c4a42;
-  --status-info-soft: rgba(20, 18, 14, 0.05);
+  --status-confirmed: var(--action-text);
+  --status-confirmed-soft: var(--action-soft);
+  --confirmed-soft: var(--action-soft);
+  --status-provisional: var(--reward-text);
+  --status-provisional-soft: var(--reward-soft);
+  --provisional-soft: var(--reward-soft);
+  --status-weak: var(--danger-text);
+  --status-weak-soft: var(--danger-soft);
+  --weak-soft: var(--danger-soft);
+  --status-info: var(--info-text);
+  --status-info-soft: var(--info-soft);
 
-  /* Syntax: printed, not neon. One accent, everything else ink. */
-  --syn-keyword: #a8331a;
-  --syn-function: #14120e;
-  --syn-fn: #14120e;
-  --syn-string: #4a5a3a;
-  --syn-number: #6b4a2a;
-  --syn-type: #3a4a52;
-  --syn-comment: rgba(20, 18, 14, 0.45);
-  --syn-operator: rgba(20, 18, 14, 0.7);
-  --syn-active-line: rgba(20, 18, 14, 0.04);
-  --syn-gutter-text: rgba(20, 18, 14, 0.35);
-  --syn-error-line: rgba(178, 58, 24, 0.1);
+  /* Code is read, not decorated: ink, action and the two accents carry it. */
+  --syn-keyword: var(--action-text);
+  --syn-function: var(--ink);
+  --syn-fn: var(--ink);
+  --syn-string: var(--reward-text);
+  --syn-number: var(--info-text);
+  --syn-type: var(--ink-soft);
+  --syn-comment: var(--ink-muted);
+  --syn-operator: var(--ink-soft);
+  --syn-active-line: var(--surface-sunk);
+  --syn-gutter-text: var(--ink-muted);
+  --syn-error-line: var(--danger-soft);
 
-  /* Charts and heat. A single series in ink, the accent for the outlier. */
-  --chart-series-1: #14120e;
-  --chart-series-2: rgba(20, 18, 14, 0.55);
-  --chart-series-3: rgba(20, 18, 14, 0.32);
-  --chart-series-4: #b23a18;
-  --chart-grid: rgba(20, 18, 14, 0.1);
-  --heat-0: rgba(20, 18, 14, 0.05);
-  --heat-1: rgba(20, 18, 14, 0.16);
-  --heat-2: rgba(20, 18, 14, 0.34);
-  --heat-3: rgba(20, 18, 14, 0.58);
-  --heat-4: #14120e;
+  --chart-series-1: var(--ink);
+  --chart-series-2: var(--ink-soft);
+  --chart-series-3: var(--action);
+  --chart-series-4: var(--reward);
+  --chart-grid: var(--line);
+  --heat-0: var(--surface-sunk);
+  --heat-1: color-mix(in srgb, var(--action) 22%, var(--surface));
+  --heat-2: color-mix(in srgb, var(--action) 42%, var(--surface));
+  --heat-3: color-mix(in srgb, var(--action) 68%, var(--surface));
+  --heat-4: var(--action-deep);
+}
 
-  /* 4px spatial grid. */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-12: 48px;
+/* ------------------------------------------------------------------ shape
+ * Radius: these four and nothing else. A card inside a card is a bug.
+ */
+:root {
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-pill: 9999px;
 
-  /* Radius: a printed sheet has square corners. 4px is the ceiling. */
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --radius-xl: 4px;
-  --radius-full: 9999px;
+  /* Instrument-era aliases. */
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-lg);
+  --radius-full: var(--r-pill);
+}
+
+/* ------------------------------------------------------------------- lift
+ * Tactile shadow, the signature of the system. Never blurred: a solid offset
+ * in the control's own deep colour. Press shortens it and moves the control.
+ */
+:root {
+  --lift-1: 0 2px 0 var(--line-strong);
+  --lift-2: 0 4px 0 var(--action-deep);
+  --lift-3: 0 4px 0 var(--line-strong);
+  --lift-press: 0 2px 0 var(--line-strong);
+
+  --shadow-card: none;
+  --shadow-drawer: none;
+  --shadow-popover: var(--lift-1);
+  --shadow-modal: var(--lift-3);
+  --shadow-toast: var(--lift-2);
+  --shadow-tooltip: var(--lift-1);
+}
+
+/* ------------------------------------------------------------------ space
+ * 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Nothing between them.
+ */
+:root {
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 48px;
+  --s-10: 64px;
+
+  /* Instrument-era aliases. */
+  --space-1: var(--s-1);
+  --space-2: var(--s-2);
+  --space-3: var(--s-3);
+  --space-4: var(--s-4);
+  --space-5: var(--s-5);
+  --space-6: var(--s-6);
+  --space-8: var(--s-7);
+  --space-12: var(--s-9);
+}
+
+/* ------------------------------------------------------------------- size
+ * 44 is the default target: the whole point of the direction is that it is
+ * easy to hit.
+ */
+:root {
+  --h-sm: 36px;
+  --h-md: 44px;
+  --h-lg: 56px;
 
   --nav-rail-collapsed: 56px;
   --nav-rail-expanded: 208px;
+}
 
+/* ------------------------------------------------------------------- type
+ * Nunito for the interface, Roboto Mono inside code only. The scale is fixed
+ * and every step is a full font shorthand, so `font: var(--t-h1)` cannot
+ * drift from the spec.
+ */
+:root {
+  --font-stack: var(--font-sans, "Nunito"), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono-stack: var(--font-mono, "Roboto Mono"), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
+
+  --t-display: 800 44px / 1.12 var(--font-stack);
+  --t-h1: 800 32px / 1.18 var(--font-stack);
+  --t-h2: 700 24px / 1.25 var(--font-stack);
+  --t-h3: 700 18px / 1.32 var(--font-stack);
+  --t-body: 500 15px / 1.55 var(--font-stack);
+  --t-body-lg: 500 17px / 1.55 var(--font-stack);
+  --t-caption: 600 13px / 1.4 var(--font-stack);
+  --t-micro: 700 11px / 1.3 var(--font-stack);
+  --t-num: 800 38px / 1.05 var(--font-stack);
+  --t-num-lg: 800 52px / 1 var(--font-stack);
+
+  /* The same scale, split into the three values Tailwind's font-size
+   * utilities need. tokens.css stays the only place a size is written. */
+  --t-display-size: 44px;
+  --t-display-line: 1.12;
+  --t-display-weight: 800;
+  --t-h1-size: 32px;
+  --t-h1-line: 1.18;
+  --t-h1-weight: 800;
+  --t-h2-size: 24px;
+  --t-h2-line: 1.25;
+  --t-h2-weight: 700;
+  --t-h3-size: 18px;
+  --t-h3-line: 1.32;
+  --t-h3-weight: 700;
+  --t-body-size: 15px;
+  --t-body-line: 1.55;
+  --t-body-weight: 500;
+  --t-body-lg-size: 17px;
+  --t-body-lg-line: 1.55;
+  --t-body-lg-weight: 500;
+  --t-caption-size: 13px;
+  --t-caption-line: 1.4;
+  --t-caption-weight: 600;
+  --t-micro-size: 11px;
+  --t-micro-line: 1.3;
+  --t-micro-weight: 700;
+  --t-num-size: 38px;
+  --t-num-line: 1.05;
+  --t-num-weight: 800;
+  --t-num-lg-size: 52px;
+  --t-num-lg-line: 1;
+  --t-num-lg-weight: 800;
+
+  /* Instrument-era aliases. */
+  --type-ui: var(--font-stack);
+  --type-num: var(--font-stack);
+  --type-code: var(--font-mono-stack);
+  --micro-size: 11px;
+  --micro-track: 0.01em;
+
+  /* iOS zooms a focused field below 16px. This is the floor, not a type step. */
+  --t-input-mobile: 16px;
+}
+
+/* --------------------------------------------------------------- stacking */
+:root {
   --z-base: 0;
   --z-sticky: 10;
   --z-nav: 20;
@@ -125,195 +432,9 @@
   --z-modal: 50;
   --z-toast: 60;
   --z-tooltip: 70;
-
-  /* No elevation. Separation is a hairline, a scrim, or a change of paper. */
-  --shadow-card: none;
-  --shadow-drawer: none;
-  --shadow-popover: none;
-  --shadow-modal: none;
-  --shadow-toast: none;
-  --shadow-tooltip: none;
-
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-
-  /* Type: one grotesk, one mono, a fixed scale. */
-  --type-ui: var(--font-sans), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --type-num: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --micro-size: 10.5px;
-  --micro-track: 0.085em;
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-}
-
-/* Dark mode is the same object at night: warm near-black, paper inverted,
-   the needle still red. Never blue-navy, never glass. */
-:root[data-theme="dark"],
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  --paper-0: #121110;
-  --paper-1: #171614;
-  --paper-2: #1b1a17;
-
-  --bg-canvas: var(--paper-0);
-  --bg-surface: var(--paper-1);
-  --bg-elevated: var(--paper-2);
-  --bg-subtle: #201e1b;
-  --bg-hover: #262421;
-  --bg-active: #2e2b27;
-  --bg-scrim: rgba(8, 7, 6, 0.72);
-
-  --border-hairline: rgba(242, 237, 224, 0.16);
-  --border-subtle: rgba(242, 237, 224, 0.08);
-  --border-strong: rgba(242, 237, 224, 0.3);
-  --border-top-highlight: transparent;
-  --highlight-top: transparent;
-  --rule-ink: rgba(242, 237, 224, 0.16);
-  --rule-ink-strong: rgba(242, 237, 224, 0.36);
-  --dag-grid-dot: rgba(242, 237, 224, 0.2);
-  --dag-edge-idle: rgba(242, 237, 224, 0.22);
-  --selection-bg: #3a2416;
-
-  --text-ink: #f2ede0;
-  --text-secondary: rgba(242, 237, 224, 0.74);
-  --text-muted: rgba(242, 237, 224, 0.54);
-  --text-disabled: rgba(242, 237, 224, 0.3);
-  --text-inverse: #121110;
-
-  --brand-fill: #d9532b;
-  --brand-fill-hover: #e4643c;
-  --brand-fill-ink: #121110;
-  --brand-hover: #e4643c;
-  --brand-active: #c44a25;
-  --brand-text: #e2703f;
-  --accent-text: #e2703f;
-  --brand-soft: rgba(217, 83, 43, 0.12);
-  --brand-border: rgba(217, 83, 43, 0.4);
-  --focus-ring: #e2703f;
-
-  --status-confirmed: #f2ede0;
-  --status-confirmed-soft: rgba(242, 237, 224, 0.07);
-  --confirmed-soft: rgba(242, 237, 224, 0.07);
-  --status-provisional: #b9ae91;
-  --status-provisional-soft: rgba(185, 174, 145, 0.12);
-  --provisional-soft: rgba(185, 174, 145, 0.12);
-  --status-weak: #e2703f;
-  --status-weak-soft: rgba(217, 83, 43, 0.14);
-  --weak-soft: rgba(217, 83, 43, 0.14);
-  --status-info: #c4bfb1;
-  --status-info-soft: rgba(242, 237, 224, 0.07);
-
-  --syn-keyword: #e2703f;
-  --syn-function: #f2ede0;
-  --syn-fn: #f2ede0;
-  --syn-string: #a9b98e;
-  --syn-number: #d8b48a;
-  --syn-type: #a4b8bf;
-  --syn-comment: rgba(242, 237, 224, 0.42);
-  --syn-operator: rgba(242, 237, 224, 0.7);
-  --syn-active-line: rgba(242, 237, 224, 0.05);
-  --syn-gutter-text: rgba(242, 237, 224, 0.34);
-  --syn-error-line: rgba(217, 83, 43, 0.18);
-
-  --chart-series-1: #f2ede0;
-  --chart-series-2: rgba(242, 237, 224, 0.55);
-  --chart-series-3: rgba(242, 237, 224, 0.32);
-  --chart-series-4: #e2703f;
-  --chart-grid: rgba(242, 237, 224, 0.1);
-  --heat-0: rgba(242, 237, 224, 0.06);
-  --heat-1: rgba(242, 237, 224, 0.18);
-  --heat-2: rgba(242, 237, 224, 0.38);
-  --heat-3: rgba(242, 237, 224, 0.62);
-  --heat-4: #f2ede0;
-}
-
-/* System dark before JS sets data-theme. Mirrors the block above. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper-0: #121110;
-    --paper-1: #171614;
-    --paper-2: #1b1a17;
-    --bg-canvas: var(--paper-0);
-    --bg-surface: var(--paper-1);
-    --bg-elevated: var(--paper-2);
-    --bg-subtle: #201e1b;
-    --bg-hover: #262421;
-    --bg-active: #2e2b27;
-    --bg-scrim: rgba(8, 7, 6, 0.72);
-    --border-hairline: rgba(242, 237, 224, 0.16);
-    --border-subtle: rgba(242, 237, 224, 0.08);
-    --border-strong: rgba(242, 237, 224, 0.3);
-    --rule-ink: rgba(242, 237, 224, 0.16);
-    --rule-ink-strong: rgba(242, 237, 224, 0.36);
-    --dag-grid-dot: rgba(242, 237, 224, 0.2);
-    --dag-edge-idle: rgba(242, 237, 224, 0.22);
-    --selection-bg: #3a2416;
-    --text-ink: #f2ede0;
-    --text-secondary: rgba(242, 237, 224, 0.74);
-    --text-muted: rgba(242, 237, 224, 0.54);
-    --text-disabled: rgba(242, 237, 224, 0.3);
-    --text-inverse: #121110;
-    --brand-fill: #d9532b;
-    --brand-fill-hover: #e4643c;
-    --brand-fill-ink: #121110;
-    --brand-hover: #e4643c;
-    --brand-active: #c44a25;
-    --brand-text: #e2703f;
-    --accent-text: #e2703f;
-    --brand-soft: rgba(217, 83, 43, 0.12);
-    --brand-border: rgba(217, 83, 43, 0.4);
-    --focus-ring: #e2703f;
-    --status-confirmed: #f2ede0;
-    --status-confirmed-soft: rgba(242, 237, 224, 0.07);
-    --confirmed-soft: rgba(242, 237, 224, 0.07);
-    --status-provisional: #b9ae91;
-    --status-provisional-soft: rgba(185, 174, 145, 0.12);
-    --provisional-soft: rgba(185, 174, 145, 0.12);
-    --status-weak: #e2703f;
-    --status-weak-soft: rgba(217, 83, 43, 0.14);
-    --weak-soft: rgba(217, 83, 43, 0.14);
-    --status-info: #c4bfb1;
-    --status-info-soft: rgba(242, 237, 224, 0.07);
-    --syn-keyword: #e2703f;
-    --syn-function: #f2ede0;
-    --syn-fn: #f2ede0;
-    --syn-string: #a9b98e;
-    --syn-number: #d8b48a;
-    --syn-type: #a4b8bf;
-    --syn-comment: rgba(242, 237, 224, 0.42);
-    --syn-operator: rgba(242, 237, 224, 0.7);
-    --syn-active-line: rgba(242, 237, 224, 0.05);
-    --syn-gutter-text: rgba(242, 237, 224, 0.34);
-    --syn-error-line: rgba(217, 83, 43, 0.18);
-    --chart-series-1: #f2ede0;
-    --chart-series-2: rgba(242, 237, 224, 0.55);
-    --chart-series-3: rgba(242, 237, 224, 0.32);
-    --chart-series-4: #e2703f;
-    --chart-grid: rgba(242, 237, 224, 0.1);
-    --heat-0: rgba(242, 237, 224, 0.06);
-    --heat-1: rgba(242, 237, 224, 0.18);
-    --heat-2: rgba(242, 237, 224, 0.38);
-    --heat-3: rgba(242, 237, 224, 0.62);
-    --heat-4: #f2ede0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 120ms !important;
-    transition-property: opacity !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Disable transitions for 1 frame during theme toggle */
+/* Theme switches are instant: no token change is worth a transition. */
 html.cadence-theme-switching *,
 html.cadence-theme-switching *::before,
 html.cadence-theme-switching *::after {

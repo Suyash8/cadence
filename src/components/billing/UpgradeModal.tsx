@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import type { PlanTier } from "@/domain/engine/entitlements";
 import { formatTierDualSummary } from "@/lib/ux/pricingDisplay";
+import { Button } from "@/components/ui/Button";
 
 export interface UpgradeModalProps {
   open: boolean;
@@ -36,42 +37,35 @@ export function UpgradeModal({
             <Lock size={11} className="mr-1 inline" />
             {tierLabel}
           </Badge>
-          <span className="font-mono text-[11.5px] text-[var(--text-muted)]">
+          <span className="font-mono text-micro text-ink-muted">
             {inrPrice} · {usdPrice}
           </span>
         </div>
 
-        <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">{message}</p>
+        <p className="m-0 text-body leading-normal text-ink-soft">{message}</p>
 
         {choppedPromptPreview && (
           <div className="field p-3 space-y-1.5">
             <div className="type-micro">
               STARTER GENERIC PROMPT PREVIEW
             </div>
-            <pre className="m-0 whitespace-pre-wrap font-mono text-[11.5px] leading-[1.55] text-[var(--text-secondary)]">
+            <pre className="m-0 whitespace-pre-wrap font-mono text-micro leading-normal text-ink-soft">
               {choppedPromptPreview}
             </pre>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--rule-ink)] pt-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="cadence-btn-secondary h-8 px-3 text-[12.5px] cursor-pointer"
-          >
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Not now
-          </button>
-          <Link
-            href={`/pricing?plan=${requiredTier}`}
-            onClick={onClose}
-            data-cta="primary"
-            className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3.5 text-[12.5px] no-underline"
-          >
-            <Sparkles size={13} />
-            Unlock {tierLabel}
-            <ArrowRight size={13} />
-          </Link>
+          </Button>
+          <Button asChild variant="primary" size="sm">
+            <Link href={`/pricing?plan=${requiredTier}`} onClick={onClose}>
+              <Sparkles size={14} />
+              Unlock {tierLabel}
+              <ArrowRight size={14} />
+            </Link>
+          </Button>
         </div>
       </div>
     </Modal>

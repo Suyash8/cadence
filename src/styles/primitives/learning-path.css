@@ -1,0 +1,125 @@
+/* The learning road: one vertical snake of lessons.
+ *
+ * Geometry is fixed by the approved plate: a 15px road, a 5px solid bottom
+ * edge on the completed stretch, vertical tangents at every turn, a 38px
+ * active disc inside a 104px halo, muted discs for what is still locked.
+ */
+.cd-path {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.cd-path__road-outline {
+  fill: none;
+  stroke: var(--path-road-outline);
+  stroke-width: 19;
+  stroke-linecap: round;
+}
+
+.cd-path__road {
+  fill: none;
+  stroke: var(--path-road-fill);
+  stroke-width: 15;
+  stroke-linecap: round;
+}
+
+.cd-path__edge {
+  fill: none;
+  stroke: var(--action-deep);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.cd-path__done {
+  fill: none;
+  stroke: var(--action);
+  stroke-width: 15;
+  stroke-linecap: round;
+}
+
+.cd-path__disc {
+  fill: var(--surface-sunk);
+  stroke: var(--line-strong);
+  stroke-width: 2;
+}
+
+.cd-path__halo {
+  fill: var(--action-soft);
+}
+
+.cd-path__glyph-stroke {
+  fill: none;
+  stroke: var(--on-action);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cd-path__glyph-fill {
+  fill: var(--ink-muted);
+  color: var(--ink-muted);
+}
+
+.cd-path__label {
+  fill: var(--ink);
+  font: var(--t-caption);
+  font-weight: 700;
+}
+
+.cd-path__caption {
+  fill: var(--ink-muted);
+  font: var(--t-caption);
+}
+
+.cd-path__node--completed .cd-path__disc {
+  fill: var(--action);
+  stroke: var(--action-deep);
+}
+
+.cd-path__node--completed .cd-path__glyph-fill {
+  fill: var(--on-action);
+  color: var(--on-action);
+}
+
+.cd-path__node--current .cd-path__disc {
+  fill: var(--action);
+  stroke: var(--action-deep);
+}
+
+.cd-path__node--current .cd-path__glyph-fill {
+  fill: var(--on-action);
+  color: var(--on-action);
+}
+
+.cd-path__node--current .cd-path__disc {
+  stroke-width: 3;
+}
+
+.cd-path__node--locked .cd-path__disc {
+  fill: var(--surface-sunk);
+  stroke: var(--line-strong);
+}
+
+.cd-path__node--interactive {
+  cursor: pointer;
+}
+
+.cd-path__node--interactive:focus-visible {
+  outline: none;
+}
+
+.cd-path__node--interactive:focus-visible .cd-path__disc {
+  stroke: var(--focus);
+  stroke-width: 4;
+}
+
+.cd-path__node--interactive:hover .cd-path__disc {
+  stroke: var(--line-strong);
+}
+
+.cd-path__node--completed.cd-path__node--interactive:hover .cd-path__disc,
+.cd-path__node--current.cd-path__node--interactive:hover .cd-path__disc {
+  stroke: var(--action-deep);
+}

@@ -94,7 +94,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-label="Notifications"
-        className="pointer-events-none fixed bottom-5 right-5 z-[var(--z-toast)] flex w-[min(340px,92vw)] flex-col gap-2"
+        className="pointer-events-none fixed bottom-5 right-5 z-toast flex l-toast-width flex-col gap-2"
       >
         {toasts.map((toast) => {
           const isError = toast.tone === "error";
@@ -108,11 +108,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 if (t) clearTimeout(t);
               }}
               onMouseLeave={() => scheduleDismiss(toast.id, 1800)}
-              className="pointer-events-auto relative flex items-start gap-2.5 overflow-hidden rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] py-2.5 pl-3.5 pr-3"
+              className="pointer-events-auto relative flex items-start gap-2.5 overflow-hidden rounded-sm border border-line-strong bg-card py-2.5 pl-3.5 pr-3"
             >
               <span
                 aria-hidden="true"
-                className="absolute inset-y-0 left-0 w-[2px]"
+                className="absolute inset-y-0 left-0 w-0.5"
                 style={{ backgroundColor: getAccentBarColor(toast.tone) }}
               />
               <span className="mt-0.5 shrink-0" style={{ color: getAccentBarColor(toast.tone) }}>
@@ -125,11 +125,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="font-mono-tabular text-[11.5px] font-medium leading-[1.35] text-[var(--text-ink)]">
+                <div className="font-mono-tabular text-micro font-medium leading-normal text-ink">
                   {toast.title}
                 </div>
                 {toast.description && (
-                  <div className="mt-0.5 text-[11.5px] leading-[1.4] text-[var(--text-secondary)]">
+                  <div className="mt-0.5 text-micro leading-normal text-ink-soft">
                     {toast.description}
                   </div>
                 )}
@@ -138,7 +138,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => dismissToast(toast.id)}
                 aria-label="Dismiss notification"
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-sunk hover:text-ink bg-transparent border-0 cursor-pointer"
               >
                 <X size={13} />
               </button>

@@ -26,14 +26,14 @@ export function HintLadder({
 
   if (strictMode) {
     return (
-      <div className="border-t border-[var(--rule-ink)] pt-4 text-left text-[12.5px] text-[var(--text-secondary)]">
+      <div className="border-t border-line pt-4 text-left text-caption text-ink-soft">
         Hints are off in strict mode. Submit, or leave strict mode to see them.
       </div>
     );
   }
 
   return (
-    <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--rule-ink)]">
+    <div className="divide-y divide-line border-t border-line">
       {hints.map((h) => {
         const canUnlock = h.tier === 1 || maxUnlocked >= h.tier - 1;
         const isUnlocked = maxUnlocked >= h.tier;
@@ -52,11 +52,11 @@ export function HintLadder({
                 }
                 setOpenTier(isOpen ? null : h.tier);
               }}
-              className="flex h-[42px] w-full items-center justify-between px-3.5 text-left text-[13px] font-medium text-[var(--text-ink)] bg-transparent border-0 hover:bg-[var(--bg-subtle)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+              className="flex h-10.5 w-full items-center justify-between px-3.5 text-left text-caption font-medium text-ink bg-transparent border-0 hover:bg-sunk disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
             >
               <span className="flex items-center gap-2">
                 {!isUnlocked ? (
-                  <Lock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                  <Lock className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
                 ) : (
                   <ChevronRight
                     className={`h-3.5 w-3.5 transition-transform duration-150 ${
@@ -69,7 +69,7 @@ export function HintLadder({
                   Hint {h.tier} · {h.title}
                 </span>
               </span>
-              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              <span className="font-mono text-micro text-ink-muted">
                 {isUnlocked
                   ? isOpen
                     ? "Hide"
@@ -82,12 +82,12 @@ export function HintLadder({
               </span>
             </button>
             <div
-              className={`grid transition-[grid-template-rows] duration-180 ease-[var(--ease-out)] ${
-                isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+              className={`grid m-reveal duration-180 ${
+                isOpen ? "" : ""
               }`}
             >
               <div className="overflow-hidden">
-                <p className="m-0 px-4 pb-3.5 pt-1 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
+                <p className="m-0 px-4 pb-3.5 pt-1 text-body leading-normal text-ink-soft">
                   {h.body_md}
                 </p>
               </div>

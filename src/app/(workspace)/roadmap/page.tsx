@@ -19,6 +19,9 @@ import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { Card } from "@/components/ui/Card";
+import { IconButton } from "@/components/ui/IconButton";
+import { LearningPath, type LearningPathNode } from "@/components/ui/LearningPath";
 import { Kbd } from "@/components/ui/Kbd";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
 import { hoursUntilRetrievabilityBelow } from "@/domain/engine";
@@ -66,7 +69,9 @@ interface PositionedNode {
 const NODE_W = 216;
 const NODE_H = 66;
 const COL_GAP = 64;
-const ROW_GAP = 20;
+const ROW_GAP = 32;
+const GRAPH_INSET = 16;
+const GRAPH_MIN_ZOOM = 0.22;
 
 function computeTopologicalLayout(
   nodes: DagNodeDto[],
@@ -190,6 +195,7 @@ function RoadmapDagInner() {
 
   // Hardware-composited pan & zoom state
   const [zoom, setZoom] = useState(0.92);
+  const paneRef = useRef<HTMLDivElement | null>(null);
   const [pan, setPan] = useState({ x: 24, y: 72 });
   const draggingRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
     null,
@@ -245,6 +251,21 @@ function RoadmapDagInner() {
 
   const posById = useMemo(() => new Map(positioned.map((p) => [p.node.id, p])), [positioned]);
 
+  // The road reads the same layout the graph does: a skill is done when its
+  // mastery is confirmed, current when it is the first thing still open, and
+  // locked until its prerequisites are met.
+  const pathNodes = useMemo<LearningPathNode[]>(() => {
+    const ordered = [...positioned].sort((a, b) => a.tier - b.tier || a.y - b.y);
+    const firstOpen = ordered.find((p) => p.pKnown < 0.8 && !p.locked)?.node.id ?? null;
+    return ordered.slice(0, 7).map((p) => ({
+      id: p.node.id,
+      label: p.node.name,
+      caption:
+        p.pKnown >= 0.8 ? "Complete" : p.node.id === firstOpen ? `Up next · ${p.node.domain}` : "Locked",
+      state: p.pKnown >= 0.8 ? "completed" : p.node.id === firstOpen ? "current" : "locked",
+    }));
+  }, [positioned]);
+
   // Visible filter
   const visibleIds = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -295,10 +316,30 @@ function RoadmapDagInner() {
     return set;
   }, [focusId, posById, positioned]);
 
+  // Fit the whole graph, legend excluded: the right-hand column was clipped
+  // because the canvas is wider than the pane at any fixed zoom.
   const fitView = useCallback(() => {
-    setZoom(0.88);
-    setPan({ x: 24, y: 72 });
-  }, []);
+    const pane = paneRef.current;
+    const available = (pane?.clientWidth ?? 0) - GRAPH_INSET * 2;
+    if (available <= 0) return;
+    setZoom(Math.min(1, Math.max(GRAPH_MIN_ZOOM, available / canvasW)));
+    setPan({ x: GRAPH_INSET, y: GRAPH_INSET });
+  }, [canvasW]);
+
+  useEffect(() => {
+    const pane = paneRef.current;
+    if (!pane) return;
+    fitView();
+    let width = pane.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (pane.clientWidth !== width) {
+        width = pane.clientWidth;
+        fitView();
+      }
+    });
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [fitView, mobileMode, authLoading, catalog]);
 
   // Keyboard zoom: +, -, 0
   useEffect(() => {
@@ -309,7 +350,7 @@ function RoadmapDagInner() {
         setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))));
       } else if (e.key === "-") {
         e.preventDefault();
-        setZoom((z) => Math.max(0.5, Number((z - 0.12).toFixed(2))));
+        setZoom((z) => Math.max(GRAPH_MIN_ZOOM, Number((z - 0.12).toFixed(2))));
       } else if (e.key === "0") {
         e.preventDefault();
         fitView();
@@ -337,12 +378,12 @@ function RoadmapDagInner() {
   };
 
   return (
-    <div className="relative flex h-[calc(100vh-48px)] md:h-screen w-full flex-col overflow-hidden bg-[var(--bg-canvas)]">
+    <div className="relative flex min-w-0 w-full flex-col bg-ground">
       {/* Floating Filter Toolbar */}
       <div
         role="toolbar"
         aria-label="Filters"
-        className="z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-4 py-2"
+        className="z-sticky flex flex-wrap items-center justify-between gap-2 border-b border-line bg-ground px-4 py-2"
       >
         <div className="flex flex-wrap items-center gap-1.5">
           {(
@@ -394,7 +435,7 @@ function RoadmapDagInner() {
           <div className="relative">
             <Search
               size={13}
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
             />
             <input
@@ -404,33 +445,27 @@ function RoadmapDagInner() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Filter ${allNodes.length} skills...`}
               aria-label="Filter skills"
-              className="h-8 w-[180px] rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-7 pr-2.5 text-[12.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-ink)] focus:bg-[var(--bg-canvas)]"
+              className="h-8 w-45 rounded-sm border border-line-strong bg-card pl-7 pr-2.5 text-caption text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-ground"
             />
           </div>
 
           <div className="hidden md:flex items-center gap-1">
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Zoom out"
-              className="h-7 w-7 px-0"
-              onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.12).toFixed(2))))}
+            <IconButton
+              label="Zoom out"
+              onClick={() => setZoom((z) => Math.max(GRAPH_MIN_ZOOM, Number((z - 0.12).toFixed(2))))}
             >
-              <Minus size={13} />
-            </Button>
+              <Minus size={16} />
+            </IconButton>
             <Button variant="secondary" size="sm" onClick={fitView} title="Fit View (0)">
               <Maximize2 size={12} />
-              <span className="font-mono-tabular text-[11px]">Zoom {Math.round(zoom * 100)}%</span>
+              <span className="font-mono-tabular text-micro">Zoom {Math.round(zoom * 100)}%</span>
             </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Zoom in"
-              className="h-7 w-7 px-0"
+            <IconButton
+              label="Zoom in"
               onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))))}
             >
-              <Plus size={13} />
-            </Button>
+              <Plus size={16} />
+            </IconButton>
           </div>
 
           <button
@@ -452,7 +487,7 @@ function RoadmapDagInner() {
       </div>
 
       {/* Mobile Legend Row (<lg) */}
-      <div className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-4 py-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+      <div className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-ground px-4 py-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
         {[
           { label: "Mastered", color: "var(--status-confirmed)" },
           { label: "Due", color: "var(--status-provisional)" },
@@ -467,6 +502,17 @@ function RoadmapDagInner() {
         ))}
       </div>
 
+      {/* The learning road: the plan as a single vertical path. */}
+      <section aria-label="Learning path" className="border-b border-line bg-ground px-4 py-5">
+        <Card variant="plain" className="mx-auto w-full max-w-5xl">
+          <LearningPath
+            nodes={pathNodes}
+            ariaLabel="Learning path"
+            onSelect={(id) => setSelectedId(id)}
+          />
+        </Card>
+      </section>
+
       {/* MOBILE TOPOLOGICAL TIER ACCORDION (<768px default) */}
       <div
         className={`flex-1 overflow-y-auto p-4 space-y-4 md:hidden ${
@@ -480,7 +526,7 @@ function RoadmapDagInner() {
           if (tierNodes.length === 0) return null;
           return (
             <section key={tier} className="space-y-2">
-              <div className="type-micro text-[var(--text-muted)]">
+              <div className="type-micro text-ink-muted">
                 Tier {tier + 1} · {tierNodes.length} skills
               </div>
               <div className="space-y-2">
@@ -489,17 +535,17 @@ function RoadmapDagInner() {
                     key={p.node.id}
                     type="button"
                     onClick={() => setSelectedId(p.node.id)}
-                    className={`w-full rounded-[6px] border p-3 text-left cursor-pointer ${
+                    className={`w-full rounded-sm border p-3 text-left cursor-pointer ${
                       p.status.kind === "bottleneck"
-                        ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
-                        : "border-[var(--border-hairline)] bg-[var(--bg-elevated)]"
+                        ? "border-action bg-action-soft"
+                        : "border-line bg-card"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                      <span className="text-caption font-semibold text-ink">
                         {p.node.name}
                       </span>
-                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                      <span className="font-mono text-micro tabular-nums text-ink-soft">
                         {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : "Not started"}
                       </span>
                     </div>
@@ -518,10 +564,10 @@ function RoadmapDagInner() {
                         label={`${p.node.name} mastery`}
                       />
                     </div>
-                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                    <div className="mt-1.5 flex items-center justify-between text-micro text-ink-muted">
                       <span>{p.status.label}</span>
                       {p.status.kind === "bottleneck" && (
-                        <span className="font-mono font-semibold text-[var(--brand-text)]">
+                        <span className="font-mono font-semibold text-action-text">
                           +{p.roiPct.toFixed(1)}% pass odds
                         </span>
                       )}
@@ -534,199 +580,213 @@ function RoadmapDagInner() {
         })}
       </div>
 
-      {/* INTERACTIVE 16px DOT-GRID SVG CANVAS */}
-      <div
-        aria-label={`Skill graph, ${allNodes.length} skills`}
-        onWheel={(e) => {
-          if (e.ctrlKey || e.metaKey) {
-            e.preventDefault();
-            setZoom((z) =>
-              Math.min(1.6, Math.max(0.5, Number((z - e.deltaY * 0.001).toFixed(2)))),
-            );
-          } else {
-            setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }));
-          }
-        }}
-        onMouseDown={(e) => {
-          if ((e.target as HTMLElement).closest("button")) return;
-          draggingRef.current = {
-            startX: e.clientX,
-            startY: e.clientY,
-            origX: pan.x,
-            origY: pan.y,
-          };
-        }}
-        onMouseMove={(e) => {
-          if (!draggingRef.current) return;
-          setPan({
-            x: draggingRef.current.origX + (e.clientX - draggingRef.current.startX),
-            y: draggingRef.current.origY + (e.clientY - draggingRef.current.startY),
-          });
-        }}
-        onMouseUp={() => {
-          draggingRef.current = null;
-        }}
-        onMouseLeave={() => {
-          draggingRef.current = null;
-        }}
-        className={`cadence-dag-grid relative flex-1 overflow-hidden cursor-grab active:cursor-grabbing ${
-          mobileMode === "canvas" ? "block" : "hidden md:block"
-        }`}
-      >
+      {/* The legend is outside the measured, clipped graph viewport. */}
+      <div className="cd-roadmap-graph">
         <div
-          style={{
-            width: canvasW,
-            height: canvasH,
-            transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
-            transformOrigin: "0 0",
+          aria-label={`Skill graph, ${allNodes.length} skills`}
+          onWheel={(e) => {
+            if (e.ctrlKey || e.metaKey) {
+              e.preventDefault();
+              setZoom((z) =>
+                Math.min(1.6, Math.max(GRAPH_MIN_ZOOM, Number((z - e.deltaY * 0.001).toFixed(2)))),
+              );
+            } else {
+              setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }));
+            }
           }}
-          className="relative"
+          onMouseDown={(e) => {
+            if ((e.target as HTMLElement).closest("button")) return;
+            draggingRef.current = {
+              startX: e.clientX,
+              startY: e.clientY,
+              origX: pan.x,
+              origY: pan.y,
+            };
+          }}
+          onMouseMove={(e) => {
+            if (!draggingRef.current) return;
+            setPan({
+              x: draggingRef.current.origX + (e.clientX - draggingRef.current.startX),
+              y: draggingRef.current.origY + (e.clientY - draggingRef.current.startY),
+            });
+          }}
+          onMouseUp={() => {
+            draggingRef.current = null;
+          }}
+          onMouseLeave={() => {
+            draggingRef.current = null;
+          }}
+          ref={paneRef}
+          className={`cadence-dag-grid cd-roadmap-graph__viewport relative min-w-0 overflow-hidden cursor-grab active:cursor-grabbing ${
+            mobileMode === "canvas" ? "block" : "hidden md:block"
+          }`}
         >
-          {/* Cubic Bezier Prerequisite Edges */}
-          <svg
-            width={canvasW}
-            height={canvasH}
-            className="pointer-events-none absolute inset-0"
-            aria-hidden="true"
+          <div
+            style={{
+              width: canvasW,
+              height: canvasH,
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+              transformOrigin: "0 0",
+            }}
+            className="relative"
           >
-            {positioned.map((target) =>
-              target.node.prerequisites.map((preId) => {
-                const src = posById.get(preId);
-                if (!src) return null;
-                if (!visibleIds.has(src.node.id) || !visibleIds.has(target.node.id)) return null;
-                const x1 = src.x + NODE_W;
-                const y1 = src.y + NODE_H / 2;
-                const x2 = target.x;
-                const y2 = target.y + NODE_H / 2;
-                const cx = (x1 + x2) / 2;
-                const inChain =
-                  focusChain !== null &&
-                  focusChain.has(src.node.id) &&
-                  focusChain.has(target.node.id);
-                const dimmed = focusChain !== null && !inChain;
-
-                return (
-                  <path
-                    key={`${src.node.id}->${target.node.id}`}
-                    d={`M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`}
-                    fill="none"
-                    stroke={inChain ? "var(--text-ink)" : "var(--dag-edge-idle)"}
-                    strokeWidth={inChain ? 1.5 : 1}
-                    opacity={dimmed ? 0.2 : 1}
-                    style={{ transition: "opacity 150ms var(--ease-out), stroke 150ms var(--ease-out)" }}
-                  />
-                );
-              }),
-            )}
-          </svg>
-
-          {/* Tier-0 Collapsed Vertical Pill (Delta 04) */}
-          {tier0Collapsed && (
-            <button
-              type="button"
-              onClick={() => setTier0Collapsed(false)}
-              style={{ left: 24, top: 40, width: 48, height: 280 }}
-              className="absolute flex items-center justify-center rounded-[8px] border border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] text-[var(--status-confirmed)] cursor-pointer"
-              title="Show tier 0"
+            {/* Cubic Bezier Prerequisite Edges */}
+            <svg
+              width={canvasW}
+              height={canvasH}
+              className="pointer-events-none absolute inset-0"
+              aria-hidden="true"
             >
-              <span className="-rotate-90 whitespace-nowrap font-mono text-[11px] font-semibold">
-                Tier 0 · foundations, mastered
-              </span>
-            </button>
-          )}
+              <defs>
+                <mask id="roadmap-card-knockout" maskUnits="userSpaceOnUse" width={canvasW} height={canvasH}>
+                  <rect width={canvasW} height={canvasH} fill="white" />
+                  {positioned.filter((p) => visibleIds.has(p.node.id) && !(tier0Collapsed && p.tier === 0)).map((p) => (
+                    <rect key={p.node.id} x={p.x} y={p.y} width={NODE_W} height={NODE_H} fill="black" />
+                  ))}
+                </mask>
+              </defs>
+              <g mask="url(#roadmap-card-knockout)">
+              {positioned.map((target) =>
+                target.node.prerequisites.map((preId) => {
+                  const src = posById.get(preId);
+                  if (!src) return null;
+                  if (!visibleIds.has(src.node.id) || !visibleIds.has(target.node.id)) return null;
+                  const x1 = src.x + NODE_W;
+                  const y1 = src.y + NODE_H / 2;
+                  const x2 = target.x;
+                  const y2 = target.y + NODE_H / 2;
+                  const cx = (x1 + x2) / 2;
+                  const inChain =
+                    focusChain !== null &&
+                    focusChain.has(src.node.id) &&
+                    focusChain.has(target.node.id);
+                  const dimmed = focusChain !== null && !inChain;
 
-          {/* 168x58px Topological Skill Nodes */}
-          {positioned.map((p) => {
-            if (!visibleIds.has(p.node.id)) return null;
-            if (tier0Collapsed && p.tier === 0) return null;
-            const dimmed = focusChain !== null && !focusChain.has(p.node.id);
-            const isSelected = selectedId === p.node.id;
-            const leftBarColor =
-              p.status.kind === "mastered"
-                ? "var(--status-confirmed)"
-                : p.status.kind === "fading"
-                  ? "var(--status-provisional)"
-                  : p.status.kind === "bottleneck"
-                    ? "var(--brand-fill)"
-                    : p.status.kind === "weak"
-                      ? "var(--status-weak)"
-                      : "transparent";
-
-            return (
-              <button
-                key={p.node.id}
-                type="button"
-                onClick={() => {
-                  if (p.planLocked) {
-                    setLockedModal({
-                      open: true,
-                      nodeName: p.node.name,
-                      requiredTier: p.requiredTier === "elite" ? "elite" : "pro",
-                    });
-                    return;
-                  }
-                  setSelectedId(p.node.id);
-                }}
-                onMouseEnter={() => setHoveredId(p.node.id)}
-                onMouseLeave={() => setHoveredId(null)}
-                style={{
-                  left: p.x,
-                  top: p.y,
-                  width: NODE_W,
-                  height: NODE_H,
-                  opacity: dimmed ? 0.28 : p.planLocked ? 0.45 : p.locked ? 0.6 : 1,
-                }}
-                className={`absolute flex flex-col justify-between overflow-hidden border-0 border-t px-2 py-1.5 text-left cursor-pointer transition-[opacity,background-color,border-color] duration-120 ${
-                  p.status.kind === "bottleneck" || isSelected
-                    ? "border-t-[var(--brand-fill)] bg-[var(--brand-soft)]"
-                    : p.status.kind === "uncalibrated"
-                      ? "border-t border-dashed border-t-[var(--border-strong)] bg-transparent"
-                      : "border-t-[var(--rule-ink)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface)]"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="truncate text-[12px] font-semibold leading-[15px] text-[var(--text-ink)]">
-                    {p.node.name}
-                  </span>
-                  <span className="shrink-0 font-mono-tabular text-[10.5px] text-[var(--text-secondary)]">
-                    {p.locked ? (
-                      <Lock size={11} className="text-[var(--text-muted)]" />
-                    ) : p.attempts > 0 ? (
-                      `${Math.round(p.pKnown * 100)}%`
-                    ) : (
-                      "0%"
-                    )}
-                  </span>
-                </div>
-                <div className="space-y-1">
-                  <div className="h-[2px] w-full overflow-hidden bg-[var(--border-hairline)]">
-                    <div
-                      className="h-full"
-                      style={{
-                        width: `${Math.max(p.attempts > 0 ? 8 : 0, Math.round(p.pKnown * 100))}%`,
-                        backgroundColor:
-                          leftBarColor !== "transparent" ? leftBarColor : "var(--text-muted)",
-                      }}
+                  return (
+                    <path
+                      key={`${src.node.id}->${target.node.id}`}
+                      d={`M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`}
+                      fill="none"
+                      stroke={inChain ? "var(--text-ink)" : "var(--dag-edge-idle)"}
+                      strokeWidth={inChain ? 1.5 : 1}
+                      opacity={dimmed ? 0.2 : 1}
+                      style={{ transition: "opacity 150ms var(--ease-out), stroke 150ms var(--ease-out)" }}
                     />
-                  </div>
-                  <div className="flex items-center justify-between font-mono-tabular text-[9.5px] uppercase text-[var(--text-muted)]">
-                    <span>{p.node.domain === "core_cs" ? "CS" : p.node.domain}</span>
-                    <span>{p.status.label}</span>
-                  </div>
-                </div>
+                  );
+                }),
+              )}
+              </g>
+            </svg>
+
+            {/* Tier-0 Collapsed Vertical Pill (Delta 04) */}
+            {tier0Collapsed && (
+              <button
+                type="button"
+                onClick={() => setTier0Collapsed(false)}
+                style={{ left: 24, top: 40, width: 48, height: 280 }}
+                className="absolute flex items-center justify-center rounded-sm border border-action-deep bg-action-soft text-action-text cursor-pointer"
+                title="Show tier 0"
+              >
+                <span className="-rotate-90 whitespace-nowrap font-mono text-micro font-semibold">
+                  Tier 0 · foundations, mastered
+                </span>
               </button>
-            );
-          })}
+            )}
+
+            {/* Topological skill nodes share the layout and mask geometry. */}
+            {positioned.map((p) => {
+              if (!visibleIds.has(p.node.id)) return null;
+              if (tier0Collapsed && p.tier === 0) return null;
+              const dimmed = focusChain !== null && !focusChain.has(p.node.id);
+              const isSelected = selectedId === p.node.id;
+              const leftBarColor =
+                p.status.kind === "mastered"
+                  ? "var(--status-confirmed)"
+                  : p.status.kind === "fading"
+                    ? "var(--status-provisional)"
+                    : p.status.kind === "bottleneck"
+                      ? "var(--brand-fill)"
+                      : p.status.kind === "weak"
+                        ? "var(--status-weak)"
+                        : "transparent";
+
+              return (
+                <button
+                  key={p.node.id}
+                  type="button"
+                  onClick={() => {
+                    if (p.planLocked) {
+                      setLockedModal({
+                        open: true,
+                        nodeName: p.node.name,
+                        requiredTier: p.requiredTier === "elite" ? "elite" : "pro",
+                      });
+                      return;
+                    }
+                    setSelectedId(p.node.id);
+                  }}
+                  onMouseEnter={() => setHoveredId(p.node.id)}
+                  onMouseLeave={() => setHoveredId(null)}
+                  style={{
+                    left: p.x,
+                    top: p.y,
+                    width: NODE_W,
+                    height: NODE_H,
+                    opacity: dimmed ? 0.28 : p.planLocked ? 0.45 : p.locked ? 0.6 : 1,
+                  }}
+                  className={`absolute flex flex-col justify-between gap-1 overflow-hidden rounded-sm border px-2.5 py-2 text-left cursor-pointer shadow-lift-1 transition-colors ${
+                    p.status.kind === "bottleneck" || isSelected
+                      ? "border-action-deep bg-action-soft"
+                      : p.status.kind === "uncalibrated"
+                        ? "border-dashed border-line-strong bg-card"
+                        : "border-line bg-card hover:bg-sunk"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="truncate text-caption font-semibold leading-normal text-ink">
+                      {p.node.name}
+                    </span>
+                    <span className="shrink-0 font-mono-tabular text-micro text-ink-soft">
+                      {p.locked ? (
+                        <Lock size={11} className="text-ink-muted" />
+                      ) : p.attempts > 0 ? (
+                        `${Math.round(p.pKnown * 100)}%`
+                      ) : (
+                        "0%"
+                      )}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="h-0.5 w-full overflow-hidden bg-line">
+                      <div
+                        className="h-full"
+                        style={{
+                          width: `${Math.max(p.attempts > 0 ? 8 : 0, Math.round(p.pKnown * 100))}%`,
+                          backgroundColor:
+                            leftBarColor !== "transparent" ? leftBarColor : "var(--text-muted)",
+                        }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between font-mono-tabular text-micro uppercase text-ink-muted">
+                      <span>{p.node.domain === "core_cs" ? "CS" : p.node.domain}</span>
+                      <span>{p.status.label}</span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
         </div>
 
-        {/* Fixed Legend & Minimap Rail (160px on lg+) */}
+        {/* Legend and minimap rail */}
         <aside
           aria-label="Graph legend and overview"
-          className="hidden lg:flex absolute top-0 right-0 bottom-0 w-[160px] flex-col justify-between border-l border-[var(--rule-ink)] bg-[var(--bg-canvas)]/95 p-3"
+          className="hidden min-w-0 flex-col justify-between border-l border-line bg-ground p-3 lg:flex"
         >
           <div className="space-y-2">
-            <div className="type-micro border-b border-[var(--rule-ink)] pb-1.5">Legend</div>
-            <div className="space-y-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <div className="type-micro border-b border-line pb-1.5">Legend</div>
+            <div className="space-y-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
               {[
                 { label: "Mastered", color: "var(--status-confirmed)" },
                 { label: "Due", color: "var(--status-provisional)" },
@@ -745,11 +805,11 @@ function RoadmapDagInner() {
             </div>
           </div>
 
-          <div aria-hidden="true" className="border-t border-[var(--rule-ink)] pt-2">
-            <div className="type-micro text-[9px] mb-1.5">
+          <div aria-hidden="true" className="border-t border-line pt-2">
+            <div className="type-micro text-micro mb-1.5">
               {allNodes.length} skills · {Math.round(zoom * 100)}%
             </div>
-            <div className="relative h-[66px] w-full overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <div className="relative h-16.5 w-full overflow-hidden border border-line bg-sunk">
               {positioned.map((p) => (
                 <span
                   key={p.node.id}
@@ -787,14 +847,12 @@ function RoadmapDagInner() {
         modal={false}
         footer={
           selectedNode && (
-            <Link
-              href={`/today?skill=${encodeURIComponent(selectedNode.node.id)}`}
-              data-cta="primary"
-              className="cadence-btn-primary inline-flex h-9 w-full items-center justify-center gap-2 text-[13px] no-underline"
-            >
-              {WORKSPACE_COPY["dag.inspector.cta"]}
-              <ArrowRight size={14} />
-            </Link>
+            <Button asChild variant="primary" size="md" full>
+              <Link href={`/today?skill=${encodeURIComponent(selectedNode.node.id)}`}>
+                {WORKSPACE_COPY["dag.inspector.cta"]}
+                <ArrowRight size={16} />
+              </Link>
+            </Button>
           )
         }
       >
@@ -808,7 +866,7 @@ function RoadmapDagInner() {
                 color={`var(${selectedNode.status.token})`}
                 label={`${selectedNode.node.name} mastery percentage`}
               >
-                <span className="font-mono text-[14px] font-bold tabular-nums text-[var(--text-ink)]">
+                <span className="font-mono text-body font-bold tabular-nums text-ink">
                   {Math.round(selectedNode.pKnown * 100)}%
                 </span>
               </MasteryRing>
@@ -828,26 +886,26 @@ function RoadmapDagInner() {
                 >
                   {selectedNode.status.label}
                 </Badge>
-                <p className="m-0 text-[12.5px] leading-[1.45] text-[var(--text-secondary)]">
+                <p className="m-0 text-caption leading-normal text-ink-soft">
                   {selectedNode.status.detail}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-[6px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-3 py-2.5">
-              <div className="type-micro text-[var(--brand-text)]">Effect on pass odds</div>
-              <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums text-[var(--text-ink)]">
+            <div className="rounded-sm border border-action-deep bg-action-soft px-3 py-2.5">
+              <div className="type-micro text-action-text">Effect on pass odds</div>
+              <div className="mt-0.5 font-mono text-caption font-semibold tabular-nums text-ink">
                 +{selectedNode.roiPct.toFixed(1)}% pass odds if you master it
               </div>
             </div>
 
             {/* Prerequisites */}
             <div className="space-y-2">
-              <div className="type-micro text-[var(--text-muted)]">
+              <div className="type-micro text-ink-muted">
                 Prerequisites ({selectedNode.node.prerequisites.length})
               </div>
               {selectedNode.node.prerequisites.length === 0 ? (
-                <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+                <p className="m-0 text-caption text-ink-muted">
                   A root skill. Nothing comes before it.
                 </p>
               ) : (
@@ -860,12 +918,12 @@ function RoadmapDagInner() {
                         key={pid}
                         type="button"
                         onClick={() => setSelectedId(pid)}
-                        className="flex w-full items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[12.5px] hover:border-[var(--border-strong)] cursor-pointer"
+                        className="flex w-full items-center justify-between rounded-sm border border-line bg-sunk px-3 py-2 text-left text-caption hover:border-line-strong cursor-pointer"
                       >
-                        <span className="truncate font-medium text-[var(--text-ink)]">
+                        <span className="truncate font-medium text-ink">
                           {pNode.node.name}
                         </span>
-                        <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                        <span className="font-mono text-micro text-ink-muted">
                           {Math.round(pNode.pKnown * 100)}%
                         </span>
                       </button>
@@ -877,11 +935,11 @@ function RoadmapDagInner() {
 
             {/* Unlocks */}
             <div className="space-y-2">
-              <div className="type-micro text-[var(--text-muted)]">
+              <div className="type-micro text-ink-muted">
                 Unlocks ({unlockedBySelected.length})
               </div>
               {unlockedBySelected.length === 0 ? (
-                <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+                <p className="m-0 text-caption text-ink-muted">
                   Nothing sits above this one.
                 </p>
               ) : (
@@ -891,12 +949,12 @@ function RoadmapDagInner() {
                       key={child.node.id}
                       type="button"
                       onClick={() => setSelectedId(child.node.id)}
-                      className="flex w-full items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[12.5px] hover:border-[var(--border-strong)] cursor-pointer"
+                      className="flex w-full items-center justify-between rounded-sm border border-line bg-sunk px-3 py-2 text-left text-caption hover:border-line-strong cursor-pointer"
                     >
-                      <span className="truncate font-medium text-[var(--text-ink)]">
+                      <span className="truncate font-medium text-ink">
                         {child.node.name}
                       </span>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      <span className="font-mono text-micro text-ink-muted">
                         Tier {child.tier + 1}
                       </span>
                     </button>
@@ -906,8 +964,8 @@ function RoadmapDagInner() {
             </div>
 
             {/* Go Deeper: Curated Primary-Source Reading Shelf (Delta 07) */}
-            <div className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
-              <div className="flex items-center gap-1.5 type-micro text-[var(--text-muted)]">
+            <div className="space-y-2 border-t border-line pt-4">
+              <div className="flex items-center gap-1.5 type-micro text-ink-muted">
                 <BookOpen size={12} aria-hidden="true" />
                 <span>Sources</span>
               </div>
@@ -919,19 +977,19 @@ function RoadmapDagInner() {
                       href={src.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-start justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 no-underline hover:border-[var(--border-strong)] transition-colors"
+                      className="flex items-start justify-between gap-2 rounded-sm border border-line bg-sunk px-3 py-2 no-underline hover:border-line-strong transition-colors"
                     >
                       <div className="min-w-0">
-                        <div className="text-[12px] font-semibold text-[var(--text-ink)]">
+                        <div className="text-caption font-semibold text-ink">
                           {src.authority}
                         </div>
-                        <div className="text-[11.5px] text-[var(--text-secondary)]">
+                        <div className="text-micro text-ink-soft">
                           {src.citation} · {src.minutes}m
                         </div>
                       </div>
                       <ExternalLink
                         size={12}
-                        className="mt-1 shrink-0 text-[var(--text-muted)]"
+                        className="mt-1 shrink-0 text-ink-muted"
                         aria-hidden="true"
                       />
                     </a>
@@ -940,7 +998,7 @@ function RoadmapDagInner() {
               </div>
             </div>
 
-            <div className="pt-1 font-mono text-[11px] text-[var(--text-muted)]">
+            <div className="pt-1 font-mono text-micro text-ink-muted">
               <Kbd>Esc</Kbd> closes this. <Kbd>G</Kbd> then <Kbd>T</Kbd> opens today&apos;s queue.
             </div>
           </div>
