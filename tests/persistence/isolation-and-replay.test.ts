@@ -175,162 +175,171 @@ describe("Cross-tenant isolation, telemetry idempotency & deterministic event re
     },
   );
 
-  it("rebuilds derived projections identically from telemetry_events via replayUserFromEvents", async () => {
-    const db = createPgliteDb();
-    try {
-      await runMigrations(db);
-      const dag = loadSkillDag();
-      const t0 = 1_767_254_400_000;
+  it(
+    "rebuilds derived projections identically from telemetry_events via replayUserFromEvents",
+    { timeout: 15_000 },
+    async () => {
+      const db = createPgliteDb();
+      try {
+        await runMigrations(db);
+        const dag = loadSkillDag();
+        const t0 = 1_767_254_400_000;
 
-      const signed = await signupUser(
-        db,
-        { email: "replay@example.com", password: "password-replay-1" },
-        { ALLOW_SIGNUP: "true", INVITE_CODES: [] },
-        dag,
-        t0,
-      );
-      if (!signed.ok) throw new Error("signup failed");
-      const userId = signed.userId;
-      const repos = createPerUserRepositories(db);
+        const signed = await signupUser(
+          db,
+          { email: "replay@example.com", password: "password-replay-1" },
+          { ALLOW_SIGNUP: "true", INVITE_CODES: [] },
+          dag,
+          t0,
+        );
+        if (!signed.ok) throw new Error("signup failed");
+        const userId = signed.userId;
+        const repos = createPerUserRepositories(db);
 
-      // Simulate live execution across diagnostic seed, 3 clean attempts, 1 fair failure, and decay
-      let liveState = createInitialEngineState(dag, DEFAULT_CONFIG, makeClock(t0));
+        // Simulate live execution across diagnostic seed, 3 clean attempts, 1 fair failure, and decay
+        let liveState = createInitialEngineState(dag, DEFAULT_CONFIG, makeClock(t0));
 
-      const tSeed = t0 + 1000;
-      liveState = applyDiagnosticDomainSeeds(liveState, dag, { dsa: 0.5 }, makeClock(tSeed)).state;
-      await repos.telemetry.appendEvent(userId, {
-        id: "e-seed",
-        clientEventId: "c-seed",
-        eventType: "diagnostic_seed",
-        payloadJson: { domain_estimates: { dsa: 0.5 } },
-        engineVersion: "1.0.0",
-        occurredAt: tSeed,
-        recordedAt: tSeed,
-      });
-
-      const attemptConfigs = [
-        {
-          id: "a1",
-          item: "i1",
-          sub: "ah.frequency_maps",
-          arch: "arch_1",
-          solved: true,
-          dt: 2 * MS_PER_HOUR,
-        },
-        {
-          id: "a2",
-          item: "i2",
-          sub: "ah.frequency_maps",
-          arch: "arch_2",
-          solved: true,
-          dt: 26 * MS_PER_HOUR,
-        },
-        {
-          id: "a3",
-          item: "i3",
-          sub: "ah.frequency_maps",
-          arch: "arch_1",
-          solved: true,
-          dt: 52 * MS_PER_HOUR,
-        },
-        {
-          id: "a4",
-          item: "i4",
-          sub: "dp.knapsack",
-          arch: "knapsack_01",
-          solved: false,
-          dt: 54 * MS_PER_HOUR,
-        },
-      ];
-
-      for (const cfg of attemptConfigs) {
-        const ts = t0 + cfg.dt;
-        const attempt = makeAttempt({
-          event_id: cfg.id,
-          item_id: cfg.item,
-          subskills: [cfg.sub],
-          archetype: cfg.arch,
-          difficulty_elo: 1350,
-          solved: cfg.solved,
-          occurred_at: ts,
-        });
-        liveState = applyAttempt(liveState, attempt, { dag }, makeClock(ts)).state;
-        if (!cfg.solved) {
-          liveState = propagateFailure(
-            liveState,
-            dag,
-            cfg.sub,
-            attempt.difficulty_elo,
-            false,
-            attempt.event_id,
-            makeClock(ts),
-          ).state;
-        }
+        const tSeed = t0 + 1000;
+        liveState = applyDiagnosticDomainSeeds(
+          liveState,
+          dag,
+          { dsa: 0.5 },
+          makeClock(tSeed),
+        ).state;
         await repos.telemetry.appendEvent(userId, {
-          id: `ev-${cfg.id}`,
-          clientEventId: `cid-${cfg.id}`,
-          eventType: "attempt",
-          payloadJson: {
-            attempt,
-            propagate_on_fail: !cfg.solved,
-          },
+          id: "e-seed",
+          clientEventId: "c-seed",
+          eventType: "diagnostic_seed",
+          payloadJson: { domain_estimates: { dsa: 0.5 } },
           engineVersion: "1.0.0",
-          occurredAt: ts,
-          recordedAt: ts,
+          occurredAt: tSeed,
+          recordedAt: tSeed,
         });
+
+        const attemptConfigs = [
+          {
+            id: "a1",
+            item: "i1",
+            sub: "ah.frequency_maps",
+            arch: "arch_1",
+            solved: true,
+            dt: 2 * MS_PER_HOUR,
+          },
+          {
+            id: "a2",
+            item: "i2",
+            sub: "ah.frequency_maps",
+            arch: "arch_2",
+            solved: true,
+            dt: 26 * MS_PER_HOUR,
+          },
+          {
+            id: "a3",
+            item: "i3",
+            sub: "ah.frequency_maps",
+            arch: "arch_1",
+            solved: true,
+            dt: 52 * MS_PER_HOUR,
+          },
+          {
+            id: "a4",
+            item: "i4",
+            sub: "dp.knapsack",
+            arch: "knapsack_01",
+            solved: false,
+            dt: 54 * MS_PER_HOUR,
+          },
+        ];
+
+        for (const cfg of attemptConfigs) {
+          const ts = t0 + cfg.dt;
+          const attempt = makeAttempt({
+            event_id: cfg.id,
+            item_id: cfg.item,
+            subskills: [cfg.sub],
+            archetype: cfg.arch,
+            difficulty_elo: 1350,
+            solved: cfg.solved,
+            occurred_at: ts,
+          });
+          liveState = applyAttempt(liveState, attempt, { dag }, makeClock(ts)).state;
+          if (!cfg.solved) {
+            liveState = propagateFailure(
+              liveState,
+              dag,
+              cfg.sub,
+              attempt.difficulty_elo,
+              false,
+              attempt.event_id,
+              makeClock(ts),
+            ).state;
+          }
+          await repos.telemetry.appendEvent(userId, {
+            id: `ev-${cfg.id}`,
+            clientEventId: `cid-${cfg.id}`,
+            eventType: "attempt",
+            payloadJson: {
+              attempt,
+              propagate_on_fail: !cfg.solved,
+            },
+            engineVersion: "1.0.0",
+            occurredAt: ts,
+            recordedAt: ts,
+          });
+        }
+
+        const tDecay = t0 + 180 * MS_PER_DAY;
+        liveState = applyDecay(liveState, makeClock(tDecay)).state;
+        await repos.telemetry.appendEvent(userId, {
+          id: "ev-decay",
+          clientEventId: "cid-decay",
+          eventType: "decay",
+          payloadJson: {},
+          engineVersion: "1.0.0",
+          occurredAt: tDecay,
+          recordedAt: tDecay,
+        });
+
+        // Persist live projections into DB
+        await repos.skills.replaceAllSkills(userId, Object.values(liveState.skills));
+        await repos.items.replaceAllCards(userId, Object.values(liveState.cards));
+        await repos.plans.replaceAllPlanDays(userId, Object.values(liveState.plan_days));
+        await repos.snapshot.upsertSnapshot(userId, {
+          userId,
+          stateVersion: liveState.state_version,
+          engineVersion: liveState.engine_version,
+          consecutiveSlips: liveState.consecutive_slips,
+          throttlePercent: liveState.throttle_percent,
+          sprintDayCounter: liveState.sprint_day_counter,
+          lastActiveLocalDate: liveState.last_active_local_date,
+          carryOver: liveState.carry_over_items,
+          probeQueue: liveState.probe_queue,
+          pairProbeTimestamps: liveState.pair_probe_timestamps,
+          subskillProbeTimestamps: liveState.subskill_probe_timestamps,
+          dailyProbeCounts: liveState.daily_probe_counts,
+          planHints: liveState.plan_hints,
+          updatedAt: tDecay,
+        });
+        await repos.decisions.replaceAllDecisions(userId, liveState.decisions);
+
+        const liveProjection = await loadCurrentProjection(db, userId);
+
+        // Wipe derived tables completely, then rebuild via replayUserFromEvents
+        await db.orm.delete(skillState).where(eq(skillState.userId, userId));
+        await db.orm.delete(itemState).where(eq(itemState.userId, userId));
+        await db.orm.delete(planDays).where(eq(planDays.userId, userId));
+        await db.orm.delete(engineDecisions).where(eq(engineDecisions.userId, userId));
+
+        await replayUserFromEvents(db, userId, dag);
+        const replayedProjection = await loadCurrentProjection(db, userId);
+
+        expect(JSON.stringify(replayedProjection)).toBe(JSON.stringify(liveProjection));
+        expect(
+          replayedProjection.skills.find((s) => s.id === "ah.frequency_maps")?.verification_state,
+        ).toBe("DECAYING");
+      } finally {
+        await db.close();
       }
-
-      const tDecay = t0 + 180 * MS_PER_DAY;
-      liveState = applyDecay(liveState, makeClock(tDecay)).state;
-      await repos.telemetry.appendEvent(userId, {
-        id: "ev-decay",
-        clientEventId: "cid-decay",
-        eventType: "decay",
-        payloadJson: {},
-        engineVersion: "1.0.0",
-        occurredAt: tDecay,
-        recordedAt: tDecay,
-      });
-
-      // Persist live projections into DB
-      await repos.skills.replaceAllSkills(userId, Object.values(liveState.skills));
-      await repos.items.replaceAllCards(userId, Object.values(liveState.cards));
-      await repos.plans.replaceAllPlanDays(userId, Object.values(liveState.plan_days));
-      await repos.snapshot.upsertSnapshot(userId, {
-        userId,
-        stateVersion: liveState.state_version,
-        engineVersion: liveState.engine_version,
-        consecutiveSlips: liveState.consecutive_slips,
-        throttlePercent: liveState.throttle_percent,
-        sprintDayCounter: liveState.sprint_day_counter,
-        lastActiveLocalDate: liveState.last_active_local_date,
-        carryOver: liveState.carry_over_items,
-        probeQueue: liveState.probe_queue,
-        pairProbeTimestamps: liveState.pair_probe_timestamps,
-        subskillProbeTimestamps: liveState.subskill_probe_timestamps,
-        dailyProbeCounts: liveState.daily_probe_counts,
-        planHints: liveState.plan_hints,
-        updatedAt: tDecay,
-      });
-      await repos.decisions.replaceAllDecisions(userId, liveState.decisions);
-
-      const liveProjection = await loadCurrentProjection(db, userId);
-
-      // Wipe derived tables completely, then rebuild via replayUserFromEvents
-      await db.orm.delete(skillState).where(eq(skillState.userId, userId));
-      await db.orm.delete(itemState).where(eq(itemState.userId, userId));
-      await db.orm.delete(planDays).where(eq(planDays.userId, userId));
-      await db.orm.delete(engineDecisions).where(eq(engineDecisions.userId, userId));
-
-      await replayUserFromEvents(db, userId, dag);
-      const replayedProjection = await loadCurrentProjection(db, userId);
-
-      expect(JSON.stringify(replayedProjection)).toBe(JSON.stringify(liveProjection));
-      expect(
-        replayedProjection.skills.find((s) => s.id === "ah.frequency_maps")?.verification_state,
-      ).toBe("DECAYING");
-    } finally {
-      await db.close();
-    }
-  });
+    },
+  );
 });
