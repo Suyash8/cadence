@@ -14988,6 +14988,320 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.ah.rotate-matrix-90",
+      "platform": "cadence",
+      "slug": "rotate-matrix-90",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ah.in_place_ops",
+      "title": "Rotate a Square Matrix 90 Degrees",
+      "subskills": ["ah.in_place_ops"],
+      "archetype": "in_place_rotation",
+      "difficulty_elo": 1400,
+      "par_minutes": 22,
+      "tags": ["matrix", "in_place", "rotation"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Rotate an `n` by `n` matrix 90 degrees clockwise in place, then return it. The matrix is always square, and no second matrix may be allocated.\n\n### Examples\n- **Input:** `[[1,2],[3,4]]` -> **Output:** `[[3,1],[4,2]]`\n- **Input:** `[[1]]` -> **Output:** `[[1]]`\n- **Input:** `[[1,2,3],[4,5,6],[7,8,9]]` -> **Output:** `[[7,4,1],[8,5,2],[9,6,3]]`\n\n### Constraints\n- `1 <= n <= 100`\n- Values fit in a 32-bit integer.\n- In place means transpose then reverse each row, or a four-way swap per layer.\n\n### Edge cases to handle\n- A 1x1 matrix is unchanged.\n- A 2x2 matrix swaps all four cells exactly once, so the four-way cycle must not repeat a cell.\n- Only the upper triangle may be swapped during the transpose, or cells are restored instead of moved.\n- Reversing rows after the transpose must reverse the whole row, not a prefix.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef rotate90(matrix: List[List[int]]) -> List[List[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::vector<int>> rotate90(std::vector<std::vector<int>> matrix) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[][] rotate90(int[][] matrix) {\n        return new int[][]{};\n    }\n}\n",
+        "go": "package main\n\nfunc rotate90(matrix [][]int) [][]int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "rotate90",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [1, 2],
+              [3, 4]
+            ]
+          ],
+          "input": "[[1,2],[3,4]]",
+          "expected": [
+            [3, 1],
+            [4, 2]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[[1]]],
+          "input": "[[1]]",
+          "expected": [[1]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              [1, 2, 3],
+              [4, 5, 6],
+              [7, 8, 9]
+            ]
+          ],
+          "input": "[[1,2,3],[4,5,6],[7,8,9]]",
+          "expected": [
+            [7, 4, 1],
+            [8, 5, 2],
+            [9, 6, 3]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              [0, 0],
+              [0, 0]
+            ]
+          ],
+          "input": "[[0,0],[0,0]]",
+          "expected": [
+            [0, 0],
+            [0, 0]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              [2, 3],
+              [4, 5]
+            ]
+          ],
+          "input": "[[2,3],[4,5]]",
+          "expected": [
+            [4, 2],
+            [5, 3]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              [-1, -2],
+              [-3, -4]
+            ]
+          ],
+          "input": "[[-1,-2],[-3,-4]]",
+          "expected": [
+            [-3, -1],
+            [-4, -2]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              [1, 2, 3, 4],
+              [5, 6, 7, 8],
+              [9, 10, 11, 12],
+              [13, 14, 15, 16]
+            ]
+          ],
+          "input": "4x4 ascending",
+          "expected": [
+            [13, 9, 5, 1],
+            [14, 10, 6, 2],
+            [15, 11, 7, 3],
+            [16, 12, 8, 4]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [7, 8],
+              [9, 10]
+            ]
+          ],
+          "input": "[[7,8],[9,10]]",
+          "expected": [
+            [9, 7],
+            [10, 8]
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.sw.nearby-duplicate",
+      "platform": "cadence",
+      "slug": "nearby-duplicate",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=sw.fixed",
+      "title": "Duplicate Within k Positions",
+      "subskills": ["sw.fixed"],
+      "archetype": "window_membership",
+      "difficulty_elo": 1350,
+      "par_minutes": 20,
+      "tags": ["sliding_window", "hash_set", "duplicates"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given an array and an integer `k`, decide whether two equal values appear at indices at most `k` apart. The window holds at most `k` previous values, so a set of size `k` is enough.\n\n### Examples\n- **Input:** `nums = [1,2,3,1], k = 3` -> **Output:** `true`\n- **Input:** `nums = [1,0,1,1], k = 1` -> **Output:** `true`\n- **Input:** `nums = [1,2,3,1,2,3], k = 2` -> **Output:** `false`\n\n### Constraints\n- `0 <= nums.length <= 10^5`\n- `0 <= k <= 10^5`\n- The window must evict the value leaving it, or distant duplicates report true.\n\n### Edge cases to handle\n- `k = 0` can never be true, because no two indices are 0 apart.\n- An empty array or a single element is false.\n- A duplicate exactly `k` positions apart counts, so the eviction happens after the check.\n- Equal values further apart than `k` must not count.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef nearby_duplicate(nums: List[int], k: int) -> bool:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    bool nearbyDuplicate(std::vector<int> nums, int k) {\n        return false;\n    }\n};\n",
+        "java": "class Solution {\n    public boolean nearbyDuplicate(int[] nums, int k) {\n        return false;\n    }\n}\n",
+        "go": "package main\n\nfunc nearbyDuplicate(nums []int, k int) bool {\n\treturn false\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "nearby_duplicate",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 1], 3],
+          "input": "nums=[1,2,3,1], k=3",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 0, 1, 1], 1],
+          "input": "nums=[1,0,1,1], k=1",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1, 2, 3, 1, 2, 3], 2],
+          "input": "nums=[1,2,3,1,2,3], k=2",
+          "expected": false,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 1], 0],
+          "input": "nums=[1,1], k=0",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[], 3],
+          "input": "nums=[], k=3",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[5], 0],
+          "input": "nums=[5], k=0",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[1, 2, 1], 2],
+          "input": "nums=[1,2,1], k=2",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[-1, -1], 1],
+          "input": "nums=[-1,-1], k=1",
+          "expected": true,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.tr.right-side-view",
+      "platform": "cadence",
+      "slug": "right-side-view",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=tr.traversals",
+      "title": "Right Side View of a Tree",
+      "subskills": ["tr.traversals"],
+      "archetype": "level_last_element",
+      "difficulty_elo": 1350,
+      "par_minutes": 20,
+      "tags": ["bfs", "tree", "level_order"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the level-order serialization of a binary tree, return the value visible from the right side: the last node of each level, from the root down.\n\n### Examples\n- **Input:** `[1,2,3,null,5,null,4]` -> **Output:** `[1,3,4]`\n- **Input:** `[1,2]` -> **Output:** `[1,2]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nodes <= 10^4`\n- A level's last node is the one enqueued last, so the level size comes from the queue.\n\n### Edge cases to handle\n- An empty tree returns an empty list.\n- A single node returns one value.\n- A tree that is only left children still shows those nodes, because each level has one node.\n- A missing right child means the last enqueued node of that level is on the left side.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef right_side_view(level_order: List[Optional[int]]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> rightSideView(std::vector<std::optional<int>> levelOrder) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<Integer> rightSideView(Integer[] levelOrder) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc rightSideView(levelOrder []*int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "right_side_view",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, null, 5, null, 4]],
+          "input": "[1,2,3,null,5,null,4]",
+          "expected": [1, 3, 4],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 2]],
+          "input": "[1,2]",
+          "expected": [1, 2],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": [1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, 3]],
+          "input": "[1,2,3]",
+          "expected": [1, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 2, null, 3]],
+          "input": "[1,2,null,3]",
+          "expected": [1, 2, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[0, -1, -2]],
+          "input": "[0,-1,-2]",
+          "expected": [0, -2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, 2, 3, 4, 5, 6, 7]],
+          "input": "[1,2,3,4,5,6,7]",
+          "expected": [1, 3, 7],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
