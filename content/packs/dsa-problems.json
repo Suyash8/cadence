@@ -10466,6 +10466,292 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.transpose-matrix",
+      "platform": "cadence",
+      "slug": "transpose-matrix",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.arrays_memory",
+      "title": "Transpose a Matrix",
+      "subskills": ["found.arrays_memory"],
+      "archetype": "index_remap",
+      "difficulty_elo": 1050,
+      "par_minutes": 15,
+      "tags": ["matrix", "indexing"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a matrix of `rows` rows and `cols` columns, return its transpose: a matrix with `cols` rows and `rows` columns where the value at `[r][c]` moves to `[c][r]`. The input may be empty or non-square.\n\n### Examples\n- **Input:** `[[1,2,3],[4,5,6]]` -> **Output:** `[[1,4],[2,5],[3,6]]`\n- **Input:** `[[1]]` -> **Output:** `[[1]]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= rows, cols <= 500`\n- Values fit in a 32-bit integer.\n- A non-square matrix cannot be transposed in place with a simple swap, so build the new shape.\n\n### Edge cases to handle\n- An empty matrix has no shape to transpose and returns empty.\n- A single row becomes a single column.\n- A single column becomes a single row.\n- Row and column indices must not be swapped in the allocation, or the result has the wrong dimensions.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef transpose(matrix: List[List[int]]) -> List[List[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::vector<int>> transpose(std::vector<std::vector<int>> matrix) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[][] transpose(int[][] matrix) {\n        return new int[][]{};\n    }\n}\n",
+        "go": "package main\n\nfunc transpose(matrix [][]int) [][]int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "transpose",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [1, 2, 3],
+              [4, 5, 6]
+            ]
+          ],
+          "input": "[[1,2,3],[4,5,6]]",
+          "expected": [
+            [1, 4],
+            [2, 5],
+            [3, 6]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[[1]]],
+          "input": "[[1]]",
+          "expected": [[1]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[[1, 2, 3]]],
+          "input": "[[1,2,3]]",
+          "expected": [[1], [2], [3]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[[1], [2]]],
+          "input": "[[1],[2]]",
+          "expected": [[1, 2]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              [0, 0],
+              [0, 0]
+            ]
+          ],
+          "input": "[[0,0],[0,0]]",
+          "expected": [
+            [0, 0],
+            [0, 0]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              [-1, 2],
+              [-3, 4]
+            ]
+          ],
+          "input": "[[-1,2],[-3,4]]",
+          "expected": [
+            [-1, -3],
+            [2, 4]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [1, 2],
+              [3, 4],
+              [5, 6]
+            ]
+          ],
+          "input": "[[1,2],[3,4],[5,6]]",
+          "expected": [
+            [1, 3, 5],
+            [2, 4, 6]
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.halving-steps",
+      "platform": "cadence",
+      "slug": "halving-steps",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.big_o_complexity",
+      "title": "Steps to Halve Down to Zero",
+      "subskills": ["found.big_o_complexity"],
+      "archetype": "logarithmic_count",
+      "difficulty_elo": 1100,
+      "par_minutes": 12,
+      "tags": ["big_o", "logarithm", "loop_count"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A loop halves a positive integer on every iteration until it reaches 0, with integer division: `while n > 0: n = n // 2`. Return how many iterations that loop runs for a given `n`. The answer shows why the loop is O(log n).\n\n### Examples\n- **Input:** `n = 8` -> **Output:** `4`  (8 -> 4 -> 2 -> 1 -> 0)\n- **Input:** `n = 1` -> **Output:** `1`\n- **Input:** `n = 0` -> **Output:** `0`\n\n### Constraints\n- `0 <= n <= 10^18`\n- The answer must be computed, not looped: a loop over 10^18 steps will not finish.\n\n### Edge cases to handle\n- `n = 0` runs zero iterations.\n- A power of two takes one more step than its exponent, because the final halving lands on 0.\n- Values that are not powers of two round down at each step.\n- The formula is the number of bits needed, so use a bit length rather than repeated division.",
+      "starter_code": {
+        "python": "def halving_steps(n: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int halvingSteps(long long n) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int halvingSteps(long n) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc halvingSteps(n int64) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "halving_steps",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [8],
+          "input": "8",
+          "expected": 4,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [1],
+          "input": "1",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [0],
+          "input": "0",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [2],
+          "input": "2",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [7],
+          "input": "7",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [1024],
+          "input": "1024",
+          "expected": 11,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [1000000000000000000],
+          "input": "1000000000000000000",
+          "expected": 60,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [3],
+          "input": "3",
+          "expected": 2,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.floor-sqrt",
+      "platform": "cadence",
+      "slug": "floor-sqrt",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.binary_search_basics",
+      "title": "Integer Square Root by Binary Search",
+      "subskills": ["found.binary_search_basics"],
+      "archetype": "search_on_value",
+      "difficulty_elo": 1250,
+      "par_minutes": 18,
+      "tags": ["binary_search", "math"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Return the floor of the square root of a non-negative integer `n`, using binary search rather than a library call. For `n = 8` the answer is `2`, because `2*2 = 4 <= 8 < 9`.\n\n### Examples\n- **Input:** `8` -> **Output:** `2`\n- **Input:** `0` -> **Output:** `0`\n- **Input:** `16` -> **Output:** `4`\n\n### Constraints\n- `0 <= n <= 2^31 - 1`\n- The square of the midpoint can overflow a 32-bit integer, so compare with division or a 64-bit type.\n\n### Edge cases to handle\n- `n = 0` and `n = 1` return themselves.\n- A perfect square returns its exact root, so the search must keep the largest value whose square is at most `n`.\n- The upper bound is `n` itself, which for large `n` is far above the answer but still converges in log steps.\n- Midpoint squared must not overflow before the comparison.",
+      "starter_code": {
+        "python": "def floor_sqrt(n: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int floorSqrt(long long n) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int floorSqrt(long n) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc floorSqrt(n int64) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "floor_sqrt",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [8],
+          "input": "8",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [0],
+          "input": "0",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [16],
+          "input": "16",
+          "expected": 4,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [1],
+          "input": "1",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [2],
+          "input": "2",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [15],
+          "input": "15",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [2147483647],
+          "input": "2147483647",
+          "expected": 46340,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [100],
+          "input": "100",
+          "expected": 10,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
