@@ -21,3 +21,21 @@ never reaches step 3 or 4 any more.
 was a single question. Adds 110 cards: the 19 `staff.*` design skills and the three `found.*`
 skills go from one card to six each. Each card asks a real question with a real answer, key
 points and tags, at a difficulty that reflects the interview.
+
+## 0101 — content(sql): 60 PGlite-verified drills, four per SQL skill
+
+43 drills left seven skills with a single drill, including all four `staff.postgres_*`
+skills, so the operational half of the SQL surface was one question deep. Adds 17 drills to
+reach 60, every one executed in PGlite against its own schema and seed, with expected rows
+generated from the reference query rather than typed by hand.
+
+New coverage: MVCC snapshot visibility and dead-tuple accounting, estimate-versus-actual plan
+errors and correlated selectivity, join-algorithm choice, partition pruning and why a
+non-key filter cannot prune, the unique-constraint rule on partitioned tables, WAL lag,
+synchronous-commit quorum survival, logical replication eligibility, and NULL-safe filtering
+plus a left-join count, a HAVING threshold, a running balance and an aggregate subquery.
+
+Known integration-time edit, not in this patch: `src/lib/copy/dictionary.ts` `hero.kicker`
+still says "43 SQL drills", and `tests/unit/copy-counts.test.ts` compares it with the live
+count. That string must become 60 in the assembled tree; the pack and the content test here
+are already consistent.

@@ -3,9 +3,7 @@
   "drills": [
     {
       "id": "sql.sf.active_users",
-      "subskills": [
-        "sql.select_filter"
-      ],
+      "subskills": ["sql.select_filter"],
       "archetype": "predicate_ordering",
       "difficulty_elo": 1100,
       "par_minutes": 10,
@@ -25,17 +23,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "where_filter"
-      ],
+      "tags": ["where_filter"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.sf.top_salaries",
-      "subskills": [
-        "sql.select_filter"
-      ],
+      "subskills": ["sql.select_filter"],
       "archetype": "limit_offset",
       "difficulty_elo": 1150,
       "par_minutes": 10,
@@ -51,17 +45,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "limit_offset"
-      ],
+      "tags": ["limit_offset"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.sf.distinct_domains",
-      "subskills": [
-        "sql.select_filter"
-      ],
+      "subskills": ["sql.select_filter"],
       "archetype": "distinct_projection",
       "difficulty_elo": 1150,
       "par_minutes": 10,
@@ -79,17 +69,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "distinct"
-      ],
+      "tags": ["distinct"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.sf.range_pattern",
-      "subskills": [
-        "sql.select_filter"
-      ],
+      "subskills": ["sql.select_filter"],
       "archetype": "predicate_ordering",
       "difficulty_elo": 1200,
       "par_minutes": 10,
@@ -109,17 +95,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "like_between"
-      ],
+      "tags": ["like_between"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.inner_orders",
-      "subskills": [
-        "sql.joins"
-      ],
+      "subskills": ["sql.joins"],
       "archetype": "inner_join",
       "difficulty_elo": 1250,
       "par_minutes": 12,
@@ -143,17 +125,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "inner_join"
-      ],
+      "tags": ["inner_join"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.left_anti_never_ordered",
-      "subskills": [
-        "sql.joins"
-      ],
+      "subskills": ["sql.joins"],
       "archetype": "left_anti_join",
       "difficulty_elo": 1350,
       "par_minutes": 15,
@@ -173,18 +151,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "left_join",
-        "sql_join_logic"
-      ],
+      "tags": ["left_join", "sql_join_logic"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.self_join_manager",
-      "subskills": [
-        "sql.joins"
-      ],
+      "subskills": ["sql.joins"],
       "archetype": "self_join",
       "difficulty_elo": 1450,
       "par_minutes": 15,
@@ -199,17 +172,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "self_join"
-      ],
+      "tags": ["self_join"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.multi_table_enrollment",
-      "subskills": [
-        "sql.joins"
-      ],
+      "subskills": ["sql.joins"],
       "archetype": "multi_join",
       "difficulty_elo": 1400,
       "par_minutes": 15,
@@ -233,17 +202,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "junction_join"
-      ],
+      "tags": ["junction_join"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.left_join_predicate_trap",
-      "subskills": [
-        "sql.joins"
-      ],
+      "subskills": ["sql.joins"],
       "archetype": "left_anti_join",
       "difficulty_elo": 1550,
       "par_minutes": 15,
@@ -263,18 +228,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "sql_join_logic",
-        "on_vs_where"
-      ],
+      "tags": ["sql_join_logic", "on_vs_where"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.dept_totals",
-      "subskills": [
-        "sql.aggregation_groupby"
-      ],
+      "subskills": ["sql.aggregation_groupby"],
       "archetype": "group_by_sum",
       "difficulty_elo": 1250,
       "par_minutes": 12,
@@ -294,17 +254,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "group_by"
-      ],
+      "tags": ["group_by"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.having_threshold",
-      "subskills": [
-        "sql.aggregation_groupby"
-      ],
+      "subskills": ["sql.aggregation_groupby"],
       "archetype": "having_filter",
       "difficulty_elo": 1350,
       "par_minutes": 15,
@@ -324,17 +280,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "having"
-      ],
+      "tags": ["having"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.count_distinct_users",
-      "subskills": [
-        "sql.aggregation_groupby"
-      ],
+      "subskills": ["sql.aggregation_groupby"],
       "archetype": "count_distinct",
       "difficulty_elo": 1350,
       "par_minutes": 15,
@@ -354,17 +306,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "count_distinct"
-      ],
+      "tags": ["count_distinct"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.conditional_filter",
-      "subskills": [
-        "sql.aggregation_groupby"
-      ],
+      "subskills": ["sql.aggregation_groupby"],
       "archetype": "conditional_aggregation",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -386,17 +334,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "filter_clause"
-      ],
+      "tags": ["filter_clause"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.group_avg_rounded",
-      "subskills": [
-        "sql.aggregation_groupby"
-      ],
+      "subskills": ["sql.aggregation_groupby"],
       "archetype": "group_by_sum",
       "difficulty_elo": 1400,
       "par_minutes": 15,
@@ -416,17 +360,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "avg_round"
-      ],
+      "tags": ["avg_round"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.above_dept_avg",
-      "subskills": [
-        "sql.subqueries_cte"
-      ],
+      "subskills": ["sql.subqueries_cte"],
       "archetype": "correlated_subquery",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -442,17 +382,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "correlated_subquery"
-      ],
+      "tags": ["correlated_subquery"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.exists_high_value",
-      "subskills": [
-        "sql.subqueries_cte"
-      ],
+      "subskills": ["sql.subqueries_cte"],
       "archetype": "exists_semijoin",
       "difficulty_elo": 1450,
       "par_minutes": 15,
@@ -468,17 +404,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "exists"
-      ],
+      "tags": ["exists"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.two_stage_rollup",
-      "subskills": [
-        "sql.subqueries_cte"
-      ],
+      "subskills": ["sql.subqueries_cte"],
       "archetype": "cte_pipeline",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -494,17 +426,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "cte"
-      ],
+      "tags": ["cte"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.recursive_series",
-      "subskills": [
-        "sql.subqueries_cte"
-      ],
+      "subskills": ["sql.subqueries_cte"],
       "archetype": "recursive_cte",
       "difficulty_elo": 1650,
       "par_minutes": 20,
@@ -532,17 +460,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "recursive_cte"
-      ],
+      "tags": ["recursive_cte"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.not_exists_safe_null",
-      "subskills": [
-        "sql.subqueries_cte"
-      ],
+      "subskills": ["sql.subqueries_cte"],
       "archetype": "exists_semijoin",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -560,18 +484,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "not_exists",
-        "null_trap"
-      ],
+      "tags": ["not_exists", "null_trap"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.top_n_per_group",
-      "subskills": [
-        "sql.window_functions"
-      ],
+      "subskills": ["sql.window_functions"],
       "archetype": "row_number_top_k",
       "difficulty_elo": 1550,
       "par_minutes": 18,
@@ -591,17 +510,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "row_number"
-      ],
+      "tags": ["row_number"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.dense_rank_ties",
-      "subskills": [
-        "sql.window_functions"
-      ],
+      "subskills": ["sql.window_functions"],
       "archetype": "dense_rank",
       "difficulty_elo": 1550,
       "par_minutes": 15,
@@ -628,17 +543,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "dense_rank"
-      ],
+      "tags": ["dense_rank"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.running_total",
-      "subskills": [
-        "sql.window_functions"
-      ],
+      "subskills": ["sql.window_functions"],
       "archetype": "running_aggregate",
       "difficulty_elo": 1550,
       "par_minutes": 18,
@@ -665,17 +576,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "running_sum"
-      ],
+      "tags": ["running_sum"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.lag_delta",
-      "subskills": [
-        "sql.window_functions"
-      ],
+      "subskills": ["sql.window_functions"],
       "archetype": "lag_lead",
       "difficulty_elo": 1600,
       "par_minutes": 18,
@@ -699,17 +606,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "lag"
-      ],
+      "tags": ["lag"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.moving_avg_frame",
-      "subskills": [
-        "sql.window_functions"
-      ],
+      "subskills": ["sql.window_functions"],
       "archetype": "running_aggregate",
       "difficulty_elo": 1700,
       "par_minutes": 20,
@@ -733,17 +636,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "window_frame"
-      ],
+      "tags": ["window_frame"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.coalesce_null_math",
-      "subskills": [
-        "sql.set_ops_null"
-      ],
+      "subskills": ["sql.set_ops_null"],
       "archetype": "null_semantics",
       "difficulty_elo": 1250,
       "par_minutes": 12,
@@ -763,17 +662,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "coalesce"
-      ],
+      "tags": ["coalesce"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.union_all_vs_union",
-      "subskills": [
-        "sql.set_ops_null"
-      ],
+      "subskills": ["sql.set_ops_null"],
       "archetype": "set_operations",
       "difficulty_elo": 1300,
       "par_minutes": 12,
@@ -794,17 +689,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "union"
-      ],
+      "tags": ["union"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.except_diff",
-      "subskills": [
-        "sql.set_ops_null"
-      ],
+      "subskills": ["sql.set_ops_null"],
       "archetype": "set_operations",
       "difficulty_elo": 1350,
       "par_minutes": 12,
@@ -822,17 +713,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "except"
-      ],
+      "tags": ["except"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.null_distinct_from",
-      "subskills": [
-        "sql.set_ops_null"
-      ],
+      "subskills": ["sql.set_ops_null"],
       "archetype": "null_semantics",
       "difficulty_elo": 1450,
       "par_minutes": 15,
@@ -850,17 +737,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "three_valued_logic"
-      ],
+      "tags": ["three_valued_logic"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.dml.upsert_on_conflict",
-      "subskills": [
-        "sql.dml_constraints"
-      ],
+      "subskills": ["sql.dml_constraints"],
       "archetype": "upsert",
       "difficulty_elo": 1450,
       "par_minutes": 15,
@@ -876,17 +759,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "on_conflict"
-      ],
+      "tags": ["on_conflict"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.dml.delete_returning",
-      "subskills": [
-        "sql.dml_constraints"
-      ],
+      "subskills": ["sql.dml_constraints"],
       "archetype": "dml_returning",
       "difficulty_elo": 1350,
       "par_minutes": 12,
@@ -904,17 +783,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "delete_returning"
-      ],
+      "tags": ["delete_returning"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.dml.update_from_join",
-      "subskills": [
-        "sql.dml_constraints"
-      ],
+      "subskills": ["sql.dml_constraints"],
       "archetype": "dml_returning",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -930,17 +805,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "update_from"
-      ],
+      "tags": ["update_from"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.dml.check_constraint_cascade",
-      "subskills": [
-        "sql.dml_constraints"
-      ],
+      "subskills": ["sql.dml_constraints"],
       "archetype": "constraints_fk",
       "difficulty_elo": 1400,
       "par_minutes": 15,
@@ -956,17 +827,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "on_delete_cascade"
-      ],
+      "tags": ["on_delete_cascade"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.composite_index_def",
-      "subskills": [
-        "sql.indexing_plans"
-      ],
+      "subskills": ["sql.indexing_plans"],
       "archetype": "composite_index",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -982,17 +849,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "composite_index"
-      ],
+      "tags": ["composite_index"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.partial_unique_index",
-      "subskills": [
-        "sql.indexing_plans"
-      ],
+      "subskills": ["sql.indexing_plans"],
       "archetype": "partial_index",
       "difficulty_elo": 1600,
       "par_minutes": 15,
@@ -1012,17 +875,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "partial_index"
-      ],
+      "tags": ["partial_index"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.explain_index_scan",
-      "subskills": [
-        "sql.indexing_plans"
-      ],
+      "subskills": ["sql.indexing_plans"],
       "archetype": "explain_plan",
       "difficulty_elo": 1650,
       "par_minutes": 18,
@@ -1051,17 +910,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "explain_plan"
-      ],
+      "tags": ["explain_plan"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.keyset_pagination",
-      "subskills": [
-        "sql.indexing_plans"
-      ],
+      "subskills": ["sql.indexing_plans"],
       "archetype": "composite_index",
       "difficulty_elo": 1550,
       "par_minutes": 15,
@@ -1083,17 +938,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "keyset_pagination"
-      ],
+      "tags": ["keyset_pagination"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.found.select_where_null",
-      "subskills": [
-        "found.sql_select_where"
-      ],
+      "subskills": ["found.sql_select_where"],
       "archetype": "null_safe_filter",
       "difficulty_elo": 1000,
       "par_minutes": 8,
@@ -1103,11 +954,7 @@
       "seed_sql": "INSERT INTO tickets VALUES (1,'Login bug',3,NULL),(2,'Typo',1,NULL),(3,'Old crash',3,'2026-01-01'),(4,'DB timeout',2,NULL);",
       "reference_query": "SELECT id, title FROM tickets WHERE archived_at IS NULL AND priority >= 2 ORDER BY id ASC;",
       "order_sensitive": true,
-      "tags": [
-        "where",
-        "is_null",
-        "foundations"
-      ],
+      "tags": ["where", "is_null", "foundations"],
       "expected_rows": [
         {
           "id": 1,
@@ -1123,9 +970,7 @@
     },
     {
       "id": "sql.found.group_having_min_orders",
-      "subskills": [
-        "found.sql_group_having"
-      ],
+      "subskills": ["found.sql_group_having"],
       "archetype": "group_by_having",
       "difficulty_elo": 1050,
       "par_minutes": 10,
@@ -1135,11 +980,7 @@
       "seed_sql": "INSERT INTO orders VALUES (1,10,50),(2,10,75),(3,20,100),(4,30,20),(5,30,30),(6,30,40);",
       "reference_query": "SELECT customer_id, COUNT(*)::INT AS order_count FROM orders GROUP BY customer_id HAVING COUNT(*) >= 2 ORDER BY customer_id ASC;",
       "order_sensitive": true,
-      "tags": [
-        "group_by",
-        "having",
-        "foundations"
-      ],
+      "tags": ["group_by", "having", "foundations"],
       "expected_rows": [
         {
           "customer_id": 10,
@@ -1155,9 +996,7 @@
     },
     {
       "id": "sql.found.left_join_cardinality",
-      "subskills": [
-        "found.sql_joins_basics"
-      ],
+      "subskills": ["found.sql_joins_basics"],
       "archetype": "left_join_count",
       "difficulty_elo": 1080,
       "par_minutes": 10,
@@ -1167,11 +1006,7 @@
       "seed_sql": "INSERT INTO depts VALUES (1,'Eng'),(2,'Legal'),(3,'Sales'); INSERT INTO emps VALUES (1,1),(2,1),(3,3);",
       "reference_query": "SELECT d.dept_name, COUNT(e.id)::INT AS emp_count FROM depts d LEFT JOIN emps e ON e.dept_id = d.id GROUP BY d.dept_name ORDER BY d.dept_name ASC;",
       "order_sensitive": true,
-      "tags": [
-        "left_join",
-        "cardinality",
-        "foundations"
-      ],
+      "tags": ["left_join", "cardinality", "foundations"],
       "expected_rows": [
         {
           "dept_name": "Eng",
@@ -1191,9 +1026,7 @@
     },
     {
       "id": "sql.staff.mvcc_dead_tuple_ratio",
-      "subskills": [
-        "staff.postgres_mvcc_vacuum"
-      ],
+      "subskills": ["staff.postgres_mvcc_vacuum"],
       "archetype": "vacuum_bloat_diagnostics",
       "difficulty_elo": 1850,
       "par_minutes": 18,
@@ -1203,11 +1036,7 @@
       "seed_sql": "INSERT INTO table_stats VALUES ('sessions',1000,320),('users',5000,200),('events',100,90),('audit',10000,2500);",
       "reference_query": "SELECT relname FROM table_stats WHERE n_dead_tup > 50 + 0.2 * n_live_tup ORDER BY n_dead_tup DESC;",
       "order_sensitive": true,
-      "tags": [
-        "mvcc",
-        "autovacuum",
-        "staff"
-      ],
+      "tags": ["mvcc", "autovacuum", "staff"],
       "expected_rows": [
         {
           "relname": "audit"
@@ -1224,9 +1053,7 @@
     },
     {
       "id": "sql.staff.query_planner_selectivity",
-      "subskills": [
-        "staff.postgres_query_planner"
-      ],
+      "subskills": ["staff.postgres_query_planner"],
       "archetype": "index_selectivity_audit",
       "difficulty_elo": 1880,
       "par_minutes": 18,
@@ -1236,11 +1063,7 @@
       "seed_sql": "INSERT INTO col_stats VALUES ('status',3,50000),('email',49500,50000),('tenant_id',6000,50000),('small_key',50,100);",
       "reference_query": "SELECT col_name FROM col_stats WHERE total_rows >= 1000 AND (n_distinct::NUMERIC / total_rows) >= 0.10 ORDER BY col_name ASC;",
       "order_sensitive": true,
-      "tags": [
-        "planner",
-        "selectivity",
-        "staff"
-      ],
+      "tags": ["planner", "selectivity", "staff"],
       "expected_rows": [
         {
           "col_name": "email"
@@ -1254,9 +1077,7 @@
     },
     {
       "id": "sql.staff.partition_pruning_window",
-      "subskills": [
-        "staff.postgres_partitioning"
-      ],
+      "subskills": ["staff.postgres_partitioning"],
       "archetype": "time_range_partition_rollup",
       "difficulty_elo": 1900,
       "par_minutes": 18,
@@ -1266,11 +1087,7 @@
       "seed_sql": "INSERT INTO log_events VALUES (1,'2026-05-31',500),(2,'2026-06-01',1200),(3,'2026-06-15',800),(4,'2026-07-02',3000),(5,'2026-08-01',900);",
       "reference_query": "SELECT SUBSTRING(created_date, 1, 7) AS month_key, SUM(bytes)::INT AS total_bytes FROM log_events WHERE created_date >= '2026-06-01' AND created_date < '2026-08-01' GROUP BY SUBSTRING(created_date, 1, 7) ORDER BY month_key ASC;",
       "order_sensitive": true,
-      "tags": [
-        "partitioning",
-        "brin",
-        "staff"
-      ],
+      "tags": ["partitioning", "brin", "staff"],
       "expected_rows": [
         {
           "month_key": "2026-06",
@@ -1286,9 +1103,7 @@
     },
     {
       "id": "sql.staff.replication_lag_sla",
-      "subskills": [
-        "staff.postgres_replication"
-      ],
+      "subskills": ["staff.postgres_replication"],
       "archetype": "replica_lag_monitoring",
       "difficulty_elo": 1900,
       "par_minutes": 18,
@@ -1298,11 +1113,7 @@
       "seed_sql": "INSERT INTO repl_status VALUES ('rep-us-1','streaming',120.5,118.0),('rep-eu-1','streaming',120.5,95.0),('rep-ap-1','streaming',120.5,105.0),('rep-dr','backup',120.5,10.0);",
       "reference_query": "SELECT replica_name, ROUND(sent_lsn_mb - replay_lsn_mb, 1)::TEXT AS lag_mb FROM repl_status WHERE state = 'streaming' AND (sent_lsn_mb - replay_lsn_mb) > 10.0 ORDER BY (sent_lsn_mb - replay_lsn_mb) DESC;",
       "order_sensitive": true,
-      "tags": [
-        "replication",
-        "cdc",
-        "staff"
-      ],
+      "tags": ["replication", "cdc", "staff"],
       "expected_rows": [
         {
           "replica_name": "rep-eu-1",
@@ -1315,6 +1126,517 @@
       ],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-sql"
+    },
+    {
+      "id": "sql.mvcc.snapshot_visibility",
+      "subskills": ["staff.postgres_mvcc_vacuum"],
+      "archetype": "mvcc_visibility",
+      "difficulty_elo": 1650,
+      "par_minutes": 12,
+      "title": "Which Row Versions a Snapshot Sees",
+      "prompt": "The table accounts has three rows. Each row carries creator_xid, the transaction that created this version. A reader's snapshot has xmax_exclusive = 30, meaning it sees versions created by transactions below 30 and nothing at or above it. Return id, balance and a visible flag (true when creator_xid < 30) ordered by id.",
+      "schema_sql": "CREATE TABLE accounts (id INT PRIMARY KEY, balance INT NOT NULL, creator_xid INT NOT NULL);",
+      "seed_sql": "INSERT INTO accounts VALUES (1, 100, 12), (2, 250, 31), (3, 90, 29);",
+      "reference_query": "SELECT id, balance, (creator_xid < 30) AS visible FROM accounts ORDER BY id;",
+      "order_sensitive": true,
+      "tags": ["mvcc", "visibility"],
+      "verified_at": "2026-12-22T20:10:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "balance": 100,
+          "id": 1,
+          "visible": true
+        },
+        {
+          "balance": 250,
+          "id": 2,
+          "visible": false
+        },
+        {
+          "balance": 90,
+          "id": 3,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "sql.mvcc.dead_tuple_count",
+      "subskills": ["staff.postgres_mvcc_vacuum"],
+      "archetype": "dead_tuple_accounting",
+      "difficulty_elo": 1700,
+      "par_minutes": 12,
+      "title": "Count Live and Dead Versions After Updates",
+      "prompt": "row_versions records one row per physical tuple version: row_id, version, and dead (true when no snapshot can see it any more). Return row_id, the number of live versions and the number of dead versions, for rows that have at least one dead version, ordered by row_id.",
+      "schema_sql": "CREATE TABLE row_versions (row_id INT NOT NULL, version INT NOT NULL, dead BOOLEAN NOT NULL);",
+      "seed_sql": "INSERT INTO row_versions VALUES (1,1,true),(1,2,true),(1,3,false),(2,1,false),(3,1,true),(3,2,false),(3,3,false);",
+      "reference_query": "SELECT row_id, COUNT(*) FILTER (WHERE NOT dead) AS live_versions, COUNT(*) FILTER (WHERE dead) AS dead_versions FROM row_versions GROUP BY row_id HAVING COUNT(*) FILTER (WHERE dead) > 0 ORDER BY row_id;",
+      "order_sensitive": true,
+      "tags": ["mvcc", "vacuum"],
+      "verified_at": "2026-12-22T20:10:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "dead_versions": 2,
+          "live_versions": 1,
+          "row_id": 1
+        },
+        {
+          "dead_versions": 1,
+          "live_versions": 2,
+          "row_id": 3
+        }
+      ]
+    },
+    {
+      "id": "sql.mvcc.bloat_ratio",
+      "subskills": ["staff.postgres_mvcc_vacuum"],
+      "archetype": "bloat_estimate",
+      "difficulty_elo": 1750,
+      "par_minutes": 15,
+      "title": "Estimate Table Bloat From Dead Tuples",
+      "prompt": "A monitoring snapshot has one row per table: name, live_tup and dead_tup. Return name and dead_ratio as the share of dead tuples in the table (dead_tup divided by total tuples, 0 when the table is empty), for tables with more than 1000 dead tuples, ordered by dead_ratio descending. Round dead_ratio to 4 decimal places.",
+      "schema_sql": "CREATE TABLE table_stats (name TEXT PRIMARY KEY, live_tup INT NOT NULL, dead_tup INT NOT NULL);",
+      "seed_sql": "INSERT INTO table_stats VALUES ('orders', 800000, 120000),('events', 40000, 500),('sessions', 0, 0),('audit', 5000, 45000);",
+      "reference_query": "SELECT name, ROUND(dead_tup::numeric / NULLIF(live_tup + dead_tup, 0), 4) AS dead_ratio FROM table_stats WHERE dead_tup > 1000 ORDER BY dead_ratio DESC;",
+      "order_sensitive": true,
+      "tags": ["mvcc", "bloat"],
+      "verified_at": "2026-12-22T20:10:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "dead_ratio": "0.9000",
+          "name": "audit"
+        },
+        {
+          "dead_ratio": "0.1304",
+          "name": "orders"
+        }
+      ]
+    },
+    {
+      "id": "sql.planner.selectivity_gap",
+      "subskills": ["staff.postgres_query_planner"],
+      "archetype": "estimate_vs_actual",
+      "difficulty_elo": 1650,
+      "par_minutes": 12,
+      "title": "Find the Plan Node With the Worst Estimate",
+      "prompt": "plan_nodes holds EXPLAIN ANALYZE output per node: query_id, node, est_rows and act_rows. Return query_id, node and est_error as the larger of act_rows/est_rows and est_rows/act_rows (treat est_rows = 0 as an error of 1000000), for nodes where the two differ by more than 10x, ordered by est_error descending. Round est_error to 2 decimals.",
+      "schema_sql": "CREATE TABLE plan_nodes (query_id INT NOT NULL, node TEXT NOT NULL, est_rows INT NOT NULL, act_rows INT NOT NULL);",
+      "seed_sql": "INSERT INTO plan_nodes VALUES (1,'Seq Scan',10,900000),(1,'Hash Join',1000,1000),(2,'Index Scan',500,50),(2,'Nested Loop',0,500),(3,'Sort',2000,1800);",
+      "reference_query": "SELECT query_id, node, ROUND(GREATEST(act_rows::numeric / NULLIF(est_rows,0), est_rows::numeric / NULLIF(act_rows,0), CASE WHEN est_rows = 0 OR act_rows = 0 THEN 1000000 ELSE 0 END), 2) AS est_error FROM plan_nodes WHERE GREATEST(act_rows::numeric / NULLIF(est_rows,0), est_rows::numeric / NULLIF(act_rows,0), CASE WHEN est_rows = 0 OR act_rows = 0 THEN 1000000 ELSE 0 END) > 10 ORDER BY est_error DESC;",
+      "order_sensitive": true,
+      "tags": ["planner", "statistics"],
+      "verified_at": "2026-12-22T20:10:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "est_error": "1000000.00",
+          "node": "Nested Loop",
+          "query_id": 2
+        },
+        {
+          "est_error": "90000.00",
+          "node": "Seq Scan",
+          "query_id": 1
+        }
+      ]
+    },
+    {
+      "id": "sql.planner.correlated_selectivity",
+      "subskills": ["staff.postgres_query_planner"],
+      "archetype": "independence_assumption",
+      "difficulty_elo": 1750,
+      "par_minutes": 15,
+      "title": "Compare Independent and Joint Selectivity",
+      "prompt": "cities has one row per (city, postal_code) pair with a row_count. For each city, return city, the number of distinct postal codes and the fraction of that city's rows held by its single most common postal code, rounded to 4 decimals, ordered by city.",
+      "schema_sql": "CREATE TABLE cities (city TEXT NOT NULL, postal_code TEXT NOT NULL, row_count INT NOT NULL);",
+      "seed_sql": "INSERT INTO cities VALUES ('pune','411001',600),('pune','411002',300),('pune','411003',100),('mumbai','400001',900),('mumbai','400002',100);",
+      "reference_query": "SELECT city, COUNT(DISTINCT postal_code) AS postal_codes, ROUND(MAX(row_count)::numeric / SUM(row_count), 4) AS top_postal_share FROM cities GROUP BY city ORDER BY city;",
+      "order_sensitive": true,
+      "tags": ["planner", "correlation"],
+      "verified_at": "2026-12-22T20:10:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "city": "mumbai",
+          "postal_codes": 2,
+          "top_postal_share": "0.9000"
+        },
+        {
+          "city": "pune",
+          "postal_codes": 3,
+          "top_postal_share": "0.6000"
+        }
+      ]
+    },
+    {
+      "id": "sql.planner.join_algorithm_fit",
+      "subskills": ["staff.postgres_query_planner"],
+      "archetype": "join_strategy_choice",
+      "difficulty_elo": 1700,
+      "par_minutes": 12,
+      "title": "Which Join Algorithm Fits Each Pair",
+      "prompt": "join_inputs has one row per candidate join: name, outer_rows, inner_rows, inner_indexed (boolean) and both_sorted (boolean). Return name and a strategy chosen by these rules, in this order: 'merge join' when both_sorted is true; 'nested loop' when inner_indexed is true and outer_rows is at most 100; 'hash join' otherwise. Order by name.",
+      "schema_sql": "CREATE TABLE join_inputs (name TEXT PRIMARY KEY, outer_rows INT NOT NULL, inner_rows INT NOT NULL, inner_indexed BOOLEAN NOT NULL, both_sorted BOOLEAN NOT NULL);",
+      "seed_sql": "INSERT INTO join_inputs VALUES ('small_probe', 10, 1000000, true, false),('big_pair', 1000000, 1000000, false, false),('presorted', 50000, 50000, false, true),('tiny_scan', 500, 500, false, false);",
+      "reference_query": "SELECT name, CASE WHEN both_sorted THEN 'merge join' WHEN inner_indexed AND outer_rows <= 100 THEN 'nested loop' ELSE 'hash join' END AS strategy FROM join_inputs ORDER BY name;",
+      "order_sensitive": true,
+      "tags": ["planner", "joins"],
+      "verified_at": "2026-12-22T20:10:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "name": "big_pair",
+          "strategy": "hash join"
+        },
+        {
+          "name": "presorted",
+          "strategy": "merge join"
+        },
+        {
+          "name": "small_probe",
+          "strategy": "nested loop"
+        },
+        {
+          "name": "tiny_scan",
+          "strategy": "hash join"
+        }
+      ]
+    },
+    {
+      "id": "sql.pgpart.prune_by_range",
+      "subskills": ["staff.postgres_partitioning"],
+      "archetype": "partition_pruning",
+      "difficulty_elo": 1600,
+      "par_minutes": 10,
+      "title": "Which Partitions a Range Query Must Scan",
+      "prompt": "A table is range-partitioned by day, and partitions records each child's inclusive lower bound and exclusive upper bound. For a query on days 100 up to but excluding 130, return the child names that the planner must scan, ordered by lower bound.",
+      "schema_sql": "CREATE TABLE partitions (name TEXT PRIMARY KEY, day_lo INT NOT NULL, day_hi INT NOT NULL);",
+      "seed_sql": "INSERT INTO partitions VALUES ('p_000_099',0,100),('p_100_129',100,130),('p_130_159',130,160),('p_160_199',160,200);",
+      "reference_query": "SELECT name FROM partitions WHERE day_lo < 130 AND day_hi > 100 ORDER BY day_lo;",
+      "order_sensitive": true,
+      "tags": ["partitioning", "pruning"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "name": "p_100_129"
+        }
+      ]
+    },
+    {
+      "id": "sql.pgpart.non_key_filter",
+      "subskills": ["staff.postgres_partitioning"],
+      "archetype": "pruning_failure",
+      "difficulty_elo": 1650,
+      "par_minutes": 10,
+      "title": "Spot Queries That Cannot Prune",
+      "prompt": "queries records a query name and the column it filters on. partitions records the partition key column. Return query name and 'prunes' when the filter column is the partition key, otherwise 'scans all children', ordered by query name.",
+      "schema_sql": "CREATE TABLE partitions (name TEXT PRIMARY KEY, key_column TEXT NOT NULL); CREATE TABLE queries (name TEXT PRIMARY KEY, filter_column TEXT NOT NULL);",
+      "seed_sql": "INSERT INTO partitions VALUES ('orders_by_month','created_at'); INSERT INTO queries VALUES ('by_month','created_at'),('by_customer','customer_id'),('by_status','status');",
+      "reference_query": "SELECT q.name, CASE WHEN q.filter_column = p.key_column THEN 'prunes' ELSE 'scans all children' END AS plan FROM queries q CROSS JOIN partitions p ORDER BY q.name;",
+      "order_sensitive": true,
+      "tags": ["partitioning", "pruning"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "name": "by_customer",
+          "plan": "scans all children"
+        },
+        {
+          "name": "by_month",
+          "plan": "prunes"
+        },
+        {
+          "name": "by_status",
+          "plan": "scans all children"
+        }
+      ]
+    },
+    {
+      "id": "sql.pgpart.unique_constraint_key",
+      "subskills": ["staff.postgres_partitioning"],
+      "archetype": "constraint_rules",
+      "difficulty_elo": 1700,
+      "par_minutes": 12,
+      "title": "Which Unique Constraints Are Legal",
+      "prompt": "constraints lists candidate unique constraints on a partitioned table: name, and the columns array is modelled as a comma-joined list. The partition key is 'created_at'. Return name and 'legal' when the column list contains created_at, otherwise 'illegal', ordered by name.",
+      "schema_sql": "CREATE TABLE candidates (name TEXT PRIMARY KEY, columns_list TEXT NOT NULL, partition_key TEXT NOT NULL);",
+      "seed_sql": "INSERT INTO candidates VALUES ('uq_id','id','created_at'),('uq_id_created','id,created_at','created_at'),('uq_email','email','created_at'),('uq_email_created','email,created_at','created_at');",
+      "reference_query": "SELECT name, CASE WHEN columns_list = partition_key OR columns_list LIKE '%' || partition_key || '%' THEN 'legal' ELSE 'illegal' END AS verdict FROM candidates ORDER BY name;",
+      "order_sensitive": true,
+      "tags": ["partitioning", "constraints"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "name": "uq_email",
+          "verdict": "illegal"
+        },
+        {
+          "name": "uq_email_created",
+          "verdict": "legal"
+        },
+        {
+          "name": "uq_id",
+          "verdict": "illegal"
+        },
+        {
+          "name": "uq_id_created",
+          "verdict": "legal"
+        }
+      ]
+    },
+    {
+      "id": "sql.pgrepl.wal_lag_bytes",
+      "subskills": ["staff.postgres_replication"],
+      "archetype": "replication_lag",
+      "difficulty_elo": 1600,
+      "par_minutes": 10,
+      "title": "Compute Replication Lag From LSNs",
+      "prompt": "replicas holds one row per standby: name, primary_lsn and replay_lsn, both as byte offsets. Return name and lag_bytes as primary_lsn minus replay_lsn for standbys more than 1 MB behind, ordered by lag_bytes descending.",
+      "schema_sql": "CREATE TABLE replicas (name TEXT PRIMARY KEY, primary_lsn BIGINT NOT NULL, replay_lsn BIGINT NOT NULL);",
+      "seed_sql": "INSERT INTO replicas VALUES ('r1', 9000000, 8900000),('r2', 9000000, 4200000),('r3', 9000000, 8999000);",
+      "reference_query": "SELECT name, primary_lsn - replay_lsn AS lag_bytes FROM replicas WHERE primary_lsn - replay_lsn > 1048576 ORDER BY lag_bytes DESC;",
+      "order_sensitive": true,
+      "tags": ["replication", "lag"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "lag_bytes": 4800000,
+          "name": "r2"
+        }
+      ]
+    },
+    {
+      "id": "sql.pgrepl.sync_ack_quorum",
+      "subskills": ["staff.postgres_replication"],
+      "archetype": "durability_quorum",
+      "difficulty_elo": 1650,
+      "par_minutes": 12,
+      "title": "Decide Which Commits Survived a Failover",
+      "prompt": "commits holds one row per transaction: txn_id, and acked_standbys, the number of synchronous standbys that confirmed the WAL before commit returned. The cluster requires 1 acknowledgement. Return txn_id and 'durable' when acked_standbys is at least 1, otherwise 'lost on failover', ordered by txn_id.",
+      "schema_sql": "CREATE TABLE commits (txn_id INT PRIMARY KEY, acked_standbys INT NOT NULL);",
+      "seed_sql": "INSERT INTO commits VALUES (101,1),(102,0),(103,2),(104,0),(105,1);",
+      "reference_query": "SELECT txn_id, CASE WHEN acked_standbys >= 1 THEN 'durable' ELSE 'lost on failover' END AS outcome FROM commits ORDER BY txn_id;",
+      "order_sensitive": true,
+      "tags": ["replication", "durability"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "outcome": "durable",
+          "txn_id": 101
+        },
+        {
+          "outcome": "lost on failover",
+          "txn_id": 102
+        },
+        {
+          "outcome": "durable",
+          "txn_id": 103
+        },
+        {
+          "outcome": "lost on failover",
+          "txn_id": 104
+        },
+        {
+          "outcome": "durable",
+          "txn_id": 105
+        }
+      ]
+    },
+    {
+      "id": "sql.pgrepl.logical_subset",
+      "subskills": ["staff.postgres_replication"],
+      "archetype": "logical_replication_scope",
+      "difficulty_elo": 1700,
+      "par_minutes": 12,
+      "title": "Which Tables a Publication Carries",
+      "prompt": "tables records name, has_primary_key and replica_identity_set. Logical replication publishes a table only when it has a primary key or a full replica identity. Return name and 'published' or 'skipped', ordered by name.",
+      "schema_sql": "CREATE TABLE tables (name TEXT PRIMARY KEY, has_primary_key BOOLEAN NOT NULL, replica_identity_set BOOLEAN NOT NULL);",
+      "seed_sql": "INSERT INTO tables VALUES ('orders',true,false),('audit_log',false,false),('sessions',false,true),('users',true,false);",
+      "reference_query": "SELECT name, CASE WHEN has_primary_key OR replica_identity_set THEN 'published' ELSE 'skipped' END AS status FROM tables ORDER BY name;",
+      "order_sensitive": true,
+      "tags": ["replication", "logical"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "name": "audit_log",
+          "status": "skipped"
+        },
+        {
+          "name": "orders",
+          "status": "published"
+        },
+        {
+          "name": "sessions",
+          "status": "published"
+        },
+        {
+          "name": "users",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "sql.sf.null_safe_filter",
+      "subskills": ["found.sql_select_where"],
+      "archetype": "null_semantics",
+      "difficulty_elo": 1100,
+      "par_minutes": 8,
+      "title": "Filter Rows Where a Column Is Not Five",
+      "prompt": "Return id and discount for every product whose discount is not 5, including rows where discount is NULL, ordered by id.",
+      "schema_sql": "CREATE TABLE products (id INT PRIMARY KEY, name TEXT NOT NULL, discount INT);",
+      "seed_sql": "INSERT INTO products VALUES (1,'pen',5),(2,'pad',NULL),(3,'ink',10),(4,'clip',NULL),(5,'ruler',0);",
+      "reference_query": "SELECT id, discount FROM products WHERE discount IS DISTINCT FROM 5 ORDER BY id;",
+      "order_sensitive": true,
+      "tags": ["where_filter", "null"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "discount": null,
+          "id": 2
+        },
+        {
+          "discount": 10,
+          "id": 3
+        },
+        {
+          "discount": null,
+          "id": 4
+        },
+        {
+          "discount": 0,
+          "id": 5
+        }
+      ]
+    },
+    {
+      "id": "sql.jb.left_join_counts",
+      "subskills": ["found.sql_joins_basics"],
+      "archetype": "left_join_null_fill",
+      "difficulty_elo": 1150,
+      "par_minutes": 10,
+      "title": "Customers With and Without Orders",
+      "prompt": "Return each customer's name and their order count, including customers with no orders, ordered by name.",
+      "schema_sql": "CREATE TABLE customers (id INT PRIMARY KEY, name TEXT NOT NULL); CREATE TABLE orders (id INT PRIMARY KEY, customer_id INT NOT NULL, total INT NOT NULL);",
+      "seed_sql": "INSERT INTO customers VALUES (1,'asha'),(2,'bhavin'),(3,'chan'); INSERT INTO orders VALUES (10,1,500),(11,1,250),(12,3,900);",
+      "reference_query": "SELECT c.name, COUNT(o.id) AS order_count FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.name ORDER BY c.name;",
+      "order_sensitive": true,
+      "tags": ["joins", "left_join"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "name": "asha",
+          "order_count": 2
+        },
+        {
+          "name": "bhavin",
+          "order_count": 0
+        },
+        {
+          "name": "chan",
+          "order_count": 1
+        }
+      ]
+    },
+    {
+      "id": "sql.gh.having_threshold",
+      "subskills": ["found.sql_group_having"],
+      "archetype": "group_filter",
+      "difficulty_elo": 1150,
+      "par_minutes": 10,
+      "title": "Departments Over a Payroll Threshold",
+      "prompt": "Return department and total salary for departments whose total salary exceeds 100000, ordered by total salary descending.",
+      "schema_sql": "CREATE TABLE employees (id INT PRIMARY KEY, department TEXT NOT NULL, salary INT NOT NULL);",
+      "seed_sql": "INSERT INTO employees VALUES (1,'eng',80000),(2,'eng',70000),(3,'sales',40000),(4,'sales',35000),(5,'ops',50000),(6,'ops',60000);",
+      "reference_query": "SELECT department, SUM(salary) AS total_salary FROM employees GROUP BY department HAVING SUM(salary) > 100000 ORDER BY total_salary DESC;",
+      "order_sensitive": true,
+      "tags": ["group_by", "having"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "department": "eng",
+          "total_salary": 150000
+        },
+        {
+          "department": "ops",
+          "total_salary": 110000
+        }
+      ]
+    },
+    {
+      "id": "sql.wf.running_balance",
+      "subskills": ["sql.window_functions"],
+      "archetype": "running_total",
+      "difficulty_elo": 1400,
+      "par_minutes": 12,
+      "title": "Running Balance per Account",
+      "prompt": "Return account, day and the running total of amount per account ordered by day, ordered by account then day.",
+      "schema_sql": "CREATE TABLE ledger (account TEXT NOT NULL, day INT NOT NULL, amount INT NOT NULL);",
+      "seed_sql": "INSERT INTO ledger VALUES ('a',1,100),('a',2,-30),('a',3,50),('b',1,10),('b',2,20);",
+      "reference_query": "SELECT account, day, SUM(amount) OVER (PARTITION BY account ORDER BY day) AS running_balance FROM ledger ORDER BY account, day;",
+      "order_sensitive": true,
+      "tags": ["window", "running_total"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "account": "a",
+          "day": 1,
+          "running_balance": 100
+        },
+        {
+          "account": "a",
+          "day": 2,
+          "running_balance": 70
+        },
+        {
+          "account": "a",
+          "day": 3,
+          "running_balance": 120
+        },
+        {
+          "account": "b",
+          "day": 1,
+          "running_balance": 10
+        },
+        {
+          "account": "b",
+          "day": 2,
+          "running_balance": 30
+        }
+      ]
+    },
+    {
+      "id": "sql.cte.above_average",
+      "subskills": ["sql.subqueries_cte"],
+      "archetype": "aggregate_subquery",
+      "difficulty_elo": 1350,
+      "par_minutes": 10,
+      "title": "Orders Above the Overall Average",
+      "prompt": "Return id and total for orders whose total is above the average total of all orders, ordered by total descending then id.",
+      "schema_sql": "CREATE TABLE orders (id INT PRIMARY KEY, total INT NOT NULL);",
+      "seed_sql": "INSERT INTO orders VALUES (1,100),(2,300),(3,200),(4,900),(5,50);",
+      "reference_query": "SELECT id, total FROM orders WHERE total > (SELECT AVG(total) FROM orders) ORDER BY total DESC, id;",
+      "order_sensitive": true,
+      "tags": ["subquery", "aggregate"],
+      "verified_at": "2026-12-22T20:20:00Z",
+      "source": "cadence-sql",
+      "expected_rows": [
+        {
+          "id": 4,
+          "total": 900
+        }
+      ]
     }
   ]
 }
