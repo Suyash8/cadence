@@ -887,8 +887,8 @@ function TodayStudioInner() {
             selfReportedPassed: solved,
           },
         });
-      } else if (!solved && !runOutput.isSubmitRun) {
-        // Logging a DSA miss without a prior submit: submit current buffer server-side
+      } else if (!solved && !runOutput.isSubmitRun && sandboxConfigured) {
+        // Logging a DSA miss without a prior submit: submit current buffer server-side when a sandbox exists
         await apiFetch("/api/judge/submit", {
           method: "POST",
           body: {
@@ -903,7 +903,13 @@ function TodayStudioInner() {
       // Optimistic queue progress update
       if (solved) optimisticCompletePlanItem(selectedItemId);
 
-      const res = await apiFetch<AttemptFeedbackPayload & { message?: string }>("/api/attempts", {
+      const res = await apiFetch<
+        AttemptFeedbackPayload & {
+          message?: string;
+          recorded?: "miss" | "verified-pass" | "unverified-pass";
+          evidenceTier?: string;
+        }
+      >("/api/attempts", {
         method: "POST",
         body: {
           clientEventId: makeClientEventId("studio"),
@@ -958,10 +964,18 @@ function TodayStudioInner() {
       const nextReviewDays = res.data?.feedback?.nextReviewDays;
       const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Interval updated";
       const gradeLabel = grade === 1 ? "Again" : grade === 2 ? "Hard" : grade === 3 ? "Good" : "Easy";
-      pushToast({
-        title: `Rated ${gradeLabel} · ${nextText}`,
-        tone: solved ? "success" : "neutral",
-      });
+      if (res.data?.recorded === "miss") {
+        pushToast({
+          title: "Recorded as a miss · not server-verified",
+          description: nextText,
+          tone: "neutral",
+        });
+      } else {
+        pushToast({
+          title: `Rated ${gradeLabel} · ${nextText}`,
+          tone: solved ? "success" : "neutral",
+        });
+      }
 
       setSessionSummary((prev) => ({
         ...prev,
@@ -993,6 +1007,7 @@ function TodayStudioInner() {
       pushToast,
       refreshPlan,
       runOutput.isSubmitRun,
+      sandboxConfigured,
       selectedItemId,
     ],
   );

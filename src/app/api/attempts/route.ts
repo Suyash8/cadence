@@ -8,7 +8,7 @@ import {
   tryConsumeDailyDrill,
 } from "@/infrastructure/billing/entitlement-service";
 import { syncAttemptToEngineV3 } from "@/infrastructure/db/engine-v3-sync";
-import { judgeSubmissions, telemetryEvents } from "@/infrastructure/db/schema";
+import { flaggedItems, judgeSubmissions, telemetryEvents, userContentItems } from "@/infrastructure/db/schema";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -72,7 +72,8 @@ export async function POST(req: Request): Promise<Response> {
   const existingDuplicate = existingRows.length > 0;
 
   // Resolve the server-side submission record for this (user, item).
-  // For fresh attempts, an unconsumed submission record MUST exist.
+  // For fresh attempts, reject nonexistent catalog items (404), and allow recording a miss
+  // when no submission row exists (solved/hintsUsed/timed/verified stay strictly server-derived).
   let submission: typeof judgeSubmissions.$inferSelect | undefined;
   if (existingDuplicate) {
     const linked = await ctx.db.orm
@@ -87,29 +88,42 @@ export async function POST(req: Request): Promise<Response> {
       .limit(1);
     submission = linked[0];
   } else {
-    const unconsumed = await ctx.db.orm
-      .select()
-      .from(judgeSubmissions)
-      .where(
-        and(
-          eq(judgeSubmissions.userId, auth.session.userId),
-          eq(judgeSubmissions.itemId, b.itemId),
-          isNull(judgeSubmissions.attemptEventId),
-        ),
-      )
-      .orderBy(desc(judgeSubmissions.createdAt))
-      .limit(1);
-    submission = unconsumed[0];
-    if (!submission) {
+    const [userItems, flaggedRows, unconsumed] = await Promise.all([
+      ctx.db.orm
+        .select()
+        .from(userContentItems)
+        .where(eq(userContentItems.userId, auth.session.userId)),
+      ctx.db.orm
+        .select({ itemId: flaggedItems.itemId })
+        .from(flaggedItems)
+        .where(eq(flaggedItems.userId, auth.session.userId)),
+      ctx.db.orm
+        .select()
+        .from(judgeSubmissions)
+        .where(
+          and(
+            eq(judgeSubmissions.userId, auth.session.userId),
+            eq(judgeSubmissions.itemId, b.itemId),
+            isNull(judgeSubmissions.attemptEventId),
+          ),
+        )
+        .orderBy(desc(judgeSubmissions.createdAt))
+        .limit(1),
+    ]);
+    const effectiveItems = ctx.catalog.buildEffectiveItems(
+      userItems,
+      flaggedRows.map((f) => f.itemId),
+    );
+    if (!effectiveItems.some((it) => it.id === b.itemId)) {
       return NextResponse.json(
         {
-          code: "SUBMISSION_REQUIRED",
-          error:
-            "No server-side submission record found for this item. Submit via /api/judge/submit first.",
+          code: "ITEM_NOT_FOUND",
+          error: `Item "${b.itemId}" was not found in the effective catalog.`,
         },
-        { status: 409 },
+        { status: 404 },
       );
     }
+    submission = unconsumed[0];
   }
 
   // Derive solved, hintsUsed, timed, and evidence tier strictly server-side
@@ -119,6 +133,11 @@ export async function POST(req: Request): Promise<Response> {
   const serverVerified = submission ? submission.verified : false;
   const derivedTier: EvidenceTier =
     !solved || !serverVerified ? "T3" : hintsUsed > 0 ? "T2" : "T1";
+  const recorded: "miss" | "verified-pass" | "unverified-pass" = !solved
+    ? "miss"
+    : serverVerified
+      ? "verified-pass"
+      : "unverified-pass";
 
   // Track daily drill usage across every tier; cap at 3/day UTC for Starter only.
   let consumedDailyDrill = false;
@@ -223,6 +242,8 @@ export async function POST(req: Request): Promise<Response> {
 
   return authedJsonResponse(auth, {
     ...result,
+    evidenceTier: derivedTier,
+    recorded,
     ...(engineV3Sync ? { engineV3: engineV3Sync } : {}),
   });
 }
