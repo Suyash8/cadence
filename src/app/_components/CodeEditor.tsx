@@ -1,13 +1,33 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import {
+  EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers,
+} from "@codemirror/view";
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import {
+  bracketMatching,
+  HighlightStyle,
+  indentOnInput,
+  syntaxHighlighting,
+} from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
+import { Code2, RotateCcw } from "lucide-react";
 
 export type EditorLanguage = "python" | "cpp" | "java" | "go" | "sql";
+
+const LANGUAGE_LABELS: Record<EditorLanguage, string> = {
+  python: "Python 3",
+  cpp: "C++20",
+  java: "Java 21",
+  go: "Go",
+  sql: "PostgreSQL",
+};
 
 async function loadLanguageExtension(lang: EditorLanguage): Promise<Extension> {
   switch (lang) {
@@ -47,51 +67,74 @@ const cadenceHighlightStyle = HighlightStyle.define([
   { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "var(--syn-fn)" },
 ]);
 
-const cadenceEditorTheme = EditorView.theme({
-  "&": {
-    backgroundColor: "var(--bg-surface)",
-    color: "var(--text-ink)",
-    border: "1px solid var(--border-subtle)",
-    borderRadius: "6px",
-    fontFamily: "var(--font-mono)",
-    fontSize: "13px",
-  },
-  ".cm-content": {
-    padding: "10px 8px",
-    minHeight: "220px",
-  },
-  ".cm-gutters": {
-    backgroundColor: "var(--bg-canvas)",
-    color: "var(--text-muted)",
-    borderRight: "1px solid var(--border-subtle)",
-  },
-  "&.cm-focused": {
-    outline: "2px solid var(--accent-text)",
-    outlineOffset: "1px",
-  },
-});
+function makeEditorTheme(fontSizePx: number, minHeightPx: number): Extension {
+  return EditorView.theme({
+    "&": {
+      backgroundColor: "var(--bg-canvas)",
+      color: "var(--text-ink)",
+      fontFamily: "var(--font-mono)",
+      fontSize: `${fontSizePx}px`,
+      lineHeight: "1.6",
+    },
+    ".cm-content": {
+      padding: "12px 10px",
+      minHeight: `${minHeightPx}px`,
+      caretColor: "var(--accent-text)",
+    },
+    ".cm-gutters": {
+      backgroundColor: "var(--bg-surface)",
+      color: "var(--text-muted)",
+      borderRight: "1px solid var(--border-subtle)",
+      minWidth: "2.5rem",
+    },
+    ".cm-activeLine": {
+      backgroundColor: "var(--bg-subtle)",
+    },
+    ".cm-activeLineGutter": {
+      backgroundColor: "var(--bg-subtle)",
+      color: "var(--text-ink)",
+      fontWeight: "600",
+    },
+    ".cm-matchingBracket": {
+      backgroundColor: "var(--brand-soft)",
+      outline: "1px solid var(--accent-text)",
+      borderRadius: "2px",
+    },
+    "&.cm-focused": {
+      outline: "none",
+    },
+  });
+}
 
 export function CodeEditor({
   value,
   language,
   onChange,
+  onLanguageChange,
+  onReset,
   ariaLabel = "Code editor",
   minHeight = 220,
+  showToolbar = true,
 }: {
   value: string;
   language: EditorLanguage;
   onChange: (nextValue: string) => void;
+  onLanguageChange?: (nextLang: EditorLanguage) => void;
+  onReset?: () => void;
   ariaLabel?: string;
   minHeight?: number;
+  showToolbar?: boolean;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const langCompartmentRef = useRef(new Compartment());
   const ariaCompartmentRef = useRef(new Compartment());
+  const themeCompartmentRef = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   const valueRef = useRef(value);
   const ariaLabelRef = useRef(ariaLabel);
   const minHeightRef = useRef(minHeight);
+  const [fontSize, setFontSize] = useState<13 | 14 | 15>(13);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -109,12 +152,15 @@ export function CodeEditor({
       doc: valueRef.current,
       extensions: [
         lineNumbers(),
+        highlightActiveLine(),
+        highlightActiveLineGutter(),
+        bracketMatching(),
+        indentOnInput(),
         history(),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
         syntaxHighlighting(cadenceHighlightStyle),
         langCompartmentRef.current.of([]),
-        cadenceEditorTheme,
-        EditorView.theme({ ".cm-content": { minHeight: `${minHeightRef.current}px` } }),
+        themeCompartmentRef.current.of(makeEditorTheme(13, minHeightRef.current)),
         ariaCompartmentRef.current.of(
           EditorView.contentAttributes.of({ "aria-label": ariaLabelRef.current }),
         ),
@@ -134,6 +180,14 @@ export function CodeEditor({
       viewRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: themeCompartmentRef.current.reconfigure(makeEditorTheme(fontSize, minHeight)),
+    });
+  }, [fontSize, minHeight]);
 
   useEffect(() => {
     let active = true;
@@ -172,5 +226,59 @@ export function CodeEditor({
     }
   }, [value]);
 
-  return <div ref={hostRef} data-testid="codemirror-editor" />;
+  const lineCount = value ? value.split("\n").length : 1;
+
+  return (
+    <div className="border border-hairline rounded-lg overflow-hidden bg-canvas focus-within:border-accent transition-colors">
+      {showToolbar && (
+        <div className="px-3 py-1.5 bg-surface border-b border-hairline flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <Code2 size={13} strokeWidth={1.75} className="text-muted" />
+            {onLanguageChange ? (
+              <select
+                aria-label="Editor language"
+                value={language}
+                onChange={(e) => onLanguageChange(e.target.value as EditorLanguage)}
+                className="bg-transparent border-0 text-xs font-medium text-ink cursor-pointer focus:outline-none"
+              >
+                {(["python", "cpp", "java", "go", "sql"] as const).map((lang) => (
+                  <option key={lang} value={lang}>
+                    {LANGUAGE_LABELS[lang]}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="font-medium text-ink">{LANGUAGE_LABELS[language]}</span>
+            )}
+            <span className="text-[11px] font-mono-tabular text-muted">
+              {lineCount} {lineCount === 1 ? "line" : "lines"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFontSize((s) => (s === 13 ? 14 : s === 14 ? 15 : 13))}
+              title="Cycle editor font size"
+              className="px-1.5 py-0.5 rounded text-[11px] font-mono-tabular text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
+            >
+              {fontSize}px
+            </button>
+            {onReset && (
+              <button
+                type="button"
+                onClick={onReset}
+                title="Reset starter template"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-muted hover:text-ink hover:bg-subtle bg-transparent border-0 cursor-pointer transition-colors"
+              >
+                <RotateCcw size={11} />
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      <div ref={hostRef} data-testid="codemirror-editor" />
+    </div>
+  );
 }
