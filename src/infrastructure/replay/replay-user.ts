@@ -212,11 +212,15 @@ export async function replayUserFromEvents(
     };
 
     let state = createInitialEngineState(dag, config, { nowMs: () => profile.created_at });
+    let lastMutationAt = profile.created_at;
     for (const ev of events) {
-      state = applyTelemetryEventToState(state, ev, dag);
+      if (ev.eventType !== "timer_phase") {
+        state = applyTelemetryEventToState(state, ev, dag);
+        lastMutationAt = ev.occurredAt;
+      }
     }
 
-    const updatedAt = events[events.length - 1]?.occurredAt ?? profile.created_at;
+    const updatedAt = lastMutationAt;
     const snapshot: ProfileSnapshotRecord = {
       userId,
       stateVersion: state.state_version,
