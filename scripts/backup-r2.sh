@@ -15,8 +15,13 @@ PLAIN_GZ="${TMPDIR_SAFE}/cadence_${STAMP}.sql.gz"
 ENC_FILE="${TMPDIR_SAFE}/cadence_${STAMP}.sql.gz.gcm"
 SHA_FILE="${TMPDIR_SAFE}/cadence_${STAMP}.sha256"
 
-docker exec cadence-postgres pg_dump -U "${POSTGRES_USER:-cadence}" -Fc "${POSTGRES_DB:-cadence}" \
-  | gzip -9 > "$PLAIN_GZ"
+# Hosted database (for Supabase, the non-pooling URL) when given, else the Compose container.
+if [ -n "${BACKUP_DATABASE_URL:-}" ]; then
+  pg_dump -Fc "$BACKUP_DATABASE_URL" | gzip -9 > "$PLAIN_GZ"
+else
+  docker exec cadence-postgres pg_dump -U "${POSTGRES_USER:-cadence}" -Fc "${POSTGRES_DB:-cadence}" \
+    | gzip -9 > "$PLAIN_GZ"
+fi
 
 python3 - "$PLAIN_GZ" "$ENC_FILE" << 'PYEOF'
 import hashlib, os, sys
