@@ -1,92 +1,86 @@
 "use client";
 
-import { Keyboard, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Drawer } from "@/components/ui/Drawer";
+import { Kbd, KeyChord } from "@/components/ui/Kbd";
 
-const SHORTCUTS: ReadonlyArray<{ keys: string[]; label: string }> = [
-  { keys: ["⌘", "K"], label: "Open quick jump & command palette" },
-  { keys: ["1"], label: "Go to Today's Plan" },
-  { keys: ["2"], label: "Go to Roadmap" },
-  { keys: ["3"], label: "Go to Readiness & Skills" },
-  { keys: ["4"], label: "Go to Practice Lab" },
-  { keys: ["5"], label: "Go to Bring Your Own AI" },
-  { keys: ["6"], label: "Go to Settings" },
-  { keys: ["/"], label: "Focus search bar on current page" },
-  { keys: ["Space"], label: "Start, pause, or resume timer (on Today)" },
-  { keys: ["T"], label: "Cycle Think → Code → Debug phase" },
-  { keys: ["?"], label: "Show this keyboard shortcut guide" },
+const SHORTCUT_GROUPS: Array<{
+  title: string;
+  items: Array<{ label: string; keys?: string[]; chord?: [string, string] }>;
+}> = [
+  {
+    title: "Global Navigation (Two-Key Chords)",
+    items: [
+      { label: "Today's Queue (Focus Studio)", chord: ["G", "T"] },
+      { label: "72-Node Skill Dependency Graph", chord: ["G", "R"] },
+      { label: "Practice Hub & Speedrun", chord: ["G", "P"] },
+      { label: "Executive Readiness & Telemetry", chord: ["G", "M"] },
+      { label: "AI Bridge Prompt Compiler", chord: ["G", "B"] },
+      { label: "Workspace Settings", chord: ["G", "S"] },
+    ],
+  },
+  {
+    title: "Workspace Chrome",
+    items: [
+      { label: "Open Universal Command Palette", keys: ["⌘K"] },
+      { label: "Toggle Light / Dark Mode", keys: ["⌘⇧L"] },
+      { label: "Toggle Navigation Rail (56px ↔ 216px)", keys: ["["] },
+      { label: "Open Shortcut Cheat Sheet", keys: ["?"] },
+      { label: "Dismiss Top Overlay / Blur Editor", keys: ["Esc"] },
+    ],
+  },
+  {
+    title: "Focus Studio & FSRS Recall",
+    items: [
+      { label: "Run Sample Tests / Execute PGlite SQL", keys: ["⌘↵"] },
+      { label: "Submit Solution to Full Suite", keys: ["⌘⇧↵"] },
+      { label: "Toggle PostgreSQL EXPLAIN ANALYZE", keys: ["⌘⇧E"] },
+      { label: "Commit FSRS Recall Grade (Again–Easy)", keys: ["1", "2", "3", "4"] },
+      { label: "Reveal Core CS Rubric Checkpoints", keys: ["Space"] },
+    ],
+  },
+  {
+    title: "Skill Graph & Practice Hub",
+    items: [
+      { label: "Focus Inline Search / Filter", keys: ["/"] },
+      { label: "Zoom In / Zoom Out / Fit All 72 Nodes", keys: ["+", "-", "0"] },
+    ],
+  },
 ];
 
 export function ShortcutCheatsheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="shortcuts-dialog-title"
-      onClose={() => {
-        if (open) onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
-      }}
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title="Keyboard Grammar"
+      subtitle="All chords suppressed inside code editors"
+      width={420}
+      modal
     >
-      <div className="p-5 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Keyboard size={18} strokeWidth={1.75} style={{ color: "var(--accent-text)" }} />
-            <h2 id="shortcuts-dialog-title" className="text-base font-semibold m-0">
-              Keyboard Shortcuts
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close shortcuts"
-            className="p-1 rounded bg-transparent border-0 cursor-pointer"
-            style={{ color: "var(--text-muted)" }}
-          >
-            <X size={16} strokeWidth={1.75} />
-          </button>
-        </div>
-
-        <ul className="list-none m-0 p-0 space-y-2">
-          {SHORTCUTS.map((s) => (
-            <li
-              key={s.label}
-              className="flex items-center justify-between gap-4 py-1.5 border-b last:border-b-0"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              <span className="text-sm">{s.label}</span>
-              <span className="flex items-center gap-1 shrink-0">
-                {s.keys.map((k) => (
-                  <kbd
-                    key={k}
-                    className="px-2 py-0.5 text-xs font-mono-tabular font-medium rounded border"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-strong)",
-                      color: "var(--text-ink)",
-                    }}
-                  >
-                    {k}
-                  </kbd>
-                ))}
-              </span>
-            </li>
-          ))}
-        </ul>
+      <div className="space-y-6">
+        {SHORTCUT_GROUPS.map((group) => (
+          <section key={group.title} className="space-y-2">
+            <h3 className="type-micro m-0 text-[var(--text-muted)]">{group.title}</h3>
+            <div className="divide-y divide-[var(--border-subtle)] rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+              {group.items.map((item) => (
+                <div
+                  key={item.label}
+                  className="flex min-h-[38px] items-center justify-between gap-3 px-3 py-1.5"
+                >
+                  <span className="text-[13px] text-[var(--text-ink)]">{item.label}</span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    {item.chord ? (
+                      <KeyChord keys={item.chord} />
+                    ) : (
+                      item.keys?.map((k) => <Kbd key={k} hideOnTouch={false}>{k}</Kbd>)
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
-    </dialog>
+    </Drawer>
   );
 }

@@ -1,0 +1,304 @@
+/* src/styles/tokens.css — Cadence 2.0 Master Design Tokens (Light + Dark Parity) */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light dark;
+
+  /* Surfaces & Elevation (Steps 0-5) */
+  --bg-canvas: #ffffff;
+  --bg-surface: #fafafa;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f4f4f5;
+  --bg-hover: #e4e4e7;
+  --bg-active: #d4d4d8;
+  --bg-scrim: rgba(9, 9, 11, 0.32);
+
+  /* Structural Hairlines & DAG */
+  --border-hairline: #e4e4e7;
+  --border-subtle: #f4f4f5;
+  --border-strong: #d4d4d8;
+  --border-top-highlight: rgba(255, 255, 255, 0);
+  --highlight-top: rgba(255, 255, 255, 0.9);
+  --dag-grid-dot: #d4d4d8;
+  --dag-edge-idle: #d4d4d8;
+  --selection-bg: #ffedd5;
+
+  /* Ink & Typography */
+  --text-ink: #09090b;
+  --text-secondary: #3f3f46;
+  --text-muted: #52525b;
+  --text-disabled: #a1a1aa;
+  --text-inverse: #ffffff;
+
+  /* Single Disciplined Burnt-Orange Brand Accent */
+  --brand-fill: #c2410c;
+  --brand-fill-hover: #9a3412;
+  --brand-fill-ink: #ffffff;
+  --brand-hover: #9a3412;
+  --brand-active: #7c2d12;
+  --brand-text: #c2410c;
+  --accent-text: #c2410c;
+  --brand-soft: #fff7ed;
+  --brand-border: #fdba74;
+  --focus-ring: #c2410c;
+
+  /* Semantic Status (Strictly Verified Outcomes) */
+  --status-confirmed: #15803d;
+  --status-confirmed-soft: #f0fdf4;
+  --confirmed-soft: #f0fdf4;
+  --status-provisional: #b45309;
+  --status-provisional-soft: #fffbeb;
+  --provisional-soft: #fffbeb;
+  --status-weak: #b91c1c;
+  --status-weak-soft: #fef2f2;
+  --weak-soft: #fef2f2;
+  --status-info: #0369a1;
+  --status-info-soft: #f0f9ff;
+
+  /* Syntax Highlighting (Editorial Light) */
+  --syn-keyword: #9a3412;
+  --syn-function: #1d4ed8;
+  --syn-fn: #1d4ed8;
+  --syn-string: #15803d;
+  --syn-number: #7e22ce;
+  --syn-type: #0f766e;
+  --syn-comment: #71717a;
+  --syn-operator: #52525b;
+  --syn-active-line: #f4f4f5;
+  --syn-gutter-text: #a1a1aa;
+  --syn-error-line: #fee2e2;
+
+  /* Data Visualization & Heatmap */
+  --chart-series-1: #c2410c;
+  --chart-series-2: #18181b;
+  --chart-series-3: #15803d;
+  --chart-series-4: #0369a1;
+  --chart-grid: #e4e4e7;
+  --heat-0: #f4f4f5;
+  --heat-1: #ffedd5;
+  --heat-2: #fdba74;
+  --heat-3: #ea580c;
+  --heat-4: #9a3412;
+
+  /* Spatial Grid (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+
+  /* Navigation Rail Geometry */
+  --nav-rail-collapsed: 56px;
+  --nav-rail-expanded: 216px;
+
+  /* Z-Index Stack */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-nav: 20;
+  --z-drawer: 30;
+  --z-popover: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* Hairline Elevation Shadows */
+  --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --shadow-drawer: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.2);
+  --shadow-toast: 0 6px 20px rgba(0, 0, 0, 0.14);
+  --shadow-tooltip: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+  /* Motion Physics */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"],
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces & Elevation (Obsidian Neutral Zinc) */
+  --bg-canvas: #09090b;
+  --bg-surface: #111114;
+  --bg-elevated: #18181b;
+  --bg-subtle: #1f1f24;
+  --bg-hover: #27272d;
+  --bg-active: #32323a;
+  --bg-scrim: rgba(0, 0, 0, 0.68);
+
+  /* Structural Hairlines & DAG */
+  --border-hairline: #27272a;
+  --border-subtle: #1e1e22;
+  --border-strong: #3f3f46;
+  --border-top-highlight: rgba(255, 255, 255, 0.06);
+  --highlight-top: rgba(255, 255, 255, 0.06);
+  --dag-grid-dot: #27272a;
+  --dag-edge-idle: #3f3f46;
+  --selection-bg: #431407;
+
+  /* Ink & Typography */
+  --text-ink: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8e8e98;
+  --text-disabled: #52525b;
+  --text-inverse: #09090b;
+
+  /* Brand Accent (Dark Mode High Contrast) */
+  --brand-fill: #f06428;
+  --brand-fill-hover: #ea580c;
+  --brand-fill-ink: #ffffff;
+  --brand-hover: #ea580c;
+  --brand-active: #c2410c;
+  --brand-text: #fb923c;
+  --accent-text: #fb923c;
+  --brand-soft: #2a150b;
+  --brand-border: #7c2d12;
+  --focus-ring: #f06428;
+
+  /* Semantic Status (Dark Mode) */
+  --status-confirmed: #22c55e;
+  --status-confirmed-soft: #0a2416;
+  --confirmed-soft: #0a2416;
+  --status-provisional: #f59e0b;
+  --status-provisional-soft: #261a06;
+  --provisional-soft: #261a06;
+  --status-weak: #ef4444;
+  --status-weak-soft: #281113;
+  --weak-soft: #281113;
+  --status-info: #38bdf8;
+  --status-info-soft: #0c2233;
+
+  /* Syntax Highlighting (Editorial Dark) */
+  --syn-keyword: #fb923c;
+  --syn-function: #60a5fa;
+  --syn-fn: #60a5fa;
+  --syn-string: #4ade80;
+  --syn-number: #c084fc;
+  --syn-type: #2dd4bf;
+  --syn-comment: #71717a;
+  --syn-operator: #a1a1aa;
+  --syn-active-line: #18181b;
+  --syn-gutter-text: #52525b;
+  --syn-error-line: #3b1214;
+
+  /* Data Visualization & Heatmap */
+  --chart-series-1: #f06428;
+  --chart-series-2: #e4e4e7;
+  --chart-series-3: #22c55e;
+  --chart-series-4: #38bdf8;
+  --chart-grid: #27272a;
+  --heat-0: #18181b;
+  --heat-1: #431407;
+  --heat-2: #7c2d12;
+  --heat-3: #c2410c;
+  --heat-4: #f06428;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--border-top-highlight);
+  --shadow-drawer: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.55);
+  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 var(--border-top-highlight);
+  --shadow-toast: 0 6px 20px rgba(0, 0, 0, 0.5);
+  --shadow-tooltip: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* System Dark Fallback when JS has not yet set data-theme */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-canvas: #09090b;
+    --bg-surface: #111114;
+    --bg-elevated: #18181b;
+    --bg-subtle: #1f1f24;
+    --bg-hover: #27272d;
+    --bg-active: #32323a;
+    --bg-scrim: rgba(0, 0, 0, 0.68);
+    --border-hairline: #27272a;
+    --border-subtle: #1e1e22;
+    --border-strong: #3f3f46;
+    --border-top-highlight: rgba(255, 255, 255, 0.06);
+    --highlight-top: rgba(255, 255, 255, 0.06);
+    --dag-grid-dot: #27272a;
+    --dag-edge-idle: #3f3f46;
+    --selection-bg: #431407;
+    --text-ink: #fafafa;
+    --text-secondary: #a1a1aa;
+    --text-muted: #8e8e98;
+    --text-disabled: #52525b;
+    --text-inverse: #09090b;
+    --brand-fill: #f06428;
+    --brand-fill-hover: #ea580c;
+    --brand-hover: #ea580c;
+    --brand-active: #c2410c;
+    --brand-text: #fb923c;
+    --accent-text: #fb923c;
+    --brand-soft: #2a150b;
+    --brand-border: #7c2d12;
+    --focus-ring: #f06428;
+    --status-confirmed: #22c55e;
+    --status-confirmed-soft: #0a2416;
+    --confirmed-soft: #0a2416;
+    --status-provisional: #f59e0b;
+    --status-provisional-soft: #261a06;
+    --provisional-soft: #261a06;
+    --status-weak: #ef4444;
+    --status-weak-soft: #281113;
+    --weak-soft: #281113;
+    --status-info: #38bdf8;
+    --status-info-soft: #0c2233;
+    --syn-keyword: #fb923c;
+    --syn-function: #60a5fa;
+    --syn-fn: #60a5fa;
+    --syn-string: #4ade80;
+    --syn-number: #c084fc;
+    --syn-type: #2dd4bf;
+    --syn-comment: #71717a;
+    --syn-operator: #a1a1aa;
+    --syn-active-line: #18181b;
+    --syn-gutter-text: #52525b;
+    --syn-error-line: #3b1214;
+    --chart-series-1: #f06428;
+    --chart-series-2: #e4e4e7;
+    --chart-series-3: #22c55e;
+    --chart-series-4: #38bdf8;
+    --chart-grid: #27272a;
+    --heat-0: #18181b;
+    --heat-1: #431407;
+    --heat-2: #7c2d12;
+    --heat-3: #c2410c;
+    --heat-4: #f06428;
+  }
+}
+
+/* Reduced Motion Enforcement */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+    transition-property: opacity !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Disable transitions for 1 frame during theme toggle */
+html.cadence-theme-switching *,
+html.cadence-theme-switching *::before,
+html.cadence-theme-switching *::after {
+  transition: none !important;
+}
