@@ -7,7 +7,7 @@
 // spec, public test cases) is not in it: at 240 DSA problems that was 402 KB of the
 // 1,033 KB /api/catalog body, and no surface but the one selected drill ever reads it.
 // /api/content/item serves it for a single id through the same lock rules.
-import { canAccessNodeTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
+import { resolveNodeAccess } from "@/domain/engine/entitlements";
 import type { ContentCatalogPort } from "@/application";
 import type {
   UserContentEdgeRecord,
@@ -38,43 +38,8 @@ export function buildNodeLockMap(
 ): { lockMap: Map<string, NodeLock>; dagNodes: Array<Record<string, unknown>> } {
   const effectiveDag = catalog.buildEffectiveDag(userNodes, userEdges);
   const nodeList = effectiveDag.nodes;
-  const nodeById = new Map(nodeList.map((n) => [n.id, n]));
-  const depthMemo = new Map<string, number>();
-  const getDepth = (id: string, seen = new Set<string>()): number => {
-    if (depthMemo.has(id)) return depthMemo.get(id)!;
-    if (seen.has(id)) return 0;
-    seen.add(id);
-    const node = nodeById.get(id);
-    if (!node || node.prerequisites.length === 0) {
-      depthMemo.set(id, 0);
-      return 0;
-    }
-    const d = Math.min(
-      5,
-      1 + Math.max(...node.prerequisites.map((p: string) => getDepth(p, seen))),
-    );
-    depthMemo.set(id, d);
-    return d;
-  };
-
-  const lockMap = new Map<string, NodeLock>();
-  let tier1PreviewCount = 0;
-
-  const dagNodes = nodeList.map((node) => {
-    const explicitTier = (node as unknown as { tier?: number }).tier;
-    const tier = typeof explicitTier === "number" ? explicitTier : getDepth(node.id);
-    const isPreview = tier === 1 && tier1PreviewCount < 10;
-    if (tier === 1) tier1PreviewCount++;
-    const allowed = canAccessNodeTier(entitlementTier, tier, isPreview);
-    const reqTier = allowed ? null : requiredTierForNodeTier(tier, isPreview);
-    lockMap.set(node.id, { tier, locked: !allowed, requiredTier: reqTier });
-    return {
-      ...node,
-      tier,
-      locked: !allowed,
-      requiredTier: reqTier,
-    };
-  });
+  const lockMap = resolveNodeAccess(nodeList, entitlementTier);
+  const dagNodes = nodeList.map((node) => ({ ...node, ...lockMap.get(node.id)! }));
 
   return { lockMap, dagNodes };
 }

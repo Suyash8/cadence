@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { canAccessNodeTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
+import { resolveNodeAccess } from "@/domain/engine/entitlements";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { judgeSubmissions, timerSessions } from "@/infrastructure/db/schema";
@@ -21,6 +21,7 @@ import {
   parseJsonBody,
   requireAuth,
 } from "../../_lib/http";
+import { isOnFirstDrill } from "../../_lib/first-loop";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const JudgeSubmitSchema = z
@@ -75,6 +76,41 @@ export async function POST(req: Request): Promise<Response> {
 
   const codeSha256 = crypto.createHash("sha256").update(code).digest("hex");
   const nowMs = ctx.clock.nowMs();
+
+  // Tier gate for everything that executes code, before any language branch.
+  if (language !== "core_cs") {
+    const target =
+      language === "sql"
+        ? ctx.catalog.sqlDrills.find((d) => d.id === itemId)
+        : ctx.catalog.dsaProblems.find((p) => p.id === itemId);
+    if (target) {
+      const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
+      const { userNodes, userEdges } = await ctx.uow.withTransaction(async (repos) => {
+        const [nodes, edges] = await Promise.all([
+          repos.userContent.listNodes(auth.session.userId),
+          repos.userContent.listEdges(auth.session.userId),
+        ]);
+        return { userNodes: nodes, userEdges: edges };
+      });
+      const nodes = ctx.catalog.buildEffectiveDag(userNodes, userEdges).nodes;
+      const access = resolveNodeAccess(nodes, entitlement.tier).get(target.subskills[0] ?? "");
+      const allowed =
+        (access !== undefined && !access.locked) ||
+        (entitlement.tier === "starter" &&
+          entitlement.drillsToday === 0 &&
+          (await isOnFirstDrill(ctx.db.orm, auth.session.userId, itemId)));
+      if (!allowed) {
+        return NextResponse.json(
+          {
+            code: "ENTITLEMENT_REQUIRED",
+            requiredTier: access?.requiredTier ?? "pro",
+            message: "Server judging is included in Pro and Elite.",
+          },
+          { status: 402 },
+        );
+      }
+    }
+  }
 
   // 1. SQL drill server-side verification (ephemeral PGlite)
   if (language === "sql") {
@@ -166,68 +202,6 @@ export async function POST(req: Request): Promise<Response> {
   const dsa = ctx.catalog.dsaProblems.find((p) => p.id === itemId);
   if (!dsa) {
     return NextResponse.json({ error: "DSA problem not found." }, { status: 404 });
-  }
-
-  // Entitlement check for DSA node tier
-  const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
-  const { userNodes, userEdges } = await ctx.uow.withTransaction(async (repos) => {
-    const [nodes, edges] = await Promise.all([
-      repos.userContent.listNodes(auth.session.userId),
-      repos.userContent.listEdges(auth.session.userId),
-    ]);
-    return { userNodes: nodes, userEdges: edges };
-  });
-
-  const effectiveDag = ctx.catalog.buildEffectiveDag(userNodes, userEdges);
-  const nodeList = effectiveDag.nodes;
-  const nodeById = new Map(nodeList.map((n) => [n.id, n]));
-  const depthMemo = new Map<string, number>();
-  const getDepth = (id: string, seen = new Set<string>()): number => {
-    if (depthMemo.has(id)) return depthMemo.get(id)!;
-    if (seen.has(id)) return 0;
-    seen.add(id);
-    const node = nodeById.get(id);
-    if (!node || node.prerequisites.length === 0) {
-      depthMemo.set(id, 0);
-      return 0;
-    }
-    const d = Math.min(
-      5,
-      1 + Math.max(...node.prerequisites.map((p: string) => getDepth(p, seen))),
-    );
-    depthMemo.set(id, d);
-    return d;
-  };
-
-  let tier1PreviewCount = 0;
-  let primaryAllowed = false;
-  let primaryRequiredTier: "pro" | "elite" | null = null;
-  const primarySubskill = dsa.subskills[0];
-
-  for (const node of nodeList) {
-    const explicitTier = (node as unknown as { tier?: number }).tier;
-    const tier = typeof explicitTier === "number" ? explicitTier : getDepth(node.id);
-    const isPreview = tier === 1 && tier1PreviewCount < 10;
-    if (tier === 1) tier1PreviewCount++;
-    if (node.id === primarySubskill) {
-      primaryAllowed = canAccessNodeTier(entitlement.tier, tier, isPreview);
-      primaryRequiredTier = primaryAllowed ? null : requiredTierForNodeTier(tier, isPreview);
-      break;
-    }
-  }
-
-  // P1-5: Never fire the tier paywall inside a Starter user's very first drill;
-  // let them complete one full loop before gating deeper tiers.
-  const isFirstDrillGrace = entitlement.tier === "starter" && entitlement.drillsToday === 0;
-  if (!primaryAllowed && !isFirstDrillGrace) {
-    return NextResponse.json(
-      {
-        code: "ENTITLEMENT_REQUIRED",
-        requiredTier: primaryRequiredTier ?? "pro",
-        message: "Server judging is included in Pro and Elite.",
-      },
-      { status: 402 },
-    );
   }
 
   const raw = dsa as unknown as {

@@ -20,6 +20,7 @@ import {
   persistTodayPlanCompact,
 } from "@/infrastructure/db/today-plan-compact";
 import { authedJsonResponse, parseJsonBody, requireAuth, serverErrorResponse } from "../_lib/http";
+import { isOnFirstDrill } from "../_lib/first-loop";
 import { resolveAppContext } from "../_lib/runtime";
 import { ServerTiming } from "../_lib/timing";
 
@@ -160,8 +161,14 @@ async function handlePost(req: Request): Promise<Response> {
     // Starter one full loop before gating, so the same grace applies here.
     const allowedNodes = allowedSubskillsForTier(ctx.catalog.dag, entitlement.tier);
     const blockedNode = attemptedItem.subskills.find((s) => !allowedNodes.has(s));
-    const isFirstDrillGrace = entitlement.tier === "starter" && entitlement.drillsToday === 0;
-    if (blockedNode !== undefined && !isFirstDrillGrace) {
+    if (
+      blockedNode !== undefined &&
+      !(
+        entitlement.tier === "starter" &&
+        entitlement.drillsToday === 0 &&
+        (await isOnFirstDrill(ctx.db.orm, auth.session.userId, b.itemId))
+      )
+    ) {
       const nodeTier =
         (ctx.catalog.dag.nodes.find((n) => n.id === blockedNode) as { tier?: number } | undefined)
           ?.tier ?? 0;

@@ -2,7 +2,7 @@
 // Hidden test cases and their expected values NEVER leave the server.
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { canAccessNodeTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
+import { resolveNodeAccess } from "@/domain/engine/entitlements";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { authedJsonResponse, enforceApiRateLimit, parseJsonBody, requireAuth } from "../_lib/http";
@@ -43,41 +43,9 @@ export async function POST(req: Request): Promise<Response> {
 
   const effectiveDag = ctx.catalog.buildEffectiveDag(userNodes, userEdges);
   const nodeList = effectiveDag.nodes;
-  const nodeById = new Map(nodeList.map((n) => [n.id, n]));
-  const depthMemo = new Map<string, number>();
-  const getDepth = (id: string, seen = new Set<string>()): number => {
-    if (depthMemo.has(id)) return depthMemo.get(id)!;
-    if (seen.has(id)) return 0;
-    seen.add(id);
-    const node = nodeById.get(id);
-    if (!node || node.prerequisites.length === 0) {
-      depthMemo.set(id, 0);
-      return 0;
-    }
-    const d = Math.min(
-      5,
-      1 + Math.max(...node.prerequisites.map((p: string) => getDepth(p, seen))),
-    );
-    depthMemo.set(id, d);
-    return d;
-  };
-
-  let tier1PreviewCount = 0;
-  let primaryAllowed = false;
-  let primaryRequiredTier: "pro" | "elite" | null = null;
-  const primarySubskill = dsa.subskills[0];
-
-  for (const node of nodeList) {
-    const explicitTier = (node as unknown as { tier?: number }).tier;
-    const tier = typeof explicitTier === "number" ? explicitTier : getDepth(node.id);
-    const isPreview = tier === 1 && tier1PreviewCount < 10;
-    if (tier === 1) tier1PreviewCount++;
-    if (node.id === primarySubskill) {
-      primaryAllowed = canAccessNodeTier(entitlement.tier, tier, isPreview);
-      primaryRequiredTier = primaryAllowed ? null : requiredTierForNodeTier(tier, isPreview);
-      break;
-    }
-  }
+  const access = resolveNodeAccess(nodeList, entitlement.tier).get(dsa.subskills[0] ?? "");
+  const primaryAllowed = access !== undefined && !access.locked;
+  const primaryRequiredTier = access?.requiredTier ?? null;
 
   if (!primaryAllowed) {
     return NextResponse.json(
