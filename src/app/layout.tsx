@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s | Cadence",
   },
   description:
-    "Cadence maps 72 skills across Algorithms, SQL, and Core CS, adapts your daily queue after every solve, and runs 1,000 simulated hiring loops to show what moves your odds.",
+    "Cadence maps your full-spectrum Skill DAG across Algorithms, SQL, and Core CS, adapts your daily queue after every solve, and runs 1,000 simulated hiring loops to show what moves your odds.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -10,7 +10,7 @@ import { Kbd } from "@/components/ui/Kbd";
 import { HairlineProgress } from "@/components/ui/Progress";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { apiFetch, makeClientEventId, setCsrfToken } from "../_components/api-client";
-import type { AuthMeResponse } from "../_components/AppShell";
+import type { AuthMeResponse } from "../_components/WorkspaceContext";
 import { CadenceMark } from "../_components/CadenceMark";
 import { CodeEditor } from "../_components/CodeEditor";
 import { PhaseTimer, type TimerSessionDto } from "../_components/PhaseTimer";
@@ -79,6 +79,33 @@ const TRACK_CARDS = [
   },
 ] as const;
 
+const FLOOR_CARDS = [
+  {
+    id: "scratch",
+    theta0: -1.5,
+    title: "Starting from scratch",
+    sub: "Tier 0 · Guided Skeletons ON, 4-step traces, zero jargon.",
+  },
+  {
+    id: "basics",
+    theta0: -0.5,
+    title: "Know basics, rusty",
+    sub: "Tier 1 · Worked examples before cold solves, progressive hints.",
+  },
+  {
+    id: "interviewing",
+    theta0: 0.3,
+    title: "Actively interviewing",
+    sub: "Tier 2–3 · Pattern playbooks, SQL windows, ACID & graphs.",
+  },
+  {
+    id: "staff",
+    theta0: 1.0,
+    title: "Senior / Staff loop",
+    sub: "Tier 3–4 · Minimal scaffolding; Tier-0 collapsed as mastered.",
+  },
+] as const;
+
 function humanizeEstimate(est?: { theta: number; count: number }): {
   label: string;
   variant: "confirmed" | "provisional" | "bottleneck" | "neutral";
@@ -93,8 +120,12 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [me, setMe] = useState<AuthMeResponse | null>(null);
   const [step, setStep] = useState<DiagnosticStepPayload | null>(null);
-  const [phase, setPhase] = useState<"track" | "calibrate" | "baseline">("track");
+  const [phase, setPhase] = useState<"track" | "floor" | "calibrate" | "baseline">("track");
   const [selectedTrack, setSelectedTrack] = useState<string>("general_swe");
+  const [selectedFloor, setSelectedFloor] = useState<string>("basics");
+  const [explanationDepth, setExplanationDepth] = useState<"step_by_step" | "concise">(
+    "step_by_step",
+  );
   const [targetDate, setTargetDate] = useState("");
   const [showLeetCode, setShowLeetCode] = useState(false);
 
@@ -181,6 +212,16 @@ export default function OnboardingPage() {
         method: "PATCH",
         body: { sprint_days: track.sprintDays },
       });
+    }
+    setPhase("floor");
+  }
+
+  function handleContinueFloor() {
+    try {
+      window.localStorage.setItem("cadence-starting-floor", selectedFloor);
+      window.localStorage.setItem("cadence-explanation-depth", explanationDepth);
+    } catch {
+      // ignore
     }
     setPhase(step?.stepType === "ready_to_synthesize" ? "baseline" : "calibrate");
   }
@@ -342,12 +383,14 @@ export default function OnboardingPage() {
   // Endowed progress starts at 15% (Step 0 checked)
   const progressRatio =
     phase === "track"
-      ? 0.25
-      : phase === "baseline"
-        ? 1
-        : Math.min(0.95, 0.35 + (mcqAnswered / Math.max(1, mcqCap)) * 0.55);
+      ? 0.2
+      : phase === "floor"
+        ? 0.35
+        : phase === "baseline"
+          ? 1
+          : Math.min(0.95, 0.4 + (mcqAnswered / Math.max(1, mcqCap)) * 0.5);
 
-  const stepIndex = phase === "track" ? 1 : phase === "calibrate" ? 2 : 3;
+  const stepIndex = phase === "track" || phase === "floor" ? 1 : phase === "calibrate" ? 2 : 3;
 
   // Initial estimated pass odds from domain estimates (human-readable)
   const estimatedOdds = (() => {
@@ -533,7 +576,97 @@ export default function OnboardingPage() {
                 Skip calibration for now
               </Button>
               <Button variant="primary" size="lg" onClick={() => void handleContinueTrack()}>
-                Continue to calibration
+                Continue to experience level
+                <ArrowRight size={15} />
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {/* STEP 1.5: Stage-0 Experience Floor Selector (Delta 02 & UI-P0-03) */}
+        {phase === "floor" && (
+          <section className="space-y-6">
+            <div className="space-y-1.5">
+              <div className="type-micro text-[var(--brand-text)]">
+                STEP 1.5 · STARTING CALIBRATION FLOOR
+              </div>
+              <h1 className="type-h1 m-0 text-[var(--text-ink)]">
+                Where are you starting from today?
+              </h1>
+              <p className="m-0 text-[14px] text-[var(--text-secondary)]">
+                Sets your Question 1 difficulty and scaffolding depth so you never hit cold-start
+                shock.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {FLOOR_CARDS.map((card) => {
+                const active = selectedFloor === card.id;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSelectedFloor(card.id);
+                      if (card.id === "scratch" || card.id === "basics") {
+                        setExplanationDepth("step_by_step");
+                      } else {
+                        setExplanationDepth("concise");
+                      }
+                    }}
+                    className={`flex flex-col gap-1.5 rounded-[8px] border p-4 text-left cursor-pointer transition-colors ${
+                      active
+                        ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]"
+                    }`}
+                  >
+                    <span className="text-[14px] font-semibold text-[var(--text-ink)]">
+                      {card.title}
+                    </span>
+                    <span className="text-[12.5px] leading-[1.45] text-[var(--text-secondary)]">
+                      {card.sub}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[13px] font-medium text-[var(--text-ink)]">
+                  Explanation Depth
+                </div>
+                <div className="text-[12px] text-[var(--text-muted)]">
+                  Shapes micro-lessons, Guided Skeletons, and AI Bridge prompts.
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {(
+                  [
+                    { id: "step_by_step", label: "Step-by-Step Hand-Holding" },
+                    { id: "concise", label: "Concise" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={explanationDepth === opt.id}
+                    onClick={() => setExplanationDepth(opt.id)}
+                    className="cadence-pill"
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <Button variant="ghost" onClick={() => setPhase("track")}>
+                Back
+              </Button>
+              <Button variant="primary" size="lg" onClick={handleContinueFloor}>
+                Start calibration
                 <ArrowRight size={15} />
               </Button>
             </div>
@@ -604,7 +737,7 @@ export default function OnboardingPage() {
                   onClick={() => void handleSkipDomain(step.item.domain)}
                   disabled={busy}
                 >
-                  {WORKSPACE_COPY["onb.step2.skip"]}
+                  Haven&apos;t learned this yet (S) — skip without penalty
                 </Button>
                 <Button
                   variant="primary"
