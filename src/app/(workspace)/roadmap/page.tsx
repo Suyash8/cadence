@@ -254,7 +254,7 @@ function RoadmapDagInner() {
   const pathNodes = useMemo<LearningPathNode[]>(() => {
     const ordered = [...positioned].sort((a, b) => a.tier - b.tier || a.y - b.y);
     const firstOpen = ordered.find((p) => p.pKnown < 0.8 && !p.locked)?.node.id ?? null;
-    return ordered.slice(0, 12).map((p) => ({
+    return ordered.slice(0, 7).map((p) => ({
       id: p.node.id,
       label: p.node.name,
       caption:
@@ -502,7 +502,7 @@ function RoadmapDagInner() {
 
       {/* The learning road: the plan as a single vertical path. */}
       <section aria-label="Learning path" className="border-b border-line bg-ground px-4 py-5">
-        <Card variant="plain" className="mx-auto max-w-5xl">
+        <Card variant="plain" className="mx-auto w-full max-w-3xl">
           <LearningPath
             nodes={pathNodes}
             ariaLabel="Learning path"

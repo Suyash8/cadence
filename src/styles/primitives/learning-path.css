@@ -42,20 +42,23 @@
   fill: var(--action-soft);
 }
 
-.cd-path__glyph {
-  color: var(--ink-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.cd-path__glyph-stroke {
+  fill: none;
+  stroke: var(--on-action);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.cd-path__glyph > svg {
-  transform: translate(-50%, -50%);
+.cd-path__glyph-fill {
+  fill: var(--ink-muted);
+  color: var(--ink-muted);
 }
 
 .cd-path__label {
   fill: var(--ink);
-  font: var(--t-h3);
+  font: var(--t-caption);
+  font-weight: 700;
 }
 
 .cd-path__caption {
@@ -68,7 +71,8 @@
   stroke: var(--action-deep);
 }
 
-.cd-path__node--completed .cd-path__glyph {
+.cd-path__node--completed .cd-path__glyph-fill {
+  fill: var(--on-action);
   color: var(--on-action);
 }
 
@@ -77,8 +81,13 @@
   stroke: var(--action-deep);
 }
 
-.cd-path__node--current .cd-path__glyph {
+.cd-path__node--current .cd-path__glyph-fill {
+  fill: var(--on-action);
   color: var(--on-action);
+}
+
+.cd-path__node--current .cd-path__disc {
+  stroke-width: 3;
 }
 
 .cd-path__node--locked .cd-path__disc {
