@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { zodToJsonSchema } from "zod-to-json-schema";
 import type {
   BridgeRequest,
   BridgeTriggerType,
@@ -123,7 +122,10 @@ export const ContentBundleSchema = z
 export type ValidatedContentBundle = z.infer<typeof ContentBundleSchema>;
 
 export function getContentBundleJsonSchema(): Record<string, unknown> {
-  return zodToJsonSchema(ContentBundleSchema, "CadenceContentBundle") as Record<string, unknown>;
+  const name = "CadenceContentBundle";
+  // "input": fields with defaults stay optional for the model writing the bundle.
+  const schema = z.toJSONSchema(ContentBundleSchema, { target: "draft-7", io: "input" });
+  return { $ref: `#/definitions/${name}`, definitions: { [name]: schema } };
 }
 
 function isBridgeSuppressed(
