@@ -28,6 +28,7 @@ const GenerateBodySchema = z
     difficultyLabel: z.enum(["easy", "medium", "hard"]).default("medium"),
     subskillId: z.string().trim().max(80).optional(),
     userCode: z.string().max(12_000).optional(),
+    jobDescription: z.string().trim().min(40).max(8000).optional(),
   })
   .strict();
 
@@ -160,6 +161,16 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
+  if (body.mode === "jd_sprint" && !body.jobDescription) {
+    return NextResponse.json(
+      {
+        code: "JD_REQUIRED",
+        message: "Paste a job description (at least 40 characters) for Company Sprint generation. Your quota was not charged.",
+      },
+      { status: 400 },
+    );
+  }
+
   const slug = body.topicName
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -228,7 +239,7 @@ export async function POST(req: Request): Promise<Response> {
     body.mode === "mistake_autopsy"
       ? `Create a mistake autopsy & targeted fix drill for topic "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Learner code:\n${truncatedCode}`
       : body.mode === "jd_sprint"
-        ? `Given this target role / job description, design a focused 30-day technical interview sprint plan and one flagship coding drill targeting "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Include 2 worked examples, key architecture trade-offs, and 2 concise progressive hints (each under 250 characters). Keep complexity_target.time and space short (e.g. "O(n log n)").`
+        ? `Given this target role "${body.topicName}" and job description below, design a focused 30-day technical interview sprint plan and one flagship coding drill (${difficultyLabel}, ${targetLanguage}). Include 2 worked examples, key architecture trade-offs, and 2 concise progressive hints (each under 250 characters). Keep complexity_target.time and space short (e.g. "O(n log n)").\n\nJob description:\n${body.jobDescription ?? ""}`
         : `Create one self-contained ${difficultyLabel} coding drill on "${body.topicName}" (${subskillId}) in ${targetLanguage} with 2 worked examples, constraints, and 2 concise progressive hints.`;
 
   let llmRes = await callAiStructured(aiProvider, sysPrompt, userPrompt);

@@ -30,6 +30,7 @@ import {
   BRIDGE_TEMPLATES,
   buildLearnerContextPacket,
   compileBridgeV2Prompt,
+  generateModeForTemplate,
   type BridgeTemplateId,
 } from "@/domain/engine/bridge-templates-v2";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
@@ -67,6 +68,7 @@ export default function BridgePage() {
   const [busy, setBusy] = useState(false);
   const [directAiBusy, setDirectAiBusy] = useState(false);
   const [aiConfigured, setAiConfigured] = useState<boolean>(false);
+  const [jdText, setJdText] = useState<string>("");
 
   useEffect(() => {
     let active = true;
@@ -359,21 +361,24 @@ export default function BridgePage() {
 
   async function handleDirectAiGenerate() {
     setDirectAiBusy(true);
+    const mode = generateModeForTemplate(templateId);
     const scope = topicQuery.trim() || validSkillIds[0] || "Sliding Window";
     const res = await apiFetch<{
       ok?: boolean;
       code?: string;
       requiredTier?: "pro" | "elite";
       message?: string;
+      error?: string;
       choppedPromptPreview?: string;
       bundle?: unknown;
     }>("/api/ai/generate", {
       method: "POST",
       body: {
-        mode: "drill_pack",
+        mode,
         topicName: scope,
         targetLanguage: me?.profile.target_language ?? "python",
         difficultyLabel: "medium",
+        ...(mode === "jd_sprint" ? { jobDescription: jdText } : {}),
       },
     });
     setDirectAiBusy(false);
@@ -458,7 +463,9 @@ export default function BridgePage() {
             {directAiBusy
               ? "Generating..."
               : aiConfigured
-                ? "1-Click Direct AI Drill"
+                ? templateId === "TPL_COMPANY_SPRINT"
+                  ? "1-Click Company Sprint"
+                  : "1-Click Direct AI Drill"
                 : "Direct AI Not Configured"}
           </Button>
           <div className="lg:hidden">
@@ -527,20 +534,50 @@ export default function BridgePage() {
           {/* Topic / Target Input */}
           <form
             onSubmit={(e) => void handleCompile(e)}
-            className="flex flex-col gap-2.5 sm:flex-row sm:items-end"
+            className="flex flex-col gap-2.5"
           >
-            <div className="flex-1">
-              <Input
-                label="Skill, company, or custom topic"
-                placeholder="e.g. Sliding Window, Stripe backend sprint, ClickHouse MergeTree"
-                value={topicQuery}
-                onChange={(e) => setTopicQuery(e.target.value)}
-              />
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <Input
+                  label={
+                    templateId === "TPL_COMPANY_SPRINT"
+                      ? "Target role"
+                      : "Skill, company, or custom topic"
+                  }
+                  placeholder={
+                    templateId === "TPL_COMPANY_SPRINT"
+                      ? "e.g. Senior Backend Engineer"
+                      : "e.g. Sliding Window, Stripe backend sprint, ClickHouse MergeTree"
+                  }
+                  maxLength={120}
+                  value={topicQuery}
+                  onChange={(e) => setTopicQuery(e.target.value)}
+                />
+              </div>
+              <Button variant="secondary" type="submit" loading={busy} className="shrink-0">
+                <Sparkles size={14} />
+                Compile
+              </Button>
             </div>
-            <Button variant="secondary" type="submit" loading={busy} className="shrink-0">
-              <Sparkles size={14} />
-              Compile
-            </Button>
+            {templateId === "TPL_COMPANY_SPRINT" && (
+              <div className="space-y-1">
+                <label
+                  htmlFor="jd-sprint-textarea"
+                  className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                >
+                  Paste the job description
+                </label>
+                <textarea
+                  id="jd-sprint-textarea"
+                  rows={5}
+                  maxLength={8000}
+                  value={jdText}
+                  onChange={(e) => setJdText(e.target.value)}
+                  placeholder="Paste at least 40 characters from the target role's job description..."
+                  className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-[12.5px] leading-[1.5] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
+                />
+              </div>
+            )}
           </form>
 
           {/* Collapsible Anonymized Learner Context Packet */}

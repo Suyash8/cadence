@@ -8,6 +8,12 @@ export type BridgeTemplateId =
   | "TPL_COMPANY_SPRINT"
   | "TPL_CUSTOM_TOPIC";
 
+export function generateModeForTemplate(
+  templateId: BridgeTemplateId,
+): "drill_pack" | "jd_sprint" {
+  return templateId === "TPL_COMPANY_SPRINT" ? "jd_sprint" : "drill_pack";
+}
+
 export interface BridgeTemplateMeta {
   id: BridgeTemplateId;
   shortLabel: string;
