@@ -20,6 +20,16 @@ npm-debug.log*
 *.sqlite
 .pglite/
 pgdata/
+.cadence-local-db/
+
+# Local specs, prompts, patches, and helper scripts
+*.patch
+*.diff
+CADENCE-*.md
+Cadence-*.md
+cadence-*.md
+cadence-*.pdf
+commit.sh
 
 # OS
 .DS_Store
