@@ -194,7 +194,10 @@ export async function POST(req: Request): Promise<Response> {
     }
   }
 
-  if (!primaryAllowed) {
+  // P1-5: Never fire the tier paywall inside a Starter user's very first drill;
+  // let them complete one full loop before gating deeper tiers.
+  const isFirstDrillGrace = entitlement.tier === "starter" && entitlement.drillsToday === 0;
+  if (!primaryAllowed && !isFirstDrillGrace) {
     return NextResponse.json(
       {
         code: "ENTITLEMENT_REQUIRED",
