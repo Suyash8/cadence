@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Database, Play, RotateCcw, Terminal } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FsrsBar } from "@/components/studio/FsrsBar";
+import { SqlDiffGrid } from "@/components/studio/SqlDiffGrid";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Kbd } from "@/components/ui/Kbd";
+import { SegmentedTabs } from "@/components/ui/Tabs";
+import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
+import { DEFAULT_SQL_TRAPS, diffSqlResult, type SqlDiffResult } from "@/lib/ux/sqlCellDiff";
 import { apiFetch, makeClientEventId } from "./api-client";
 import { CodeEditor } from "./CodeEditor";
 import {
-  formatSqlCellValue,
   runSqlDrillQuery,
   type SqlDrillRunOutcome,
   type SqlDrillSpec,
@@ -33,13 +41,41 @@ export function warmBrowserPglite(): Promise<void> {
     .catch(() => undefined);
 }
 
-const SQL_FAILURE_TAGS = [
-  "sql_join_logic",
-  "wrong_pattern",
-  "edge_case_overflow",
-  "careless_read",
-  "timeout",
-] as const;
+function resetBrowserPglite(): void {
+  browserPglitePromise = null;
+}
+
+interface ParsedSchemaTable {
+  name: string;
+  columns: Array<{ name: string; pgType: string; key: "PK" | "FK" | "NONE" }>;
+}
+
+function parseDdlTables(ddl: string): ParsedSchemaTable[] {
+  const tables: ParsedSchemaTable[] = [];
+  const rx = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_."]+)\s*\(([\s\S]*?)\);/gi;
+  let match: RegExpExecArray | null;
+  while ((match = rx.exec(ddl)) !== null) {
+    const rawName = match[1]?.replace(/"/g, "") ?? "table";
+    const body = match[2] ?? "";
+    const cols: ParsedSchemaTable["columns"] = [];
+    for (const rawLine of body.split(",")) {
+      const line = rawLine.trim();
+      if (!line || /^(PRIMARY|FOREIGN|UNIQUE|CONSTRAINT|CHECK)\b/i.test(line)) continue;
+      const parts = line.split(/\s+/);
+      const colName = parts[0]?.replace(/"/g, "");
+      const pgType = (parts[1] ?? "text").toLowerCase();
+      if (!colName) continue;
+      const key: "PK" | "FK" | "NONE" = /PRIMARY\s+KEY/i.test(line)
+        ? "PK"
+        : /REFERENCES/i.test(line)
+          ? "FK"
+          : "NONE";
+      cols.push({ name: colName, pgType, key });
+    }
+    tables.push({ name: rawName, columns: cols });
+  }
+  return tables;
+}
 
 export function SqlDrillRunner({
   drill,
@@ -48,503 +84,421 @@ export function SqlDrillRunner({
 }: {
   drill: SqlDrillSpec;
   onAttemptLogged: () => void;
-  onFlagged: (itemId: string) => void;
+  onFlagged?: (itemId: string) => void;
 }) {
-  const [sqlText, setSqlText] = useState("-- Write your PostgreSQL SELECT query below\nSELECT ");
+  const [sqlText, setSqlText] = useState("-- Write your PostgreSQL query below\nSELECT ");
   const [running, setRunning] = useState(false);
-  const [pgliteBooted, setPgliteBooted] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [outcome, setOutcome] = useState<SqlDrillRunOutcome | null>(null);
+  const [cellDiff, setCellDiff] = useState<SqlDiffResult | null>(null);
+  const [explainLines, setExplainLines] = useState<string[] | null>(null);
+  const [outputTab, setOutputTab] = useState<"diff" | "plan" | "reference">("diff");
+  const [mobilePane, setMobilePane] = useState<"schema" | "query" | "diff">("query");
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [showReference, setShowReference] = useState(false);
-
-  const [timerRunning, setTimerRunning] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-
   const [logging, setLogging] = useState(false);
-  const [selectedTag, setSelectedTag] =
-    useState<(typeof SQL_FAILURE_TAGS)[number]>("sql_join_logic");
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
-  const [flagOpen, setFlagOpen] = useState(false);
-  const [flagReason, setFlagReason] = useState("");
   const activeDrillIdRef = useRef(drill.id);
   const runIdRef = useRef(0);
+
+  const parsedTables = useMemo(() => parseDdlTables(drill.schema_sql), [drill.schema_sql]);
+  const fsrsOptions = useMemo(
+    () => computeFsrsPreviews({ stability: 2.2, difficulty: 5.0, reps: 1, lapses: 0 }),
+    [],
+  );
 
   useEffect(() => {
     activeDrillIdRef.current = drill.id;
     runIdRef.current += 1;
     setRunning(false);
-    setSqlText("-- Write your PostgreSQL SELECT query below\nSELECT ");
+    setTimedOut(false);
+    setSqlText("-- Write your PostgreSQL query below\nSELECT ");
     setOutcome(null);
+    setCellDiff(null);
+    setExplainLines(null);
+    setOutputTab("diff");
     setHintsUsed(0);
-    setShowReference(false);
-    setTimerRunning(false);
     setElapsedSeconds(0);
     setFeedback(null);
-    setError(null);
-    setFlagOpen(false);
-    setFlagReason("");
+    void warmBrowserPglite();
   }, [drill.id]);
 
   useEffect(() => {
-    if (!timerRunning) return;
-    const id = window.setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
+    const id = window.setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(id);
-  }, [timerRunning]);
+  }, [drill.id]);
 
-  async function handleRunSql(): Promise<void> {
-    const reqDrill = drill;
-    const reqDrillId = drill.id;
-    const reqRunId = runIdRef.current + 1;
-    runIdRef.current = reqRunId;
-    setRunning(true);
-    setError(null);
-    setFeedback(null);
-    if (!timerRunning) {
-      setTimerRunning(true);
+  const handleRunSql = useCallback(
+    async (withExplain = false) => {
+      const reqDrill = drill;
+      const reqDrillId = drill.id;
+      const reqRunId = runIdRef.current + 1;
+      runIdRef.current = reqRunId;
+      setRunning(true);
+      setTimedOut(false);
+      setFeedback(null);
+
+      try {
+        const db = await getBrowserPglite();
+        if (activeDrillIdRef.current !== reqDrillId || runIdRef.current !== reqRunId) return;
+
+        // Hard 5,000ms timeout guard for runaway recursive CTEs
+        const timeoutPromise = new Promise<"TIMEOUT">((resolve) =>
+          setTimeout(() => resolve("TIMEOUT"), 5000),
+        );
+
+        const execPromise = runSqlDrillQuery(db, reqDrill, sqlText);
+        const raced = await Promise.race([execPromise, timeoutPromise]);
+
+        if (activeDrillIdRef.current !== reqDrillId || runIdRef.current !== reqRunId) return;
+
+        if (raced === "TIMEOUT") {
+          setTimedOut(true);
+          setOutcome({
+            ok: false,
+            error:
+              "PostgreSQL worker timed out after 5,000ms — likely an unbounded recursive CTE or Cartesian join.",
+            durationMs: 5000,
+          });
+          setCellDiff(null);
+          return;
+        }
+
+        setOutcome(raced);
+
+        if (raced.ok) {
+          const expectedCols =
+            reqDrill.expected_rows.length > 0
+              ? Object.keys(reqDrill.expected_rows[0] ?? {})
+              : raced.columns;
+          const diff = diffSqlResult(
+            raced.columns,
+            raced.rows,
+            expectedCols,
+            reqDrill.expected_rows,
+            sqlText,
+            DEFAULT_SQL_TRAPS,
+            reqDrill.order_sensitive,
+          );
+          setCellDiff(diff);
+          setOutputTab(withExplain ? "plan" : "diff");
+          setMobilePane("diff");
+
+          if (withExplain) {
+            try {
+              const planRes = await db.query<{ "QUERY PLAN": string }>(
+                `EXPLAIN ANALYZE ${sqlText.replace(/;\s*$/, "")}`,
+              );
+              setExplainLines(planRes.rows.map((r) => String(r["QUERY PLAN"] ?? "")));
+            } catch {
+              setExplainLines(["EXPLAIN ANALYZE unavailable for this statement."]);
+            }
+          }
+        } else {
+          setCellDiff(null);
+          setMobilePane("diff");
+        }
+      } catch (err) {
+        setOutcome({
+          ok: false,
+          error: err instanceof Error ? err.message : "Failed to initialize PGlite worker.",
+          durationMs: 0,
+        });
+      } finally {
+        if (activeDrillIdRef.current === reqDrillId && runIdRef.current === reqRunId) {
+          setRunning(false);
+        }
+      }
+    },
+    [drill, sqlText],
+  );
+
+  // Keyboard bindings: Cmd+Enter runs SQL, Cmd+Shift+E runs EXPLAIN ANALYZE
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        void handleRunSql(false);
+      } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        void handleRunSql(true);
+      }
     }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [handleRunSql]);
 
-    try {
-      const db = await getBrowserPglite();
-      if (activeDrillIdRef.current !== reqDrillId || runIdRef.current !== reqRunId) {
-        return;
-      }
-      setPgliteBooted(true);
-      const result = await runSqlDrillQuery(db, reqDrill, sqlText);
-      if (activeDrillIdRef.current !== reqDrillId || runIdRef.current !== reqRunId) {
-        return;
-      }
-      setOutcome(result);
-    } catch (err) {
-      if (activeDrillIdRef.current !== reqDrillId || runIdRef.current !== reqRunId) {
-        return;
-      }
-      setOutcome({
-        ok: false,
-        error: err instanceof Error ? err.message : "Failed to initialize in-browser PGlite.",
-        durationMs: 0,
-      });
-    } finally {
-      if (activeDrillIdRef.current === reqDrillId && runIdRef.current === reqRunId) {
-        setRunning(false);
-      }
-    }
-  }
-
-  function handleRevealHint(): void {
-    if (!showReference) {
-      setShowReference(true);
-      setHintsUsed((h) => Math.max(1, h + 1));
-    }
-  }
-
-  async function handleLogAttempt(solved: boolean): Promise<void> {
+  async function handleCommitFsrs(grade: FsrsGrade) {
     setLogging(true);
-    setError(null);
-    setFeedback(null);
-
-    const elapsedMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
-    const isVerifiedSolve = solved && Boolean(outcome?.ok && outcome.matched);
-    const res = await apiFetch<{ duplicate: boolean }>("/api/attempts", {
+    const solved = grade >= 2 && Boolean(cellDiff?.passed);
+    const tier = grade === 1 ? "T3" : hintsUsed > 0 ? "T2" : "T1";
+    const res = await apiFetch("/api/attempts", {
       method: "POST",
       body: {
-        clientEventId: makeClientEventId(`sql-${drill.id}`),
+        clientEventId: makeClientEventId("sql"),
         itemId: drill.id,
-        subskills: drill.subskills,
-        archetype: drill.archetype,
-        difficultyElo: drill.difficulty_elo,
-        parMinutes: drill.par_minutes,
-        tier: isVerifiedSolve ? "T1" : "T3",
+        tier,
         solved,
         hintsUsed,
-        elapsedMinutes,
-        timed: timerRunning || elapsedSeconds > 0,
-        failureTags: solved ? [] : [selectedTag],
-        patternCorrect: solved ? true : selectedTag !== "wrong_pattern",
+        elapsedMinutes: Math.max(1, Math.round(elapsedSeconds / 60)),
+        timed: true,
+        failureTags: solved ? [] : ["sql_join_logic"],
       },
     });
     setLogging(false);
-
-    if (!res.ok) {
-      setError(res.error ?? "Failed to log SQL drill attempt.");
-      return;
-    }
-
-    setTimerRunning(false);
-    setFeedback(
-      solved
-        ? `Logged ${isVerifiedSolve ? "T1 PGlite-verified" : "T3"} solve for ${drill.title}.`
-        : `Logged failed attempt (${selectedTag}) to telemetry & mistake log.`,
-    );
-    onAttemptLogged();
-  }
-
-  async function handleFlag(): Promise<void> {
-    const trimmed = flagReason.trim();
-    if (!trimmed) return;
-    setLogging(true);
-    const res = await apiFetch("/api/content/flag", {
-      method: "POST",
-      body: { itemId: drill.id, reason: trimmed },
-    });
-    setLogging(false);
     if (res.ok) {
-      onFlagged(drill.id);
+      setFeedback("Saved recall grade and updated your Skill DAG.");
+      onAttemptLogged();
     } else {
-      setError(res.error ?? "Failed to flag SQL drill.");
+      setFeedback(res.error ?? "Failed to save attempt.");
     }
   }
 
-  const mm = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
-  const ss = String(elapsedSeconds % 60).padStart(2, "0");
-  const expectedCols = drill.expected_rows[0] ? Object.keys(drill.expected_rows[0]) : [];
+  const expectedCols = useMemo(
+    () =>
+      drill.expected_rows.length > 0
+        ? Object.keys(drill.expected_rows[0] ?? {})
+        : outcome?.ok
+          ? outcome.columns
+          : [],
+    [drill.expected_rows, outcome],
+  );
 
   return (
-    <div className="cadence-card p-4 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-base font-semibold m-0">{drill.title}</h3>
-          <div
-            className="text-xs font-mono-tabular mt-0.5 flex flex-wrap gap-2"
-            style={{ color: "var(--text-muted)" }}
-          >
-            <span>{drill.subskills.join(", ")}</span>
-            <span>· Elo {drill.difficulty_elo}</span>
-            <span>· Par {drill.par_minutes}m</span>
-            <span>· {drill.order_sensitive ? "ORDER SENSITIVE" : "ORDER INSENSITIVE"}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs">
-          <span
-            className="font-mono-tabular font-semibold px-2 py-1 rounded border"
-            style={{ borderColor: "var(--border-subtle)" }}
-          >
-            {mm}:{ss}
-          </span>
-          <button
-            type="button"
-            onClick={() => setTimerRunning((v) => !v)}
-            className="px-2.5 py-1 rounded border cursor-pointer"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--text-ink)",
-            }}
-          >
-            {timerRunning ? "Pause" : "Start Timer"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setFlagOpen((v) => !v)}
-            className="px-2.5 py-1 rounded border cursor-pointer"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--text-muted)",
-            }}
-          >
-            Flag Item
-          </button>
-        </div>
-      </div>
-
-      {flagOpen && (
-        <div
-          className="p-2.5 rounded border flex flex-wrap items-center gap-2 text-xs"
-          style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
-        >
-          <input
-            type="text"
-            aria-label="Reason for flagging SQL drill"
-            placeholder="Reason (e.g. ambiguous expected output)..."
-            value={flagReason}
-            onChange={(e) => setFlagReason(e.target.value)}
-            className="flex-1 min-w-48 px-2 py-1 rounded border"
-            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-          />
-          <button
-            type="button"
-            disabled={logging || !flagReason.trim()}
-            onClick={() => void handleFlag()}
-            className="px-2.5 py-1 rounded border cursor-pointer font-medium"
-            style={{ borderColor: "var(--status-weak)", color: "var(--status-weak)" }}
-          >
-            Confirm Flag
-          </button>
-        </div>
-      )}
-
-      <p className="text-sm m-0">{drill.prompt}</p>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
-        <details
-          open
-          className="p-2.5 rounded border"
-          style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
-        >
-          <summary className="cursor-pointer font-semibold">Schema & Seed SQL</summary>
-          <pre className="mt-2 mb-0 overflow-x-auto font-mono-tabular text-[11px] whitespace-pre-wrap">
-            {`${drill.schema_sql}\n\n${drill.seed_sql}`}
-          </pre>
-        </details>
-
-        <details
-          open
-          className="p-2.5 rounded border"
-          style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
-        >
-          <summary className="cursor-pointer font-semibold">
-            Expected Output ({drill.expected_rows.length} rows)
-          </summary>
-          {expectedCols.length === 0 ? (
-            <p className="mt-2 mb-0" style={{ color: "var(--text-muted)" }}>
-              0 expected rows.
-            </p>
-          ) : (
-            <div className="cadence-table-wrap mt-2 max-h-40">
-              <table className="w-full text-left text-[11px] font-mono-tabular">
-                <thead>
-                  <tr className="border-b" style={{ borderColor: "var(--border-subtle)" }}>
-                    {expectedCols.map((col) => (
-                      <th key={col} scope="col" className="py-1 pr-2">
-                        {col}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {drill.expected_rows.slice(0, 8).map((row, idx) => (
-                    <tr
-                      key={idx}
-                      className="border-b last:border-b-0"
-                      style={{ borderColor: "var(--border-subtle)" }}
-                    >
-                      {expectedCols.map((col) => (
-                        <td key={col} className="py-1 pr-2">
-                          {formatSqlCellValue(row[col])}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </details>
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-medium">
-            PostgreSQL Editor (PGlite WASM {pgliteBooted ? "ready" : "loads on run"})
-          </span>
-          <span className="font-mono-tabular" style={{ color: "var(--text-muted)" }}>
-            Hints used: {hintsUsed}
-          </span>
-        </div>
-        <CodeEditor
-          value={sqlText}
-          language="sql"
-          ariaLabel={`SQL solution for ${drill.title}`}
-          minHeight={180}
-          onChange={(next) => {
-            setSqlText(next);
-            if (!timerRunning && next.trim().length > 48) {
-              setTimerRunning(true);
-            }
-          }}
+    <div className="flex h-full flex-col bg-[var(--bg-canvas)]">
+      {/* Mobile 3-Segment Switcher (<1024px) */}
+      <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 lg:hidden">
+        <SegmentedTabs
+          ariaLabel="SQL studio view"
+          value={mobilePane}
+          onChange={(v) => setMobilePane(v as "schema" | "query" | "diff")}
+          tabs={[
+            { id: "schema", label: "Schema" },
+            { id: "query", label: "Query" },
+            { id: "diff", label: "Diff" },
+          ]}
         />
+        <Button variant="primary" size="sm" loading={running} onClick={() => void handleRunSql(false)}>
+          <Play size={13} />
+          Run
+        </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <button
-          type="button"
-          disabled={running}
-          onClick={() => void handleRunSql()}
-          className="px-3.5 py-1.5 rounded font-semibold cursor-pointer"
-          style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
+      {/* Main Split: 220px Schema Explorer + 1fr SQL Editor & Cell Diff */}
+      <div className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-[220px_1fr]">
+        {/* Left 220px Schema Explorer */}
+        <aside
+          className={`border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-y-auto p-3 space-y-3 ${
+            mobilePane === "schema" ? "block" : "hidden lg:block"
+          }`}
         >
-          {running ? "Running PGlite..." : "Run & Verify in Browser (PGlite)"}
-        </button>
-
-        <button
-          type="button"
-          onClick={handleRevealHint}
-          disabled={showReference}
-          className="px-3 py-1.5 rounded border cursor-pointer"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
-            color: "var(--text-ink)",
-          }}
-        >
-          {showReference ? "Reference Shown (Hint 1)" : "Reveal Reference Query (+1 Hint)"}
-        </button>
-
-        <button
-          type="button"
-          disabled={logging || !(outcome?.ok && outcome.matched)}
-          onClick={() => void handleLogAttempt(true)}
-          className="px-3 py-1.5 rounded border font-semibold cursor-pointer disabled:opacity-50"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--status-confirmed)",
-            color: "var(--status-confirmed)",
-          }}
-        >
-          Log Verified Solve (T1)
-        </button>
-      </div>
-
-      {showReference && (
-        <div
-          className="p-2.5 rounded border text-xs"
-          style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
-        >
-          <div className="font-semibold mb-1" style={{ color: "var(--status-provisional)" }}>
-            Reference Query (Hint Used)
-          </div>
-          <pre className="m-0 font-mono-tabular whitespace-pre-wrap">{drill.reference_query}</pre>
-        </div>
-      )}
-
-      {outcome && (
-        <div
-          className="p-3 rounded border space-y-2 text-xs"
-          style={{
-            backgroundColor: "var(--bg-canvas)",
-            borderColor:
-              outcome.ok && outcome.matched
-                ? "var(--status-confirmed)"
-                : outcome.ok
-                  ? "var(--status-provisional)"
-                  : "var(--status-weak)",
-          }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tabular">
-            <strong
-              style={{
-                color:
-                  outcome.ok && outcome.matched
-                    ? "var(--status-confirmed)"
-                    : outcome.ok
-                      ? "var(--status-provisional)"
-                      : "var(--status-weak)",
-              }}
-            >
-              {outcome.ok
-                ? outcome.matched
-                  ? "VERIFIED PASS — Exact normalized match"
-                  : `RESULT MISMATCH — ${outcome.actualCount} actual vs ${outcome.expectedCount} expected`
-                : "SQL ERROR"}
-            </strong>
-            <span style={{ color: "var(--text-muted)" }}>{outcome.durationMs} ms</span>
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 type-micro text-[var(--text-muted)]">
+              <Database size={12} />
+              SCHEMA EXPLORER
+            </span>
+            <Badge variant="neutral">PG 16</Badge>
           </div>
 
-          {!outcome.ok && (
-            <pre
-              className="m-0 font-mono-tabular whitespace-pre-wrap"
-              style={{ color: "var(--status-weak)" }}
-            >
-              {outcome.error}
-            </pre>
-          )}
+          <p className="m-0 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
+            {drill.prompt}
+          </p>
 
-          {outcome.ok && outcome.firstMismatch && (
-            <div className="font-mono-tabular" style={{ color: "var(--status-provisional)" }}>
-              {outcome.firstMismatch}
-            </div>
-          )}
-
-          {outcome.ok && outcome.rows.length > 0 && (
-            <div
-              tabIndex={0}
-              role="region"
-              aria-label="Actual PGlite query result"
-              className="cadence-table-wrap border rounded max-h-48"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              <table className="w-full text-left text-[11px] font-mono-tabular">
-                <thead>
-                  <tr className="border-b" style={{ borderColor: "var(--border-subtle)" }}>
-                    {outcome.columns.map((col) => (
-                      <th key={col} scope="col" className="py-1 px-2">
-                        {col}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {outcome.rows.slice(0, 25).map((row, idx) => (
-                    <tr
-                      key={idx}
-                      className="border-b last:border-b-0"
-                      style={{ borderColor: "var(--border-subtle)" }}
+          <div className="space-y-2.5">
+            {parsedTables.map((tbl) => (
+              <div
+                key={tbl.name}
+                className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] overflow-hidden"
+              >
+                <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-[11.5px] font-semibold text-[var(--text-ink)]">
+                  {tbl.name}
+                </div>
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {tbl.columns.map((col) => (
+                    <div
+                      key={col.name}
+                      className="flex items-center justify-between gap-1 px-2.5 py-1 font-mono text-[11px]"
                     >
-                      {outcome.columns.map((col) => (
-                        <td key={col} className="py-1 px-2">
-                          {formatSqlCellValue(row[col])}
-                        </td>
-                      ))}
-                    </tr>
+                      <span className="truncate text-[var(--text-ink)]">{col.name}</span>
+                      <span className="flex items-center gap-1 shrink-0">
+                        {col.key !== "NONE" && (
+                          <span className="rounded bg-[var(--brand-soft)] px-1 text-[9.5px] font-semibold text-[var(--brand-text)]">
+                            {col.key}
+                          </span>
+                        )}
+                        <span className="text-[var(--text-muted)]">{col.pgType}</span>
+                      </span>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {onFlagged && (
+            <button
+              type="button"
+              onClick={() => onFlagged(drill.id)}
+              className="text-[11.5px] text-[var(--text-muted)] hover:text-[var(--text-ink)] bg-transparent border-0 p-0 cursor-pointer"
+            >
+              Report schema issue
+            </button>
           )}
-        </div>
-      )}
+        </aside>
 
-      <div
-        className="pt-2 border-t flex flex-wrap items-center gap-2 text-xs"
-        style={{ borderColor: "var(--border-subtle)" }}
-      >
-        <label htmlFor={`fail-tag-${drill.id}`} style={{ color: "var(--text-muted)" }}>
-          Stuck? Log failure with tag:
-        </label>
-        <select
-          id={`fail-tag-${drill.id}`}
-          value={selectedTag}
-          onChange={(e) => setSelectedTag(e.target.value as (typeof SQL_FAILURE_TAGS)[number])}
-          className="px-2 py-1 rounded border font-mono-tabular"
-          style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
-        >
-          {SQL_FAILURE_TAGS.map((tag) => (
-            <option key={tag} value={tag}>
-              {tag}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          disabled={logging}
-          onClick={() => void handleLogAttempt(false)}
-          className="px-2.5 py-1 rounded border cursor-pointer"
-          style={{ borderColor: "var(--status-weak)", color: "var(--status-weak)" }}
-        >
-          Log Failed Attempt
-        </button>
-      </div>
-
-      {error && (
-        <div role="alert" className="text-xs" style={{ color: "var(--status-weak)" }}>
-          {error}
-        </div>
-      )}
-      {feedback && (
+        {/* Right: SQL Editor + Cell Diff Console */}
         <div
-          role="status"
-          aria-live="polite"
-          className="text-xs"
-          style={{ color: "var(--status-confirmed)" }}
+          className={`flex flex-col min-w-0 min-h-0 ${
+            mobilePane === "schema" ? "hidden lg:flex" : "flex"
+          }`}
         >
-          {feedback}
+          {/* 40px Editor Toolbar */}
+          <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[12px] font-semibold text-[var(--text-ink)]">
+                PostgreSQL 16 (PGlite)
+              </span>
+              <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
+                {drill.order_sensitive ? "Order-sensitive" : "Order-independent"}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void handleRunSql(true)}
+                disabled={running}
+              >
+                <Terminal size={13} />
+                EXPLAIN
+                <Kbd>⌘⇧E</Kbd>
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                loading={running}
+                onClick={() => void handleRunSql(false)}
+              >
+                <Play size={13} />
+                Run SQL
+                <Kbd className="bg-white/15 border-white/25 text-white">⌘↵</Kbd>
+              </Button>
+            </div>
+          </div>
+
+          {/* SQL CodeMirror Editor */}
+          <div
+            className={`flex-1 min-h-[200px] overflow-auto ${
+              mobilePane === "diff" ? "hidden lg:block" : "block"
+            }`}
+          >
+            <CodeEditor value={sqlText} onChange={setSqlText} language="sql" />
+          </div>
+
+          {/* Output Tabs & Cell Diff Grid */}
+          <div
+            className={`border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] ${
+              mobilePane === "query" ? "hidden lg:block" : "block"
+            }`}
+          >
+            <div className="flex h-9 items-center justify-between px-3 border-b border-[var(--border-hairline)]">
+              <div className="flex items-center gap-3">
+                {(
+                  [
+                    { id: "diff", label: "Cell Diff" },
+                    { id: "plan", label: "EXPLAIN ANALYZE" },
+                    { id: "reference", label: "Reference SQL" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setOutputTab(t.id);
+                      if (t.id === "reference") setHintsUsed((h) => Math.max(1, h));
+                    }}
+                    className={`h-9 border-b-2 bg-transparent px-1 text-[12px] font-medium cursor-pointer border-x-0 border-t-0 ${
+                      outputTab === t.id
+                        ? "border-b-[var(--brand-fill)] text-[var(--text-ink)]"
+                        : "border-b-transparent text-[var(--text-muted)] hover:text-[var(--text-ink)]"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              {timedOut && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    resetBrowserPglite();
+                    setTimedOut(false);
+                    void warmBrowserPglite();
+                  }}
+                >
+                  <RotateCcw size={12} />
+                  Reset worker
+                </Button>
+              )}
+            </div>
+
+            {outputTab === "diff" && (
+              <>
+                {!outcome ? (
+                  <div className="px-4 py-6 text-[13px] text-[var(--text-muted)]">
+                    Run query (<Kbd hideOnTouch={false}>⌘↵</Kbd>) to inspect deterministic cell
+                    diff.
+                  </div>
+                ) : !outcome.ok ? (
+                  <div
+                    role="alert"
+                    className="bg-[var(--status-weak-soft)] px-4 py-3 font-mono text-[12.5px] text-[var(--status-weak)]"
+                  >
+                    {outcome.error}
+                  </div>
+                ) : cellDiff ? (
+                  <SqlDiffGrid
+                    diff={cellDiff}
+                    latencyMs={Math.max(1, Math.round(outcome.durationMs))}
+                    columns={expectedCols}
+                  />
+                ) : null}
+              </>
+            )}
+
+            {outputTab === "plan" && (
+              <pre className="m-0 max-h-[220px] overflow-auto bg-[var(--bg-canvas)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-secondary)]">
+                {explainLines
+                  ? explainLines.join("\n")
+                  : "Press ⌘⇧E or click EXPLAIN to inspect the PostgreSQL query plan."}
+              </pre>
+            )}
+
+            {outputTab === "reference" && (
+              <pre className="m-0 max-h-[220px] overflow-auto bg-[var(--bg-canvas)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)]">
+                {drill.reference_query}
+              </pre>
+            )}
+
+            {feedback && (
+              <div className="border-t border-[var(--border-hairline)] bg-[var(--status-confirmed-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--status-confirmed)]">
+                {feedback}
+              </div>
+            )}
+
+            {/* Live FSRS Rating Bar once query has been run */}
+            {outcome?.ok && (
+              <FsrsBar
+                options={fsrsOptions}
+                disabled={logging}
+                onRate={(g) => void handleCommitFsrs(g)}
+              />
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
