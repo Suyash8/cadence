@@ -13,11 +13,7 @@
         "Private: stack, registers, PC, TLS, errno",
         "Process-level signals affect handlers shared across threads, though signal masks are per-thread"
       ],
-      "tags": [
-        "os",
-        "threads",
-        "address-space"
-      ],
+      "tags": ["os", "threads", "address-space"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -33,11 +29,7 @@
         "Process switch changes virtual memory root (CR3) and invalidates TLB without PCID",
         "Thread switch keeps the same page table and TLB mappings"
       ],
-      "tags": [
-        "os",
-        "context-switch",
-        "tlb"
-      ],
+      "tags": ["os", "context-switch", "tlb"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -53,11 +45,7 @@
         "Shared physical frames are marked read-only to trap writes",
         "Page fault allocates a private copy lazily on first write"
       ],
-      "tags": [
-        "os",
-        "fork",
-        "copy-on-write"
-      ],
+      "tags": ["os", "fork", "copy-on-write"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -73,11 +61,7 @@
         "Orphan = running, parent gone, reparented to init/subreaper",
         "Ignoring SIGCHLD or using waitpid(WNOHANG) prevents zombie accumulation"
       ],
-      "tags": [
-        "os",
-        "zombie",
-        "orphan"
-      ],
+      "tags": ["os", "zombie", "orphan"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -93,11 +77,7 @@
         "M:N offers tiny stacks and fast user-space scheduling",
         "M:N runtimes pair event loops (epoll/kqueue) with thread handoff on blocking calls"
       ],
-      "tags": [
-        "os",
-        "green-threads",
-        "concurrency"
-      ],
+      "tags": ["os", "green-threads", "concurrency"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -113,11 +93,7 @@
         "Pointer validation and kernel security checks",
         "Spectre/Meltdown mitigations (like KPTI) add TLB flush overhead"
       ],
-      "tags": [
-        "os",
-        "syscall",
-        "kernel"
-      ],
+      "tags": ["os", "syscall", "kernel"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -133,11 +109,7 @@
         "Shared memory: zero-copy throughput, fastest latency",
         "Shared memory requires manual synchronization and memory barriers"
       ],
-      "tags": [
-        "os",
-        "ipc",
-        "shared-memory"
-      ],
+      "tags": ["os", "ipc", "shared-memory"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -153,11 +125,7 @@
         "MESI invalidation bounces the line between cores on every write",
         "Pad or align per-thread variables to cache-line size (64B)"
       ],
-      "tags": [
-        "os",
-        "cache-coherence",
-        "false-sharing"
-      ],
+      "tags": ["os", "cache-coherence", "false-sharing"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -173,11 +141,7 @@
         "SJF / SRTF minimizes average turnaround and wait time",
         "SJF requires burst estimation and risks starving long jobs"
       ],
-      "tags": [
-        "os",
-        "scheduling",
-        "sjf"
-      ],
+      "tags": ["os", "scheduling", "sjf"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -193,11 +157,7 @@
         "CPU-bound jobs sink to lower queues with larger quanta (fewer switches)",
         "Periodic priority boost prevents starvation and adapts to phase changes"
       ],
-      "tags": [
-        "os",
-        "mlfq",
-        "scheduling"
-      ],
+      "tags": ["os", "mlfq", "scheduling"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -213,11 +173,7 @@
         "Red-black tree ordered by vruntime picks the minimum-vruntime task",
         "Dynamic time slice prevents excessive preemption as runnable count grows"
       ],
-      "tags": [
-        "os",
-        "cfs",
-        "linux"
-      ],
+      "tags": ["os", "cfs", "linux"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -233,11 +189,7 @@
         "Priority inheritance boosts lock holder L dynamically to H's priority",
         "Priority ceiling avoids chained blocking and mutual deadlocks"
       ],
-      "tags": [
-        "os",
-        "priority-inversion",
-        "realtime"
-      ],
+      "tags": ["os", "priority-inversion", "realtime"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -253,11 +205,7 @@
         "Strict pinning risks idle cores under bursty workloads",
         "Per-core runqueues + work stealing balance locality and utilization"
       ],
-      "tags": [
-        "os",
-        "cpu-affinity",
-        "smp"
-      ],
+      "tags": ["os", "cpu-affinity", "smp"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -273,11 +221,7 @@
         "Too large -> high tail response latency (FIFO behavior)",
         "Rule of thumb: ~80% of CPU bursts should complete within one quantum"
       ],
-      "tags": [
-        "os",
-        "round-robin",
-        "quantum"
-      ],
+      "tags": ["os", "round-robin", "quantum"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -293,11 +237,7 @@
         "Cooperative: explicit yield points, zero involuntary preemption overhead",
         "Modern Go/Tokio hybrids add async preemption or yield checks in function prologues"
       ],
-      "tags": [
-        "os",
-        "preemption",
-        "tail-latency"
-      ],
+      "tags": ["os", "preemption", "tail-latency"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -313,11 +253,7 @@
         "Cross-socket migration incurs remote NUMA hops",
         "Pin worker pools per NUMA node or interleave shared read-only structures"
       ],
-      "tags": [
-        "os",
-        "numa",
-        "scheduling"
-      ],
+      "tags": ["os", "numa", "scheduling"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -333,11 +269,7 @@
         "Hierarchical page tables omit unmapped subtrees",
         "Tradeoff: hardware page-table walker needs up to 4–5 memory reads on a TLB miss"
       ],
-      "tags": [
-        "os",
-        "paging",
-        "virtual-memory"
-      ],
+      "tags": ["os", "paging", "virtual-memory"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -353,11 +285,7 @@
         "Requires synchronous IPIs (TLB shootdown) across active sibling cores",
         "Batching unmaps and avoiding frequent mprotect/munmap reduces IPI storms"
       ],
-      "tags": [
-        "os",
-        "tlb",
-        "shootdown"
-      ],
+      "tags": ["os", "tlb", "shootdown"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -373,11 +301,7 @@
         "Major fault: requires synchronous disk/swap read",
         "High major faults cause severe tail latency spikes"
       ],
-      "tags": [
-        "os",
-        "page-fault",
-        "virtual-memory"
-      ],
+      "tags": ["os", "page-fault", "virtual-memory"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -393,11 +317,7 @@
         "Clock sweep clears R=1 on first pass, evicts on R=0",
         "Linux uses Two-List Clock (active/inactive) to handle scan resistance"
       ],
-      "tags": [
-        "os",
-        "page-replacement",
-        "clock"
-      ],
+      "tags": ["os", "page-replacement", "clock"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -413,11 +333,7 @@
         "Risk: background/direct compaction pauses and CoW amplification",
         "Redis/databases often recommend disabling THP or using madvise"
       ],
-      "tags": [
-        "os",
-        "hugepages",
-        "tlb"
-      ],
+      "tags": ["os", "hugepages", "tlb"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -433,11 +349,7 @@
         "External = unusable small gaps between allocated chunks",
         "Paging eliminates external fragmentation for physical RAM frames"
       ],
-      "tags": [
-        "os",
-        "fragmentation",
-        "allocators"
-      ],
+      "tags": ["os", "fragmentation", "allocators"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -453,11 +365,7 @@
         "No aliasing if index_bits <= page_offset_bits (or OS page coloring)",
         "Larger L1 caches increase associativity to keep index bits <= 12"
       ],
-      "tags": [
-        "os",
-        "cpu-cache",
-        "vipt"
-      ],
+      "tags": ["os", "cpu-cache", "vipt"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -473,11 +381,7 @@
         "Sum(WSS) > RAM leads to continuous major page faults",
         "Admission control swaps out processes rather than degrading all"
       ],
-      "tags": [
-        "os",
-        "thrashing",
-        "working-set"
-      ],
+      "tags": ["os", "thrashing", "working-set"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -493,11 +397,7 @@
         "All four must hold simultaneously for deadlock",
         "Global lock ordering is the most common practical prevention"
       ],
-      "tags": [
-        "os",
-        "deadlock",
-        "coffman"
-      ],
+      "tags": ["os", "deadlock", "coffman"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -513,11 +413,7 @@
         "Atomic unlock+sleep closes the lost-wakeup race window",
         "Always check the shared state predicate under the lock"
       ],
-      "tags": [
-        "os",
-        "condition-variable",
-        "mesa"
-      ],
+      "tags": ["os", "condition-variable", "mesa"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -533,11 +429,7 @@
         "Futexes take an uncontended atomic fast-path in user space, sleeping in kernel only on contention",
         "Adaptive mutexes spin briefly if the owner is running, then sleep"
       ],
-      "tags": [
-        "os",
-        "futex",
-        "spinlock"
-      ],
+      "tags": ["os", "futex", "spinlock"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -553,11 +445,7 @@
         "Livelock: burning CPU retrying and backing off in lockstep",
         "Starvation: unfair policy skips one thread repeatedly; fix with randomized backoff or fair queuing"
       ],
-      "tags": [
-        "os",
-        "livelock",
-        "starvation"
-      ],
+      "tags": ["os", "livelock", "starvation"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -573,11 +461,7 @@
         "RWLock reader counters still cause cache-line contention on multicore",
         "RCU gives zero-overhead lock-free reads for mostly-read structures"
       ],
-      "tags": [
-        "os",
-        "rwlock",
-        "rcu"
-      ],
+      "tags": ["os", "rwlock", "rcu"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -593,11 +477,7 @@
         "TTAS spins locally on Shared reads until unlock, then suffers thundering herd",
         "MCS provides FIFO fairness and O(1) cache-line invalidation per handoff"
       ],
-      "tags": [
-        "os",
-        "mcs-lock",
-        "spinlocks"
-      ],
+      "tags": ["os", "mcs-lock", "spinlocks"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -613,11 +493,7 @@
         "Ownership enables priority inheritance and recursive detection",
         "Semaphores lack ownership and are suited for producer/consumer signaling"
       ],
-      "tags": [
-        "os",
-        "semaphore",
-        "mutex"
-      ],
+      "tags": ["os", "semaphore", "mutex"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -633,11 +509,7 @@
         "ABA fools pointer-value CAS when an address is recycled",
         "Mitigate via generation tags (DWCAS), hazard pointers, or epoch reclamation"
       ],
-      "tags": [
-        "os",
-        "lock-free",
-        "aba"
-      ],
+      "tags": ["os", "lock-free", "aba"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -653,11 +525,7 @@
         "Inode holds metadata (permissions, size, block pointers), not the filename",
         "Hard link shares inode; symlink stores target path and can dangle"
       ],
-      "tags": [
-        "os",
-        "filesystem",
-        "inodes"
-      ],
+      "tags": ["os", "filesystem", "inodes"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -673,11 +541,7 @@
         "fsync() flushes data + metadata + parent directory if newly created",
         "fdatasync() omits non-essential metadata (timestamps) when size is unchanged"
       ],
-      "tags": [
-        "os",
-        "fsync",
-        "durability"
-      ],
+      "tags": ["os", "fsync", "durability"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -693,11 +557,7 @@
         "Write-ahead journal logs metadata intent + commit marker first",
         "`data=ordered` flushes data blocks before committing metadata to avoid stale reads"
       ],
-      "tags": [
-        "os",
-        "journaling",
-        "crash-consistency"
-      ],
+      "tags": ["os", "journaling", "crash-consistency"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -713,11 +573,7 @@
         "mmap(): zero-copy access but unpredictable page-fault stalls and hard error handling",
         "O_DIRECT: DB manages its own buffer pool; requires aligned buffers/offsets"
       ],
-      "tags": [
-        "os",
-        "o_direct",
-        "mmap"
-      ],
+      "tags": ["os", "o_direct", "mmap"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -733,11 +589,7 @@
         "read+write = 4 copies, 4 privilege transitions",
         "sendfile() + scatter-gather DMA eliminates user-space copies completely"
       ],
-      "tags": [
-        "os",
-        "zero-copy",
-        "sendfile"
-      ],
+      "tags": ["os", "zero-copy", "sendfile"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -753,11 +605,7 @@
         "io_uring uses shared memory SQ/CQ ring buffers",
         "Supports batched submissions, true async file I/O, and optional kernel polling"
       ],
-      "tags": [
-        "os",
-        "io_uring",
-        "async-io"
-      ],
+      "tags": ["os", "io_uring", "async-io"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -773,11 +621,7 @@
         "Random overwrites force FTL GC to copy live pages (write amplification)",
         "Sequential writes / TRIM align block erasures and extend SSD endurance"
       ],
-      "tags": [
-        "os",
-        "ssd",
-        "write-amplification"
-      ],
+      "tags": ["os", "ssd", "write-amplification"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -793,11 +637,7 @@
         "du walks directories, so deleted-but-open files disappear from du",
         "df reads superblock free blocks and still counts the unlinked open inode"
       ],
-      "tags": [
-        "os",
-        "unlink",
-        "fd"
-      ],
+      "tags": ["os", "unlink", "fd"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -813,11 +653,7 @@
         "3NF: no non-key -> non-key transitive dependency",
         "BCNF: left-hand side of every non-trivial FD is a superkey"
       ],
-      "tags": [
-        "dbms",
-        "normalization",
-        "bcnf"
-      ],
+      "tags": ["dbms", "normalization", "bcnf"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -833,11 +669,7 @@
         "Random UUIDv4 causes random B+Tree leaf splits and poor buffer hit rates",
         "BIGINT or UUIDv7 preserves sequential insert locality"
       ],
-      "tags": [
-        "dbms",
-        "keys",
-        "uuidv7"
-      ],
+      "tags": ["dbms", "keys", "uuidv7"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -853,11 +685,7 @@
         "Never denormalize without an explicit write-maintenance strategy",
         "Synchronous transaction updates vs. async outbox/CDC eventual consistency"
       ],
-      "tags": [
-        "dbms",
-        "denormalization",
-        "schema-design"
-      ],
+      "tags": ["dbms", "denormalization", "schema-design"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -873,11 +701,7 @@
         "BCNF guarantees lossless join but may forfeit single-table FD enforcement",
         "Cross-table FDs require triggers or application locks if split"
       ],
-      "tags": [
-        "dbms",
-        "functional-dependencies",
-        "3nf"
-      ],
+      "tags": ["dbms", "functional-dependencies", "3nf"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -893,11 +717,7 @@
         "`NOT IN (subquery)` returns zero rows if any element is NULL; prefer `NOT EXISTS`",
         "Use `IS DISTINCT FROM` or partial unique indexes for nullable keys"
       ],
-      "tags": [
-        "dbms",
-        "null",
-        "three-valued-logic"
-      ],
+      "tags": ["dbms", "null", "three-valued-logic"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -913,11 +733,7 @@
         "Class Table: normalized and strict, requires joins",
         "Concrete Table: isolated tables, hard cross-type FKs and UNIONs"
       ],
-      "tags": [
-        "dbms",
-        "inheritance",
-        "modeling"
-      ],
+      "tags": ["dbms", "inheritance", "modeling"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -933,11 +749,7 @@
         "JSONB keeps one row per entity while supporting containment (`@>`) GIN indexes",
         "Keep hot query/FK columns as first-class relational columns"
       ],
-      "tags": [
-        "dbms",
-        "eav",
-        "jsonb"
-      ],
+      "tags": ["dbms", "eav", "jsonb"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -953,11 +765,7 @@
         "Soft deletes require partial unique indexes and tenant/view filters everywhere",
         "Consider archive/tombstone tables when audit retention is needed without polluting hot tables"
       ],
-      "tags": [
-        "dbms",
-        "foreign-keys",
-        "soft-delete"
-      ],
+      "tags": ["dbms", "foreign-keys", "soft-delete"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -973,11 +781,7 @@
         "Constraints (CHECK, UNIQUE, FK) enforce structural C",
         "Weak isolation can break application Consistency (e.g. write skew)"
       ],
-      "tags": [
-        "dbms",
-        "acid",
-        "transactions"
-      ],
+      "tags": ["dbms", "acid", "transactions"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -993,11 +797,7 @@
         "Redo repeats history (even uncommitted changes) first, then Undo reverts losers",
         "Compensation Log Records (CLRs) make recovery idempotent across repeated crashes"
       ],
-      "tags": [
-        "dbms",
-        "wal",
-        "aries"
-      ],
+      "tags": ["dbms", "wal", "aries"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1013,11 +813,7 @@
         "Snapshot Isolation still allows Write Skew",
         "Serializable (SSI or 2PL+gap locks) prevents all four including Write Skew"
       ],
-      "tags": [
-        "dbms",
-        "isolation",
-        "write-skew"
-      ],
+      "tags": ["dbms", "isolation", "write-skew"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1033,11 +829,7 @@
         "InnoDB mixes MVCC snapshots on plain SELECT with gap locks on writes/FOR UPDATE",
         "Both need SERIALIZABLE (or explicit SELECT FOR UPDATE/constraints) for cross-row invariants"
       ],
-      "tags": [
-        "dbms",
-        "postgres",
-        "innodb"
-      ],
+      "tags": ["dbms", "postgres", "innodb"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1053,11 +845,7 @@
         "Preserves strict Durability (no ack before flush finishes)",
         "Trades microseconds of batching delay for orders-of-magnitude commit throughput"
       ],
-      "tags": [
-        "dbms",
-        "wal",
-        "group-commit"
-      ],
+      "tags": ["dbms", "wal", "group-commit"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1073,11 +861,7 @@
         "Atomic relative UPDATE or SELECT FOR UPDATE serializes row updates",
         "Optimistic version check (`WHERE version = ?`) detects stale writes safely"
       ],
-      "tags": [
-        "dbms",
-        "lost-update",
-        "read-committed"
-      ],
+      "tags": ["dbms", "lost-update", "read-committed"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1093,11 +877,7 @@
         "Outbox piggybacks event emission onto the local transaction's atomicity",
         "Consumers must handle at-least-once delivery idempotently"
       ],
-      "tags": [
-        "dbms",
-        "outbox",
-        "atomicity"
-      ],
+      "tags": ["dbms", "outbox", "atomicity"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1113,11 +893,7 @@
         "Coordinator crash leaves prepared participants blocked ('in-doubt')",
         "Microservices often prefer Sagas or Outbox over blocking distributed 2PC"
       ],
-      "tags": [
-        "dbms",
-        "2pc",
-        "distributed-transactions"
-      ],
+      "tags": ["dbms", "2pc", "distributed-transactions"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1133,11 +909,7 @@
         "Data/TIDs only at leaves -> smaller keys -> higher fanout in upper levels",
         "Linked leaf nodes make range scans O(log N + K) sequential traversals"
       ],
-      "tags": [
-        "dbms",
-        "b-plus-tree",
-        "indexing"
-      ],
+      "tags": ["dbms", "b-plus-tree", "indexing"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1153,11 +925,7 @@
         "Heap (Postgres): all indexes store TIDs directly, keeping PK and secondary lookup cost equal",
         "Random clustered PKs split pages frequently; Postgres HOT updates avoid secondary index churn when non-indexed cols change"
       ],
-      "tags": [
-        "dbms",
-        "clustered-index",
-        "heap-table"
-      ],
+      "tags": ["dbms", "clustered-index", "heap-table"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1173,11 +941,7 @@
         "Put high-selectivity equality columns before range/sort columns",
         "`INCLUDE` columns enable Index-Only Scans without bloating internal tree levels"
       ],
-      "tags": [
-        "dbms",
-        "composite-index",
-        "covering-index"
-      ],
+      "tags": ["dbms", "composite-index", "covering-index"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1193,11 +957,7 @@
         "B+Tree: predictable read latency, random 4–16 KiB page write amplification",
         "Leveled vs. Size-Tiered compaction trades space amplification against write amplification"
       ],
-      "tags": [
-        "dbms",
-        "lsm-tree",
-        "storage-engine"
-      ],
+      "tags": ["dbms", "lsm-tree", "storage-engine"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1213,11 +973,7 @@
         "Keyset pagination uses a tie-broken composite sort tuple for O(log N) seeks",
         "Requires a matching composite index on `(sort_col, unique_tie_breaker)`"
       ],
-      "tags": [
-        "dbms",
-        "pagination",
-        "indexing"
-      ],
+      "tags": ["dbms", "pagination", "indexing"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1233,11 +989,7 @@
         "Inserts/updates not matching the predicate pay zero index maintenance",
         "Query WHERE clause must syntactically imply the partial index predicate"
       ],
-      "tags": [
-        "dbms",
-        "partial-index",
-        "postgres"
-      ],
+      "tags": ["dbms", "partial-index", "postgres"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1253,11 +1005,7 @@
         "Visibility Map tracks heap pages guaranteed visible to all transactions",
         "Outdated Visibility Map (missing VACUUM) degrades Index-Only Scans into heap fetches"
       ],
-      "tags": [
-        "dbms",
-        "index-only-scan",
-        "visibility-map"
-      ],
+      "tags": ["dbms", "index-only-scan", "visibility-map"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1273,11 +1021,7 @@
         "GiST: spatial/range overlap (`&&`) and nearest-neighbor",
         "BRIN: min/max per page range; orders of magnitude smaller when data correlates with physical disk order"
       ],
-      "tags": [
-        "dbms",
-        "gin",
-        "brin"
-      ],
+      "tags": ["dbms", "gin", "brin"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1293,11 +1037,7 @@
         "Holding exclusive locks to commit eliminates dirty reads and cascading aborts",
         "Can deadlock, requiring waits-for cycle detection or timeouts"
       ],
-      "tags": [
-        "dbms",
-        "2pl",
-        "locking"
-      ],
+      "tags": ["dbms", "2pl", "locking"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1313,11 +1053,7 @@
         "Readers don't block writers; writers don't block readers",
         "Long-running transactions pin old snapshots and stall VACUUM/purge, causing table bloat"
       ],
-      "tags": [
-        "dbms",
-        "mvcc",
-        "vacuum"
-      ],
+      "tags": ["dbms", "mvcc", "vacuum"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1333,11 +1069,7 @@
         "Detects two adjacent rw-antidependency edges (dangerous structure)",
         "False positives cause occasional serialization aborts that applications must retry"
       ],
-      "tags": [
-        "dbms",
-        "ssi",
-        "serializable"
-      ],
+      "tags": ["dbms", "ssi", "serializable"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1353,11 +1085,7 @@
         "High contention (hot rows): Pessimistic locking prevents retry storms",
         "OCC requires application-level retry loops or CAS version checks"
       ],
-      "tags": [
-        "dbms",
-        "occ",
-        "for-update"
-      ],
+      "tags": ["dbms", "occ", "for-update"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1373,11 +1101,7 @@
         "SKIP LOCKED skips contended rows so each worker grabs distinct work",
         "Always pair with bounded transactions or lease expirations"
       ],
-      "tags": [
-        "dbms",
-        "skip-locked",
-        "job-queue"
-      ],
+      "tags": ["dbms", "skip-locked", "job-queue"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1393,11 +1117,7 @@
         "Two gap locks are compatible, creating lock-upgrade deadlocks on concurrent inserts",
         "Missing indexes escalate gap locks across the whole table range"
       ],
-      "tags": [
-        "dbms",
-        "gap-lock",
-        "deadlock"
-      ],
+      "tags": ["dbms", "gap-lock", "deadlock"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1413,11 +1133,7 @@
         "Two IX locks on the same table are compatible (allowing concurrent disjoint row edits)",
         "Lets coarse table locks detect conflicts in O(1) time"
       ],
-      "tags": [
-        "dbms",
-        "intention-locks",
-        "granularity"
-      ],
+      "tags": ["dbms", "intention-locks", "granularity"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1433,11 +1149,7 @@
         "InnoDB: in-place heap/PK update + undo segment reconstruction for old snapshots",
         "InnoDB avoids secondary index updates unless indexed columns change"
       ],
-      "tags": [
-        "dbms",
-        "mvcc",
-        "undo-log"
-      ],
+      "tags": ["dbms", "mvcc", "undo-log"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1453,11 +1165,7 @@
         "Hash Join: O(M+N) for equijoins; spills to disk batches if exceeding work_mem",
         "Merge Join: streaming O(M+N) if inputs are pre-sorted; handles inequalities/ties cleanly"
       ],
-      "tags": [
-        "dbms",
-        "joins",
-        "query-execution"
-      ],
+      "tags": ["dbms", "joins", "query-execution"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1473,11 +1181,7 @@
         "Estimated vs. actual row divergence breaks join order and Hash Join sizing",
         "Check `loops` count: actual time per loop multiplies by `loops`"
       ],
-      "tags": [
-        "dbms",
-        "explain-analyze",
-        "query-planner"
-      ],
+      "tags": ["dbms", "explain-analyze", "query-planner"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1493,11 +1197,7 @@
         "Leading wildcard `LIKE '%foo'` and arithmetic `col + 1 = 5` defeat B+Tree order",
         "Match parameter types strictly to column types to prevent implicit casts"
       ],
-      "tags": [
-        "dbms",
-        "sargable",
-        "indexes"
-      ],
+      "tags": ["dbms", "sargable", "indexes"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1513,11 +1213,7 @@
         "Independence assumption severely underestimates correlated predicates",
         "Bad cardinality estimates pick Nested Loop instead of Hash Join"
       ],
-      "tags": [
-        "dbms",
-        "cardinality",
-        "statistics"
-      ],
+      "tags": ["dbms", "cardinality", "statistics"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1533,11 +1229,7 @@
         "Index Scan preserves sort order and wins for high selectivity / small LIMIT",
         "Bitmap Scan combines multiple indexes and turns random heap hops into sorted page reads"
       ],
-      "tags": [
-        "dbms",
-        "bitmap-scan",
-        "query-plans"
-      ],
+      "tags": ["dbms", "bitmap-scan", "query-plans"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1553,11 +1245,7 @@
         "Vectorized = columnar mini-batches per call, fits L1/L2 cache + SIMD",
         "JIT query compilation fuses operators to eliminate materialization altogether"
       ],
-      "tags": [
-        "dbms",
-        "vectorized",
-        "volcano"
-      ],
+      "tags": ["dbms", "vectorized", "volcano"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1573,11 +1261,7 @@
         "Optimizers unnest simple EXISTS/IN semi-joins, but choke on tricky aggregates",
         "Rewrite with grouped JOINs or window functions for linear/hash plans"
       ],
-      "tags": [
-        "dbms",
-        "subqueries",
-        "unnesting"
-      ],
+      "tags": ["dbms", "subqueries", "unnesting"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1593,11 +1277,7 @@
         "Columnar stores skip entire columns and row groups via pushdown",
         "Optimization fences prevent pushdown across the boundary (sometimes intentionally)"
       ],
-      "tags": [
-        "dbms",
-        "pushdown",
-        "cte"
-      ],
+      "tags": ["dbms", "pushdown", "cte"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1613,11 +1293,7 @@
         "Internet: IP addresses, L3 routers, TTL/hop-limit",
         "Transport: port multiplexing, TCP reliability vs UDP datagrams"
       ],
-      "tags": [
-        "cn",
-        "tcp-ip",
-        "layers"
-      ],
+      "tags": ["cn", "tcp-ip", "layers"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1633,11 +1309,7 @@
         "L3 IP addresses remain end-to-end (barring NAT)",
         "TTL prevents routing loops; ICMP Time Exceeded returns at TTL=0"
       ],
-      "tags": [
-        "cn",
-        "routing",
-        "arp"
-      ],
+      "tags": ["cn", "routing", "arp"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1653,11 +1325,7 @@
         "Local vs. gateway decision checks `(dst & mask) == (src & mask)`",
         "Longest Prefix Match picks the most specific route (longest mask)"
       ],
-      "tags": [
-        "cn",
-        "cidr",
-        "subnetting"
-      ],
+      "tags": ["cn", "cidr", "subnetting"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1673,11 +1341,7 @@
         "Inbound packets without an active state table entry are dropped",
         "STUN discovers external mapped port for hole punching; symmetric NAT often needs TURN"
       ],
-      "tags": [
-        "cn",
-        "nat",
-        "stun"
-      ],
+      "tags": ["cn", "nat", "stun"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1693,11 +1357,7 @@
         "PMTUD relies on ICMP Type 3 Code 4 (IPv4) or Type 2 (IPv6)",
         "Blocking ICMP causes silent stalls on large payloads ('black hole')"
       ],
-      "tags": [
-        "cn",
-        "mtu",
-        "icmp"
-      ],
+      "tags": ["cn", "mtu", "icmp"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1713,11 +1373,7 @@
         "L7: terminates TLS/TCP, parses HTTP, enables content routing and circuit breaking",
         "Direct Server Return (DSR) lets L4 return traffic bypass the balancer"
       ],
-      "tags": [
-        "cn",
-        "load-balancing",
-        "l4-l7"
-      ],
+      "tags": ["cn", "load-balancing", "l4-l7"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1733,11 +1389,7 @@
         "BGP path selection directs users to the topologically nearest PoP",
         "Long-lived TCP connections can break if mid-flow BGP route flaps hit stateless L3 routers"
       ],
-      "tags": [
-        "cn",
-        "anycast",
-        "bgp"
-      ],
+      "tags": ["cn", "anycast", "bgp"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1753,11 +1405,7 @@
         "ARP lacks authentication -> ARP spoofing/poisoning risk",
         "IPv6 replaces ARP broadcast with ICMPv6 Neighbor Discovery multicast"
       ],
-      "tags": [
-        "cn",
-        "arp",
-        "ethernet"
-      ],
+      "tags": ["cn", "arp", "ethernet"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1773,11 +1421,7 @@
         "Random ISNs mitigate blind packet injection/spoofing",
         "Random ISNs also isolate incarnations from delayed old segments"
       ],
-      "tags": [
-        "cn",
-        "tcp",
-        "handshake"
-      ],
+      "tags": ["cn", "tcp", "handshake"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1793,11 +1437,7 @@
         "Held by whichever side calls close() first (active closer)",
         "Use HTTP keep-alive / connection pooling between proxy and upstream to avoid ephemeral port exhaustion"
       ],
-      "tags": [
-        "cn",
-        "tcp",
-        "time-wait"
-      ],
+      "tags": ["cn", "tcp", "time-wait"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1813,11 +1453,7 @@
         "Sender stops when unacked bytes hit `min(cwnd, rwnd)`",
         "BDP = Bandwidth * RTT; requires TCP Window Scaling (>64 KiB) on fast long-haul links"
       ],
-      "tags": [
-        "cn",
-        "flow-control",
-        "bdp"
-      ],
+      "tags": ["cn", "flow-control", "bdp"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1833,11 +1469,7 @@
         "Bufferbloat turns high-throughput links into multi-hundred-ms latency links",
         "BBR paces at estimated bottleneck rate + min RTT to keep queues shallow"
       ],
-      "tags": [
-        "cn",
-        "cubic",
-        "bbr"
-      ],
+      "tags": ["cn", "cubic", "bbr"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1853,11 +1485,7 @@
         "Delayed ACK waits up to 40–200 ms before sending an empty ACK",
         "Always enable `TCP_NODELAY` on interactive/RPC sockets and write headers+body together"
       ],
-      "tags": [
-        "cn",
-        "nagle",
-        "tcp_nodelay"
-      ],
+      "tags": ["cn", "nagle", "tcp_nodelay"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1873,11 +1501,7 @@
         "Slow `accept()` overflows Accept queue and stalls handshakes",
         "SYN cookies reconstruct connection state cryptographically from the echoed ACK"
       ],
-      "tags": [
-        "cn",
-        "syn-flood",
-        "backlog"
-      ],
+      "tags": ["cn", "syn-flood", "backlog"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1893,11 +1517,7 @@
         "HTTP/2 removes L7 HoL blocking but remains vulnerable to L4 TCP HoL blocking",
         "QUIC multiplexes independent streams over UDP with built-in TLS 1.3 (1-RTT/0-RTT)"
       ],
-      "tags": [
-        "cn",
-        "hol-blocking",
-        "quic"
-      ],
+      "tags": ["cn", "hol-blocking", "quic"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1913,11 +1533,7 @@
         "Default Linux `tcp_keepalive_time` is 7200s (2 hours)",
         "Application heartbeats + idle timeouts catch dead peers promptly"
       ],
-      "tags": [
-        "cn",
-        "keepalive",
-        "half-open"
-      ],
+      "tags": ["cn", "keepalive", "half-open"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1933,11 +1549,7 @@
         "Records cache according to TTL; negative responses cache via SOA minimum (NXDOMAIN)",
         "Large DNS responses or DNSSEC fall back from UDP 53 to TCP 53"
       ],
-      "tags": [
-        "cn",
-        "dns",
-        "resolution"
-      ],
+      "tags": ["cn", "dns", "resolution"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1953,11 +1565,7 @@
         "Ephemeral ECDHE ensures Forward Secrecy even if long-term private key leaks later",
         "Server certificate proves identity via signature over handshake transcript + CA chain"
       ],
-      "tags": [
-        "cn",
-        "tls",
-        "forward-secrecy"
-      ],
+      "tags": ["cn", "tls", "forward-secrecy"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1973,11 +1581,7 @@
         "HTTP/2: binary multiplexed streams + HPACK on 1 TCP connection",
         "HTTP/3: QUIC streams eliminate transport HoL blocking and connect faster"
       ],
-      "tags": [
-        "cn",
-        "http2",
-        "http3"
-      ],
+      "tags": ["cn", "http2", "http3"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -1993,11 +1597,7 @@
         "PUT replaces a resource at a known URI (idempotent); POST creates/acts non-idempotently",
         "Never auto-retry non-idempotent POSTs on read timeouts without an idempotency key"
       ],
-      "tags": [
-        "cn",
-        "http",
-        "idempotency"
-      ],
+      "tags": ["cn", "http", "idempotency"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2013,11 +1613,7 @@
         "`public`/`private` governs shared CDN vs browser-only caching",
         "Missing `Vary: Accept-Encoding` or `Origin` causes subtle cache-poisoning bugs"
       ],
-      "tags": [
-        "cn",
-        "http-caching",
-        "etag"
-      ],
+      "tags": ["cn", "http-caching", "etag"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2033,11 +1629,7 @@
         "ALPN picks HTTP/2 (`h2`) during TLS handshake with zero extra RTT",
         "Without ALPN, HTTP/2 requires Cleartext/Upgrade hacks"
       ],
-      "tags": [
-        "cn",
-        "sni",
-        "alpn"
-      ],
+      "tags": ["cn", "sni", "alpn"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2053,11 +1645,7 @@
         "WebSockets: full-duplex custom framing after HTTP 101 Upgrade",
         "Long polling: fallback with higher connection/header churn"
       ],
-      "tags": [
-        "cn",
-        "websockets",
-        "sse"
-      ],
+      "tags": ["cn", "websockets", "sse"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2073,11 +1661,7 @@
         "Preflight `OPTIONS` guards non-simple methods/headers against legacy backends",
         "Never combine `Access-Control-Allow-Credentials: true` with wildcard or reflected untrusted `Origin`"
       ],
-      "tags": [
-        "cn",
-        "cors",
-        "browser-security"
-      ],
+      "tags": ["cn", "cors", "browser-security"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2093,11 +1677,7 @@
         "Event loop handles 100k+ concurrent idle/bursty connections per core",
         "Requires strict non-blocking socket/handler discipline so one slow op doesn't stall the loop"
       ],
-      "tags": [
-        "cn",
-        "c10k",
-        "epoll"
-      ],
+      "tags": ["cn", "c10k", "epoll"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2113,11 +1693,7 @@
         "epoll registers FDs once via `epoll_ctl` in a kernel RB-tree",
         "epoll_wait returns only the ready subset in O(ready_fds)"
       ],
-      "tags": [
-        "cn",
-        "epoll",
-        "select"
-      ],
+      "tags": ["cn", "epoll", "select"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2133,11 +1709,7 @@
         "ET requires non-blocking loops draining until EAGAIN",
         "In ET, always cap reads per turn or re-arm fairly to prevent one chatty socket starving others"
       ],
-      "tags": [
-        "cn",
-        "epoll",
-        "edge-triggered"
-      ],
+      "tags": ["cn", "epoll", "edge-triggered"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2153,11 +1725,7 @@
         "Length-prefix framing is fastest and handles arbitrary binary payloads",
         "Servers must buffer partial reads cleanly across loop ticks"
       ],
-      "tags": [
-        "cn",
-        "framing",
-        "tcp-stream"
-      ],
+      "tags": ["cn", "framing", "tcp-stream"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2173,11 +1741,7 @@
         "Unbounded user-space send buffers hide backpressure until OOM",
         "Bound per-connection send buffers and propagate pause signals upstream"
       ],
-      "tags": [
-        "cn",
-        "backpressure",
-        "non-blocking"
-      ],
+      "tags": ["cn", "backpressure", "non-blocking"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2193,11 +1757,7 @@
         "SO_REUSEPORT shards listening queues per worker thread in kernel",
         "Avoids accept() lock contention and thundering-herd wakeups on multicore"
       ],
-      "tags": [
-        "cn",
-        "so_reuseport",
-        "sockets"
-      ],
+      "tags": ["cn", "so_reuseport", "sockets"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2213,11 +1773,7 @@
         "Proactor = async submission -> kernel notifies after copy finishes",
         "Proactor needs stable buffer lifetimes until completion callbacks fire"
       ],
-      "tags": [
-        "cn",
-        "reactor",
-        "proactor"
-      ],
+      "tags": ["cn", "reactor", "proactor"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2233,11 +1789,7 @@
         "`EPOLLEXCLUSIVE` wakes one thread per event",
         "Share-nothing per-core event loops + SO_REUSEPORT eliminate cross-core contention"
       ],
-      "tags": [
-        "cn",
-        "thundering-herd",
-        "epoll"
-      ],
+      "tags": ["cn", "thundering-herd", "epoll"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2253,11 +1805,7 @@
         "Race condition: timing-dependent logic bug even when every individual call is thread-safe",
         "Hold one lock (or atomic computeIfAbsent) across the whole check-then-act invariant"
       ],
-      "tags": [
-        "concurrency",
-        "data-race",
-        "race-condition"
-      ],
+      "tags": ["concurrency", "data-race", "race-condition"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2273,11 +1821,7 @@
         "Keep I/O and heavy allocations strictly outside locks",
         "Thread-local aggregation converts per-op locking into rare batch flushes"
       ],
-      "tags": [
-        "concurrency",
-        "lock-striping",
-        "contention"
-      ],
+      "tags": ["concurrency", "lock-striping", "contention"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2293,11 +1837,7 @@
         "Reentrant mutex breaks single-lock invariant clarity and is incompatible with std::condition_variable",
         "Prefer splitting into public locked entrypoints calling private `_unlocked` helpers"
       ],
-      "tags": [
-        "concurrency",
-        "reentrant-lock",
-        "invariants"
-      ],
+      "tags": ["concurrency", "reentrant-lock", "invariants"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2313,11 +1853,7 @@
         "Check `from == to` early to avoid self-deadlock on non-reentrant locks",
         "Address-based ordering works only if lock objects stay pinned in memory"
       ],
-      "tags": [
-        "concurrency",
-        "lock-ordering",
-        "deadlock"
-      ],
+      "tags": ["concurrency", "lock-ordering", "deadlock"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2333,11 +1869,7 @@
         "RAII ties mutex release to deterministic destructor/defer scope",
         "`unique_lock` / manual scope blocks let you release early before slow work"
       ],
-      "tags": [
-        "concurrency",
-        "raii",
-        "locks"
-      ],
+      "tags": ["concurrency", "raii", "locks"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2353,11 +1885,7 @@
         "Requires `volatile` (JMM >= Java 5), C++11 acquire/release atomics, or language once-init (`call_once`, `sync.Once`)",
         "Function-local statics in C++11+ and Go `sync.Once` are thread-safe by default"
       ],
-      "tags": [
-        "concurrency",
-        "dcl",
-        "initialization"
-      ],
+      "tags": ["concurrency", "dcl", "initialization"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2373,11 +1901,7 @@
         "Waiters queue up faster than holders finish, crashing multicore throughput",
         "Use barge/non-strict fairness, smaller critical sections, or lock-free queues"
       ],
-      "tags": [
-        "concurrency",
-        "lock-convoy",
-        "mutex"
-      ],
+      "tags": ["concurrency", "lock-convoy", "mutex"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2393,11 +1917,7 @@
         "Blocking calls inside async loops stall the executor thread for all sibling tasks",
         "Collect data under a fast sync mutex, release it, then perform async I/O"
       ],
-      "tags": [
-        "concurrency",
-        "async",
-        "mutex"
-      ],
+      "tags": ["concurrency", "async", "mutex"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2413,11 +1933,7 @@
         "Reads bypass local store buffers to hit L1 cache early",
         "Requires explicit seq_cst fence (`MFENCE` / `LOCK XCHG`) to order store-before-load"
       ],
-      "tags": [
-        "concurrency",
-        "memory-model",
-        "store-buffer"
-      ],
+      "tags": ["concurrency", "memory-model", "store-buffer"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2433,11 +1949,7 @@
         "Acquire prevents subsequent reads/writes from hoisting above the acquire load",
         "Zero extra fence instructions needed on x86-64 (TSO); cheaper than seq_cst on ARM64"
       ],
-      "tags": [
-        "concurrency",
-        "acquire-release",
-        "happens-before"
-      ],
+      "tags": ["concurrency", "acquire-release", "happens-before"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2453,11 +1965,7 @@
         "Valid for counters (`fetch_add(1, relaxed)`) and refcount increments",
         "Refcount decrements still need release+acquire before calling destructor"
       ],
-      "tags": [
-        "concurrency",
-        "relaxed",
-        "atomics"
-      ],
+      "tags": ["concurrency", "relaxed", "atomics"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2473,11 +1981,7 @@
         "Use `compare_exchange_weak` inside retry loops for efficiency on ARM/POWER",
         "Use `compare_exchange_strong` when testing once without a retry loop"
       ],
-      "tags": [
-        "concurrency",
-        "cas",
-        "ll-sc"
-      ],
+      "tags": ["concurrency", "cas", "ll-sc"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2493,11 +1997,7 @@
         "ARM64 is weak: requires explicit LDAR/STLR or barriers (`dmb ish`)",
         "Test under ThreadSanitizer (TSan) and ARM64 rather than trusting x86 test runs"
       ],
-      "tags": [
-        "concurrency",
-        "tso",
-        "arm64"
-      ],
+      "tags": ["concurrency", "tso", "arm64"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2513,11 +2013,7 @@
         "Without a happens-before chain, conflicting read/write is a data race",
         "Unlocks, atomics, channel sends->receives, and thread start/join build edges"
       ],
-      "tags": [
-        "concurrency",
-        "happens-before",
-        "memory-model"
-      ],
+      "tags": ["concurrency", "happens-before", "memory-model"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2533,11 +2029,7 @@
         "C++ `volatile` prevents register caching but gives NO ordering or atomicity guarantees across threads",
         "Always use language atomics (`std::atomic`, `AtomicBoolean`, `sync/atomic`) for flags"
       ],
-      "tags": [
-        "concurrency",
-        "compiler-optimization",
-        "atomics"
-      ],
+      "tags": ["concurrency", "compiler-optimization", "atomics"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2553,11 +2045,7 @@
         "Zero writer waiting: readers never block writers (never starve writers)",
         "Only valid for trivially copyable structs without pointers that could segfault mid-read"
       ],
-      "tags": [
-        "concurrency",
-        "seqlock",
-        "lock-free"
-      ],
+      "tags": ["concurrency", "seqlock", "lock-free"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2573,11 +2061,7 @@
         "Bounded queues cap RAM and surface overload promptly (shed/block/drop)",
         "Choose overflow policy explicitly: block, fail-fast (429), or drop-oldest"
       ],
-      "tags": [
-        "concurrency",
-        "bounded-queue",
-        "backpressure"
-      ],
+      "tags": ["concurrency", "bounded-queue", "backpressure"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2593,11 +2077,7 @@
         "Always guard waits with `while` loops for spurious/stolen wakeups",
         "Watch out: using a single CV with `notify_one()` can deadlock if a consumer wakes another consumer when full"
       ],
-      "tags": [
-        "concurrency",
-        "ring-buffer",
-        "condition-variable"
-      ],
+      "tags": ["concurrency", "ring-buffer", "condition-variable"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2613,11 +2093,7 @@
         "Pad `head` and `tail` to 64-byte cache lines to eliminate false sharing",
         "Power-of-two capacity replaces `% cap` division with `& (cap - 1)`"
       ],
-      "tags": [
-        "concurrency",
-        "spsc",
-        "ring-buffer"
-      ],
+      "tags": ["concurrency", "spsc", "ring-buffer"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2633,11 +2109,7 @@
         "Use `notify_all()` on close so every parked consumer wakes",
         "Reject new `push()` attempts once `closed == true`"
       ],
-      "tags": [
-        "concurrency",
-        "shutdown",
-        "producer-consumer"
-      ],
+      "tags": ["concurrency", "shutdown", "producer-consumer"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2653,11 +2125,7 @@
         "Improves CPU instruction/data cache locality during batch execution",
         "Watch bounded-latency tradeoffs: cap max batch size so tail items aren't delayed"
       ],
-      "tags": [
-        "concurrency",
-        "batching",
-        "queues"
-      ],
+      "tags": ["concurrency", "batching", "queues"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2673,11 +2141,7 @@
         "Cache-line padding stops false sharing across producer/consumer cursors",
         "Sequence barriers let multiple consumer stages pipeline without copying"
       ],
-      "tags": [
-        "concurrency",
-        "disruptor",
-        "low-latency"
-      ],
+      "tags": ["concurrency", "disruptor", "low-latency"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2693,11 +2157,7 @@
         "Signal after unlocking (or when lock-released) to avoid immediate re-contention",
         "Edge-triggered signaling (only notify if `was_empty`) cuts redundant futex syscalls"
       ],
-      "tags": [
-        "concurrency",
-        "wakeups",
-        "condition-variable"
-      ],
+      "tags": ["concurrency", "wakeups", "condition-variable"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2713,11 +2173,7 @@
         "Sharded per-tenant queues + round-robin/weighted scheduling isolate tenants",
         "Pair with per-tenant in-flight caps before accepting tasks"
       ],
-      "tags": [
-        "concurrency",
-        "fair-queuing",
-        "multi-tenant"
-      ],
+      "tags": ["concurrency", "fair-queuing", "multi-tenant"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2733,11 +2189,7 @@
         "Blocking I/O: N_cores * (1 + W/C), bounded by downstream pools",
         "Check container cgroup CPU quota (`cpu.max`), not host physical cores!"
       ],
-      "tags": [
-        "concurrency",
-        "thread-pool",
-        "sizing"
-      ],
+      "tags": ["concurrency", "thread-pool", "sizing"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2753,11 +2205,7 @@
         "Thief steals FIFO from peer's top (steals bigger coarser chunks, reduces steal rate)",
         "Eliminates central queue lock bottleneck across cores"
       ],
-      "tags": [
-        "concurrency",
-        "work-stealing",
-        "deque"
-      ],
+      "tags": ["concurrency", "work-stealing", "deque"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2773,11 +2221,7 @@
         "Happens even in non-cyclic DAG dependencies when pool size is fixed",
         "Use async futures/continuations, separate pools by dependency tier, or work-stealing help"
       ],
-      "tags": [
-        "concurrency",
-        "thread-pool",
-        "deadlock"
-      ],
+      "tags": ["concurrency", "thread-pool", "deadlock"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2793,11 +2237,7 @@
         "Bulkheads assign separate thread/connection/semaphore caps per dependency",
         "Combine bulkheads with short timeouts and circuit breakers"
       ],
-      "tags": [
-        "concurrency",
-        "bulkhead",
-        "resilience"
-      ],
+      "tags": ["concurrency", "bulkhead", "resilience"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2813,11 +2253,7 @@
         "Unbounded queue keeps `maximumPoolSize` completely unused",
         "`CallerRunsPolicy` slows down fast producers cleanly, though beware stalling event-loop callers"
       ],
-      "tags": [
-        "concurrency",
-        "threadpoolexecutor",
-        "rejection-policy"
-      ],
+      "tags": ["concurrency", "threadpoolexecutor", "rejection-policy"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2833,11 +2269,7 @@
         "Causes both memory leaks and cross-tenant data leakage",
         "Always clear ThreadLocals in a `finally` block or prefer explicit context passing"
       ],
-      "tags": [
-        "concurrency",
-        "threadlocal",
-        "memory-leak"
-      ],
+      "tags": ["concurrency", "threadlocal", "memory-leak"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2853,11 +2285,7 @@
         "Parent timeout/error cancels all in-flight siblings automatically",
         "Prevents orphaned goroutines/threads outliving request state"
       ],
-      "tags": [
-        "concurrency",
-        "structured-concurrency",
-        "cancellation"
-      ],
+      "tags": ["concurrency", "structured-concurrency", "cancellation"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2873,11 +2301,7 @@
         "Little's Law links concurrency `L = arrival_rate * latency`",
         "CoDel / LIFO-under-load / admission limits prevent queuing collapse"
       ],
-      "tags": [
-        "concurrency",
-        "littles-law",
-        "queueing"
-      ],
+      "tags": ["concurrency", "littles-law", "queueing"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2893,11 +2317,7 @@
         "Never use `is` for numeric/string equality — interning is an implementation detail",
         "Mutable defaults (`def f(x=[])`) share the single function-creation-time object across calls"
       ],
-      "tags": [
-        "python",
-        "memory-model",
-        "pyobject"
-      ],
+      "tags": ["python", "memory-model", "pyobject"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2913,11 +2333,7 @@
         "Socket/file syscalls and NumPy C loops release the GIL (`Py_BEGIN_ALLOW_THREADS`)",
         "Use `multiprocessing` / C extensions (or 3.13+ free-threaded builds) for CPU parallelism"
       ],
-      "tags": [
-        "python",
-        "gil",
-        "concurrency"
-      ],
+      "tags": ["python", "gil", "concurrency"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2933,11 +2349,7 @@
         "`make_shared` merges object + control block into 1 allocation (better cache locality)",
         "Cycles of `shared_ptr` leak memory; break cycles with `weak_ptr`"
       ],
-      "tags": [
-        "cpp",
-        "raii",
-        "smart-pointers"
-      ],
+      "tags": ["cpp", "raii", "smart-pointers"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2953,11 +2365,7 @@
         "Strict aliasing allows compiler dead-store elimination/hoisting across mismatched pointer types",
         "`memcpy` and C++20 `std::bit_cast` are well-defined and optimize to zero-cost instructions"
       ],
-      "tags": [
-        "cpp",
-        "strict-aliasing",
-        "ub"
-      ],
+      "tags": ["cpp", "strict-aliasing", "ub"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2973,11 +2381,7 @@
         "Metaspace replaced PermGen using native memory for class definitions",
         "JIT Escape Analysis + Scalar Replacement eliminates temporary object allocations"
       ],
-      "tags": [
-        "java",
-        "jvm",
-        "escape-analysis"
-      ],
+      "tags": ["java", "jvm", "escape-analysis"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -2993,11 +2397,7 @@
         "Writing volatile acts like release; reading acts like acquire",
         "Java `final` fields also carry special publication guarantees after safe construction"
       ],
-      "tags": [
-        "java",
-        "volatile",
-        "jmm"
-      ],
+      "tags": ["java", "volatile", "jmm"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3013,11 +2413,7 @@
         "Taking `&local` does NOT force heap unless the pointer escapes the function frame",
         "Large interface boxing and closures commonly trigger unintended heap escapes"
       ],
-      "tags": [
-        "go",
-        "escape-analysis",
-        "memory"
-      ],
+      "tags": ["go", "escape-analysis", "memory"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3033,11 +2429,7 @@
         "Use 3-index slicing `s[:n:n]` to prevent `append` from mutating sibling slices",
         "`copy(dst, smallSlice)` detaches backing arrays so huge buffers can be GC'd"
       ],
-      "tags": [
-        "go",
-        "slices",
-        "memory-leak"
-      ],
+      "tags": ["go", "slices", "memory-leak"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3053,11 +2445,7 @@
         "Data descriptors beat `__dict__`; `__dict__` beats non-data descriptors (methods)",
         "Bound methods are created dynamically by `function.__get__(instance, cls)`"
       ],
-      "tags": [
-        "python",
-        "slots",
-        "descriptors"
-      ],
+      "tags": ["python", "slots", "descriptors"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3073,11 +2461,7 @@
         "`super()` follows `type(self).__mro__`, enabling cooperative multiple inheritance mixins",
         "Inconsistent class hierarchies raise `TypeError: Cannot create a consistent MRO`"
       ],
-      "tags": [
-        "python",
-        "mro",
-        "super"
-      ],
+      "tags": ["python", "mro", "super"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3093,11 +2477,7 @@
         "Pass/store base types via pointers/references/smart pointers to avoid slicing",
         "Base class destructors must be `virtual` (or `protected` non-virtual if non-owning)"
       ],
-      "tags": [
-        "cpp",
-        "vtable",
-        "polymorphism"
-      ],
+      "tags": ["cpp", "vtable", "polymorphism"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3113,11 +2493,7 @@
         "Virtual dispatch supports runtime polymorphism and heterogeneous collections",
         "Use `final` when a class/method cannot be overridden to help JIT/LTO devirtualize"
       ],
-      "tags": [
-        "cpp",
-        "templates",
-        "devirtualization"
-      ],
+      "tags": ["cpp", "templates", "devirtualization"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3133,11 +2509,7 @@
         "`a.equals(b) => a.hashCode() == b.hashCode()` is mandatory for hash collections",
         "Mutating fields used by `hashCode()` while stored in a HashMap orphans the entry"
       ],
-      "tags": [
-        "java",
-        "object-header",
-        "hashcode"
-      ],
+      "tags": ["java", "object-header", "hashcode"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3153,11 +2525,7 @@
         "No `new T[]`, `instanceof List<String>`, or primitive `List<int>`",
         "Bridge methods preserve polymorphism when overriding generic methods"
       ],
-      "tags": [
-        "java",
-        "generics",
-        "type-erasure"
-      ],
+      "tags": ["java", "generics", "type-erasure"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3173,11 +2541,7 @@
         "Structural typing: types satisfy interfaces implicitly without `implements`",
         "Always return untyped `nil` explicitly for zero errors, never a typed nil pointer"
       ],
-      "tags": [
-        "go",
-        "interfaces",
-        "typed-nil"
-      ],
+      "tags": ["go", "interfaces", "typed-nil"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3193,11 +2557,7 @@
         "Method set of `T` contains only `(T)` methods; `*T` contains `(T)` + `(*T)`",
         "Zero-value safety (`sync.Mutex`, `bytes.Buffer`) relies on pointer receivers"
       ],
-      "tags": [
-        "go",
-        "receivers",
-        "method-sets"
-      ],
+      "tags": ["go", "receivers", "method-sets"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3213,11 +2573,7 @@
         "Secondary: generational cycle detector tracks only container types (gc-tracked)",
         "Large in-memory caches of tiny dicts/lists inflate cyclic GC pauses unless `gc.freeze()` or disabled"
       ],
-      "tags": [
-        "python",
-        "gc",
-        "refcounting"
-      ],
+      "tags": ["python", "gc", "refcounting"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3233,11 +2589,7 @@
         "One blocking call freezes all coroutines on that event loop",
         "Use `asyncio.to_thread` for blocking I/O and process pools for Python CPU work"
       ],
-      "tags": [
-        "python",
-        "asyncio",
-        "event-loop"
-      ],
+      "tags": ["python", "asyncio", "event-loop"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3253,11 +2605,7 @@
         "Destructors are implicitly `noexcept` since C++11",
         "Throwing out of a destructor during stack unwinding calls `std::terminate()`"
       ],
-      "tags": [
-        "cpp",
-        "raii",
-        "exceptions"
-      ],
+      "tags": ["cpp", "raii", "exceptions"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3273,11 +2621,7 @@
         "Size classes bound internal fragmentation without coalescing locks",
         "Cross-thread frees (producer allocs, consumer frees) need careful arena accounting"
       ],
-      "tags": [
-        "cpp",
-        "allocators",
-        "jemalloc"
-      ],
+      "tags": ["cpp", "allocators", "jemalloc"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3293,11 +2637,7 @@
         "Write barriers + card tables track old->young pointers without scanning all of Old Gen",
         "G1 = regional mixed GC (~tens of ms); ZGC/Shenandoah = concurrent sub-ms pauses"
       ],
-      "tags": [
-        "java",
-        "gc",
-        "g1-zgc"
-      ],
+      "tags": ["java", "gc", "g1-zgc"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3313,11 +2653,7 @@
         "Virtual Threads unmount user continuations onto heap on blocking I/O",
         "Avoid `synchronized` around I/O in Java 21 virtual threads (use `ReentrantLock`)"
       ],
-      "tags": [
-        "java",
-        "safepoints",
-        "virtual-threads"
-      ],
+      "tags": ["java", "safepoints", "virtual-threads"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3333,11 +2669,7 @@
         "Size-classed `mcache`/`mcentral` arenas avoid compaction fragmentation",
         "`GOGC` controls target heap growth ratio; `GOMEMLIMIT` sets soft container ceiling"
       ],
-      "tags": [
-        "go",
-        "gc",
-        "tri-color"
-      ],
+      "tags": ["go", "gc", "tri-color"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3353,11 +2685,7 @@
         "Network calls park `G` in `netpoller` without tying up an OS thread `M`",
         "Blocking syscalls trigger `M`-to-`M` handoff of `P` so parallelism continues"
       ],
-      "tags": [
-        "go",
-        "gmp",
-        "scheduler"
-      ],
+      "tags": ["go", "gmp", "scheduler"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3373,11 +2701,7 @@
         "`list.pop(0)` is O(N); use `collections.deque.popleft()` for O(1) queues",
         "Python `dict` requires hashable immutable keys (`__hash__` + `__eq__`)"
       ],
-      "tags": [
-        "python",
-        "dict",
-        "deque"
-      ],
+      "tags": ["python", "dict", "deque"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3393,11 +2717,7 @@
         "`bisect_left`/`bisect_right` find bounds; `insort` is O(N) array shift",
         "`@lru_cache` on instance methods retains `self` forever unless on class/weakref"
       ],
-      "tags": [
-        "python",
-        "heapq",
-        "lru_cache"
-      ],
+      "tags": ["python", "heapq", "lru_cache"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3413,11 +2733,7 @@
         "`unordered_map` uses bucket chaining (pointer stability, poor cache locality -> prefer flat hash maps for speed)",
         "Pre-allocate with `reserve()` to prevent exponential reallocation spikes"
       ],
-      "tags": [
-        "cpp",
-        "vector",
-        "invalidation"
-      ],
+      "tags": ["cpp", "vector", "invalidation"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3433,11 +2749,7 @@
         "`string_view` slices substrings in O(1) zero-copy",
         "Never store a `string_view` pointing to a temporary or pass `.data()` to C APIs expecting `\\0`"
       ],
-      "tags": [
-        "cpp",
-        "sso",
-        "string_view"
-      ],
+      "tags": ["cpp", "sso", "string_view"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3453,11 +2765,7 @@
         "`ConcurrentHashMap` allows concurrent lock-free reads + per-bucket locking on writes",
         "`ConcurrentHashMap` forbids `null` keys/values to distinguish absent from null atomically"
       ],
-      "tags": [
-        "java",
-        "hashmap",
-        "concurrenthashmap"
-      ],
+      "tags": ["java", "hashmap", "concurrenthashmap"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3473,11 +2781,7 @@
         "Fail-fast `modCount` detects unsynchronized mutation best-effort (never rely on it for correctness)",
         "`CopyOnWriteArrayList` / `ConcurrentHashMap` use weakly consistent snapshot iterators"
       ],
-      "tags": [
-        "java",
-        "arraydeque",
-        "collections"
-      ],
+      "tags": ["java", "arraydeque", "collections"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3493,11 +2797,7 @@
         "Never assume map elements keep stable addresses; updates must reassign struct values",
         "Concurrent writes crash fatally (`fatal error`, not recoverable with `recover()`)"
       ],
-      "tags": [
-        "go",
-        "map",
-        "concurrency"
-      ],
+      "tags": ["go", "map", "concurrency"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3513,11 +2813,7 @@
         "Sending on `nil` channel blocks forever (useful to disable a `select` branch dynamically!)",
         "`select` chooses pseudo-randomly among simultaneously ready cases to prevent starvation"
       ],
-      "tags": [
-        "go",
-        "channels",
-        "select"
-      ],
+      "tags": ["go", "channels", "select"],
       "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-original"
     },
@@ -3533,10 +2829,7 @@
         "Heap is shared across threads, dynamic lifetime, allocator/GC overhead",
         "Stack frames hold local variables and return addresses"
       ],
-      "tags": [
-        "found",
-        "curated"
-      ],
+      "tags": ["found", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3552,10 +2845,7 @@
         "429 signals client rate limiting; 503 signals temporary server overload",
         "Retry-After coordinates client backoff to prevent retry storms"
       ],
-      "tags": [
-        "found",
-        "curated"
-      ],
+      "tags": ["found", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3571,10 +2861,7 @@
         "Isolate DB/filesystem state per test to prevent cross-test ordering bugs",
         "Cover boundary cases: empty, 1-element, max-size, and invalid inputs"
       ],
-      "tags": [
-        "found",
-        "curated"
-      ],
+      "tags": ["found", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3590,10 +2877,7 @@
         "B+Tree: in-place page updates, predictable read latency, random write + page-split overhead",
         "Choose LSM for write-heavy/time-series workloads; B+Tree for read-heavy OLTP"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3609,10 +2893,7 @@
         "Analysis -> Redo (repeat history) -> Undo (rollback losers)",
         "CLRs ensure recovery itself is crash-safe and never re-undoes work"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3628,10 +2909,7 @@
         "AppendEntries prevLogIndex/prevLogTerm enforces inductive Log Matching",
         "Leaders only commit current-term entries directly to avoid the Figure 8 overwrite bug"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3647,10 +2925,7 @@
         "Consensus/lock service issues strictly increasing epoch/fencing token",
         "Storage layer validates token >= max_seen_token atomically on every write"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3666,10 +2941,7 @@
         "Outbox guarantees atomic DB write + event publication without dual-write races",
         "Sagas use compensating transactions and require idempotent consumers"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3685,10 +2957,7 @@
         "Virtual nodes reduce skew and spread hot-shard failover across many hosts",
         "Bounded-load or jump consistent hashing further caps per-node overload"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3704,10 +2973,7 @@
         "Monotonic state progression over a join-semilattice",
         "Examples: G-Counter, PN-Counter, OR-Set, LWW-Element-Set"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3723,10 +2989,7 @@
         "Pad head and tail to separate 64-byte cache lines to avoid false sharing",
         "Cache local copy of peer index to avoid cross-core coherence traffic on every op"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3742,10 +3005,7 @@
         "io_uring shares SQ/CQ ring buffers in memory for batched async completion",
         "Supports fixed buffers and SQPOLL to cut syscall and context-switch overhead"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3761,10 +3021,7 @@
         "QUIC integrates TLS 1.3 handshake to cut connection setup latency",
         "BBR paces to estimated BtlBw and RTprop rather than reacting only to packet loss"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3780,10 +3037,7 @@
         "mTLS verifies both server and client X.509 identities on every connection",
         "Short-lived automated cert rotation limits blast radius of compromised keys"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3799,10 +3053,7 @@
         "ID Token proves who authenticated (audience = client); Access Token authorizes APIs",
         "Always validate JWT signature, iss, aud, exp, and nonce on ID Tokens"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3818,10 +3069,7 @@
         "Use atomic Redis Lua scripts (not GET then INCR) to avoid race conditions",
         "Handle Redis failure explicitly: fail-open for availability or fail-closed for billing/auth"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3837,10 +3085,7 @@
         "Double-entry ledger rows must sum to zero per transaction for auditability",
         "Verify provider HMAC signature on raw bytes and validate paid amount >= expected price"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3856,10 +3101,7 @@
         "acks=all + min.insync.replicas >= 2 prevents data loss on leader crash",
         "Use consumer offset commits after idempotent processing for at-least-once safety"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3875,10 +3117,7 @@
         "Add random jitter to TTLs and use probabilistic early refresh (XFetch)",
         "Stale-while-revalidate keeps p99 latency flat during background refresh"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3894,10 +3133,7 @@
         "Fan-out amplifies tail latency: 1 - (1 - p)^k",
         "W3C traceparent header links parent/child spans across async and RPC hops"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3913,10 +3149,7 @@
         "Adaptive load shedding drops excess work at ingress to prevent queue-induced collapse",
         "Use LIFO/priority shedding so healthy high-priority requests finish within timeout"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     },
@@ -3932,11 +3165,1873 @@
         "Active-active: low latency & fast failover, requires geo-partitioning or conflict resolution",
         "Regular chaos/DR failover drills verify DNS TTLs, connection pools, and replica promotion"
       ],
-      "tags": [
-        "staff",
-        "curated"
-      ],
+      "tags": ["staff", "curated"],
       "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.git.02",
+      "subskill_id": "found.git_testing_debug",
+      "language": "any",
+      "difficulty_elo": 1250,
+      "prompt": "How do you make a test that depends on time deterministic?",
+      "answer": "Inject the clock instead of reading wall time directly. Pass a clock object that returns a fixed or manually advanced instant, then assert on the recorded value. The test is reproducible, and expiry boundaries are testable without sleeping.",
+      "key_points": [
+        "Inject a clock instead of reading wall time",
+        "Advance it manually to cross a boundary",
+        "Never sleep in a test",
+        "Assert on the recorded timestamps"
+      ],
+      "tags": ["testing", "determinism"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.git.03",
+      "subskill_id": "found.git_testing_debug",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "What makes a test flaky, and what are the usual causes?",
+      "answer": "A flaky test passes and fails without a code change. Usual causes are unseeded randomness, wall-clock time, real network or filesystem access, shared mutable state between tests and assumptions about ordering. Fix by seeding, injecting the clock, isolating state per test and removing real I/O.",
+      "key_points": [
+        "Unseeded randomness and wall-clock time",
+        "Real I/O and shared state",
+        "Ordering assumptions",
+        "Fix by seeding and isolating"
+      ],
+      "tags": ["testing", "flakiness"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.git.04",
+      "subskill_id": "found.git_testing_debug",
+      "language": "any",
+      "difficulty_elo": 1200,
+      "prompt": "Why test boundary values rather than the middle of a range?",
+      "answer": "Bugs cluster at the edges: empty input, a single element, the maximum size, duplicates, negatives, off-by-one positions. The middle of a range takes the same path as its neighbours, so boundary tests find more defects per case written.",
+      "key_points": [
+        "Edges: empty, one element, maximum size",
+        "Duplicates and negatives",
+        "Off-by-one at loop bounds",
+        "Enumerate the boundary set explicitly"
+      ],
+      "tags": ["testing", "edge-cases"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.git.05",
+      "subskill_id": "found.git_testing_debug",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "What does a property-based test give you that an example test does not?",
+      "answer": "It generates many inputs from a property you state and shrinks a failing case to a minimal counterexample. Example tests cover cases you thought of; property tests cover cases you did not, and the shrunk failure usually names the bug.",
+      "key_points": [
+        "State the property, not the example",
+        "Generated inputs explore unseen cases",
+        "Shrinking reduces a failure to a minimal case",
+        "Cost is a slower suite"
+      ],
+      "tags": ["testing", "property-based"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.http.02",
+      "subskill_id": "found.http_tcp_basics",
+      "language": "any",
+      "difficulty_elo": 1200,
+      "prompt": "What do the three packets of the TCP handshake establish?",
+      "answer": "SYN proposes the client's initial sequence number, SYN-ACK acknowledges it and proposes the server's, and ACK acknowledges the server's. Afterwards each side knows the other can send and receive, and both have a sequence base for ordering bytes.",
+      "key_points": [
+        "SYN, SYN-ACK, ACK",
+        "Each side's initial sequence number",
+        "Proves reachability in both directions",
+        "Sequence base for ordering"
+      ],
+      "tags": ["tcp", "handshake"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.http.03",
+      "subskill_id": "found.http_tcp_basics",
+      "language": "any",
+      "difficulty_elo": 1150,
+      "prompt": "What is the difference between HTTP 401 and 403?",
+      "answer": "401 means unauthenticated: the request lacks valid credentials and the response carries WWW-Authenticate. 403 means authenticated but not permitted: the server knows who you are and refuses anyway. Returning 401 for a permission failure makes clients re-authenticate pointlessly.",
+      "key_points": [
+        "401 lacks credentials",
+        "403 is a permission refusal",
+        "401 carries WWW-Authenticate",
+        "Do not use 401 for authorization failures"
+      ],
+      "tags": ["http", "status-codes"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.http.04",
+      "subskill_id": "found.http_tcp_basics",
+      "language": "any",
+      "difficulty_elo": 1200,
+      "prompt": "Why does HTTP/1.1 keep-alive matter for latency?",
+      "answer": "Without it every request pays a TCP handshake, plus a TLS handshake on HTTPS. Reusing the connection removes that fixed cost per request, which dominates when responses are small.",
+      "key_points": [
+        "Connection reuse removes the handshake",
+        "Handshake cost dominates small responses",
+        "TLS adds another round trip",
+        "Idle connections still cost resources"
+      ],
+      "tags": ["http", "latency"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.http.05",
+      "subskill_id": "found.http_tcp_basics",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "What is the difference between 502 and 504?",
+      "answer": "Both are generated by a proxy. 502 Bad Gateway means the upstream returned an invalid response. 504 Gateway Timeout means the upstream did not answer within the proxy's deadline. The distinction tells you whether the upstream answered at all.",
+      "key_points": [
+        "502: upstream answered badly",
+        "504: upstream did not answer in time",
+        "Both are proxy-generated",
+        "They point at different fixes"
+      ],
+      "tags": ["http", "status-codes"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.os.02",
+      "subskill_id": "found.os_process_thread",
+      "language": "any",
+      "difficulty_elo": 1200,
+      "prompt": "What is the difference between a process and a thread?",
+      "answer": "A process owns a virtual address space and a resource table. Threads share those inside one process and own only a stack, registers and thread-local storage. The process boundary gives isolation; threads give cheap communication over shared memory.",
+      "key_points": [
+        "Process: own address space",
+        "Threads share memory and own a stack",
+        "Isolation is the process boundary",
+        "Threads need synchronization"
+      ],
+      "tags": ["os", "threads"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.os.03",
+      "subskill_id": "found.os_process_thread",
+      "language": "any",
+      "difficulty_elo": 1250,
+      "prompt": "What lives on the stack and what lives on the heap?",
+      "answer": "The stack holds frames with parameters, locals and the return address, allocated and released by call and return. The heap holds allocations whose lifetime the compiler cannot see, managed by the allocator or the garbage collector. Large or escaping values move to the heap.",
+      "key_points": [
+        "Stack: frames with automatic lifetime",
+        "Heap: explicit or GC lifetime",
+        "Escape analysis decides placement",
+        "Stack size is fixed per thread"
+      ],
+      "tags": ["os", "memory"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.os.04",
+      "subskill_id": "found.os_process_thread",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "What happens during a context switch?",
+      "answer": "The kernel saves the current thread's registers and stack pointer, updates scheduler state, then restores another thread's registers. Switching between processes also swaps the page table, which can invalidate TLB entries and costs more.",
+      "key_points": [
+        "Save registers and stack pointer",
+        "Restore the next thread",
+        "A process switch may flush the TLB",
+        "Cost is measured in microseconds"
+      ],
+      "tags": ["os", "scheduling"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.os.05",
+      "subskill_id": "found.os_process_thread",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does a thread-per-request server fail at high concurrency?",
+      "answer": "Each thread reserves stack space, typically about a megabyte of virtual memory and a page or two resident, and the scheduler pays for every switch. At tens of thousands of connections that memory and switching cost dominates, which is why event-driven and virtual-thread models exist.",
+      "key_points": [
+        "Stack reservation per thread",
+        "Scheduler cost per switch",
+        "Memory dominates at scale",
+        "Event loops or virtual threads"
+      ],
+      "tags": ["os", "concurrency"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lsm.02",
+      "subskill_id": "staff.lsm_b_tree_internals",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "Why does an LSM-tree beat a B+tree on write-heavy ingest?",
+      "answer": "Writes land in a memtable in memory and are flushed as immutable sorted files, so no page is read or updated in place. The B+tree must locate the leaf page and rewrite it, which costs a random read plus a random write per update.",
+      "key_points": [
+        "Writes append to memory",
+        "Immutable sorted runs on flush",
+        "B+tree pays a page read and write",
+        "Random I/O is the cost avoided"
+      ],
+      "tags": ["storage", "lsm"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lsm.03",
+      "subskill_id": "staff.lsm_b_tree_internals",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What is write amplification and why is it worse on an LSM?",
+      "answer": "One logical write becomes several physical writes. Compaction rewrites overlapping sorted files repeatedly, so a byte can be written 10 to 30 times. A B+tree writes a page once, plus the log record, which is closer to 2x.",
+      "key_points": [
+        "Logical write becomes many physical writes",
+        "Compaction rewrites overlapping files",
+        "Levelled compaction amplifies most",
+        "B+tree is closer to 2x"
+      ],
+      "tags": ["storage", "compaction"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lsm.04",
+      "subskill_id": "staff.lsm_b_tree_internals",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "How does a read find a key in an LSM-tree?",
+      "answer": "Check the memtable, then each sorted run newest to oldest. A bloom filter per file skips files that cannot hold the key, and the newest match wins. A B+tree needs one root-to-leaf descent.",
+      "key_points": [
+        "Memtable first, then runs newest to oldest",
+        "Bloom filter per file",
+        "Newest match wins",
+        "B+tree needs one descent"
+      ],
+      "tags": ["storage", "reads"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lsm.05",
+      "subskill_id": "staff.lsm_b_tree_internals",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "When would you choose a B+tree over an LSM?",
+      "answer": "When reads dominate and you want predictable latency: one descent, no compaction background load, and no read amplification across runs. Range scans are also cheaper because leaves are linked in key order.",
+      "key_points": [
+        "Read-dominated workloads",
+        "Predictable point-read latency",
+        "No background compaction",
+        "Cheaper ordered range scans"
+      ],
+      "tags": ["storage", "tradeoffs"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lsm.06",
+      "subskill_id": "staff.lsm_b_tree_internals",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What does compaction strategy change about the tradeoff?",
+      "answer": "Levelled compaction keeps few runs with low read amplification but rewrites more, so write amplification is high. Tiered compaction writes less often but leaves more files to check on read, trading read cost for write cost.",
+      "key_points": [
+        "Levelled: low read amplification, high write",
+        "Tiered: fewer rewrites, more files",
+        "Read and write amplification trade off",
+        "Choose by ingest versus read mix"
+      ],
+      "tags": ["storage", "compaction"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.wal.02",
+      "subskill_id": "staff.wal_crash_recovery",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why must the log record reach disk before the data page is written?",
+      "answer": "Because a page write can be partial or reordered while the log record is atomic at its length. If the page reached disk without the log, recovery would have no record of the change and could not redo or undo it. Write-ahead ordering is what makes redo possible.",
+      "key_points": [
+        "Log first, page later",
+        "Page writes can be partial",
+        "Recovery needs the log record",
+        "Write-ahead ordering enables redo"
+      ],
+      "tags": ["wal", "durability"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.wal.03",
+      "subskill_id": "staff.wal_crash_recovery",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What does a checkpoint accomplish in ARIES?",
+      "answer": "It bounds how much log recovery must scan. A fuzzy checkpoint records the active transactions and the dirty page table with each page's recLSN, so redo can start at the earliest change that might not be on disk, without stopping normal work.",
+      "key_points": [
+        "Bounds recovery work",
+        "Records active transactions",
+        "Records dirty page recLSNs",
+        "Fuzzy checkpoints do not block"
+      ],
+      "tags": ["wal", "checkpoint"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.wal.04",
+      "subskill_id": "staff.wal_crash_recovery",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "Why does undo write compensation log records?",
+      "answer": "So recovery itself is recoverable. A CLR records that an undo action was applied; if the system crashes mid-recovery, the next pass sees the CLR and does not repeat that undo, which would corrupt an already-rolled-back row.",
+      "key_points": [
+        "CLR records that undo happened",
+        "Recovery can itself crash",
+        "Prevents repeating an undo",
+        "Avoids double rollback"
+      ],
+      "tags": ["wal", "recovery"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.wal.05",
+      "subskill_id": "staff.wal_crash_recovery",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What is a torn page and how does WAL protect against it?",
+      "answer": "A page write interrupted by a crash can leave half old and half new bytes. The log stores a full-page image after each checkpoint for the first modification of a page, so recovery restores the whole page before applying later records.",
+      "key_points": [
+        "Partial page write on crash",
+        "Full-page image in the log",
+        "Restore page before redo",
+        "Protects page checksums"
+      ],
+      "tags": ["wal", "durability"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.wal.06",
+      "subskill_id": "staff.wal_crash_recovery",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "How does group commit raise throughput without weakening durability?",
+      "answer": "Many transactions queue their commit records, and one fsync flushes all of them. Each transaction still waits for its record to be durable, so the guarantee holds, but the number of fsyncs falls to one per batch.",
+      "key_points": [
+        "Batch several commits per fsync",
+        "Every transaction still waits",
+        "Durability is unchanged",
+        "Throughput rises with concurrency"
+      ],
+      "tags": ["wal", "performance"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.raft.02",
+      "subskill_id": "staff.raft_consensus",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why does Raft require a candidate to have an up-to-date log to win an election?",
+      "answer": "A voter rejects a candidate whose last entry term is lower, or whose term matches but whose log is shorter. Without that rule a node missing a committed entry could win and overwrite it, which would lose committed data.",
+      "key_points": [
+        "Voters compare last term and length",
+        "Prevents a stale node winning",
+        "Committed entries are never overwritten",
+        "Safety over availability"
+      ],
+      "tags": ["consensus", "raft"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.raft.03",
+      "subskill_id": "staff.raft_consensus",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What is the commit rule in Raft?",
+      "answer": "An entry from the current term is committed once a majority of nodes have it in their log. Entries from earlier terms are committed indirectly when a current-term entry commits, which is why a new leader commits a no-op first.",
+      "key_points": [
+        "Majority replication commits",
+        "Only current-term entries counted directly",
+        "Earlier terms commit indirectly",
+        "New leaders commit a no-op"
+      ],
+      "tags": ["consensus", "raft"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.raft.04",
+      "subskill_id": "staff.raft_consensus",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How does Raft handle a follower with a diverged log?",
+      "answer": "The leader sends the previous entry's index and term with each AppendEntries. On a mismatch the follower rejects, and the leader decrements the next index until it finds the last point where the logs agree, then overwrites the rest.",
+      "key_points": [
+        "AppendEntries carries prev index and term",
+        "Rejection triggers backtracking",
+        "Leader finds the agreement point",
+        "Follower's suffix is overwritten"
+      ],
+      "tags": ["consensus", "raft"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.raft.05",
+      "subskill_id": "staff.raft_consensus",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What does the pre-vote extension fix?",
+      "answer": "A node that was partitioned and restarted keeps incrementing its term, and on rejoin forces an election that disrupts a healthy leader. Pre-vote asks whether an election could be won before incrementing the term, so a lagging node cannot disturb the cluster.",
+      "key_points": [
+        "Partitioned node inflates its term",
+        "Rejoin disrupts the leader",
+        "Pre-vote tests feasibility first",
+        "Term only rises when it can win"
+      ],
+      "tags": ["consensus", "raft"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.raft.06",
+      "subskill_id": "staff.raft_consensus",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "How do you get a linearizable read from Raft?",
+      "answer": "Either put the read through the log, or have the leader confirm leadership with a quorum round and then serve from its committed state. Reading a follower's local state without a leader check can return data older than a completed write.",
+      "key_points": [
+        "Read through the log",
+        "Or confirm leadership with a quorum",
+        "Follower reads can be stale",
+        "Lease reads trade safety for latency"
+      ],
+      "tags": ["consensus", "raft"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.paxos.02",
+      "subskill_id": "staff.paxos_linearizability",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "Why does Paxos need two phases rather than one?",
+      "answer": "A single accept round lets two proposers each collect a majority for different values, so no value is chosen and the result depends on timing. Prepare first reserves a ballot and reveals any prior accepted value, which forces later proposers to respect it.",
+      "key_points": [
+        "One round can split majorities",
+        "Prepare reserves the ballot",
+        "It reveals prior accepted values",
+        "Later proposers must reuse them"
+      ],
+      "tags": ["consensus", "paxos"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.paxos.03",
+      "subskill_id": "staff.paxos_linearizability",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What does Multi-Paxos add to basic Paxos?",
+      "answer": "A stable leader, so the prepare phase runs once per leadership term instead of per value. Entries then need only the accept phase, which is what makes throughput practical.",
+      "key_points": [
+        "One prepare per leadership term",
+        "Accept phase per value",
+        "Leader stability is the win",
+        "Failover costs a new prepare"
+      ],
+      "tags": ["consensus", "paxos"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.paxos.04",
+      "subskill_id": "staff.paxos_linearizability",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What does linearizability guarantee to a client?",
+      "answer": "Every operation appears to take effect atomically at some point between its invocation and response, and every read sees the latest completed write. It is a real-time constraint on top of sequential consistency, not just a single order.",
+      "key_points": [
+        "Atomic effect at a point in real time",
+        "Reads see the latest completed write",
+        "Stronger than sequential consistency",
+        "Needs a leader lease or quorum read"
+      ],
+      "tags": ["consensus", "consistency"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.paxos.05",
+      "subskill_id": "staff.paxos_linearizability",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "How does fencing prevent a stale leader from corrupting state?",
+      "answer": "Each leadership term carries a monotonically increasing token. Storage and downstream services reject writes carrying an older token, so a deposed leader that has not noticed loses its writes instead of overwriting the new leader's.",
+      "key_points": [
+        "Leadership carries a token",
+        "Storage rejects older tokens",
+        "Stale leader's writes fail",
+        "Needed because a pause can mimic a crash"
+      ],
+      "tags": ["consensus", "fencing"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.paxos.06",
+      "subskill_id": "staff.paxos_linearizability",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "Why is a clock-based lease dangerous for leader reads?",
+      "answer": "A lease assumes bounded clock drift between machines. If the old leader's clock runs slow it can believe its lease is valid after the new leader has taken over, and both serve writes. Fencing tokens make the assumption unnecessary.",
+      "key_points": [
+        "Leases assume bounded clock drift",
+        "Slow clocks extend a lease",
+        "Two leaders can both write",
+        "Fencing tokens avoid the assumption"
+      ],
+      "tags": ["consensus", "leases"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.2pc.02",
+      "subskill_id": "staff.distributed_tx_2pc",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why is 2PC blocking, and when does it block?",
+      "answer": "A participant that voted yes has promised to commit and cannot abort alone. If the coordinator crashes before sending the decision, every prepared participant holds locks and waits for it to recover. Only participants that voted no, or have not voted, can decide alone.",
+      "key_points": [
+        "A yes vote is a promise",
+        "Coordinator crash strands participants",
+        "Locks are held while waiting",
+        "Recovery of the coordinator is required"
+      ],
+      "tags": ["distributed", "2pc"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.2pc.03",
+      "subskill_id": "staff.distributed_tx_2pc",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What is the outbox pattern and what problem does it solve?",
+      "answer": "Writing to the database and publishing an event are two systems, so one can succeed while the other fails. The outbox writes the event row in the same local transaction, and a relay publishes it later, so the event exists exactly when the data does.",
+      "key_points": [
+        "Two systems cannot share one commit",
+        "Event row in the same transaction",
+        "A relay publishes afterwards",
+        "At-least-once with an idempotent consumer"
+      ],
+      "tags": ["distributed", "outbox"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.2pc.04",
+      "subskill_id": "staff.distributed_tx_2pc",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How does a saga differ from a distributed transaction?",
+      "answer": "A saga is a sequence of local transactions with a compensating action for each step. It gives up atomicity and isolation: a reader can see the halfway state, and a compensation can itself fail. In exchange it avoids holding locks across services.",
+      "key_points": [
+        "Local transactions plus compensations",
+        "No atomicity or isolation",
+        "Intermediate state is visible",
+        "Compensations can fail"
+      ],
+      "tags": ["distributed", "saga"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.2pc.05",
+      "subskill_id": "staff.distributed_tx_2pc",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "How do you make a saga's steps idempotent?",
+      "answer": "Every step and compensation carries the saga id and step id, and the handler records them so a retry returns the stored result instead of repeating the effect. Without that, a retried compensation can double-refund.",
+      "key_points": [
+        "Carry saga and step ids",
+        "Store the result per step",
+        "Retry returns the stored result",
+        "Compensations must be idempotent too"
+      ],
+      "tags": ["distributed", "saga"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.2pc.06",
+      "subskill_id": "staff.distributed_tx_2pc",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "What does the coordinator's decision log buy you?",
+      "answer": "It makes the outcome durable before it is announced. After a crash, the coordinator reads the decision and re-sends it, so a participant that never heard the answer can be resolved instead of guessing. Without it the decision is lost with the process.",
+      "key_points": [
+        "Decision is durable first",
+        "Re-send after restart",
+        "Participants get a definite answer",
+        "Removes one blocking cause"
+      ],
+      "tags": ["distributed", "2pc"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ch.02",
+      "subskill_id": "staff.consistent_hashing",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why does modulo hashing fail when the node count changes?",
+      "answer": "key % n changes for nearly every key when n changes, so adding one node remaps almost the whole keyspace and every cache entry misses at once, which sends the full load to the origin.",
+      "key_points": [
+        "key % n depends on n",
+        "Changing n remaps nearly everything",
+        "One new node causes a global miss",
+        "Origin takes the full load"
+      ],
+      "tags": ["distributed", "hashing"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ch.03",
+      "subskill_id": "staff.consistent_hashing",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How does a ring limit the keys that move when a node joins?",
+      "answer": "A key belongs to the next node clockwise, so a new node only takes the arc between it and its predecessor. Only that node's share of keys moves, which is roughly 1/n of the keyspace.",
+      "key_points": [
+        "Key goes to the next node clockwise",
+        "A join takes one arc",
+        "Only that share moves",
+        "About 1/n of keys"
+      ],
+      "tags": ["distributed", "hashing"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ch.04",
+      "subskill_id": "staff.consistent_hashing",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "Why do virtual nodes improve balance?",
+      "answer": "With one point per host the arcs are uneven, so some hosts own far more keys. Many virtual points per host average the arcs out, typically within a few percent, and they also let a heavier host take more points.",
+      "key_points": [
+        "One point per host is uneven",
+        "Many points average the arcs",
+        "Balance within a few percent",
+        "Weight by giving more points"
+      ],
+      "tags": ["distributed", "hashing"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ch.05",
+      "subskill_id": "staff.consistent_hashing",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "How do you place replicas with consistent hashing?",
+      "answer": "Walk clockwise from the key and take the next distinct physical hosts, skipping repeats of the same host. That keeps replicas on different machines so one failure does not remove every copy.",
+      "key_points": [
+        "Walk clockwise for replicas",
+        "Skip repeats of the same host",
+        "Replicas on distinct machines",
+        "One failure removes one copy"
+      ],
+      "tags": ["distributed", "replication"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ch.06",
+      "subskill_id": "staff.consistent_hashing",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What breaks when a node is slow rather than dead?",
+      "answer": "The ring still assigns it its share, so every key on that arc queues behind the slow node. Consistent hashing balances keys, not load, so slow nodes need request timeouts, hedged requests or ejection from the ring.",
+      "key_points": [
+        "Ring balances keys, not latency",
+        "Slow node queues its whole arc",
+        "Timeouts and hedging help",
+        "Eject persistently slow nodes"
+      ],
+      "tags": ["distributed", "hashing"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.crdt.02",
+      "subskill_id": "staff.crdt_eventual",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What three properties must a merge function have to be a CRDT?",
+      "answer": "Commutative, associative and idempotent. Together they guarantee that replicas which received the same set of updates converge to the same state regardless of arrival order or duplicates, which is what makes coordination-free merging safe.",
+      "key_points": ["Commutative", "Associative", "Idempotent", "Same updates, same state"],
+      "tags": ["distributed", "crdt"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.crdt.03",
+      "subskill_id": "staff.crdt_eventual",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "How does a grow-only counter merge?",
+      "answer": "Each replica owns a slot and only increments its own. Merge takes the per-slot maximum, so a duplicated update does not double count, and the value is the sum of all slots.",
+      "key_points": [
+        "One slot per replica",
+        "Only increment your own slot",
+        "Merge takes the maximum per slot",
+        "Total is the sum of slots"
+      ],
+      "tags": ["distributed", "crdt"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.crdt.04",
+      "subskill_id": "staff.crdt_eventual",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What does last-writer-wins cost you?",
+      "answer": "It needs a total order, so it compares a timestamp and a replica id and silently discards the loser. A concurrent write is lost without a trace, which is acceptable for a display name and unacceptable for a balance.",
+      "key_points": [
+        "Needs a total order",
+        "Loser is discarded silently",
+        "Fine for last-write-wins fields",
+        "Wrong for money or counts"
+      ],
+      "tags": ["distributed", "crdt"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.crdt.05",
+      "subskill_id": "staff.crdt_eventual",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "When do you need a vector clock instead of a timestamp?",
+      "answer": "When you must tell concurrent updates apart from causally ordered ones. A componentwise comparison shows whether one event dominates the other or they are concurrent, and only concurrent events need a merge rule.",
+      "key_points": [
+        "Compares causality, not wall time",
+        "Componentwise comparison",
+        "Detects true concurrency",
+        "Concurrent events need a rule"
+      ],
+      "tags": ["distributed", "clocks"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.crdt.06",
+      "subskill_id": "staff.crdt_eventual",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "Why can a CRDT not simply be dropped in for a bank balance?",
+      "answer": "Money needs an invariant that no overdraft occurs, and a CRDT merges without coordination, so two replicas can each allow a withdrawal that is only invalid together. Invariants across keys need coordination or a reservation scheme.",
+      "key_points": [
+        "Merges cannot enforce an invariant",
+        "Two replicas can each allow a spend",
+        "Cross-key invariants need coordination",
+        "Use reservations or a single owner"
+      ],
+      "tags": ["distributed", "crdt"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ring.02",
+      "subskill_id": "staff.lock_free_ring_buffer",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "Why is a single-producer ring lock-free without compare-and-swap?",
+      "answer": "Each index has exactly one writer, so there is no lost update to defend against. Only the ordering between the data write and the index publication needs a release/acquire pair.",
+      "key_points": [
+        "One writer per index",
+        "No lost update possible",
+        "Release on publish",
+        "Acquire on consume"
+      ],
+      "tags": ["concurrency", "lock-free"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ring.03",
+      "subskill_id": "staff.lock_free_ring_buffer",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What goes wrong with relaxed ordering on the published index?",
+      "answer": "The consumer can observe the new index before the slot's data is visible, so it reads a stale or partially written value. The release store and acquire load create the happens-before edge that prevents this.",
+      "key_points": [
+        "Index can be seen first",
+        "Consumer reads stale data",
+        "Release/acquire orders them",
+        "Relaxed is atomicity only"
+      ],
+      "tags": ["concurrency", "memory-model"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ring.04",
+      "subskill_id": "staff.lock_free_ring_buffer",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How do you distinguish full from empty in a ring buffer?",
+      "answer": "Keep one slot unused so head equal to tail means empty and tail plus one equal to head means full, or maintain a separate count with its own ordering. The first wastes a slot and needs no extra synchronization.",
+      "key_points": [
+        "One empty slot, or a separate count",
+        "head == tail means empty",
+        "Wasting a slot avoids a counter",
+        "Capacity becomes power of two minus one"
+      ],
+      "tags": ["concurrency", "ring-buffer"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ring.05",
+      "subskill_id": "staff.lock_free_ring_buffer",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "Why does false sharing matter here?",
+      "answer": "Head and tail are written by different threads. If they share a cache line, every write invalidates the other core's copy and the line ping-pongs between cores, which can cost more than the algorithm saves.",
+      "key_points": [
+        "Head and tail written by different threads",
+        "Shared cache line invalidates",
+        "Line ping-pongs between cores",
+        "Pad each index to its own line"
+      ],
+      "tags": ["concurrency", "performance"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.ring.06",
+      "subskill_id": "staff.lock_free_ring_buffer",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "What changes for a multi-producer ring?",
+      "answer": "The tail can be claimed by several threads at once, so it needs a compare-and-swap loop or a fetch-and-add. That adds contention and requires a full/empty check that tolerates in-flight claims.",
+      "key_points": [
+        "Multiple claimants for tail",
+        "CAS loop or fetch-and-add",
+        "Contention on one counter",
+        "Full check must allow in-flight"
+      ],
+      "tags": ["concurrency", "lock-free"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.stampede.02",
+      "subskill_id": "staff.cache_stampede_mitigation",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What causes a cache stampede?",
+      "answer": "Many requests miss the same key at the same moment, usually when it expires or is invalidated. Each one recomputes against the origin, so a single expiry turns into a burst proportional to traffic.",
+      "key_points": [
+        "Many requests miss one key together",
+        "Expiry is the usual trigger",
+        "Every miss recomputes",
+        "Burst is proportional to traffic"
+      ],
+      "tags": ["caching", "stampede"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.stampede.03",
+      "subskill_id": "staff.cache_stampede_mitigation",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How does singleflight collapse duplicate work?",
+      "answer": "The first caller for a key starts the fetch and registers it as in flight. Later callers for the same key wait on that result instead of starting their own, so the origin sees one request and every waiter gets the same value.",
+      "key_points": [
+        "First caller fetches",
+        "Others join the in-flight call",
+        "One origin request",
+        "All waiters share the result"
+      ],
+      "tags": ["caching", "singleflight"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.stampede.04",
+      "subskill_id": "staff.cache_stampede_mitigation",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What is stale-while-revalidate?",
+      "answer": "Serve the cached value after its freshness window while one caller refreshes it in the background. Readers keep low latency and accept a slightly stale value, and the origin sees one refresh instead of a burst.",
+      "key_points": [
+        "Serve stale while refreshing",
+        "One background refresh",
+        "Readers keep low latency",
+        "Bounded staleness"
+      ],
+      "tags": ["caching", "freshness"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.stampede.05",
+      "subskill_id": "staff.cache_stampede_mitigation",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why does a refresh lock need a timeout?",
+      "answer": "If the holder crashes or hangs, the lock is never released and every request for that key waits forever. A short expiry on the lock bounds the stall and lets another caller take over.",
+      "key_points": [
+        "Holder may crash",
+        "Lock never released",
+        "All requests for the key block",
+        "Expiry bounds the stall"
+      ],
+      "tags": ["caching", "locks"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.stampede.06",
+      "subskill_id": "staff.cache_stampede_mitigation",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "How does probabilistic early expiration help?",
+      "answer": "Each read refreshes the key with a probability that rises as the deadline approaches, so refreshes are spread across callers instead of all landing at expiry. The cache stays warm and the origin sees a trickle, not a spike.",
+      "key_points": [
+        "Refresh early with rising probability",
+        "Work spreads across callers",
+        "Cache stays warm",
+        "Origin sees a trickle"
+      ],
+      "tags": ["caching", "eviction"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.obs.02",
+      "subskill_id": "staff.observability_otel",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What do the RED metrics measure?",
+      "answer": "Rate, errors and duration, per endpoint. Rate is requests per second, errors is the failure count or ratio, and duration is usually a histogram so percentiles are available. Together they show that a problem exists before you know where.",
+      "key_points": [
+        "Rate, errors, duration",
+        "Per endpoint",
+        "Duration as a histogram",
+        "Shows a problem exists"
+      ],
+      "tags": ["observability", "metrics"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.obs.03",
+      "subskill_id": "staff.observability_otel",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What does a distributed trace add over logs and metrics?",
+      "answer": "It records one request as a tree of spans with start and end times across services. The span durations attribute the latency to a specific hop, which an aggregate metric cannot do and a log line can only suggest.",
+      "key_points": [
+        "One request as a span tree",
+        "Per-hop durations",
+        "Attributes latency to a hop",
+        "Metrics only show the total"
+      ],
+      "tags": ["observability", "tracing"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.obs.04",
+      "subskill_id": "staff.observability_otel",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What is tail sampling and why use it?",
+      "answer": "The sampling decision is made after the trace completes, so you can keep all slow and failed traces and drop most successful ones. Head sampling decides at the start and cannot know the outcome.",
+      "key_points": [
+        "Decide after the trace ends",
+        "Keep slow and failed traces",
+        "Head sampling cannot know",
+        "Cost follows incidents"
+      ],
+      "tags": ["observability", "sampling"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.obs.05",
+      "subskill_id": "staff.observability_otel",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "Why is high-cardinality labelling dangerous?",
+      "answer": "Every distinct label combination is a separate time series. A label like user_id creates millions of series, and the metrics backend runs out of memory or falls over instead of the service.",
+      "key_points": [
+        "Each combination is a series",
+        "user_id explodes cardinality",
+        "Backend memory blows up",
+        "Keep labels bounded"
+      ],
+      "tags": ["observability", "metrics"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.obs.06",
+      "subskill_id": "staff.observability_otel",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How do you join traces, metrics and logs?",
+      "answer": "Propagate one trace id and span id through every hop, put them on every log line and attach them as exemplars on metrics. A trace then leads to the exact log lines and the metric spike that belongs to it.",
+      "key_points": [
+        "Propagate trace and span ids",
+        "Log them on every line",
+        "Exemplars link metrics to traces",
+        "One id joins all three"
+      ],
+      "tags": ["observability", "tracing"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.shed.02",
+      "subskill_id": "staff.load_shedding_circuit",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Why shed load before queueing rather than after?",
+      "answer": "Once a request waits in the queue, the work has already been spent and the caller's timeout has probably expired, so serving it wastes capacity. Rejecting early keeps the queue short and latency bounded.",
+      "key_points": [
+        "Queued work is already spent",
+        "Caller timeout likely expired",
+        "Short queue keeps latency bounded",
+        "Reject before the work"
+      ],
+      "tags": ["reliability", "load-shedding"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.shed.03",
+      "subskill_id": "staff.load_shedding_circuit",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "How does a circuit breaker recover?",
+      "answer": "After a cooldown in the open state it goes half-open and lets a single probe through. Success closes the circuit, failure reopens it for another cooldown, so the dependency is tested without being flooded.",
+      "key_points": [
+        "Open fails fast",
+        "Half-open allows one probe",
+        "Success closes",
+        "Failure reopens"
+      ],
+      "tags": ["reliability", "circuit-breaker"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.shed.04",
+      "subskill_id": "staff.load_shedding_circuit",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What does a circuit breaker protect that a timeout does not?",
+      "answer": "A timeout bounds one caller's wait; the breaker stops the calls altogether, which frees threads and gives the dependency room to recover. Without it every caller keeps paying the timeout and the dependency stays saturated.",
+      "key_points": [
+        "Timeout bounds one wait",
+        "Breaker stops the calls",
+        "Frees threads and connections",
+        "Gives the dependency room"
+      ],
+      "tags": ["reliability", "circuit-breaker"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.shed.05",
+      "subskill_id": "staff.load_shedding_circuit",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why do retries need jitter?",
+      "answer": "Synchronised retries re-arrive together and reproduce the overload that caused the failure. Randomised exponential backoff spreads them out, so the retry wave decays instead of repeating.",
+      "key_points": [
+        "Synchronised retries re-flood",
+        "Randomised backoff spreads them",
+        "Exponential cap bounds the wait",
+        "Jitter prevents the herd"
+      ],
+      "tags": ["reliability", "retries"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.shed.06",
+      "subskill_id": "staff.load_shedding_circuit",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How do you choose what to shed first?",
+      "answer": "By value and cost of failure: drop batch and analytics work before payments, and prefer to shed requests that are cheap to retry. Shedding at random protects the system but breaks the wrong callers.",
+      "key_points": [
+        "Shed by value, not randomly",
+        "Batch before payments",
+        "Prefer retryable work",
+        "Random shedding breaks the wrong callers"
+      ],
+      "tags": ["reliability", "load-shedding"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.multi.02",
+      "subskill_id": "staff.multi_region_active",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What does active-active require that active-passive does not?",
+      "answer": "A conflict rule for concurrent writes, because two regions accept writes at once. Active-passive has one writer, so the only question is when to promote the standby.",
+      "key_points": [
+        "Two writers, so conflicts are possible",
+        "A merge or routing rule",
+        "Active-passive has one writer",
+        "Failover is the passive question"
+      ],
+      "tags": ["distributed", "multi-region"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.multi.03",
+      "subskill_id": "staff.multi_region_active",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How does sticky routing avoid cross-region conflicts?",
+      "answer": "Routing by user keeps one user's reads and writes in a single region, so that user's data has one writer. Conflicts remain only where data is genuinely shared between users.",
+      "key_points": [
+        "Route by user",
+        "One writer per user",
+        "Removes most conflicts",
+        "Shared data still needs a rule"
+      ],
+      "tags": ["distributed", "routing"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.multi.04",
+      "subskill_id": "staff.multi_region_active",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What does a cross-region quorum write cost?",
+      "answer": "At least one intercontinental round trip per write, roughly 100 to 200 milliseconds, plus the tail latency of the slowest replica. That is why quorum writes are reserved for data that must not diverge.",
+      "key_points": [
+        "One cross-region round trip",
+        "100 to 200 ms typical",
+        "Tail latency of the slowest replica",
+        "Reserve for critical data"
+      ],
+      "tags": ["distributed", "latency"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.multi.05",
+      "subskill_id": "staff.multi_region_active",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "Why is fencing required during failover?",
+      "answer": "A partitioned region may still believe it is primary. Without a fence it keeps accepting writes, and two histories exist. A monotonically increasing token that storage enforces makes the stale region's writes fail.",
+      "key_points": [
+        "Partitioned region may still write",
+        "Two histories diverge",
+        "Fencing token enforced by storage",
+        "Stale writes are rejected"
+      ],
+      "tags": ["distributed", "failover"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.multi.06",
+      "subskill_id": "staff.multi_region_active",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "What is the recovery point and recovery time tradeoff?",
+      "answer": "Synchronous replication gives a near-zero recovery point but adds write latency; asynchronous replication keeps writes fast but loses the unsent tail on failure. The choice sets how much data a disaster may destroy.",
+      "key_points": [
+        "Sync: small data loss, slower writes",
+        "Async: fast writes, loses the tail",
+        "RPO is the data you may lose",
+        "RTO is the time to recover"
+      ],
+      "tags": ["distributed", "dr"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.epoll.02",
+      "subskill_id": "staff.epoll_io_uring",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What is the difference between level-triggered and edge-triggered readiness?",
+      "answer": "Level-triggered reports a descriptor as ready for as long as it is ready, so a partial read still leaves it reported. Edge-triggered reports only the transition, so the handler must drain until the read returns EAGAIN.",
+      "key_points": [
+        "Level: reported while ready",
+        "Edge: reported on transition",
+        "Edge needs a drain loop",
+        "Level is the safer default"
+      ],
+      "tags": ["io", "epoll"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.epoll.03",
+      "subskill_id": "staff.epoll_io_uring",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why is epoll cheaper than select for many descriptors?",
+      "answer": "select scans every descriptor in a bitmap each call, so cost grows with the number registered. epoll keeps the set in the kernel and returns only the ready ones, so cost grows with the number that are ready.",
+      "key_points": [
+        "select scans all descriptors",
+        "epoll returns only ready ones",
+        "Cost follows ready events",
+        "Kernel keeps the set"
+      ],
+      "tags": ["io", "epoll"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.epoll.04",
+      "subskill_id": "staff.epoll_io_uring",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What does io_uring change compared with epoll?",
+      "answer": "epoll tells you a descriptor is ready and you still issue the read. io_uring accepts the operation itself through a shared ring and posts a completion later, so a batch of reads costs one system call instead of one per operation.",
+      "key_points": [
+        "epoll reports readiness only",
+        "io_uring submits the operation",
+        "Completions arrive on a ring",
+        "One syscall per batch"
+      ],
+      "tags": ["io", "io_uring"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.epoll.05",
+      "subskill_id": "staff.epoll_io_uring",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "When does an event loop still need threads?",
+      "answer": "When work is CPU-bound or blocking: a long computation or a synchronous library call stalls every connection. Offload those to a worker pool and keep the loop for I/O.",
+      "key_points": [
+        "CPU work blocks the loop",
+        "Blocking libraries block the loop",
+        "Offload to a worker pool",
+        "Loop handles I/O only"
+      ],
+      "tags": ["io", "event-loop"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.epoll.06",
+      "subskill_id": "staff.epoll_io_uring",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What is a short write and how does an event loop handle it?",
+      "answer": "The kernel accepts fewer bytes than offered. The loop keeps the unwritten tail in a per-connection buffer and re-arms the descriptor for writability, sending the rest on the next event.",
+      "key_points": [
+        "Fewer bytes than offered",
+        "Keep the unwritten tail",
+        "Re-arm for writability",
+        "Send the rest on the next event"
+      ],
+      "tags": ["io", "sockets"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.quic.02",
+      "subskill_id": "staff.tcp_congestion_quic",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why does loss-based congestion control underperform on a long fat network?",
+      "answer": "Throughput follows the loss rate, so a tiny random loss caps the window far below the available bandwidth. The pipe is wide and long, and loss-based control never fills it.",
+      "key_points": [
+        "Throughput follows loss rate",
+        "Random loss caps the window",
+        "Long fat pipes stay underfilled",
+        "BBR models bandwidth instead"
+      ],
+      "tags": ["network", "congestion"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.quic.03",
+      "subskill_id": "staff.tcp_congestion_quic",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How does BBR decide its sending rate?",
+      "answer": "It estimates the bottleneck bandwidth and the minimum round-trip time from delivery samples, then paces at their product. Loss does not directly shrink the rate, so random loss costs little.",
+      "key_points": [
+        "Estimate bottleneck bandwidth",
+        "Estimate minimum RTT",
+        "Pace at their product",
+        "Loss does not cut the rate"
+      ],
+      "tags": ["network", "congestion"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.quic.04",
+      "subskill_id": "staff.tcp_congestion_quic",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What is TCP head-of-line blocking?",
+      "answer": "A lost segment stalls delivery of every later byte on that connection, because TCP delivers in order. With many multiplexed streams on one connection, one loss blocks all of them.",
+      "key_points": [
+        "TCP delivers in order",
+        "One loss stalls later bytes",
+        "All streams on the connection wait",
+        "HTTP/2 is exposed to this"
+      ],
+      "tags": ["network", "http2"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.quic.05",
+      "subskill_id": "staff.tcp_congestion_quic",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How does QUIC avoid it?",
+      "answer": "Streams are independent inside QUIC, so a lost packet blocks only the stream whose data it carried. Recovery also happens per stream, and the handshake folds TLS 1.3 into one round trip.",
+      "key_points": [
+        "Independent streams",
+        "Loss blocks one stream",
+        "Per-stream recovery",
+        "TLS folded into the handshake"
+      ],
+      "tags": ["network", "quic"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.quic.06",
+      "subskill_id": "staff.tcp_congestion_quic",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What does QUIC lose by running over UDP?",
+      "answer": "Middleboxes no longer understand the flow, so some networks throttle or block it, and the stack has to reimplement retransmission, congestion control and pacing in userspace. It also costs more CPU per packet than kernel TCP.",
+      "key_points": [
+        "Middleboxes may block UDP",
+        "Userspace reimplements transport",
+        "Higher CPU per packet",
+        "Gains multiplexing and 0-RTT"
+      ],
+      "tags": ["network", "quic"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.tls.02",
+      "subskill_id": "staff.tls_mtls_zero_trust",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "How many round trips does a TLS 1.3 handshake take?",
+      "answer": "One before application data: the client sends its key share with the first flight, and the server replies with its own, so both can derive keys immediately. A resumed session can send data in the first flight.",
+      "key_points": [
+        "One round trip",
+        "Key share in the first flight",
+        "Resumption allows 0-RTT",
+        "Faster than TLS 1.2's two"
+      ],
+      "tags": ["security", "tls"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.tls.03",
+      "subskill_id": "staff.tls_mtls_zero_trust",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What does mTLS prove that a shared secret does not?",
+      "answer": "The client proves possession of a private key bound to a certificate the server trusts, so the server knows which identity is calling. A shared secret proves only that the caller knows the secret, and it is copied freely.",
+      "key_points": [
+        "Client proves a private key",
+        "Server knows the caller's identity",
+        "Secrets are copyable, keys are not",
+        "Enables per-service authorization"
+      ],
+      "tags": ["security", "mtls"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.tls.04",
+      "subskill_id": "staff.tls_mtls_zero_trust",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "How do you rotate certificates without downtime?",
+      "answer": "Use short-lived certificates with an overlap window: trust both the old and new issuer during the change, then remove the old one. Pin an intermediate or keep a backup pin, never a single leaf.",
+      "key_points": [
+        "Short-lived certificates",
+        "Trust both issuers during the change",
+        "Remove the old issuer after",
+        "Pin an intermediate, not a leaf"
+      ],
+      "tags": ["security", "rotation"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.tls.05",
+      "subskill_id": "staff.tls_mtls_zero_trust",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What does zero trust change about network design?",
+      "answer": "No hop is trusted because of its address. Every request carries an identity, is authenticated at the service, and is authorized for that specific call, so a compromised host cannot reach everything by being inside the network.",
+      "key_points": [
+        "No implicit trust by network",
+        "Every call authenticated",
+        "Authorize per service and method",
+        "Limits blast radius"
+      ],
+      "tags": ["security", "zero-trust"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.tls.06",
+      "subskill_id": "staff.tls_mtls_zero_trust",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "Why is certificate revocation hard in practice?",
+      "answer": "Clients must check revocation, but CRLs are large and OCSP adds a round trip and leaks browsing. Short-lived certificates sidestep it: the certificate expires before anyone has to revoke it.",
+      "key_points": [
+        "CRLs are large",
+        "OCSP adds latency and leaks",
+        "Short lifetimes replace revocation",
+        "Stapling reduces the cost"
+      ],
+      "tags": ["security", "pki"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.oauth.02",
+      "subskill_id": "staff.oauth_oidc_pkce",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What does PKCE protect against?",
+      "answer": "An authorization code intercepted in transit or from the redirect being redeemed by someone else. The client proves it started the flow by presenting the verifier whose hash it sent at the start, so a stolen code alone is useless.",
+      "key_points": [
+        "Code interception",
+        "Verifier proves the same client",
+        "Hash sent at the start",
+        "Stolen code alone fails"
+      ],
+      "tags": ["security", "oauth"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.oauth.03",
+      "subskill_id": "staff.oauth_oidc_pkce",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why is the authorization code flow preferred over the implicit flow?",
+      "answer": "Tokens never pass through the browser in the code flow; the client exchanges the code on the back channel. The implicit flow returns tokens in the URL, where they leak into history, logs and referrers.",
+      "key_points": [
+        "Tokens stay off the browser",
+        "Exchange happens server side",
+        "Implicit leaks tokens in URLs",
+        "PKCE makes the code flow safe for public clients"
+      ],
+      "tags": ["security", "oauth"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.oauth.04",
+      "subskill_id": "staff.oauth_oidc_pkce",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What is the difference between an access token and an id token?",
+      "answer": "An access token authorizes calls to an API and is audience-scoped. An id token is an assertion about the user's identity, meant for the client, and must not be sent to APIs as a credential.",
+      "key_points": [
+        "Access token authorizes API calls",
+        "Id token asserts identity",
+        "Different audiences",
+        "Never send an id token to an API"
+      ],
+      "tags": ["security", "oidc"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.oauth.05",
+      "subskill_id": "staff.oauth_oidc_pkce",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "Where should tokens be stored in a browser app?",
+      "answer": "In an HttpOnly, Secure, SameSite cookie set by the server, so page scripts cannot read them. Storing them in localStorage makes any XSS a full account takeover.",
+      "key_points": [
+        "HttpOnly cookie",
+        "Secure and SameSite set",
+        "Scripts cannot read it",
+        "localStorage turns XSS into takeover"
+      ],
+      "tags": ["security", "sessions"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.oauth.06",
+      "subskill_id": "staff.oauth_oidc_pkce",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "How do you revoke access for one user quickly?",
+      "answer": "Short access token lifetimes plus a refresh token you can revoke server side. The access token dies on its own within minutes, and the refresh fails immediately once revoked.",
+      "key_points": [
+        "Short access token lifetime",
+        "Revocable refresh token",
+        "Access dies within minutes",
+        "Refresh fails at once"
+      ],
+      "tags": ["security", "oauth"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.rl.02",
+      "subskill_id": "staff.rate_limiter_design",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "How does a token bucket allow bursts but cap the sustained rate?",
+      "answer": "The bucket holds up to N tokens and refills at R per second. A caller can spend N at once, but the long-run rate cannot exceed R because refill is the only source.",
+      "key_points": [
+        "Bucket capacity allows a burst",
+        "Refill rate sets the average",
+        "Burst bounded by capacity",
+        "Sustained rate is the refill"
+      ],
+      "tags": ["reliability", "rate-limiting"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.rl.03",
+      "subskill_id": "staff.rate_limiter_design",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why does a fixed window allow double the rate at the boundary?",
+      "answer": "Each window grants a full quota, so a caller can spend one quota just before the reset and another just after. Two windows means twice the quota inside a short interval.",
+      "key_points": [
+        "Quota resets per window",
+        "Two quotas near the boundary",
+        "Real rate can double",
+        "Sliding windows avoid it"
+      ],
+      "tags": ["reliability", "rate-limiting"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.rl.04",
+      "subskill_id": "staff.rate_limiter_design",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How do you make a distributed limiter correct under concurrency?",
+      "answer": "The check and the decrement must be atomic: a Lua script or a single conditional update in the store. Read-then-write across two calls lets concurrent requests both read the old count and both pass.",
+      "key_points": [
+        "Check and decrement atomically",
+        "Lua script or conditional update",
+        "Two calls race",
+        "Atomicity is the whole problem"
+      ],
+      "tags": ["reliability", "rate-limiting"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.rl.05",
+      "subskill_id": "staff.rate_limiter_design",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What do you do when the limiter's store is unavailable?",
+      "answer": "Decide up front between failing open and failing closed. Failing open keeps traffic moving and risks overload; failing closed protects the backend and rejects valid users. A local fallback limiter often gives a middle path.",
+      "key_points": [
+        "Fail open or fail closed",
+        "Open risks overload",
+        "Closed rejects valid users",
+        "Local fallback as a middle path"
+      ],
+      "tags": ["reliability", "rate-limiting"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.rl.06",
+      "subskill_id": "staff.rate_limiter_design",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "Why limit per key rather than globally?",
+      "answer": "A global limit lets one noisy client consume the whole budget. Per-key limits isolate tenants, and a global cap sits on top as a backstop for total capacity.",
+      "key_points": [
+        "Global limits let one client starve others",
+        "Per-key isolates tenants",
+        "Global cap as a backstop",
+        "Layer the two"
+      ],
+      "tags": ["reliability", "rate-limiting"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.git.06",
+      "subskill_id": "found.git_testing_debug",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "What is the difference between a mock and a stub?",
+      "answer": "A stub returns canned answers so the code under test can proceed. A mock asserts that a specific interaction happened. Stubs check outputs, mocks check behaviour, and over-mocking couples tests to implementation.",
+      "key_points": [
+        "Stub returns canned answers",
+        "Mock asserts an interaction",
+        "Stubs check outputs",
+        "Mocks couple tests to internals"
+      ],
+      "tags": ["testing", "mocks"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.http.06",
+      "subskill_id": "found.http_tcp_basics",
+      "language": "any",
+      "difficulty_elo": 1250,
+      "prompt": "What makes an HTTP method idempotent?",
+      "answer": "Repeating it has the same effect as sending it once. GET, PUT and DELETE are idempotent by definition; POST is not. Idempotency is what makes a retry after a timeout safe.",
+      "key_points": [
+        "Repeat has the same effect",
+        "GET, PUT, DELETE are idempotent",
+        "POST is not",
+        "Retries rely on it"
+      ],
+      "tags": ["http", "methods"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.os.06",
+      "subskill_id": "found.os_process_thread",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "What is a zombie process?",
+      "answer": "A child that has exited but whose exit status has not been read by the parent. It keeps a slot in the process table until wait() collects it, so a parent that never waits accumulates zombies.",
+      "key_points": [
+        "Exited but not reaped",
+        "Keeps a process table slot",
+        "Parent must wait()",
+        "Long-lived parents must reap"
+      ],
+      "tags": ["os", "processes"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.pay.02",
+      "subskill_id": "staff.idempotent_payments",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why must the idempotency key come from the client?",
+      "answer": "Only the client knows that a retry is the same intent. A server-generated key makes each retry a new operation, so a timeout followed by a retry charges twice, which is the exact failure the key exists to prevent.",
+      "key_points": [
+        "Client owns the intent",
+        "Server keys make each retry new",
+        "Timeout plus retry double charges",
+        "Key must be reused unchanged"
+      ],
+      "tags": ["payments", "idempotency"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.pay.03",
+      "subskill_id": "staff.idempotent_payments",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What does the server store with an idempotency key?",
+      "answer": "The key, the request fingerprint and the response, written in the same transaction as the effect. A replay returns the stored response; a same-key request with a different body is rejected as a misuse.",
+      "key_points": [
+        "Key, request fingerprint, response",
+        "Stored with the effect",
+        "Replay returns the stored response",
+        "Different body is rejected"
+      ],
+      "tags": ["payments", "idempotency"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.pay.04",
+      "subskill_id": "staff.idempotent_payments",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "Why does double-entry accounting balance?",
+      "answer": "Every transaction writes equal debits and credits, so the sum over all accounts is always zero. A reconciliation query that fails to balance proves a bug, which a single-entry ledger cannot detect.",
+      "key_points": [
+        "Equal debits and credits",
+        "Sum over accounts is zero",
+        "Reconciliation catches bugs",
+        "Single entry cannot self-check"
+      ],
+      "tags": ["payments", "ledger"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.pay.05",
+      "subskill_id": "staff.idempotent_payments",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "Why is the ledger append-only?",
+      "answer": "History is the audit trail. A correction is a new compensating entry rather than an edit, so any past balance can be reproduced and no one can silently rewrite a posted amount.",
+      "key_points": [
+        "History is the audit trail",
+        "Corrections are new entries",
+        "Past balances reproducible",
+        "No silent edits"
+      ],
+      "tags": ["payments", "ledger"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.pay.06",
+      "subskill_id": "staff.idempotent_payments",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "How do you handle a payment that is stuck in an unknown state?",
+      "answer": "Query the provider by its idempotency key or reference rather than retrying blindly, and reconcile against the provider's settlement report. The local state is marked pending until the provider answers, and the reconciliation closes it.",
+      "key_points": [
+        "Query the provider by reference",
+        "Do not retry blindly",
+        "Reconcile with settlement reports",
+        "Keep the local state pending"
+      ],
+      "tags": ["payments", "reconciliation"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.kafka.02",
+      "subskill_id": "staff.kafka_log_architecture",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "Why is parallelism capped by partition count?",
+      "answer": "A partition is assigned to one consumer in a group at a time, so a group cannot have more active consumers than partitions. Extra consumers idle.",
+      "key_points": [
+        "One consumer per partition",
+        "Group capped by partitions",
+        "Extra consumers idle",
+        "More partitions means more parallelism"
+      ],
+      "tags": ["streaming", "kafka"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.kafka.03",
+      "subskill_id": "staff.kafka_log_architecture",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What ordering does a partitioned log give you?",
+      "answer": "Total order inside a partition, none across partitions. Per-key ordering therefore requires that key to hash to one partition, which is why the partition key choice is a correctness decision.",
+      "key_points": [
+        "Order within a partition",
+        "No order across partitions",
+        "Per-key order needs one partition",
+        "Partition key is a correctness choice"
+      ],
+      "tags": ["streaming", "kafka"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.kafka.04",
+      "subskill_id": "staff.kafka_log_architecture",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "Why must a consumer be idempotent?",
+      "answer": "It commits offsets after processing, so a crash between processing and commit replays those messages. Without idempotency the replay applies the effect twice.",
+      "key_points": [
+        "Commit follows processing",
+        "Crash replays messages",
+        "Replay repeats the effect",
+        "Consumers must be idempotent"
+      ],
+      "tags": ["streaming", "kafka"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.kafka.05",
+      "subskill_id": "staff.kafka_log_architecture",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "What does consumer lag tell you?",
+      "answer": "The distance between the log's end offset and the group's committed offset. It is the backlog, and if it grows the group is not keeping up, which is the signal to scale consumers or repartition.",
+      "key_points": [
+        "End offset minus committed offset",
+        "It is the backlog",
+        "Growing lag means falling behind",
+        "Scale or repartition"
+      ],
+      "tags": ["streaming", "kafka"],
+      "verified_at": "2026-12-22T20:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.kafka.06",
+      "subskill_id": "staff.kafka_log_architecture",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "Why is retention different from a queue?",
+      "answer": "A queue deletes a message when it is consumed. A log keeps messages until a time or size limit expires, so several consumer groups can read the same data and a new consumer can replay from the beginning.",
+      "key_points": [
+        "Log keeps by time or size",
+        "Queue deletes on consume",
+        "Multiple groups read the same data",
+        "Replay from an earlier offset"
+      ],
+      "tags": ["streaming", "kafka"],
+      "verified_at": "2026-12-22T20:00:00Z",
       "source": "cadence-original"
     }
   ]
