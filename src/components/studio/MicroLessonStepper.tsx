@@ -1,6 +1,7 @@
 // src/components/studio/MicroLessonStepper.tsx — Delta 01: 4-Step Interactive Micro-Lesson
 "use client";
 
+import { optionOrder } from "@/domain/engine/option-order";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -188,7 +189,8 @@ export function MicroLessonStepper({
               )}
 
               <div className="space-y-2">
-                {check.options.map((opt, idx) => {
+                {optionOrder(check.prompt_md, check.options.length).map((idx, position) => {
+                  const opt = check.options[idx]!;
                   const isSel = selectedChoice === idx;
                   const isCorrect = checked && idx === check.correct_index;
                   const isWrong = checked && isSel && idx !== check.correct_index;
@@ -210,7 +212,7 @@ export function MicroLessonStepper({
                               : "border-line bg-ground text-ink hover:border-line-strong"
                       }`}
                     >
-                      <Kbd hideOnTouch={false}>{idx + 1}</Kbd>
+                      <Kbd hideOnTouch={false}>{position + 1}</Kbd>
                       <span>{opt}</span>
                     </button>
                   );
