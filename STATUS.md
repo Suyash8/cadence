@@ -27,7 +27,7 @@
 ## Not Verified in This Environment
 
 - **`npm run content:verify-live` & `LIVE_LEETCODE_TEST=1`:** Skipped due to offline test environment. Run `LIVE_LEETCODE_TEST=1 npx vitest run tests/integration/adapters.test.ts` and `npm run content:verify-live` with outbound internet access.
-- **Live external `Judge0` sandbox HTTP endpoint:** `Judge0Adapter` is verified against stubbed `fetchFn`; `NullAdapter` manual mode (`T3`) is verified.
+- **Live external Piston v2 sandbox container:** `docker-compose.yml` wires `ghcr.io/engineer-man/piston:v1.34.1` with `piston-init` installing Python, C++, Java, and Go; `/api/execute` is tested against stubbed Piston responses and the unconfigured path (`SANDBOX_NOT_CONFIGURED`).
 - **Live external PostgreSQL (`pg` driver) server runtime:** All DB tests ran against `@electric-sql/pglite`. CI includes a `postgres-integration` job running `npm run db:migrate` twice and `tests/persistence/ tests/integration/` against `postgres:16-alpine`.
 - **Full `docker compose up --build` container runtime & live Vercel deploy:** `docker compose config` passed; full container boot and live Vercel deploy were not executed here.
 

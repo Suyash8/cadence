@@ -108,6 +108,23 @@ function TodayStudioInner() {
   const [mobilePane, setMobilePane] = useState<"problem" | "code" | "output">("problem");
   const [splitPct, setSplitPct] = useState<number>(42);
   const [customLang, setCustomLang] = useState<EditorLanguage | null>(null);
+  const [availableLangs, setAvailableLangs] = useState<EditorLanguage[]>(["python"]);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ availableLanguages?: EditorLanguage[] }>("/api/execute")
+      .then((res) => {
+        if (!active || !res.ok || !Array.isArray(res.data?.availableLanguages)) return;
+        const langs = res.data.availableLanguages;
+        if (langs.length > 0) setAvailableLangs(langs);
+      })
+      .catch(() => {
+        // Keep python-only fallback when sandbox status is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Code buffer + 400ms localStorage autosave
   const [codeBuffer, setCodeBuffer] = useState("");
@@ -288,9 +305,11 @@ function TodayStudioInner() {
     [planItems, selectedItemId],
   );
 
-  const editorLang: EditorLanguage =
+  const rawEditorLang: EditorLanguage =
     customLang ??
     (activeCatalogItem?.domain === "sql" ? "sql" : (me?.profile.target_language ?? "python"));
+  const editorLang: EditorLanguage =
+    rawEditorLang === "sql" || availableLangs.includes(rawEditorLang) ? rawEditorLang : "python";
 
   const primarySkillId = activeCatalogItem?.subskills[0] ?? activePlanItem?.subskills[0] ?? "";
   const primarySkillName = skillNameMap.get(primarySkillId) ?? "Core Skill";
@@ -1191,10 +1210,10 @@ function TodayStudioInner() {
                     onChange={(e) => setCustomLang(e.target.value as EditorLanguage)}
                     className="h-7 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[12px] font-medium text-[var(--text-ink)] cursor-pointer"
                   >
-                    <option value="python">Python 3</option>
-                    <option value="cpp">C++</option>
-                    <option value="java">Java</option>
-                    <option value="go">Go</option>
+                    {availableLangs.includes("python") && <option value="python">Python 3</option>}
+                    {availableLangs.includes("cpp") && <option value="cpp">C++</option>}
+                    {availableLangs.includes("java") && <option value="java">Java</option>}
+                    {availableLangs.includes("go") && <option value="go">Go</option>}
                   </select>
                   {!strictMode && activeMicroLesson.guided_skeleton_python && editorLang === "python" && (
                     <SegmentedTabs

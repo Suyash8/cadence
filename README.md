@@ -37,13 +37,16 @@ Open `http://localhost:3000`, create an account at `/signup`, and complete (or s
 | `COOKIE_SECURE`                 | Yes      | `false` (`true` on HTTPS)                                                            | Enables `Secure` flag and `__Host-` cookie prefix                          |
 | `ALLOW_SIGNUP`                  | No       | `true`                                                                               | `true`, `false`, or `invite`                                               |
 | `INVITE_CODES`                  | No       | `""`                                                                                 | Comma-separated codes when `ALLOW_SIGNUP="invite"`                         |
-| `JUDGE0_URL`                    | No       | `""`                                                                                 | External Judge0 endpoint; leave empty for manual `NullAdapter` (`T3`) mode |
+| `PISTON_URL`                    | No       | `http://piston:2000`                                                                 | Self-hosted Piston v2 execution engine URL for C++, Java, Go, and Python   |
 | `BRIDGE_ALLOWED_HOSTS`          | No       | `leetcode.com,neetcode.io,postgresql.org,en.cppreference.com,docs.python.org,go.dev` | Comma-separated HTTPS host allowlist for Prompt-Bridge imports             |
 | `SMTP_HOST/PORT/USER/PASS/FROM` | No       | `""`                                                                                 | Optional SMTP config for email workflows                                   |
 
-## Code Execution Sandbox (`JUDGE0_URL`)
+## Code Execution Sandbox (`PISTON_URL`)
 
-Cadence **never** executes untrusted user code inside the Next.js server process. `Judge0Adapter` expects an external Judge0 HTTP server running on a **separate privileged host** (typical serverless/PaaS containers cannot run Judge0's kernel isolation safely). When `JUDGE0_URL` is unset, Cadence automatically uses `NullAdapter` (manual self-reported mode, flagged `execution_verified=false`, tier `T3` evidence, never `CONFIRMED`).
+Cadence executes compiled languages (C++, Java, Go) and optionally Python through a self-hosted **Piston v2** container (`ghcr.io/engineer-man/piston:v1.34.1`).
+
+- **With Docker Compose (recommended):** `docker compose up -d --build` starts `postgres`, `piston`, a one-shot `piston-init` container that installs Python 3.10, GCC/C++ 10.2, Java 15, and Go 1.16, and `app` wired to `PISTON_URL=http://piston:2000`.
+- **Without Docker:** Leave `PISTON_URL` unset. Python server-side judging uses the host `python3` binary (and browser Pyodide WASM for local self-checks), and SQL drills run in `@electric-sql/pglite`. C++, Java, and Go are automatically hidden in the language picker when Piston is not configured, and `/api/execute` returns a typed `SANDBOX_NOT_CONFIGURED` response.
 
 ## CLI & Verification Commands
 
@@ -108,9 +111,9 @@ Cadence works on Vercel with any managed PostgreSQL database (Supabase, Neon, or
    - `DATABASE_URL` (pooled Postgres URI; do **not** use `pglite://` on Vercel)
    - `APP_URL` (`https://<your-domain>.vercel.app` or your custom domain)
    - `COOKIE_SECURE=true`
-   - Optional: `ALLOW_SIGNUP`, `INVITE_CODES`, `BRIDGE_ALLOWED_HOSTS`, `JUDGE0_URL` (external host only)
+   - Optional: `ALLOW_SIGNUP`, `INVITE_CODES`, `BRIDGE_ALLOWED_HOSTS`, `PISTON_URL` (self-hosted Piston v2 host)
 4. Notes for serverless deployment:
    - `@node-rs/argon2` ships native Linux x64 glibc binaries; keep API routes on the **Node.js runtime** (default in Cadence).
    - `RunSimulationQuery`'s in-memory cache is per warm serverless instance, so cold starts simply recompute the deterministic Monte Carlo simulation.
    - Do **not** set `DATABASE_URL` to `pglite://` in serverless production because the filesystem is ephemeral; the browser SQL drill runner still uses `@electric-sql/pglite` entirely client-side.
-   - For automated coding probe verification (`T1`), host Judge0 separately and set `JUDGE0_URL`; otherwise leave it empty for manual `NullAdapter` mode (`T3`).
+   - For compiled language execution (C++, Java, Go), host Piston v2 separately and set `PISTON_URL`; otherwise leave it empty and only Python + SQL will be offered.
