@@ -8,7 +8,6 @@ import {
   FastForward,
   Lock,
   Play,
-  RefreshCw,
   RotateCcw,
   ShieldAlert,
 } from "lucide-react";
