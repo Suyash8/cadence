@@ -14716,6 +14716,278 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.ah.range-sum-queries",
+      "platform": "cadence",
+      "slug": "range-sum-queries",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ah.prefix_sums",
+      "title": "Range Sum Queries on a Fixed Array",
+      "subskills": ["ah.prefix_sums"],
+      "archetype": "prefix_array_queries",
+      "difficulty_elo": 1300,
+      "par_minutes": 20,
+      "tags": ["prefix_sum", "queries"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "An array is fixed. You are given queries `[l, r]` and must return the sum of `nums[l..r]` inclusive for each, in order. Each query must be O(1) after O(n) preprocessing.\n\n### Examples\n- **Input:** `nums = [1,2,3,4], queries = [[0,0],[1,2],[0,3]]` -> **Output:** `[1,5,10]`\n- **Input:** `nums = [5], queries = [[0,0]]` -> **Output:** `[5]`\n- **Input:** `nums = [], queries = []` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nums.length, queries.length <= 10^5`\n- `0 <= l <= r < nums.length` for every query\n- Summing each range directly is O(n) per query and will time out.\n\n### Edge cases to handle\n- A query on a single index returns that element.\n- The first query starting at index 0 must not read a prefix value before the array.\n- Negative values mean a range sum can be negative and zero.\n- An empty query list returns an empty result.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef range_sums(nums: List[int], queries: List[List[int]]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<long long> rangeSums(std::vector<int> nums, std::vector<std::vector<int>> queries) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public long[] rangeSums(int[] nums, int[][] queries) {\n        return new long[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc rangeSums(nums []int, queries [][]int) []int64 {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "range_sums",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [1, 2, 3, 4],
+            [
+              [0, 0],
+              [1, 2],
+              [0, 3]
+            ]
+          ],
+          "input": "nums=[1,2,3,4], queries=[[0,0],[1,2],[0,3]]",
+          "expected": [1, 5, 10],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[5], [[0, 0]]],
+          "input": "nums=[5], queries=[[0,0]]",
+          "expected": [5],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[], []],
+          "input": "nums=[], queries=[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[-1, -2, -3], [[0, 2]]],
+          "input": "nums=[-1,-2,-3], queries=[[0,2]]",
+          "expected": [-6],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [1, 1, 1],
+            [
+              [0, 0],
+              [1, 1],
+              [2, 2]
+            ]
+          ],
+          "input": "nums=[1,1,1], queries=[[0,0],[1,1],[2,2]]",
+          "expected": [1, 1, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[0, 0, 0], [[0, 2]]],
+          "input": "nums=[0,0,0], queries=[[0,2]]",
+          "expected": [0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [10, -10, 5],
+            [
+              [1, 2],
+              [0, 1]
+            ]
+          ],
+          "input": "nums=[10,-10,5], queries=[[1,2],[0,1]]",
+          "expected": [-5, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[2, 4, 6, 8], [[2, 3]]],
+          "input": "nums=[2,4,6,8], queries=[[2,3]]",
+          "expected": [14],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.bs.peak-element",
+      "platform": "cadence",
+      "slug": "peak-element",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=bs.classic_boundaries",
+      "title": "Find a Peak Element",
+      "subskills": ["bs.classic_boundaries"],
+      "archetype": "slope_binary_search",
+      "difficulty_elo": 1500,
+      "par_minutes": 22,
+      "tags": ["binary_search", "peak", "slope"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A peak is an index whose value is strictly greater than its neighbours, with the ends comparing against a single neighbour. Given an array where any two adjacent values differ, return any peak index in O(log n).\n\n### Examples\n- **Input:** `[1,2,3,1]` -> **Output:** `2`\n- **Input:** `[1,2]` -> **Output:** `1`\n- **Input:** `[3]` -> **Output:** `0`\n\n### Constraints\n- `1 <= nums.length <= 10^5`\n- Adjacent values are never equal, so the slope is always decisive.\n- A linear scan is O(n) and does not meet the bound.\n\n### Edge cases to handle\n- A single element is a peak by definition.\n- A strictly increasing array peaks at the last index.\n- A strictly decreasing array peaks at index 0.\n- The search must move toward the higher neighbour, which guarantees a peak exists on that side.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef find_peak(nums: List[int]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int findPeak(std::vector<int> nums) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int findPeak(int[] nums) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc findPeak(nums []int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "find_peak",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 1]],
+          "input": "[1,2,3,1]",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 2]],
+          "input": "[1,2]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[3]],
+          "input": "[3]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[2, 1]],
+          "input": "[2,1]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, 3, 4]],
+          "input": "[1,2,3,4]",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[4, 3, 2, 1]],
+          "input": "[4,3,2,1]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[1, 3, 2]],
+          "input": "[1,3,2]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[-1, 0, -2]],
+          "input": "[-1,0,-2]",
+          "expected": 1,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.ll.swap-pairs",
+      "platform": "cadence",
+      "slug": "swap-pairs",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ll.reversal_pointers",
+      "title": "Swap Nodes in Pairs",
+      "subskills": ["ll.reversal_pointers"],
+      "archetype": "pair_relink",
+      "difficulty_elo": 1450,
+      "par_minutes": 22,
+      "tags": ["linked_list", "pointers", "relink"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the values of a singly linked list, swap every two adjacent nodes and return the resulting values. If the count is odd, the last node stays where it is. The nodes must be relinked, not their values exchanged.\n\n### Examples\n- **Input:** `[1,2,3,4]` -> **Output:** `[2,1,4,3]`\n- **Input:** `[1]` -> **Output:** `[1]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nodes <= 100`\n- Values fit in a 32-bit integer.\n- Relinking means three pointer updates per pair, so a dummy head simplifies the first pair.\n\n### Edge cases to handle\n- An odd count leaves the last node in place rather than dropping it.\n- An empty list returns empty.\n- A single node is unchanged.\n- The pointer after a pair must connect to the next pair's second node, not its first.",
+      "starter_code": {
+        "python": "from typing import List\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef swap_pairs(values: List[int]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> swapPairs(std::vector<int> values) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] swapPairs(int[] values) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc swapPairs(values []int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "swap_pairs",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 4]],
+          "input": "[1,2,3,4]",
+          "expected": [2, 1, 4, 3],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": [1],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 2, 3]],
+          "input": "[1,2,3]",
+          "expected": [2, 1, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2]],
+          "input": "[1,2]",
+          "expected": [2, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[5, 5, 5, 5, 5]],
+          "input": "[5,5,5,5,5]",
+          "expected": [5, 5, 5, 5, 5],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[-1, 0]],
+          "input": "[-1,0]",
+          "expected": [0, -1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, 2, 3, 4, 5, 6]],
+          "input": "[1,2,3,4,5,6]",
+          "expected": [2, 1, 4, 3, 6, 5],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
