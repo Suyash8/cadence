@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  BookOpen,
   CalendarCheck,
   CheckCircle2,
   ChevronDown,
@@ -22,6 +23,7 @@ import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
 import { PhaseTimer, type TimerSessionDto } from "../../_components/PhaseTimer";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
+import { SqlDrillRunner } from "../../_components/SqlDrillRunner";
 import { useToast } from "../../_components/ToastProvider";
 import {
   FAILURE_TAG_ORDER,
@@ -72,6 +74,7 @@ function TodayWorkspace() {
   const {
     me,
     authLoading,
+    catalog,
     catalogItemMap,
     skillNameMap,
     planToday,
@@ -86,6 +89,8 @@ function TodayWorkspace() {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [scratchpads, setScratchpads] = useState<Record<string, string>>({});
   const [showScratchpad, setShowScratchpad] = useState(false);
+  const [showStudyAnswer, setShowStudyAnswer] = useState(false);
+  const [showStudyGuide, setShowStudyGuide] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowRef = useRef<HTMLDivElement | null>(null);
 
@@ -133,6 +138,16 @@ function TodayWorkspace() {
 
   const plan = planToday?.plan ?? null;
   const activeCatalogItem = selectedItemId ? catalogItemMap.get(selectedItemId) : undefined;
+  const activeCoreCsCard = useMemo(
+    () =>
+      selectedItemId ? (catalog?.coreCsCards.find((c) => c.id === selectedItemId) ?? null) : null,
+    [catalog, selectedItemId],
+  );
+  const activeSqlDrill = useMemo(
+    () =>
+      selectedItemId ? (catalog?.sqlDrills.find((d) => d.id === selectedItemId) ?? null) : null,
+    [catalog, selectedItemId],
+  );
   const activePlanItem = useMemo(
     () => plan?.items.find((i) => i.item_id === selectedItemId) ?? null,
     [plan, selectedItemId],
@@ -149,6 +164,8 @@ function TodayWorkspace() {
     setSelectedTags([]);
     setMatchedExternalAc(null);
     setShowScratchpad(false);
+    setShowStudyAnswer(false);
+    setShowStudyGuide(false);
   }, []);
 
   const selectNextUnfinished = useCallback(
@@ -689,12 +706,12 @@ function TodayWorkspace() {
         {/* Single Cohesive Right Focus Surface */}
         <section className="lg:col-span-7" aria-label="Active focus pane">
           {selectedItemId ? (
-            <div className="border border-hairline rounded-lg bg-elevated overflow-hidden">
-              {/* Top: Title, coaching note, CTA, inline timer */}
-              <div className="p-5 space-y-4 border-b border-hairline">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2 text-xs text-muted">
+            activeCoreCsCard ? (
+              /* Core CS Concept Study & Recall Card (NOT a coding question) */
+              <div className="border border-hairline rounded-lg bg-elevated overflow-hidden">
+                <div className="p-5 space-y-4 border-b border-hairline">
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                    <span className="inline-flex items-center gap-2">
                       <span
                         className="cadence-dot"
                         style={{
@@ -704,198 +721,381 @@ function TodayWorkspace() {
                         }}
                       />
                       <span>{activePrimarySkillName}</span>
-                      {activeCatalogItem?.url && activeCatalogItem.verified_at === null && (
-                        <span title="External link not yet live-checked" className="inline-flex">
-                          <ShieldAlert size={12} strokeWidth={1.75} />
-                        </span>
-                      )}
-                    </div>
-                    <h2 className="text-lg font-semibold tracking-tight m-0 text-ink">
-                      {activeCatalogItem?.title ?? selectedItemId}
-                    </h2>
-                    <p className="text-sm text-muted m-0 leading-relaxed">{coachingNote}</p>
+                    </span>
+                    <span className="font-medium text-ink inline-flex items-center gap-1">
+                      <BookOpen size={13} strokeWidth={1.75} />
+                      Concept Study &amp; Recall
+                    </span>
                   </div>
 
-                  {activeCatalogItem?.url && (
-                    <a
-                      href={activeCatalogItem.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => {
-                        openedExternalRef.current = {
-                          itemId: selectedItemId,
-                          title: activeCatalogItem.title,
-                          openedAt: Date.now(),
-                        };
-                      }}
-                      className="cadence-btn-primary px-3.5 py-2 text-xs no-underline inline-flex items-center gap-1.5 shrink-0"
+                  <h2 className="text-lg font-semibold tracking-tight m-0 leading-snug text-ink">
+                    {activeCoreCsCard.prompt}
+                  </h2>
+
+                  <p className="text-sm text-muted m-0 leading-relaxed">{coachingNote}</p>
+
+                  {!showStudyAnswer ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowStudyAnswer(true)}
+                      className="cadence-btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5"
                     >
-                      Open on LeetCode
-                      <ExternalLink size={13} strokeWidth={1.75} />
-                    </a>
+                      <BookOpen size={14} strokeWidth={1.75} />
+                      Show Study Answer &amp; Key Points
+                    </button>
+                  ) : (
+                    <div className="rounded-md border border-hairline bg-surface p-4 space-y-3">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+                        Study Notes
+                      </div>
+                      <p className="text-sm text-ink m-0 leading-relaxed">
+                        {activeCoreCsCard.answer}
+                      </p>
+                      {activeCoreCsCard.key_points.length > 0 && (
+                        <ul className="m-0 pl-4 space-y-1 text-xs text-muted">
+                          {activeCoreCsCard.key_points.map((kp, i) => (
+                            <li key={i}>{kp}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   )}
                 </div>
 
-                {activeCatalogItem?.domain === "sql" && (
-                  <Link
-                    href="/practice?tab=sql"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-accent no-underline"
-                  >
-                    Open in SQL Sandbox
-                    <ArrowRight size={12} />
-                  </Link>
-                )}
-
-                <div className="pt-3 border-t border-hairline">
-                  <PhaseTimer
-                    key={selectedItemId}
-                    itemId={selectedItemId}
-                    onSessionUpdate={(sess, totalMs) => {
-                      setTimerSession(sess);
-                      setTimerMs(totalMs);
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Middle: Collapsible Scratchpad */}
-              <div className="border-b border-hairline">
-                <button
-                  type="button"
-                  onClick={() => setShowScratchpad((v) => !v)}
-                  className="w-full px-5 py-2.5 flex items-center justify-between bg-transparent border-0 cursor-pointer text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Code2 size={14} strokeWidth={1.75} />
-                    Notes &amp; scratchpad
-                  </span>
-                  {showScratchpad ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                </button>
-                {showScratchpad && (
-                  <div className="px-5 pb-4">
-                    <CodeEditor
-                      value={scratchpad}
-                      language={editorLang}
-                      onChange={(nextVal) =>
-                        setScratchpads((prev) => ({ ...prev, [selectedItemId]: nextVal }))
-                      }
-                      ariaLabel="Problem scratchpad editor"
-                      minHeight={180}
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom: 1-row sticky completion bar */}
-              <form onSubmit={handleFormSubmit} className="px-5 py-3.5 bg-surface space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2" role="group" aria-label="Mark outcome">
+                {/* Recall grading bar */}
+                <div className="px-5 py-3.5 bg-surface flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      aria-pressed={outcomeMode === "solved"}
-                      onClick={() => setOutcomeMode((m) => (m === "solved" ? "none" : "solved"))}
-                      className="cadence-pill cadence-pill-confirmed text-xs py-1.5 px-3"
+                      disabled={busy}
+                      onClick={() => void handleSaveAttempt(true)}
+                      className="cadence-btn-primary px-4 py-1.5 text-xs inline-flex items-center gap-1.5"
                     >
                       <CheckCircle2 size={14} strokeWidth={2} />
-                      Solved
+                      {busy ? "Saving..." : "Got It"}
                     </button>
                     <button
                       type="button"
-                      aria-pressed={outcomeMode === "stuck"}
-                      onClick={() => setOutcomeMode((m) => (m === "stuck" ? "none" : "stuck"))}
-                      className="cadence-pill cadence-pill-weak text-xs py-1.5 px-3"
+                      disabled={busy}
+                      onClick={() => void handleSaveAttempt(false)}
+                      className="cadence-btn-secondary px-3.5 py-1.5 text-xs"
                     >
-                      Got Stuck
+                      Need Review
                     </button>
                   </div>
-
-                  {activePlanItem?.completed && outcomeMode === "none" && (
+                  {activePlanItem?.completed && (
                     <button
                       type="button"
                       onClick={() => selectNextUnfinished(selectedItemId)}
                       className="cadence-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1"
                     >
-                      Next problem
+                      Next item
                       <ArrowRight size={13} />
                     </button>
                   )}
                 </div>
-
-                {outcomeMode === "solved" && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
-                    <div className="flex items-center gap-1.5" role="group" aria-label="Hints used">
-                      {(
-                        [
-                          { val: 0, label: "Clean" },
-                          { val: 1, label: "1 hint" },
-                          { val: 2, label: "2+ hints" },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.val}
-                          type="button"
-                          aria-pressed={hintsUsed === opt.val}
-                          onClick={() => setHintsUsed(opt.val)}
-                          className="cadence-pill text-xs py-1 px-2.5"
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="cadence-btn-primary px-4 py-1.5 text-xs"
-                    >
-                      {busy ? "Saving..." : "Save"}
-                    </button>
+              </div>
+            ) : activeSqlDrill ? (
+              /* Inline SQL Sandbox Drill (NOT a LeetCode coding timer) */
+              <div className="space-y-3">
+                <div className="border border-hairline rounded-lg bg-elevated p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs text-muted">
+                    <span
+                      className="cadence-dot"
+                      style={{ backgroundColor: "var(--accent-text)" }}
+                    />
+                    <span>{activePrimarySkillName} · Interactive SQL Drill</span>
                   </div>
-                )}
-
-                {outcomeMode === "stuck" && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {QUICK_FAILURE_TAGS.map((tag) => (
-                        <button
-                          key={tag}
-                          type="button"
-                          aria-pressed={selectedTags.includes(tag)}
-                          onClick={() =>
-                            setSelectedTags((prev) =>
-                              prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
-                            )
-                          }
-                          className="cadence-pill text-xs py-1 px-2.5"
-                        >
-                          {formatFailureTag(tag, true)}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="cadence-btn-primary px-4 py-1.5 text-xs"
-                    >
-                      {busy ? "Saving..." : "Save"}
-                    </button>
-                  </div>
-                )}
-              </form>
-
-              {developerMode && (
-                <div className="px-5 py-2.5 border-t border-hairline text-[11px] font-mono-tabular text-muted flex flex-wrap gap-3">
-                  <span>id={selectedItemId}</span>
-                  <span>
-                    elo=
-                    {activeCatalogItem?.difficulty_elo ?? activePlanItem?.difficulty_elo ?? 1400}
-                  </span>
-                  <span>
-                    skills=
-                    {(activeCatalogItem?.subskills ?? activePlanItem?.subskills ?? []).join(",")}
-                  </span>
+                  <p className="text-xs text-muted m-0">{coachingNote}</p>
                 </div>
-              )}
-            </div>
+                <SqlDrillRunner
+                  drill={activeSqlDrill}
+                  onAttemptLogged={() => {
+                    optimisticCompletePlanItem(selectedItemId);
+                    pushToast({
+                      title: "SQL drill completed",
+                      tone: "reward",
+                      action: {
+                        label: "Next item",
+                        onClick: () => selectNextUnfinished(selectedItemId),
+                      },
+                    });
+                    void refreshPlan();
+                  }}
+                  onFlagged={() => {
+                    void handleFlagItem(selectedItemId);
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="border border-hairline rounded-lg bg-elevated overflow-hidden">
+                {/* Top: Title, coaching note, CTA, inline timer */}
+                <div className="p-5 space-y-4 border-b border-hairline">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 text-xs text-muted">
+                        <span
+                          className="cadence-dot"
+                          style={{
+                            backgroundColor: activePlanItem?.completed
+                              ? "var(--status-confirmed)"
+                              : "var(--accent-text)",
+                          }}
+                        />
+                        <span>{activePrimarySkillName}</span>
+                        {activeCatalogItem?.url && activeCatalogItem.verified_at === null && (
+                          <span title="External link not yet live-checked" className="inline-flex">
+                            <ShieldAlert size={12} strokeWidth={1.75} />
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="text-lg font-semibold tracking-tight m-0 text-ink">
+                        {activeCatalogItem?.title ?? selectedItemId}
+                      </h2>
+                      <p className="text-sm text-muted m-0 leading-relaxed">{coachingNote}</p>
+                    </div>
+
+                    {activeCatalogItem?.url && (
+                      <a
+                        href={activeCatalogItem.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          openedExternalRef.current = {
+                            itemId: selectedItemId,
+                            title: activeCatalogItem.title,
+                            openedAt: Date.now(),
+                          };
+                        }}
+                        className="cadence-btn-primary px-3.5 py-2 text-xs no-underline inline-flex items-center gap-1.5 shrink-0"
+                      >
+                        Open on LeetCode
+                        <ExternalLink size={13} strokeWidth={1.75} />
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-hairline">
+                    <PhaseTimer
+                      key={selectedItemId}
+                      itemId={selectedItemId}
+                      onSessionUpdate={(sess, totalMs) => {
+                        setTimerSession(sess);
+                        setTimerMs(totalMs);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Study Guide Panel (prerequisites & key concepts) */}
+                {(() => {
+                  const node = catalog?.dagNodes.find((n) => n.id === activePrimarySubskillId);
+                  const prereqNames = (node?.prerequisites ?? []).map(
+                    (id) => skillNameMap.get(id) ?? id,
+                  );
+                  const studyCards = (catalog?.coreCsCards ?? [])
+                    .filter((c) => c.subskill_id === activePrimarySubskillId)
+                    .slice(0, 3);
+                  return (
+                    <div className="border-b border-hairline">
+                      <button
+                        type="button"
+                        onClick={() => setShowStudyGuide((v) => !v)}
+                        className="w-full px-5 py-2.5 flex items-center justify-between bg-transparent border-0 cursor-pointer text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <BookOpen size={14} strokeWidth={1.75} />
+                          Study guide &amp; prerequisites
+                        </span>
+                        {showStudyGuide ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {showStudyGuide && (
+                        <div className="px-5 pb-4 space-y-3 text-xs">
+                          {prereqNames.length > 0 && (
+                            <div className="space-y-1">
+                              <div className="font-medium text-ink">Builds on:</div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {prereqNames.map((p) => (
+                                  <span
+                                    key={p}
+                                    className="px-2 py-0.5 rounded border border-hairline bg-surface text-muted"
+                                  >
+                                    {p}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {studyCards.length > 0 ? (
+                            <div className="space-y-2">
+                              {studyCards.map((sc) => (
+                                <div
+                                  key={sc.id}
+                                  className="p-3 rounded-md border border-hairline bg-surface space-y-1"
+                                >
+                                  <div className="font-medium text-ink">{sc.prompt}</div>
+                                  <div className="text-muted">{sc.answer}</div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-muted m-0">
+                              Need a concept refresher or walkthrough for {activePrimarySkillName}?{" "}
+                              <Link href="/bridge" className="text-accent underline">
+                                Generate a custom study pack
+                              </Link>
+                              .
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* Middle: Collapsible Scratchpad */}
+                <div className="border-b border-hairline">
+                  <button
+                    type="button"
+                    onClick={() => setShowScratchpad((v) => !v)}
+                    className="w-full px-5 py-2.5 flex items-center justify-between bg-transparent border-0 cursor-pointer text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Code2 size={14} strokeWidth={1.75} />
+                      Notes &amp; scratchpad
+                    </span>
+                    {showScratchpad ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  </button>
+                  {showScratchpad && (
+                    <div className="px-5 pb-4">
+                      <CodeEditor
+                        value={scratchpad}
+                        language={editorLang}
+                        onChange={(nextVal) =>
+                          setScratchpads((prev) => ({ ...prev, [selectedItemId]: nextVal }))
+                        }
+                        ariaLabel="Problem scratchpad editor"
+                        minHeight={180}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom: 1-row sticky completion bar */}
+                <form onSubmit={handleFormSubmit} className="px-5 py-3.5 bg-surface space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2" role="group" aria-label="Mark outcome">
+                      <button
+                        type="button"
+                        aria-pressed={outcomeMode === "solved"}
+                        onClick={() => setOutcomeMode((m) => (m === "solved" ? "none" : "solved"))}
+                        className="cadence-pill cadence-pill-confirmed text-xs py-1.5 px-3"
+                      >
+                        <CheckCircle2 size={14} strokeWidth={2} />
+                        Solved
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={outcomeMode === "stuck"}
+                        onClick={() => setOutcomeMode((m) => (m === "stuck" ? "none" : "stuck"))}
+                        className="cadence-pill cadence-pill-weak text-xs py-1.5 px-3"
+                      >
+                        Got Stuck
+                      </button>
+                    </div>
+
+                    {activePlanItem?.completed && outcomeMode === "none" && (
+                      <button
+                        type="button"
+                        onClick={() => selectNextUnfinished(selectedItemId)}
+                        className="cadence-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1"
+                      >
+                        Next problem
+                        <ArrowRight size={13} />
+                      </button>
+                    )}
+                  </div>
+
+                  {outcomeMode === "solved" && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
+                      <div
+                        className="flex items-center gap-1.5"
+                        role="group"
+                        aria-label="Hints used"
+                      >
+                        {(
+                          [
+                            { val: 0, label: "Clean" },
+                            { val: 1, label: "1 hint" },
+                            { val: 2, label: "2+ hints" },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.val}
+                            type="button"
+                            aria-pressed={hintsUsed === opt.val}
+                            onClick={() => setHintsUsed(opt.val)}
+                            className="cadence-pill text-xs py-1 px-2.5"
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="cadence-btn-primary px-4 py-1.5 text-xs"
+                      >
+                        {busy ? "Saving..." : "Save"}
+                      </button>
+                    </div>
+                  )}
+
+                  {outcomeMode === "stuck" && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {QUICK_FAILURE_TAGS.map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            aria-pressed={selectedTags.includes(tag)}
+                            onClick={() =>
+                              setSelectedTags((prev) =>
+                                prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+                              )
+                            }
+                            className="cadence-pill text-xs py-1 px-2.5"
+                          >
+                            {formatFailureTag(tag, true)}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="cadence-btn-primary px-4 py-1.5 text-xs"
+                      >
+                        {busy ? "Saving..." : "Save"}
+                      </button>
+                    </div>
+                  )}
+                </form>
+
+                {developerMode && (
+                  <div className="px-5 py-2.5 border-t border-hairline text-[11px] font-mono-tabular text-muted flex flex-wrap gap-3">
+                    <span>id={selectedItemId}</span>
+                    <span>
+                      elo=
+                      {activeCatalogItem?.difficulty_elo ?? activePlanItem?.difficulty_elo ?? 1400}
+                    </span>
+                    <span>
+                      skills=
+                      {(activeCatalogItem?.subskills ?? activePlanItem?.subskills ?? []).join(",")}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )
           ) : (
             <div className="py-12 text-center text-sm text-muted border border-hairline rounded-lg">
               Select a problem from your queue.

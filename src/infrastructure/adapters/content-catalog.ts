@@ -117,7 +117,7 @@ export function createFileContentCatalog(rootDir?: string): ContentCatalogPort {
           par_minutes: 5,
           tags: [...c.tags],
           tier_availability: ["T3"],
-          title: c.prompt.slice(0, 80),
+          title: c.prompt,
         });
       }
 
