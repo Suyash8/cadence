@@ -6,7 +6,7 @@ export const WORKSPACE_COPY = {
   "nav.logo": "Cadence",
   "nav.signin": "Sign in",
   "nav.cta": "Start free",
-  "hero.kicker": "120 skills · 3 domains · 43 SQL drills",
+  "hero.kicker": "120 skills · 3 domains · 60 SQL drills",
   "hero.h1": "Practice the skills your interview loop tests.",
   "hero.sub":
     "Cadence tracks 120 skills across algorithms, SQL and core CS. It rebuilds your queue after every attempt and simulates 1,000 hiring loops to estimate your pass odds.",
