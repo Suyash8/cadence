@@ -1,0 +1,126 @@
+/* The primitives this direction added: stat, streak flame, section header,
+ * confetti. */
+
+/* =================================================================== stat
+ * Value and label. The value row is a fixed height so a row of stats shares
+ * one baseline, and the label never breaks mid-phrase.
+ */
+.cd-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.cd-stat__value {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  font: var(--t-num);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-stat__value--lg {
+  height: 64px;
+  font: var(--t-num-lg);
+}
+
+.cd-stat__value--action {
+  color: var(--action-text);
+}
+
+.cd-stat__value--reward {
+  color: var(--reward-text);
+}
+
+.cd-stat__value--danger {
+  color: var(--danger-text);
+}
+
+.cd-stat__label {
+  font: var(--t-caption);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* ============================================================= streak flame
+ * Three tiers, one size. Grey when the streak is cold, amber while it runs,
+ * green once it is carrying the day.
+ */
+.cd-flame {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font: var(--t-caption);
+  font-weight: 800;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cd-flame__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--s-6);
+  height: var(--s-6);
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.cd-flame--warm {
+  color: var(--reward-text);
+}
+
+.cd-flame--warm .cd-flame__icon {
+  color: var(--reward);
+}
+
+.cd-flame--hot {
+  color: var(--action-text);
+}
+
+.cd-flame--hot .cd-flame__icon {
+  color: var(--action);
+}
+
+/* =========================================================== section header
+ * Title on the left, one action on the right. Every workspace page uses it.
+ */
+.cd-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.cd-section__title {
+  margin: 0;
+  font: var(--t-h2);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.cd-section__hint {
+  margin: var(--s-1) 0 0;
+  font: var(--t-caption);
+  color: var(--ink-muted);
+}
+
+.cd-section__action {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* ================================================================ confetti */
+.cd-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  pointer-events: none;
+}
