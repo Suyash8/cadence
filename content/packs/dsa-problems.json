@@ -12085,6 +12085,291 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.tp.sorted-intersection",
+      "platform": "cadence",
+      "slug": "sorted-intersection",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=tp.merge_dedupe",
+      "title": "Intersection of Two Sorted Arrays",
+      "subskills": ["tp.merge_dedupe"],
+      "archetype": "two_pointer_intersection",
+      "difficulty_elo": 1250,
+      "par_minutes": 18,
+      "tags": ["two_pointers", "intersection", "sorted"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given two arrays sorted in ascending order, return their intersection: the values present in both, each appearing once, in ascending order. Duplicates inside one array must not produce duplicates in the output.\n\n### Examples\n- **Input:** `a = [1,2,2,1]` sorted as `[1,1,2,2], b = [2,2]` -> **Output:** `[2]`\n- **Input:** `a = [4,9,5], b = [9,4,9,8,4]` -> **Output:** `[4,9]`\n- **Input:** `a = [], b = [1]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= a.length, b.length <= 10^5`\n- Both inputs are sorted ascending before the call.\n- Output values are unique and ascending, so advance past duplicates on both sides.\n\n### Edge cases to handle\n- An empty input returns an empty intersection.\n- Repeated values must appear once in the output, not once per matching pair.\n- No common values returns an empty list.\n- Values may be negative.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef intersection(a: List[int], b: List[int]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> intersection(std::vector<int> a, std::vector<int> b) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] intersection(int[] a, int[] b) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc intersection(a []int, b []int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "intersection",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [1, 1, 2, 2],
+            [2, 2]
+          ],
+          "input": "a=[1,1,2,2], b=[2,2]",
+          "expected": [2],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [4, 5, 9],
+            [4, 4, 8, 9, 9]
+          ],
+          "input": "a=[4,5,9], b=[4,4,8,9,9]",
+          "expected": [4, 9],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[], [1]],
+          "input": "a=[], b=[1]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1], [1]],
+          "input": "a=[1], b=[1]",
+          "expected": [1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [1, 2],
+            [3, 4]
+          ],
+          "input": "a=[1,2], b=[3,4]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[-2, -1], [1]],
+          "input": "a=[-2,-1], b=[1]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [-2, 0, 2],
+            [-2, 2, 2]
+          ],
+          "input": "a=[-2,0,2], b=[-2,2,2]",
+          "expected": [-2, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [1, 1, 1],
+            [1, 1]
+          ],
+          "input": "a=[1,1,1], b=[1,1]",
+          "expected": [1],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.tr.validate-bst",
+      "platform": "cadence",
+      "slug": "validate-bst",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=tr.bst",
+      "title": "Validate a Binary Search Tree",
+      "subskills": ["tr.bst"],
+      "archetype": "bst_bounds_check",
+      "difficulty_elo": 1450,
+      "par_minutes": 22,
+      "tags": ["tree", "bst", "bounds"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the level-order serialization of a binary tree, where `null` marks a missing child, decide whether it is a valid binary search tree: every value in a node's left subtree is strictly smaller and every value in its right subtree strictly larger.\n\n### Examples\n- **Input:** `[2,1,3]` -> **Output:** `true`\n- **Input:** `[5,1,4,null,null,3,6]` -> **Output:** `false`\n- **Input:** `[]` -> **Output:** `true`\n\n### Constraints\n- `0 <= nodes <= 10^4`\n- `-2^31 <= value <= 2^31 - 1`\n- Duplicate values are invalid: the bounds are strict.\n\n### Edge cases to handle\n- Comparing only with immediate children accepts an invalid tree, so bounds must be carried down.\n- An empty tree is a valid BST.\n- Duplicate values are rejected, so a node equal to its bound fails.\n- A deeply skewed tree overflows naive recursion, so bounds can be checked with an explicit stack.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef is_valid_bst(level_order: List[Optional[int]]) -> bool:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    bool isValidBst(std::vector<std::optional<int>> levelOrder) {\n        return false;\n    }\n};\n",
+        "java": "class Solution {\n    public boolean isValidBst(Integer[] levelOrder) {\n        return false;\n    }\n}\n",
+        "go": "package main\n\nfunc isValidBst(levelOrder []*int) bool {\n\treturn false\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "is_valid_bst",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[2, 1, 3]],
+          "input": "[2,1,3]",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[5, 1, 4, null, null, 3, 6]],
+          "input": "[5,1,4,null,null,3,6]",
+          "expected": false,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[2, 2, 2]],
+          "input": "[2,2,2]",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[10, 5, 15, null, null, 6, 20]],
+          "input": "[10,5,15,null,null,6,20]",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[-5, -10, 0]],
+          "input": "[-5,-10,0]",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[3, 1, 5, 0, 2, 4, 6]],
+          "input": "[3,1,5,0,2,4,6]",
+          "expected": true,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.tr.build-from-traversals",
+      "platform": "cadence",
+      "slug": "build-from-traversals",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=tr.construction_serialization",
+      "title": "Build a Tree From Preorder and Inorder",
+      "subskills": ["tr.construction_serialization"],
+      "archetype": "traversal_reconstruction",
+      "difficulty_elo": 1550,
+      "par_minutes": 28,
+      "tags": ["tree", "construction", "traversals"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the preorder and inorder traversal of a binary tree with distinct values, reconstruct it and return its level-order serialization, where `null` marks a missing child and trailing nulls are omitted.\n\n### Examples\n- **Input:** `preorder = [3,9,20,15,7], inorder = [9,3,15,20,7]` -> **Output:** `[3,9,20,null,null,15,7]`\n- **Input:** `preorder = [-1], inorder = [-1]` -> **Output:** `[-1]`\n- **Input:** `preorder = [], inorder = []` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nodes <= 3000`\n- Values are distinct, so the inorder position of a root is unique.\n- Slicing both arrays at every level is O(n^2) in copies; an index map keeps it O(n).\n\n### Edge cases to handle\n- Empty traversals produce an empty tree.\n- A single node produces one level.\n- A tree with only left children serializes with explicit nulls for the missing right sides.\n- Values may be negative, so a truthiness test cannot stand in for presence.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef build_tree(preorder: List[int], inorder: List[int]) -> List[Optional[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::optional<int>> buildTree(std::vector<int> preorder, std::vector<int> inorder) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public Integer[] buildTree(int[] preorder, int[] inorder) {\n        return new Integer[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc buildTree(preorder []int, inorder []int) []*int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "build_tree",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [3, 9, 20, 15, 7],
+            [9, 3, 15, 20, 7]
+          ],
+          "input": "preorder=[3,9,20,15,7], inorder=[9,3,15,20,7]",
+          "expected": [3, 9, 20, null, null, 15, 7],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[-1], [-1]],
+          "input": "preorder=[-1], inorder=[-1]",
+          "expected": [-1],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[], []],
+          "input": "preorder=[], inorder=[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [1, 2],
+            [2, 1]
+          ],
+          "input": "preorder=[1,2], inorder=[2,1]",
+          "expected": [1, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [1, 2],
+            [1, 2]
+          ],
+          "input": "preorder=[1,2], inorder=[1,2]",
+          "expected": [1, null, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [2, 1, 3],
+            [1, 2, 3]
+          ],
+          "input": "preorder=[2,1,3], inorder=[1,2,3]",
+          "expected": [2, 1, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [0, -1, 1],
+            [-1, 0, 1]
+          ],
+          "input": "preorder=[0,-1,1], inorder=[-1,0,1]",
+          "expected": [0, -1, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [1, 2, 3, 4],
+            [4, 3, 2, 1]
+          ],
+          "input": "preorder=[1,2,3,4], inorder=[4,3,2,1]",
+          "expected": [1, 2, null, 3, null, 4],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
