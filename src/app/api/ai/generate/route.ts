@@ -56,6 +56,11 @@ const GeneratedDrillSchema = z.object({
       }),
     )
     .min(1),
+  // Company Sprint only: what to prioritise this week. Accepts plain strings or {reason}.
+  plan_hints: z
+    .array(z.union([z.string().min(8).max(240), z.object({ reason: z.string().min(8).max(240) })]))
+    .max(6)
+    .optional(),
 });
 
 async function callAiStructured(
@@ -218,6 +223,8 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
   const subskillId = resolvedSubskillId;
+  const skillNameForPrompt =
+    effectiveDag.nodes.find((n) => n.id === subskillId)?.name ?? body.topicName;
 
   const quota = await tryConsumeAiQuota(
     ctx.db.orm,
@@ -239,11 +246,19 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const sysPrompt =
-    'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}, "test_cases": [{"id": string, "input_json": string, "expected_json": string, "is_sample": boolean}]}. Include at least 2 worked test_cases, keep each hint under 300 characters, and keep complexity_target.time / space concise (e.g. "O(n log n)").';
+    'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}, "test_cases": [{"id": string, "input_json": string, "expected_json": string, "is_sample": boolean}]}. Include at least 2 worked test_cases, keep each hint under 300 characters, keep the title under 90 characters, keep par_minutes between 10 and 45, and keep complexity_target.time / space concise (e.g. "O(n log n)").' +
+    (body.mode === "mistake_autopsy"
+      ? ' Honesty rule: never state, quote, or invent learner code, a submission, a LeetCode problem number, or an attempt unless the learner code is quoted verbatim in the input. When no learner code is supplied, say in the prompt that no code was submitted and reason only from the stated miss.'
+      : '') +
+    (body.mode === "jd_sprint"
+      ? ' Also return "plan_hints": an array of 2 to 4 short strings (each under 200 characters) naming what to prioritise this week, ordered most important first.'
+      : '');
   const truncatedCode = body.userCode ? body.userCode.slice(0, 8000) : "";
   const userPrompt =
     body.mode === "mistake_autopsy"
-      ? `Create a mistake autopsy & targeted fix drill for topic "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Learner code:\n${truncatedCode}`
+      ? truncatedCode
+        ? `Create a mistake autopsy & targeted fix drill for topic "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). The learner submitted the code below and it failed. Diagnose the actual defect in THIS code and design a drill that fixes that defect.\n\nLearner code:\n${truncatedCode}`
+        : `Create a mistake autopsy & targeted fix drill for topic "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). No learner code was submitted: this miss is a recall gap the learner hit while self-testing on that topic. Do not invent code, a submission, a problem number, or an attempt, and do not describe "their solution". State plainly in the drill prompt that no code was submitted, and reason only from the topic and the recall gap.`
       : body.mode === "jd_sprint"
         ? `Given this target role "${body.topicName}" and job description below, design a focused 30-day technical interview sprint plan and one flagship coding drill (${difficultyLabel}, ${targetLanguage}). Include 2 worked examples, key architecture trade-offs, and 2 concise progressive hints (each under 250 characters). Keep complexity_target.time and space short (e.g. "O(n log n)").\n\nJob description:\n${body.jobDescription ?? ""}`
         : `Create one self-contained ${difficultyLabel} coding drill on "${body.topicName}" (${subskillId}) in ${targetLanguage} with 2 worked examples, constraints, and 2 concise progressive hints.`;
@@ -267,6 +282,41 @@ export async function POST(req: Request): Promise<Response> {
   const drillData = llmRes.parsed;
   const generatedVia = `${aiProvider.name}:${aiProvider.model}`;
 
+  // Repair the model's fields into the bundle schema's limits instead of discarding a whole
+  // generation: one over-long title must never throw away the drill the learner paid for.
+  const titleClipped = drillData.title.trim().slice(0, 96);
+  const safeTitle =
+    titleClipped.length >= 4 ? titleClipped : `${skillNameForPrompt} drill`.slice(0, 96);
+  const statementRaw = drillData.prompt.trim();
+  const safeStatement = (
+    statementRaw.length >= 24
+      ? statementRaw
+      : `${statementRaw} Solve the problem described in the title.`
+  ).slice(0, 4000);
+  const safeArchetype = (drillData.archetype.trim() || "ai_generated").slice(0, 64);
+  const safeElo = Math.min(2400, Math.max(800, drillData.difficulty_elo));
+  const safeParMinutes = Math.min(45, Math.max(5, drillData.par_minutes));
+
+  // Company Sprint promises "2-4 plan_hints + tailored drills", so the bundle always carries
+  // 2 to 4 hints: the model's own reasons first, topped up from the chosen skill and role.
+  const sprintHintReasons =
+    body.mode === "jd_sprint"
+      ? [
+          ...(drillData.plan_hints ?? [])
+            .map((h) => (typeof h === "string" ? h : h.reason).trim())
+            .filter((r) => r.length >= 8),
+          `Prioritise ${subskillId.replace(/_/g, " ")} this week: it is the flagship drill for the ${body.topicName} role.`,
+          "Re-run the flagship drill until it passes with no hints, then re-time it under par.",
+        ]
+      : [];
+  const planHints = sprintHintReasons.slice(0, 4).map((reason, i) => ({
+    id: `ph-${slug || "sprint"}-${i + 1}`,
+    subskill_id: subskillId,
+    priority_multiplier: [1.6, 1.4, 1.25, 1.15][i] ?? 1.1,
+    expires_in_days: 30,
+    reason: reason.slice(0, 240),
+  }));
+
   const bundleCandidate = {
     bundle_version: 2 as const,
     prompt_id: itemId,
@@ -276,11 +326,11 @@ export async function POST(req: Request): Promise<Response> {
         id: itemId,
         skill_id: subskillId,
         tier: 2,
-        archetype: drillData.archetype,
-        difficulty_elo: drillData.difficulty_elo,
-        par_minutes: drillData.par_minutes,
-        title: drillData.title,
-        statement_md: drillData.prompt,
+        archetype: safeArchetype,
+        difficulty_elo: safeElo,
+        par_minutes: safeParMinutes,
+        title: safeTitle,
+        statement_md: safeStatement,
         constraints: [
           `Time target: ${drillData.complexity_target.time}`,
           `Space target: ${drillData.complexity_target.space}`,
@@ -291,7 +341,7 @@ export async function POST(req: Request): Promise<Response> {
     sql_drills: [],
     core_cs_cards: [],
     nodes: [],
-    plan_hints: [],
+    plan_hints: planHints,
   };
 
   const validatedBundle = ContentBundleV2Schema.safeParse(bundleCandidate);

@@ -106,6 +106,7 @@ function TodayStudioInner() {
   const searchParams = useSearchParams();
   const requestedItemId = searchParams.get("item") ?? searchParams.get("drill");
   const requestedSkillId = searchParams.get("skill");
+  const requestedAutopsy = searchParams.get("autopsy") === "1";
 
   const {
     me,
@@ -191,6 +192,11 @@ function TodayStudioInner() {
   const [autopsyMiss, setAutopsyMiss] = useState<AutopsyMiss | null>(null);
   const [autopsyMissDismissed, setAutopsyMissDismissed] = useState(false);
   const [autopsyPickerOpen, setAutopsyPickerOpen] = useState(false);
+  // /practice and other surfaces link here with ?autopsy=1 so the autopsy is reachable from
+  // anywhere a learner realises they got something wrong.
+  useEffect(() => {
+    if (requestedAutopsy) setAutopsyPickerOpen(true);
+  }, [requestedAutopsy]);
   const [autopsyResult, setAutopsyResult] = useState<{
     bundle: {
       bundle_version: 2;
@@ -1151,8 +1157,11 @@ function TodayStudioInner() {
         const missTitle =
           activeCatalogItem?.title ??
           (activeCoreCsCard ? `Recall card: ${activeCoreCsCard.prompt.slice(0, 60)}` : "this item");
-        const missTopic =
-          activeCoreCsCard?.prompt ?? activeCatalogItem?.title ?? primarySkillName ?? missTitle;
+        // The miss kind travels with the topic: the autopsy prompt must reason from the
+        // recorded miss, not from a submission the learner never made.
+        const missTopic = activeCoreCsCard
+          ? `Recall gap: ${activeCoreCsCard.prompt}`
+          : (activeCatalogItem?.title ?? primarySkillName ?? missTitle);
         setAutopsyMiss({
           itemId: selectedItemId ?? "",
           itemTitle: missTitle,
@@ -1421,9 +1430,10 @@ function TodayStudioInner() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleCommitFsrs(1)}
-                  className="hidden sm:inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
+                  title="Records this item as a miss and offers an AI Mistake Autopsy"
+                  className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
                 >
-                  I don&apos;t know
+                  {activeCoreCsCard ? "Record a miss" : "I don't know"}
                 </button>
                 <button
                   type="button"
