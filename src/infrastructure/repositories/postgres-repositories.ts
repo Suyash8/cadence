@@ -783,12 +783,22 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
           })
           .onConflictDoNothing();
       }
-      await exec
+      const claimed = await exec
         .update(bridgeRequests)
         .set({ status: "imported" })
         .where(
-          and(eq(bridgeRequests.userId, userId), eq(bridgeRequests.promptId, bundle.prompt_id)),
+          and(
+            eq(bridgeRequests.userId, userId),
+            eq(bridgeRequests.promptId, bundle.prompt_id),
+            eq(bridgeRequests.status, "open"),
+          ),
+        )
+        .returning();
+      if (claimed.length === 0) {
+        throw new Error(
+          `Bridge request "${bundle.prompt_id}" is no longer open or already imported.`,
         );
+      }
     },
 
     async flagItem(

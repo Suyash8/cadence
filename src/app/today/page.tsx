@@ -100,7 +100,7 @@ function TodayContent({ me }: { me: AuthMeResponse }) {
   // Attempt form state
   const [solved, setSolved] = useState(true);
   const [hintsUsed, setHintsUsed] = useState<0 | 1 | 2 | 3>(0);
-  const [tier, setTier] = useState<"T1" | "T2" | "T3">("T1");
+  const [tier, setTier] = useState<"T1" | "T2" | "T3">("T3");
   const [confidence, setConfidence] = useState<1 | 2 | 3 | 4 | 5>(3);
   const [patternCorrect, setPatternCorrect] = useState<boolean>(true);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);

@@ -81,6 +81,7 @@ export function requireOriginCheck(req: Request, ctx: AppContext): Response | nu
   const csrf = verifyCsrfAndOrigin({
     method: req.method,
     originHeader: req.headers.get("origin"),
+    refererHeader: req.headers.get("referer"),
     hostHeader: req.headers.get("host"),
     appUrl: ctx.env.APP_URL,
     csrfHeader: req.headers.get("x-csrf-token"),
@@ -98,14 +99,16 @@ export async function requireAuth(
   ctx: AppContext,
   options: { mutate?: boolean } = {},
 ): Promise<
-  { ok: true; session: SessionRecord; rawToken: string } | { ok: false; response: Response }
+  | { ok: true; session: SessionRecord; rawToken: string; refreshedCookie: string }
+  | { ok: false; response: Response }
 > {
   const rawToken = extractSessionCookie(req, ctx.env.COOKIE_SECURE);
   if (!rawToken) {
     return { ok: false, response: jsonResponse({ error: "Authentication required." }, 401) };
   }
 
-  const session = await validateAndSlideSession(ctx.db, rawToken, ctx.clock.nowMs());
+  const nowMs = ctx.clock.nowMs();
+  const session = await validateAndSlideSession(ctx.db, rawToken, nowMs);
   if (!session) {
     return { ok: false, response: jsonResponse({ error: "Invalid or expired session." }, 401) };
   }
@@ -114,6 +117,7 @@ export async function requireAuth(
     const csrf = verifyCsrfAndOrigin({
       method: req.method,
       originHeader: req.headers.get("origin"),
+      refererHeader: req.headers.get("referer"),
       hostHeader: req.headers.get("host"),
       appUrl: ctx.env.APP_URL,
       csrfHeader: req.headers.get("x-csrf-token"),
@@ -125,14 +129,24 @@ export async function requireAuth(
     }
   }
 
-  return { ok: true, session, rawToken };
+  const remainingSeconds = Math.max(0, Math.floor((session.expiresAt - nowMs) / 1000));
+  const refreshedCookie = formatSessionCookie(rawToken, ctx.env.COOKIE_SECURE, remainingSeconds);
+  return { ok: true, session, rawToken, refreshedCookie };
 }
 
-export function extractClientIp(req: Request): string {
+export function extractClientIp(req: Request, trustedProxyHops: number = 0): string {
+  if (trustedProxyHops <= 0) {
+    return "direct";
+  }
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    const parts = forwarded
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+    const idx = parts.length - trustedProxyHops;
+    const chosen = idx >= 0 ? parts[idx] : parts[0];
+    if (chosen) return chosen;
   }
-  return req.headers.get("x-real-ip")?.trim() || "127.0.0.1";
+  return req.headers.get("x-real-ip")?.trim() || "direct";
 }

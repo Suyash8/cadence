@@ -7,7 +7,14 @@ import { users } from "../db/schema";
 import { createPostgresRepositories } from "../repositories/postgres-repositories";
 import { constantTimeEqual } from "./csrf";
 import { hashPassword, verifyDummyPassword, verifyPassword } from "./password";
-import { buildLoginRateLimitKey, PostgresRateLimiter } from "./rate-limiter";
+import {
+  RATE_LIMIT_EMAIL_MAX_FAILURES,
+  RATE_LIMIT_SIGNUP_MAX_ATTEMPTS,
+  PostgresRateLimiter,
+  buildLoginEmailRateLimitKey,
+  buildLoginRateLimitKey,
+  buildSignupRateLimitKey,
+} from "./rate-limiter";
 import { createSession, type CreatedSession } from "./session";
 
 export interface SignupInput {
@@ -15,6 +22,7 @@ export interface SignupInput {
   password: string;
   inviteCode?: string;
   timezone?: string;
+  ip?: string;
 }
 
 export interface LoginInput {
@@ -58,7 +66,29 @@ export async function signupUser(
   if (env.ALLOW_SIGNUP === "false") {
     return { ok: false, status: 403, error: "Signups are disabled on this server." };
   }
+
+  const rateLimiter = new PostgresRateLimiter(db);
+  const signupKey = input.ip ? buildSignupRateLimitKey(input.ip) : null;
+  if (signupKey) {
+    const signupLimit = await rateLimiter.check(
+      signupKey,
+      nowMs,
+      RATE_LIMIT_SIGNUP_MAX_ATTEMPTS,
+    );
+    if (!signupLimit.allowed) {
+      return {
+        ok: false,
+        status: 429,
+        error: "Too many signup attempts. Please wait and try again.",
+        retryAfterSeconds: signupLimit.retryAfterSeconds,
+      };
+    }
+  }
+
   if (env.ALLOW_SIGNUP === "invite" && !isInviteCodeValid(input.inviteCode, env.INVITE_CODES)) {
+    if (signupKey) {
+      await rateLimiter.recordFailure(signupKey, nowMs, RATE_LIMIT_SIGNUP_MAX_ATTEMPTS);
+    }
     return { ok: false, status: 403, error: "Valid invite code is required." };
   }
 
@@ -73,6 +103,10 @@ export async function signupUser(
     .where(eq(users.email, normalizedEmail))
     .limit(1);
   if (existing[0]) {
+    await verifyDummyPassword(input.password);
+    if (signupKey) {
+      await rateLimiter.recordFailure(signupKey, nowMs, RATE_LIMIT_SIGNUP_MAX_ATTEMPTS);
+    }
     return { ok: false, status: 409, error: "Unable to create account with provided details." };
   }
 
@@ -129,6 +163,9 @@ export async function signupUser(
     return createSession(db, userId, normalizedEmail, nowMs, tx);
   });
 
+  if (signupKey) {
+    await rateLimiter.recordFailure(signupKey, nowMs, RATE_LIMIT_SIGNUP_MAX_ATTEMPTS);
+  }
   return { ok: true, userId, email: normalizedEmail, createdSession };
 }
 
@@ -139,15 +176,19 @@ export async function loginUser(
 ): Promise<AuthResult> {
   const normalizedEmail = input.email.trim().toLowerCase();
   const rateLimiter = new PostgresRateLimiter(db);
-  const key = buildLoginRateLimitKey(input.ip, normalizedEmail);
+  const ipEmailKey = buildLoginRateLimitKey(input.ip, normalizedEmail);
+  const emailOnlyKey = buildLoginEmailRateLimitKey(normalizedEmail);
 
-  const limitStatus = await rateLimiter.check(key, nowMs);
-  if (!limitStatus.allowed) {
+  const [ipLimit, emailLimit] = await Promise.all([
+    rateLimiter.check(ipEmailKey, nowMs),
+    rateLimiter.check(emailOnlyKey, nowMs, RATE_LIMIT_EMAIL_MAX_FAILURES),
+  ]);
+  if (!ipLimit.allowed || !emailLimit.allowed) {
     return {
       ok: false,
       status: 429,
       error: "Too many login attempts. Please wait and try again.",
-      retryAfterSeconds: limitStatus.retryAfterSeconds,
+      retryAfterSeconds: Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds),
     };
   }
 
@@ -156,17 +197,23 @@ export async function loginUser(
 
   if (!user) {
     await verifyDummyPassword(input.password);
-    await rateLimiter.recordFailure(key, nowMs);
+    await Promise.all([
+      rateLimiter.recordFailure(ipEmailKey, nowMs),
+      rateLimiter.recordFailure(emailOnlyKey, nowMs, RATE_LIMIT_EMAIL_MAX_FAILURES),
+    ]);
     return { ok: false, status: 401, error: "Invalid email or password." };
   }
 
   const valid = await verifyPassword(user.passwordHash, input.password);
   if (!valid) {
-    await rateLimiter.recordFailure(key, nowMs);
+    await Promise.all([
+      rateLimiter.recordFailure(ipEmailKey, nowMs),
+      rateLimiter.recordFailure(emailOnlyKey, nowMs, RATE_LIMIT_EMAIL_MAX_FAILURES),
+    ]);
     return { ok: false, status: 401, error: "Invalid email or password." };
   }
 
-  await rateLimiter.reset(key);
+  await Promise.all([rateLimiter.reset(ipEmailKey), rateLimiter.reset(emailOnlyKey)]);
   const createdSession = await createSession(db, user.id, user.email, nowMs);
   return { ok: true, userId: user.id, email: user.email, createdSession };
 }

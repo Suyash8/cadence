@@ -11,14 +11,9 @@ export const ARGON2_OPTIONS: Options = {
   parallelism: 1,
 };
 
-let cachedDummyHash: Promise<string> | null = null;
-
-function getDummyHash(): Promise<string> {
-  if (!cachedDummyHash) {
-    cachedDummyHash = hash("cadence-constant-time-dummy-password", ARGON2_OPTIONS);
-  }
-  return cachedDummyHash;
-}
+// Static precomputed Argon2id hash (no cold-start hashing timing skew on unknown/duplicate email paths).
+const STATIC_DUMMY_HASH =
+  "$argon2id$v=19$m=19456,t=2,p=1$nK8mh1TkHwclKE5IdVZ/8A$DcUQWrRXsoReCJdeW2zy4xm0oC/AcJP14c93zzven8s";
 
 export async function hashPassword(plainPassword: string): Promise<string> {
   return hash(plainPassword, ARGON2_OPTIONS);
@@ -36,6 +31,5 @@ export async function verifyPassword(
 }
 
 export async function verifyDummyPassword(plainPassword: string): Promise<void> {
-  const dummy = await getDummyHash();
-  await verifyPassword(dummy, plainPassword);
+  await verifyPassword(STATIC_DUMMY_HASH, plainPassword);
 }

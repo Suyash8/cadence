@@ -126,11 +126,16 @@ export class LogAttemptUseCase {
         }
       }
 
-      const subskills = input.subskills ?? itemMeta?.subskills ?? [];
-      const archetype = input.archetype ?? itemMeta?.archetype ?? "general";
-      const difficultyElo = input.difficultyElo ?? itemMeta?.difficulty_elo ?? 1400;
-      const parMinutes = input.parMinutes ?? itemMeta?.par_minutes ?? 20;
+      const subskills = itemMeta?.subskills ?? input.subskills ?? [];
+      const archetype = itemMeta?.archetype ?? input.archetype ?? "general";
+      const difficultyElo = itemMeta?.difficulty_elo ?? input.difficultyElo ?? 1400;
+      const parMinutes = itemMeta?.par_minutes ?? input.parMinutes ?? 20;
       const isProbeAttempt = input.isProbeAttempt ?? false;
+      // Only SQL drills verified by client PGlite may submit T1 via the attempts API;
+      // all other unverified manual logs are capped at T3 (§4.3).
+      const isSqlDrill = this.catalog.sqlDrills.some((d) => d.id === input.itemId);
+      const effectiveTier: EvidenceTier =
+        input.tier === "T1" && !isSqlDrill ? "T3" : input.tier;
 
       const attemptEvent: AttemptEvent = {
         event_id: input.clientEventId,
@@ -139,7 +144,7 @@ export class LogAttemptUseCase {
         archetype,
         difficulty_elo: difficultyElo,
         par_minutes: parMinutes,
-        tier: input.tier,
+        tier: effectiveTier,
         solved: input.solved,
         hints_used: input.hintsUsed,
         elapsed_minutes: elapsedMinutes,

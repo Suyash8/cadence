@@ -1,15 +1,29 @@
 import { z } from "zod";
 import { signupUser } from "@/infrastructure/auth/auth-service";
 import { formatSessionCookie } from "@/infrastructure/auth/session";
-import { jsonResponse, parseJsonBody, requireOriginCheck } from "../../_lib/http";
+import { extractClientIp, jsonResponse, parseJsonBody, requireOriginCheck } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
+
+function isValidTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const SignupBodySchema = z
   .object({
     email: z.string().email(),
     password: z.string().min(8).max(200),
     inviteCode: z.string().min(1).optional(),
-    timezone: z.string().min(1).optional(),
+    timezone: z
+      .string()
+      .min(1)
+      .max(80)
+      .refine(isValidTimeZone, "Invalid IANA timezone.")
+      .optional(),
   })
   .strict();
 
@@ -26,6 +40,7 @@ export async function POST(req: Request): Promise<Response> {
     {
       email: parsed.data.email,
       password: parsed.data.password,
+      ip: extractClientIp(req, ctx.env.TRUSTED_PROXY_HOPS),
       ...(parsed.data.inviteCode !== undefined ? { inviteCode: parsed.data.inviteCode } : {}),
       ...(parsed.data.timezone !== undefined ? { timezone: parsed.data.timezone } : {}),
     },
@@ -35,7 +50,11 @@ export async function POST(req: Request): Promise<Response> {
   );
 
   if (!res.ok) {
-    return jsonResponse({ error: res.error }, res.status);
+    const headers: Record<string, string> = {};
+    if (res.retryAfterSeconds !== undefined) {
+      headers["retry-after"] = String(res.retryAfterSeconds);
+    }
+    return jsonResponse({ error: res.error }, res.status, headers);
   }
 
   return jsonResponse(

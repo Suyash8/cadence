@@ -3,6 +3,8 @@ import { getLocalDateKey } from "@/domain/engine";
 import { jsonResponse, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
+const LOCAL_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
 export async function GET(req: Request): Promise<Response> {
   const ctx = await resolveAppContext(req);
   const auth = await requireAuth(req, ctx, { mutate: false });
@@ -11,6 +13,9 @@ export async function GET(req: Request): Promise<Response> {
   const nowMs = ctx.clock.nowMs();
   const url = new URL(req.url);
   const requestedDate = url.searchParams.get("localDate");
+  if (requestedDate !== null && !LOCAL_DATE_REGEX.test(requestedDate)) {
+    return jsonResponse({ error: "Invalid localDate format. Expected YYYY-MM-DD." }, 400);
+  }
 
   return ctx.uow.withTransaction(async (repos) => {
     const [userNodes, userEdges] = await Promise.all([
@@ -22,7 +27,7 @@ export async function GET(req: Request): Promise<Response> {
 
     const localDate =
       requestedDate ?? getLocalDateKey(nowMs, profile.timezone, profile.rollover_hour);
-    const plan = state.plan_days[localDate] ?? null;
+    const plan = Object.hasOwn(state.plan_days, localDate) ? state.plan_days[localDate]! : null;
 
     return jsonResponse({
       localDate,

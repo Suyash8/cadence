@@ -10,10 +10,14 @@ export async function GET(req: Request): Promise<Response> {
     repos.userData.getProfile(auth.session.userId),
   );
 
-  return jsonResponse({
-    userId: auth.session.userId,
-    email: auth.session.email,
-    csrfToken: auth.session.csrfToken,
-    profile,
-  });
+  return jsonResponse(
+    {
+      userId: auth.session.userId,
+      email: auth.session.email,
+      csrfToken: auth.session.csrfToken,
+      profile,
+    },
+    200,
+    { "set-cookie": auth.refreshedCookie },
+  );
 }

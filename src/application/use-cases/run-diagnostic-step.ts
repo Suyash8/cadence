@@ -56,7 +56,7 @@ export type DiagnosticNextStepResult =
     }
   | {
       stepType: "coding_probe";
-      probe: CodingProbeRecord;
+      probe: Omit<CodingProbeRecord, "reference_solution_python">;
       completedGroups: number;
       totalGroups: number;
       executionMode: "sandbox" | "manual";
@@ -295,9 +295,11 @@ export class RunDiagnosticStepUseCase {
               (p) => p.probe_group === group && !flaggedIds.has(p.id),
             ) ?? this.catalog.codingProbes.find((p) => p.probe_group === group);
           if (probe) {
+            const { reference_solution_python: _ref, ...publicProbe } = probe;
+            void _ref;
             return {
               stepType: "coding_probe",
-              probe,
+              probe: publicProbe,
               completedGroups: progress.answeredProbeGroups.size,
               totalGroups: PROBE_GROUPS.length,
               executionMode: this.codeExecutor.mode,

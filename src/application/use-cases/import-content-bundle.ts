@@ -40,13 +40,16 @@ export class ImportContentBundleUseCase {
   async dryRun(userId: string, rawJsonText: string): Promise<ImportBundleDryRunOutput> {
     const nowMs = this.clock.nowMs();
     return this.uow.withTransaction(async (repos) => {
-      const [userNodes, userEdges, userItems, flaggedRows, bridgeRequests] = await Promise.all([
-        repos.userContent.listNodes(userId),
-        repos.userContent.listEdges(userId),
-        repos.userContent.listItems(userId),
-        repos.userContent.listFlaggedItems(userId),
-        repos.bridge.listRequests(userId),
-      ]);
+      const [userNodes, userEdges, userItems, userCards, flaggedRows, bridgeRequests, snapshot] =
+        await Promise.all([
+          repos.userContent.listNodes(userId),
+          repos.userContent.listEdges(userId),
+          repos.userContent.listItems(userId),
+          repos.userContent.listCards(userId),
+          repos.userContent.listFlaggedItems(userId),
+          repos.bridge.listRequests(userId),
+          repos.snapshot.getSnapshot(userId),
+        ]);
       const effectiveDag = this.catalog.buildEffectiveDag([], []);
       const existingUserNodeIds = userNodes.map((n) => n.nodeId);
       const existingUserEdges = [
@@ -74,6 +77,11 @@ export class ImportContentBundleUseCase {
       return validateContentBundle(rawJsonText, {
         dag: effectiveDag,
         existingItemIds,
+        existingCardIds: [
+          ...this.catalog.coreCsCards.map((c) => c.id),
+          ...userCards.map((c) => c.cardId),
+        ],
+        existingPlanHintIds: (snapshot?.planHints ?? []).map((h) => h.id),
         existingUserNodeIds,
         existingUserEdges,
         openRequests: bridgeRequests,
@@ -109,13 +117,16 @@ export class ImportContentBundleUseCase {
         };
       }
 
-      const [userNodes, userEdges, userItems, flaggedRows, bridgeRequests] = await Promise.all([
-        repos.userContent.listNodes(userId),
-        repos.userContent.listEdges(userId),
-        repos.userContent.listItems(userId),
-        repos.userContent.listFlaggedItems(userId),
-        repos.bridge.listRequests(userId),
-      ]);
+      const [userNodes, userEdges, userItems, userCards, flaggedRows, bridgeRequests, snapshot] =
+        await Promise.all([
+          repos.userContent.listNodes(userId),
+          repos.userContent.listEdges(userId),
+          repos.userContent.listItems(userId),
+          repos.userContent.listCards(userId),
+          repos.userContent.listFlaggedItems(userId),
+          repos.bridge.listRequests(userId),
+          repos.snapshot.getSnapshot(userId),
+        ]);
 
       const globalDag = this.catalog.dag;
       const effectiveItems = this.catalog.buildEffectiveItems(
@@ -139,6 +150,11 @@ export class ImportContentBundleUseCase {
       const validation = validateContentBundle(rawJsonText, {
         dag: globalDag,
         existingItemIds: [...effectiveItems.map((it) => it.id), ...flaggedRows.map((f) => f.itemId)],
+        existingCardIds: [
+          ...this.catalog.coreCsCards.map((c) => c.id),
+          ...userCards.map((c) => c.cardId),
+        ],
+        existingPlanHintIds: (snapshot?.planHints ?? []).map((h) => h.id),
         existingUserNodeIds: userNodes.map((n) => n.nodeId),
         existingUserEdges,
         openRequests: bridgeRequests,

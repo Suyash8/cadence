@@ -9,6 +9,7 @@ export function constantTimeEqual(a: string, b: string): boolean {
 export interface CsrfCheckInput {
   method: string;
   originHeader: string | null;
+  refererHeader?: string | null;
   hostHeader: string | null;
   appUrl: string;
   csrfHeader: string | null;
@@ -42,12 +43,18 @@ export function verifyCsrfAndOrigin(input: CsrfCheckInput): CsrfCheckResult {
     if (originUrl.origin !== expectedUrl.origin) {
       return { ok: false, reason: "Origin mismatch." };
     }
-  } else if (input.hostHeader) {
-    if (input.hostHeader.toLowerCase() !== expectedUrl.host.toLowerCase()) {
-      return { ok: false, reason: "Host mismatch." };
+  } else if (input.refererHeader) {
+    let refererUrl: URL;
+    try {
+      refererUrl = new URL(input.refererHeader);
+    } catch {
+      return { ok: false, reason: "Malformed Referer header." };
+    }
+    if (refererUrl.origin !== expectedUrl.origin) {
+      return { ok: false, reason: "Referer origin mismatch." };
     }
   } else {
-    return { ok: false, reason: "Missing Origin and Host headers." };
+    return { ok: false, reason: "Missing Origin and Referer headers." };
   }
 
   const requireSessionToken = input.requireSessionToken ?? true;
