@@ -47,7 +47,9 @@ export function advanceQueue(
   }
 
   const curIdx = currentItemId ? items.findIndex((i) => i.item_id === currentItemId) : -1;
-  const startIdx = curIdx >= 0 ? curIdx : 0;
+  // A missing current item starts the search before index 0, so the first item is reachable.
+  const startIdx = curIdx >= 0 ? curIdx : -1;
+  const steps = curIdx >= 0 ? items.length - 1 : items.length;
   const solved = typeof action === "number" && action >= 2;
 
   const isEligible = (item: QueueItemLike): boolean => {
@@ -55,9 +57,10 @@ export function advanceQueue(
     return !item.completed;
   };
 
-  // Search forward from curIdx + 1 to end, then wrap 0..curIdx-1
-  for (let offset = 1; offset < items.length; offset += 1) {
-    const idx = (startIdx + offset) % items.length;
+  // Search forward from the current position (or from index 0 when there is no current item),
+  // wrapping around only when the end is reached
+  for (let step = 1; step <= steps; step += 1) {
+    const idx = (startIdx + step) % items.length;
     const candidate = items[idx];
     if (candidate && isEligible(candidate)) {
       return {
