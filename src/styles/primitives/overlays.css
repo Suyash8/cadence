@@ -171,6 +171,8 @@
    view behind a native scrollbar. */
 .cd-tabs--wrap {
   flex-wrap: wrap;
+  /* A pill radius on two rows draws a blob around them. */
+  border-radius: var(--r-md);
   overflow-x: visible;
 }
 

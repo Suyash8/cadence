@@ -46,7 +46,9 @@ export default async function HomePage() {
             >
               <CadenceMark size={14} />
               <span>{WORKSPACE_COPY["nav.logo"]}</span>
-              <span className="font-mono-tabular text-micro font-normal text-ink-muted">v4.1</span>
+              <span className="hidden sm:inline font-mono-tabular text-micro font-normal text-ink-muted">
+                v4.1
+              </span>
             </Link>
 
             <nav aria-label="Page sections" className="hidden md:flex items-center gap-5">
@@ -129,7 +131,8 @@ export default async function HomePage() {
             {hasSession ? (
               <Button asChild variant="primary" size="sm">
                 <Link href="/today">
-                  Open workspace
+                  <span className="sm:hidden">Open</span>
+                  <span className="hidden sm:inline">Open workspace</span>
                   <ArrowRight size={14} />
                 </Link>
               </Button>

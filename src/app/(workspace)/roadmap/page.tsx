@@ -357,7 +357,10 @@ function RoadmapDagInner() {
     return [...byTier.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(([tier, items]): LearningPathGroup => {
-        const categories = [...new Set(items.map((p) => p.node.category))].slice(0, 2).join(", ");
+        // "CS Foundations" and "Foundations" are one heading to a reader.
+        const categories = [...new Set(items.map((p) => p.node.category.replace(/^CS /, "")))]
+          .slice(0, 2)
+          .join(", ");
         return {
           id: `tier-${tier}`,
           title: `Tier ${tier} · ${items.length} ${items.length === 1 ? "skill" : "skills"}${categories ? ` · ${categories}` : ""}`,
@@ -1189,6 +1192,7 @@ function RoadmapDagInner() {
 export default function RoadmapPage() {
   return (
     <Suspense fallback={<WorkspaceSkeleton label="Loading" />}>
+      <h1 className="sr-only">Skill graph</h1>
       <RoadmapDagInner />
     </Suspense>
   );

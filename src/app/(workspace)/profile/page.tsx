@@ -352,7 +352,7 @@ export default function ProfileReadinessPage() {
           <div>
             <h2 className="m-0 text-h3 text-ink">{WORKSPACE_COPY["prof.odds.label"]}</h2>
             <p className="m-0 mt-1 text-caption text-ink-soft">
-              {activeTemplate.description} Computed on our server from your solve history.
+              {activeTemplate.description} Based on what you have solved.
             </p>
           </div>
           {data?.evidenceStatus !== "calibrated" || !data?.simulation ? (

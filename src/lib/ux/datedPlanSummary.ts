@@ -47,6 +47,6 @@ export function buildDatedPlanSummary(params: {
     prioritySkillsCount,
     skippedSkillsCount,
     dailyHours,
-    headline: `${daysRemaining} days, ${prioritySkillsCount} priority skills, ${dailyHours} hours/day (${skippedSkillsCount} skipped)`,
+    headline: `${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} left. Focusing on ${prioritySkillsCount} ${prioritySkillsCount === 1 ? "skill" : "skills"}, about ${dailyHours} ${dailyHours === 1 ? "hour" : "hours"} a day.`,
   };
 }

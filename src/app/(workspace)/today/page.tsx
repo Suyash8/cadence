@@ -139,7 +139,10 @@ function TodayStudioInner() {
   const [sandboxConfigured, setSandboxConfigured] = useState<boolean>(false);
   const [sandboxBackend, setSandboxBackend] = useState<string | null>(null);
 
+  const signedIn = Boolean(me);
   useEffect(() => {
+    // Signed out, this can only answer 401.
+    if (!signedIn) return;
     let active = true;
     apiFetch<{
       backend?: string;
@@ -161,7 +164,7 @@ function TodayStudioInner() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [signedIn]);
 
   // Code buffer + 400ms localStorage autosave
   const [codeBuffer, setCodeBuffer] = useState("");

@@ -240,7 +240,11 @@ export default function BillingSettingsPage() {
                 onClick={() => void handleExtendSprintPass()}
               >
                 <Zap size={13} />
-                {extending ? "Opening UPI..." : "Extend 90-day pass"}
+                {extending
+                  ? "Opening UPI..."
+                  : tier === "starter"
+                    ? "Get a 90-day pass"
+                    : "Extend 90-day pass"}
               </Button>
               {tier !== "starter" && (
                 <Button
@@ -298,7 +302,6 @@ export default function BillingSettingsPage() {
             <FileText size={15} className="text-ink-muted" />
             <h2 className="type-h3 m-0 text-ink">Invoices</h2>
           </div>
-          <span className="font-mono-tabular text-micro text-ink-muted">SAC 999293</span>
         </div>
 
         {invoices.length === 0 ? (

@@ -516,7 +516,7 @@ function WorkspaceChrome({
             role="alert"
             className="flex min-h-8 items-center justify-center border-b border-danger bg-danger-soft px-4 font-mono-tabular text-micro text-danger-text"
           >
-            You are offline. SQL and code editing still work here. Sync resumes when you reconnect.
+            You are offline. You can keep editing. Ratings and server runs need a connection.
           </div>
         )}
 
@@ -612,18 +612,18 @@ function WorkspaceChrome({
       {/* Mobile Bottom Tab Bar (56px + safe-area-inset-bottom) */}
       <nav
         aria-label="Workspace"
-        className="md:hidden fixed bottom-0 inset-x-0 z-nav border-t border-line bg-ground grid grid-cols-5 pt-1 l-safe-bottom"
+        className="md:hidden fixed bottom-0 inset-x-0 z-nav border-t border-line bg-ground grid grid-cols-6 pt-1 l-safe-bottom"
       >
         {[
           PRIMARY_NAV[0],
           PRIMARY_NAV[1],
           PRIMARY_NAV[2],
           PRIMARY_NAV[3],
+          PRIMARY_NAV[4],
           { href: "/settings", shortLabel: "Settings", label: "Settings", icon: Settings },
         ].map((item) => {
           const Icon = item.icon;
-          const isActive =
-            pathname === item.href || (item.href === "/settings" && pathname === "/bridge");
+          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
