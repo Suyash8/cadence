@@ -3,7 +3,7 @@
 import { ArrowRight, Filter, Search, Zap } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -13,6 +13,8 @@ import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { SqlDrillRunner, warmBrowserPglite } from "../../_components/SqlDrillRunner";
 import { useToast } from "../../_components/ToastProvider";
 import { useWorkspace } from "../../_components/WorkspaceContext";
+import { Card } from "@/components/ui/Card";
+import { Progress } from "@/components/ui/Progress";
 
 type HubMode = "drills" | "speedrun" | "sql";
 
@@ -359,84 +361,72 @@ function PracticeHubInner() {
               }
             />
           ) : (
-            <div className="cadence-table-wrap border-t border-line">
-              <table className="min-w-135">
-                <thead>
-                  <tr>
-                    <th scope="col">Skill</th>
-                    <th scope="col">Domain</th>
-                    <th scope="col">Mastery</th>
-                    <th scope="col" className="hidden sm:table-cell">
-                      Next review
-                    </th>
-                    <th scope="col" className="num">Gap</th>
-                    <th scope="col" className="num">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => {
-                    const expanded = expandedSkillId === r.node.id;
-                    return (
-                      <Fragment key={r.node.id}>
-                        <tr
-                          onClick={() => setExpandedSkillId(expanded ? null : r.node.id)}
-                          className="h-7.5 cursor-pointer"
-                        >
-                          <td>
-                            <div className="text-caption font-medium text-ink">
-                              {r.node.name}
-                            </div>
-                          </td>
-                          <td className="font-mono-tabular text-micro uppercase  text-ink-muted">
-                            {r.node.domain === "core_cs" ? "Core CS" : r.node.domain.toUpperCase()}
-                          </td>
-                          <td className="w-36 font-mono-tabular text-micro text-ink-soft">
-                            {r.attempts === 0 ? "Not assessed" : `${Math.round(r.pKnown * 100)}%`}
-                          </td>
-                          <td className="font-mono-tabular text-micro text-ink-muted hidden sm:table-cell">
-                            {r.nextReview}
-                          </td>
-                          <td className="num font-mono-tabular text-micro text-ink-soft">
-                            {r.attempts === 0 ? "No attempts" : `${r.gapPct}% gap`}
-                          </td>
-                          <td className="num" onClick={(e) => e.stopPropagation()}>
-                            <Link
-                              href={`/today?skill=${encodeURIComponent(r.node.id)}`}
-                              className="inline-flex items-center gap-1 font-mono-tabular text-micro text-ink hover:underline no-underline"
-                            >
-                              Practice →
-                            </Link>
-                          </td>
-                        </tr>
-                        {expanded && (
-                          <tr className="bg-sunk">
-                            <td colSpan={6} className="border-b border-line px-3 py-2.5">
-                              <div className="flex flex-wrap items-center justify-between gap-3 text-caption">
-                                <div className="space-y-0.5">
-                                  <div className="font-mono-tabular text-micro uppercase  text-ink-muted">
-                                    {r.node.category}
-                                  </div>
-                                  <div className="text-ink-soft">
-                                    {r.attempts > 0
-                                      ? `${r.attempts} solves · ${Math.round(r.pKnown * 100)}% assessed · ${r.nextReview}`
-                                      : "No attempts yet."}
-                                  </div>
-                                </div>
-                                <Button asChild variant="primary" size="sm">
-                                  <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
-                                    Practice
-                                    <ArrowRight size={14} />
-                                  </Link>
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2 xl:grid-cols-3">
+              {rows.map((r) => {
+                const expanded = expandedSkillId === r.node.id;
+                const pct = Math.round(r.pKnown * 100);
+                return (
+                  <Card
+                    key={r.node.id}
+                    variant="plain"
+                    className="flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-micro font-bold text-ink-soft">
+                        <span className="cd-badge__dot text-action" aria-hidden="true" />
+                        {r.node.domain === "core_cs" ? "Core CS" : r.node.domain}
+                      </span>
+                      <Badge
+                        variant={
+                          r.attempts === 0 ? "neutral" : pct >= 70 ? "confirmed" : "provisional"
+                        }
+                      >
+                        {r.attempts === 0 ? "New" : `${pct}%`}
+                      </Badge>
+                    </div>
+
+                    <div>
+                      <h3 className="m-0 text-h3 text-ink">{r.node.name}</h3>
+                      <p className="m-0 mt-1 text-caption text-ink-soft">{r.node.category}</p>
+                    </div>
+
+                    <div>
+                      <div className="mb-1 flex items-center justify-between text-micro text-ink-muted">
+                        <span>Mastery</span>
+                        <span className="font-mono-tabular">
+                          {r.attempts === 0 ? "Not assessed" : `${pct}%`}
+                        </span>
+                      </div>
+                      <Progress value={pct} label={`${r.node.name} mastery`} />
+                    </div>
+
+                    {expanded && (
+                      <div className="border-t border-line pt-3 text-caption text-ink-soft">
+                        {r.attempts > 0
+                          ? `${r.attempts} solves · ${pct}% assessed · ${r.nextReview}`
+                          : "No attempts yet."}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 border-t border-line pt-3 text-micro text-ink-muted">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedSkillId(expanded ? null : r.node.id)}
+                        aria-expanded={expanded}
+                        className="cursor-pointer border-0 bg-transparent p-0 text-micro text-ink-muted hover:text-ink"
+                      >
+                        {r.attempts === 0 ? "No attempts" : `${r.gapPct}% gap`} · {r.nextReview}
+                      </button>
+                      <Button asChild variant="primary" size="sm">
+                        <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
+                          {r.attempts === 0 ? "Start" : "Practice"}
+                          <ArrowRight size={14} />
+                        </Link>
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </div>
