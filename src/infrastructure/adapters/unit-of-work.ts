@@ -10,6 +10,8 @@ function bindReposToTx(db: CadenceDb, tx: DrizzleDb): TxRepositories {
       appendEvent: (userId, input) => raw.telemetry.appendEvent(userId, input, tx),
       listEvents: (userId) => raw.telemetry.listEvents(userId, tx),
       listRecentEvents: (userId, limit) => raw.telemetry.listRecentEvents(userId, limit, tx),
+      listRecentEventsOfTypes: (userId, eventTypes, limit) =>
+        raw.telemetry.listRecentEventsOfTypes(userId, eventTypes, limit, tx),
       listEventsByType: (userId, eventType) =>
         raw.telemetry.listEventsByType(userId, eventType, tx),
       getEventByClientId: (userId, clientEventId) =>

@@ -397,6 +397,11 @@ export const userEntitlements = pgTable(
     currentPeriodStart: bigint("current_period_start", { mode: "number" }),
     currentPeriodEnd: bigint("current_period_end", { mode: "number" }),
     gracePeriodEndsAt: bigint("grace_period_ends_at", { mode: "number" }),
+    // Signup trial (14 days of Pro, no card). Stored here rather than in a cookie so it
+    // cannot be re-earned by clearing a browser; trial_consumed_at is never cleared.
+    trialStartedAt: bigint("trial_started_at", { mode: "number" }),
+    trialEndsAt: bigint("trial_ends_at", { mode: "number" }),
+    trialConsumedAt: bigint("trial_consumed_at", { mode: "number" }),
     aiGenerationsUsed: integer("ai_generations_used").notNull().default(0),
     aiGenerationsLimit: integer("ai_generations_limit").notNull().default(0),
     choppedPromptsUsed: integer("chopped_prompts_used").notNull().default(0),

@@ -2,12 +2,13 @@
 // Server-side entitlement resolution, timing-safe HMAC-SHA256 webhook verification,
 // idempotent payment activation, prepaid stacking, 72h grace period, and AI quota accounting.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   type BillingCycle,
   type BillingRail,
   computeGstBreakdown,
   computePrepaidStackedPeriodEnd,
+  computeTrialWindow,
   type CurrencyCode,
   type EntitlementStatus,
   getCycleDurationDays,
@@ -17,6 +18,10 @@ import {
   PLAN_CATALOG,
   type PlanTier,
   resolveEffectiveTier,
+  resolveTrialState,
+  TRIAL_TIER,
+  trialDaysRemaining,
+  type TrialState,
 } from "@/domain/engine/entitlements";
 import type { DrizzleDb } from "../db/client";
 import { billingInvoices, paymentWebhookEvents, userEntitlements } from "../db/schema";
@@ -40,6 +45,12 @@ export interface ResolvedEntitlement {
   remoteRunsToday: number;
   remoteRunsLimit: number;
   localOwnerBypass: boolean;
+  /** Signup trial state, read from the entitlement row. `none` for accounts that never had one. */
+  trialState: TrialState;
+  trialStartedAt: number | null;
+  trialEndsAt: number | null;
+  trialConsumedAt: number | null;
+  trialDaysRemaining: number;
 }
 
 export function sha256Hex(rawBody: string): string {
@@ -126,6 +137,11 @@ export async function getUserEntitlement(
       remoteRunsToday: 0,
       remoteRunsLimit: elitePlan.remoteSandboxDailyLimit,
       localOwnerBypass: true,
+      trialState: "none",
+      trialStartedAt: null,
+      trialEndsAt: null,
+      trialConsumedAt: null,
+      trialDaysRemaining: 0,
     };
   }
 
@@ -157,6 +173,11 @@ export async function getUserEntitlement(
       remoteRunsToday: 0,
       remoteRunsLimit: starter.remoteSandboxDailyLimit,
       localOwnerBypass: false,
+      trialState: "none",
+      trialStartedAt: null,
+      trialEndsAt: null,
+      trialConsumedAt: null,
+      trialDaysRemaining: 0,
     };
   }
 
@@ -181,6 +202,8 @@ export async function getUserEntitlement(
   const sameMonth = row.quotaPeriodKey === currentYm;
   const sameDrillDay = row.drillsResetDate === todayUtc;
   const sameRemoteDay = row.remoteRunsResetDate === todayUtc;
+  const trialConsumedAt = row.trialConsumedAt ?? null;
+  const trialEndsAt = row.trialEndsAt ?? null;
 
   return {
     userId,
@@ -201,7 +224,94 @@ export async function getUserEntitlement(
     remoteRunsToday: sameRemoteDay ? row.remoteRunsToday : 0,
     remoteRunsLimit: plan.remoteSandboxDailyLimit,
     localOwnerBypass: false,
+    trialState: resolveTrialState(trialConsumedAt, trialEndsAt, nowMs),
+    trialStartedAt: row.trialStartedAt ?? null,
+    trialEndsAt,
+    trialConsumedAt,
+    trialDaysRemaining: trialDaysRemaining(trialEndsAt, nowMs),
   };
+}
+
+/**
+ * Grants the 14-day Pro signup trial on the entitlement row.
+ *
+ * Idempotent and single-use: an account whose `trial_consumed_at` is already set is never
+ * granted again, whatever the caller does, because the guard is a WHERE clause on the row
+ * rather than a check in the request. The grant sets tier `pro` with a period covering exactly
+ * the trial, so `resolveEffectiveTier` drops the account to Starter when the period passes —
+ * no separate expiry job, and nothing outside this row is written.
+ */
+export async function grantSignupTrial(
+  orm: DrizzleDb,
+  params: { userId: string; nowMs?: number },
+): Promise<{ granted: boolean; trialEndsAt: number | null }> {
+  const nowMs = params.nowMs ?? Date.now();
+  const window = computeTrialWindow(nowMs);
+  const plan = PLAN_CATALOG[TRIAL_TIER];
+
+  const [existing] = await orm
+    .select()
+    .from(userEntitlements)
+    .where(eq(userEntitlements.userId, params.userId))
+    .limit(1);
+
+  if (existing && existing.trialConsumedAt !== null) {
+    return { granted: false, trialEndsAt: existing.trialEndsAt ?? null };
+  }
+
+  const trialValues = {
+    tier: TRIAL_TIER,
+    status: "active" as const,
+    billingRail: "none" as const,
+    billingCycle: "none" as const,
+    currency: "INR" as const,
+    currentPeriodStart: window.startsAt,
+    currentPeriodEnd: window.endsAt,
+    gracePeriodEndsAt: null,
+    aiGenerationsUsed: 0,
+    aiGenerationsLimit: plan.directAiMonthlyLimit,
+    choppedPromptsUsed: 0,
+    remoteRunsToday: 0,
+    remoteRunsResetDate: "",
+    trialStartedAt: window.startsAt,
+    trialEndsAt: window.endsAt,
+    trialConsumedAt: nowMs,
+    updatedAt: nowMs,
+  };
+
+  if (!existing) {
+    try {
+      await orm.insert(userEntitlements).values({ userId: params.userId, ...trialValues });
+      return { granted: true, trialEndsAt: window.endsAt };
+    } catch (err) {
+      // Lost a race to another writer for this user; fall through to the guarded update.
+      const code = (err as { code?: string; cause?: { code?: string } }).code;
+      const causeCode = (err as { cause?: { code?: string } }).cause?.code;
+      if (code !== "23505" && causeCode !== "23505") throw err;
+    }
+  }
+
+  const updated = await orm
+    .update(userEntitlements)
+    .set(trialValues)
+    .where(
+      and(
+        eq(userEntitlements.userId, params.userId),
+        isNull(userEntitlements.trialConsumedAt),
+      ),
+    )
+    .returning();
+
+  if (updated.length === 0) {
+    const [current] = await orm
+      .select({ trialEndsAt: userEntitlements.trialEndsAt })
+      .from(userEntitlements)
+      .where(eq(userEntitlements.userId, params.userId))
+      .limit(1);
+    return { granted: false, trialEndsAt: current?.trialEndsAt ?? null };
+  }
+
+  return { granted: true, trialEndsAt: window.endsAt };
 }
 
 export async function listUserInvoices(orm: DrizzleDb, userId: string) {

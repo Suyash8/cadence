@@ -113,6 +113,12 @@ export interface TelemetryRepository {
   ): Promise<{ event: TelemetryEventRecord; duplicate: boolean }>;
   listEvents(userId: string, tx?: DrizzleDb): Promise<TelemetryEventRecord[]>;
   listRecentEvents(userId: string, limit: number, tx?: DrizzleDb): Promise<TelemetryEventRecord[]>;
+  listRecentEventsOfTypes(
+    userId: string,
+    eventTypes: readonly TelemetryEventType[],
+    limit: number,
+    tx?: DrizzleDb,
+  ): Promise<TelemetryEventRecord[]>;
   listEventsByType(
     userId: string,
     eventType: TelemetryEventType,

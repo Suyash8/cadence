@@ -22,6 +22,9 @@ const EnvSchema = z
     APP_URL: z.string().url().default("http://localhost:3000"),
     COOKIE_SECURE: BooleanString.optional(),
     ALLOW_SIGNUP: z.enum(["true", "false", "invite"]).default("true"),
+    // Signup trial (14 days of Pro, no card). Off by default: the payment rail is not live yet,
+    // and a trial that ends with no way to pay is a dead end. Set to "true" to enable it.
+    TRIAL_SIGNUP_ENABLED: z.enum(["true", "false"]).default("false"),
     INVITE_CODES: z
       .string()
       .default("")
