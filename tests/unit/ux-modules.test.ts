@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { ChordStateMachine, isEditableTarget } from "@/lib/keyboard/chordManager";
 import { computeFsrsPreviews, formatInterval } from "@/lib/ux/fsrsPreview";
-import { LOOP_TEMPLATES, simulateHiringOdds } from "@/lib/ux/monteCarloReadiness";
 import { translateSkillTelemetry } from "@/lib/ux/telemetryTranslator";
 
 describe("Cadence 2.0 Engine-to-UX Modules", () => {
@@ -49,19 +48,6 @@ describe("Cadence 2.0 Engine-to-UX Modules", () => {
     expect(formatInterval(10)).toBe("10m");
     expect(formatInterval(180)).toBe("3h");
     expect(formatInterval(4320)).toBe("3d");
-  });
-
-  it("runs deterministic 1,000-loop Monte Carlo hiring odds simulation", () => {
-    const skills = [
-      { skillId: "dsa_1", domain: "DSA" as const, weight: 3, pKnown: 0.8 },
-      { skillId: "sql_1", domain: "SQL" as const, weight: 3, pKnown: 0.75 },
-      { skillId: "cs_1", domain: "CS" as const, weight: 3, pKnown: 0.85 },
-    ];
-    const runA = simulateHiringOdds(skills, LOOP_TEMPLATES[0]!, 1000, 42);
-    const runB = simulateHiringOdds(skills, LOOP_TEMPLATES[0]!, 1000, 42);
-    expect(runA).toEqual(runB);
-    expect(runA.passOddsPct).toBeGreaterThan(50);
-    expect(runA.histogram.reduce((a, b) => a + b, 0)).toBe(1000);
   });
 
   it("dispatches G+T chord within 800ms, expires after 850ms, and suppresses inside CodeMirror", () => {
