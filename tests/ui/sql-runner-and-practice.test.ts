@@ -173,6 +173,17 @@ describe("In-browser PGlite SQL runner, /api/practice & Bridge import preview", 
         expect(signupBRes.status).toBe(201);
         const cookieB = extractCookiePair(signupBRes.headers.get("set-cookie"));
 
+        // Both fixtures move to Pro. This test is about tenant isolation, FSRS due-dating and the
+        // bridge bundle, and it drives them through real SQL drills. Starter now only reaches ten
+        // preview nodes, and sql.jn.* and sql.sf.active_users are outside that window, so a Starter
+        // fixture would 402 on the second logged drill and the isolation assertions would never run.
+        // The gate itself is covered by attempt-tier-scope and plan-tier-scope.
+        await db.execSql(
+          `INSERT INTO user_entitlements (user_id, tier, status, updated_at)
+           SELECT id, 'pro', 'active', 0 FROM users
+           ON CONFLICT (user_id) DO UPDATE SET tier = 'pro'`,
+        );
+
         // User A submits a failing SQL query and logs the attempt
         const failSub = await judgeSubmitPostHandler(
           makeReq(ctx, "/api/judge/submit", {

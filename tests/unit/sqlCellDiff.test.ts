@@ -34,8 +34,53 @@ describe("Deterministic SQL Cell-Level Diff Engine", () => {
     expect(res.diagnosis).toContain("DENSE_RANK()");
   });
 
+  it("names both column orders when only the SELECT-list order differs", () => {
+    const rows = [
+      { id: 2, discount: null },
+      { id: 3, discount: 10 },
+      { id: 5, discount: 0 },
+    ];
+    const swapped = rows.map((r) => ({ discount: r.discount, id: r.id }));
+    const res = diffSqlResult(
+      ["id", "discount"],
+      swapped,
+      ["discount", "id"],
+      rows,
+      "SELECT id, discount FROM products WHERE discount IS DISTINCT FROM 5 ORDER BY id;",
+      [],
+      true,
+    );
+    expect(res.passed).toBe(false);
+    expect(res.diagnosis).toContain("Column order:");
+    expect(res.diagnosis).toContain("[id, discount]");
+    expect(res.diagnosis).toContain("[discount, id]");
+    expect(res.diagnosis).toContain("reorder the SELECT list");
+  });
+
+  it("still reports a plain column mismatch when the values differ too", () => {
+    const res = diffSqlResult(
+      ["id"],
+      [{ id: 2 }],
+      ["discount", "id"],
+      [{ discount: null, id: 2 }],
+      "SELECT id FROM products",
+      [],
+      true,
+    );
+    expect(res.diagnosis).toContain("Column mismatch:");
+    expect(res.diagnosis).not.toContain("Column order:");
+  });
+
   it("distinguishes SQL NULL from empty string cleanly", () => {
-    const res = diffSqlResult(["v"], [{ v: null }], ["v"], [{ v: "" }], "SELECT NULL AS v", [], true);
+    const res = diffSqlResult(
+      ["v"],
+      [{ v: null }],
+      ["v"],
+      [{ v: "" }],
+      "SELECT NULL AS v",
+      [],
+      true,
+    );
     expect(res.passed).toBe(false);
     expect(res.cells[0]?.[0]?.actual).toBeNull();
     expect(res.cells[0]?.[0]?.expected).toBe("");

@@ -170,7 +170,7 @@ describe("P0-3: Paid feature gating, switchable AI provider, and transcript sign
                 message: {
                   content: JSON.stringify({
                     title: "Sliding Window Max Sum",
-                    prompt: "Given an integer array and k, find the maximum subarray sum of size k with two examples.",
+                    prompt: "Given an integer array nums and an integer k, find the maximum subarray sum of size k in nums.",
                     hints: ["Use a running window sum", "Slide by subtracting left and adding right"],
                     archetype: "fixed_window",
                     difficulty_elo: 1350,
@@ -181,6 +181,12 @@ describe("P0-3: Paid feature gating, switchable AI provider, and transcript sign
                         id: "tc_1",
                         input_json: '{"nums":[2,1,5,1,3,2],"k":3}',
                         expected_json: "9",
+                        is_sample: true,
+                      },
+                      {
+                        id: "tc_2",
+                        input_json: '{"nums":[1,2,3],"k":2}',
+                        expected_json: "5",
                         is_sample: true,
                       },
                     ],

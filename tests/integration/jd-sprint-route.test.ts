@@ -68,7 +68,7 @@ describe("Item 3: JD Sprint API route", () => {
                 content: JSON.stringify({
                   title: "Stripe Payment Idempotency Drill",
                   prompt:
-                    "Design an idempotent payment retry queue handling concurrent duplicate requests cleanly.",
+                    "Design an idempotent payment retry queue handling concurrent duplicate requests cleanly. Each request is described by its key, and the drill returns ok once the request is accepted.",
                   hints: ["Use idempotency keys with unique constraints.", "Persist response payloads."],
                   archetype: "jd_sprint",
                   difficulty_elo: 1600,
@@ -78,6 +78,12 @@ describe("Item 3: JD Sprint API route", () => {
                     {
                       id: "tc_1",
                       input_json: '{"key":"req-1"}',
+                      expected_json: '"ok"',
+                      is_sample: true,
+                    },
+                    {
+                      id: "tc_2",
+                      input_json: '{"key":"req-2"}',
                       expected_json: '"ok"',
                       is_sample: true,
                     },
