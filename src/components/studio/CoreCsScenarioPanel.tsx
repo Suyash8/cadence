@@ -106,11 +106,11 @@ export function CoreCsScenarioPanel({
               <Button
                 variant="primary"
                 size="lg"
-                className="w-full h-10"
+                className="w-full"
                 onClick={() => setRevealed(true)}
               >
                 Reveal answer
-                <Kbd className="border-ground/30 text-ground">Space</Kbd>
+                <Kbd className="text-on-action">Space</Kbd>
               </Button>
             ) : (
               <div className="space-y-4 border-t border-line pt-5">
