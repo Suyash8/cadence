@@ -18,7 +18,7 @@ export async function runMigrations(
   const applied = new Set(appliedRows.map((r) => r.version));
 
   const files = fs
-    .readdirSync(migrationsDir)
+    .readdirSync(/*turbopackIgnore: true*/ migrationsDir)
     .filter((f) => f.endsWith(".sql"))
     .sort();
 
@@ -27,7 +27,10 @@ export async function runMigrations(
     if (applied.has(file)) {
       continue;
     }
-    const sqlText = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+    const sqlText = fs.readFileSync(
+      /*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ migrationsDir, file),
+      "utf8",
+    );
     await db.execSql(`BEGIN;\n${sqlText}\nCOMMIT;`);
     await db.orm
       .insert(schemaMigrations)
