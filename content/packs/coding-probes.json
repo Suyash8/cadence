@@ -1,0 +1,303 @@
+{
+  "version": "1.0.0",
+  "probes": [
+    {
+      "id": "probe.ah.two_sum_indices",
+      "probe_group": "arrays_hashing",
+      "subskills": ["ah.frequency_maps"],
+      "archetype": "complement_lookup",
+      "difficulty_elo": 1200,
+      "par_minutes": 12,
+      "title": "Pair Sum Indices",
+      "prompt": "Read JSON {\"nums\": number[], \"target\": number} from stdin. Output the two distinct 0-based indices [i, j] (i < j) as a JSON array such that nums[i] + nums[j] == target, or [-1, -1] if none exists.",
+      "starter_templates": {
+        "python": "import json, sys\ndata = json.load(sys.stdin)\nnums, target = data[\"nums\"], data[\"target\"]\n# Output JSON array [i, j] or [-1, -1]\n",
+        "cpp": "#include <iostream>\n#include <string>\nint main() {\n  // Read JSON stdin and print [i, j]\n  return 0;\n}\n",
+        "java": "import java.util.*;\npublic class Main {\n  public static void main(String[] args) {\n    // Read JSON stdin and print [i, j]\n  }\n}\n",
+        "go": "package main\nfunc main() {\n  // Read JSON stdin and print [i, j]\n}\n"
+      },
+      "reference_solution_python": "import json, sys\ndata = json.load(sys.stdin)\nnums, target = data[\"nums\"], data[\"target\"]\nseen = {}\nans = [-1, -1]\nfor i, x in enumerate(nums):\n    need = target - x\n    if need in seen:\n        ans = [seen[need], i]\n        break\n    if x not in seen:\n        seen[x] = i\nprint(json.dumps(ans))",
+      "test_cases": [
+        {
+          "name": "basic_pair",
+          "input_json": "{\"nums\":[2,7,11,15],\"target\":9}",
+          "expected_stdout": "[0, 1]"
+        },
+        {
+          "name": "duplicate_half",
+          "input_json": "{\"nums\":[3,3],\"target\":6}",
+          "expected_stdout": "[0, 1]"
+        },
+        {
+          "name": "negative_numbers",
+          "input_json": "{\"nums\":[-4,-1,3,7],\"target\":2}",
+          "expected_stdout": "[1, 2]"
+        },
+        {
+          "name": "zero_pair",
+          "input_json": "{\"nums\":[0,4,3,0],\"target\":0}",
+          "expected_stdout": "[0, 3]"
+        },
+        {
+          "name": "no_solution",
+          "input_json": "{\"nums\":[1,2,3],\"target\":10}",
+          "expected_stdout": "[-1, -1]"
+        },
+        {
+          "name": "single_element",
+          "input_json": "{\"nums\":[5],\"target\":5}",
+          "expected_stdout": "[-1, -1]"
+        },
+        {
+          "name": "empty_array",
+          "input_json": "{\"nums\":[],\"target\":0}",
+          "expected_stdout": "[-1, -1]"
+        },
+        {
+          "name": "end_indices",
+          "input_json": "{\"nums\":[1,5,9,2,8],\"target\":10}",
+          "expected_stdout": "[0, 2]"
+        }
+      ],
+      "verified_at": null,
+      "source": "cadence-probe"
+    },
+    {
+      "id": "probe.ah.subarray_sum_count",
+      "probe_group": "arrays_hashing",
+      "subskills": ["ah.prefix_sums"],
+      "archetype": "prefix_hash_count",
+      "difficulty_elo": 1450,
+      "par_minutes": 12,
+      "title": "Subarrays Summing to Target",
+      "prompt": "Read JSON {\"nums\": number[], \"k\": number} from stdin. Output the integer count of contiguous non-empty subarrays whose elements sum to k.",
+      "starter_templates": {
+        "python": "import json, sys\ndata = json.load(sys.stdin)\nnums, k = data[\"nums\"], data[\"k\"]\n# Print integer count\n",
+        "cpp": "#include <iostream>\nint main() {\n  // Read JSON stdin and print count\n  return 0;\n}\n",
+        "java": "public class Main {\n  public static void main(String[] args) {\n    // Read JSON stdin and print count\n  }\n}\n",
+        "go": "package main\nfunc main() {\n  // Read JSON stdin and print count\n}\n"
+      },
+      "reference_solution_python": "import json, sys\ndata = json.load(sys.stdin)\nnums, k = data[\"nums\"], data[\"k\"]\ncounts = {0: 1}\nprefix = 0\nans = 0\nfor x in nums:\n    prefix += x\n    ans += counts.get(prefix - k, 0)\n    counts[prefix] = counts.get(prefix, 0) + 1\nprint(ans)",
+      "test_cases": [
+        {
+          "name": "basic_ones",
+          "input_json": "{\"nums\":[1,1,1],\"k\":2}",
+          "expected_stdout": "2"
+        },
+        {
+          "name": "overlapping",
+          "input_json": "{\"nums\":[1,2,3],\"k\":3}",
+          "expected_stdout": "2"
+        },
+        {
+          "name": "negatives_cancel",
+          "input_json": "{\"nums\":[1,-1,0],\"k\":0}",
+          "expected_stdout": "3"
+        },
+        { "name": "all_zeros", "input_json": "{\"nums\":[0,0,0],\"k\":0}", "expected_stdout": "6" },
+        { "name": "single_hit", "input_json": "{\"nums\":[5],\"k\":5}", "expected_stdout": "1" },
+        { "name": "single_miss", "input_json": "{\"nums\":[5],\"k\":0}", "expected_stdout": "0" },
+        { "name": "empty", "input_json": "{\"nums\":[],\"k\":0}", "expected_stdout": "0" },
+        {
+          "name": "negative_k",
+          "input_json": "{\"nums\":[-2,-1,-3,1],\"k\":-3}",
+          "expected_stdout": "3"
+        }
+      ],
+      "verified_at": null,
+      "source": "cadence-probe"
+    },
+    {
+      "id": "probe.sw.longest_unique_substring",
+      "probe_group": "sliding_window_binary_search",
+      "subskills": ["sw.variable_longest"],
+      "archetype": "last_seen_expand_shrink",
+      "difficulty_elo": 1400,
+      "par_minutes": 12,
+      "title": "Longest Unique-Character Window",
+      "prompt": "Read JSON {\"s\": string} from stdin. Output the integer length of the longest substring without repeating characters.",
+      "starter_templates": {
+        "python": "import json, sys\ns = json.load(sys.stdin)[\"s\"]\n# Print integer max length\n",
+        "cpp": "#include <iostream>\nint main() {\n  return 0;\n}\n",
+        "java": "public class Main {\n  public static void main(String[] args) {}\n}\n",
+        "go": "package main\nfunc main() {}\n"
+      },
+      "reference_solution_python": "import json, sys\ns = json.load(sys.stdin)[\"s\"]\nlast = {}\nleft = 0\nbest = 0\nfor right, ch in enumerate(s):\n    if ch in last and last[ch] >= left:\n        left = last[ch] + 1\n    last[ch] = right\n    best = max(best, right - left + 1)\nprint(best)",
+      "test_cases": [
+        { "name": "mixed_repeats", "input_json": "{\"s\":\"abcabcbb\"}", "expected_stdout": "3" },
+        { "name": "all_identical", "input_json": "{\"s\":\"bbbbb\"}", "expected_stdout": "1" },
+        { "name": "subsequence_trap", "input_json": "{\"s\":\"pwwkew\"}", "expected_stdout": "3" },
+        { "name": "empty_string", "input_json": "{\"s\":\"\"}", "expected_stdout": "0" },
+        { "name": "single_char", "input_json": "{\"s\":\"z\"}", "expected_stdout": "1" },
+        { "name": "abba_shrink_guard", "input_json": "{\"s\":\"abba\"}", "expected_stdout": "2" },
+        { "name": "all_unique", "input_json": "{\"s\":\"abcdef\"}", "expected_stdout": "6" },
+        { "name": "whitespace_symbols", "input_json": "{\"s\":\"a b!a\"}", "expected_stdout": "4" }
+      ],
+      "verified_at": null,
+      "source": "cadence-probe"
+    },
+    {
+      "id": "probe.bs.first_true_boundary",
+      "probe_group": "sliding_window_binary_search",
+      "subskills": ["bs.classic_boundaries"],
+      "archetype": "lower_bound_predicate",
+      "difficulty_elo": 1200,
+      "par_minutes": 12,
+      "title": "Lower Bound Insertion Index",
+      "prompt": "Read JSON {\"nums\": number[], \"target\": number} (nums sorted non-decreasing) from stdin. Output the smallest 0-based index i where nums[i] >= target, or len(nums) if all elements are < target.",
+      "starter_templates": {
+        "python": "import json, sys\ndata = json.load(sys.stdin)\nnums, target = data[\"nums\"], data[\"target\"]\n",
+        "cpp": "#include <iostream>\nint main() {\n  return 0;\n}\n",
+        "java": "public class Main {\n  public static void main(String[] args) {}\n}\n",
+        "go": "package main\nfunc main() {}\n"
+      },
+      "reference_solution_python": "import json, sys\ndata = json.load(sys.stdin)\nnums, target = data[\"nums\"], data[\"target\"]\nlo, hi = 0, len(nums)\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if nums[mid] >= target:\n        hi = mid\n    else:\n        lo = mid + 1\nprint(lo)",
+      "test_cases": [
+        {
+          "name": "exact_match",
+          "input_json": "{\"nums\":[1,3,5,6],\"target\":5}",
+          "expected_stdout": "2"
+        },
+        {
+          "name": "insert_middle",
+          "input_json": "{\"nums\":[1,3,5,6],\"target\":2}",
+          "expected_stdout": "1"
+        },
+        {
+          "name": "insert_end",
+          "input_json": "{\"nums\":[1,3,5,6],\"target\":7}",
+          "expected_stdout": "4"
+        },
+        {
+          "name": "insert_start",
+          "input_json": "{\"nums\":[1,3,5,6],\"target\":0}",
+          "expected_stdout": "0"
+        },
+        {
+          "name": "duplicates_first",
+          "input_json": "{\"nums\":[2,2,2,4],\"target\":2}",
+          "expected_stdout": "0"
+        },
+        {
+          "name": "duplicates_middle",
+          "input_json": "{\"nums\":[1,2,2,2,5],\"target\":2}",
+          "expected_stdout": "1"
+        },
+        {
+          "name": "empty_array",
+          "input_json": "{\"nums\":[],\"target\":5}",
+          "expected_stdout": "0"
+        },
+        {
+          "name": "single_less",
+          "input_json": "{\"nums\":[-5],\"target\":0}",
+          "expected_stdout": "1"
+        }
+      ],
+      "verified_at": null,
+      "source": "cadence-probe"
+    },
+    {
+      "id": "probe.gr.island_count_grid",
+      "probe_group": "recursion_graph_basics",
+      "subskills": ["gr.traversal_grid"],
+      "archetype": "grid_flood_fill",
+      "difficulty_elo": 1450,
+      "par_minutes": 12,
+      "title": "Connected Land Components",
+      "prompt": "Read JSON {\"grid\": number[][]} (values 0=water, 1=land) from stdin. Output the integer count of 4-directionally connected land components.",
+      "starter_templates": {
+        "python": "import json, sys\ngrid = json.load(sys.stdin)[\"grid\"]\n",
+        "cpp": "#include <iostream>\nint main() {\n  return 0;\n}\n",
+        "java": "public class Main {\n  public static void main(String[] args) {}\n}\n",
+        "go": "package main\nfunc main() {}\n"
+      },
+      "reference_solution_python": "import json, sys\ngrid = json.load(sys.stdin)[\"grid\"]\nif not grid or not grid[0]:\n    print(0)\n    sys.exit(0)\nR, C = len(grid), len(grid[0])\ncount = 0\nfor r in range(R):\n    for c in range(C):\n        if grid[r][c] == 1:\n            count += 1\n            stack = [(r, c)]\n            grid[r][c] = 0\n            while stack:\n                cr, cc = stack.pop()\n                for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                    nr, nc = cr + dr, cc + dc\n                    if 0 <= nr < R and 0 <= nc < C and grid[nr][nc] == 1:\n                        grid[nr][nc] = 0\n                        stack.append((nr, nc))\nprint(count)",
+      "test_cases": [
+        {
+          "name": "one_island",
+          "input_json": "{\"grid\":[[1,1,1,0],[1,1,0,0],[0,0,0,0]]}",
+          "expected_stdout": "1"
+        },
+        {
+          "name": "three_islands",
+          "input_json": "{\"grid\":[[1,1,0,0],[1,1,0,0],[0,0,1,0],[0,0,0,1]]}",
+          "expected_stdout": "3"
+        },
+        {
+          "name": "diagonals_separate",
+          "input_json": "{\"grid\":[[1,0],[0,1]]}",
+          "expected_stdout": "2"
+        },
+        { "name": "all_water", "input_json": "{\"grid\":[[0,0],[0,0]]}", "expected_stdout": "0" },
+        { "name": "all_land", "input_json": "{\"grid\":[[1,1],[1,1]]}", "expected_stdout": "1" },
+        { "name": "empty_grid", "input_json": "{\"grid\":[]}", "expected_stdout": "0" },
+        {
+          "name": "single_row_checker",
+          "input_json": "{\"grid\":[[1,0,1,0,1]]}",
+          "expected_stdout": "3"
+        },
+        {
+          "name": "u_shape",
+          "input_json": "{\"grid\":[[1,0,1],[1,0,1],[1,1,1]]}",
+          "expected_stdout": "1"
+        }
+      ],
+      "verified_at": null,
+      "source": "cadence-probe"
+    },
+    {
+      "id": "probe.gr.dag_topo_check",
+      "probe_group": "recursion_graph_basics",
+      "subskills": ["gr.topo_sort"],
+      "archetype": "kahn_indegree_bfs",
+      "difficulty_elo": 1550,
+      "par_minutes": 12,
+      "title": "Course Dependency Feasibility",
+      "prompt": "Read JSON {\"n\": number, \"edges\": [number, number][]} where edge [u, v] means u must precede v. Output \"true\" if a valid ordering of all n nodes exists, else \"false\".",
+      "starter_templates": {
+        "python": "import json, sys\ndata = json.load(sys.stdin)\nn, edges = data[\"n\"], data[\"edges\"]\n",
+        "cpp": "#include <iostream>\nint main() {\n  return 0;\n}\n",
+        "java": "public class Main {\n  public static void main(String[] args) {}\n}\n",
+        "go": "package main\nfunc main() {}\n"
+      },
+      "reference_solution_python": "import json, sys\nfrom collections import deque\ndata = json.load(sys.stdin)\nn, edges = data[\"n\"], data[\"edges\"]\nadj = [[] for _ in range(n)]\nindeg = [0] * n\nfor u, v in edges:\n    adj[u].append(v)\n    indeg[v] += 1\nq = deque([i for i in range(n) if indeg[i] == 0])\nvisited = 0\nwhile q:\n    cur = q.popleft()\n    visited += 1\n    for nxt in adj[cur]:\n        indeg[nxt] -= 1\n        if indeg[nxt] == 0:\n            q.append(nxt)\nprint(\"true\" if visited == n else \"false\")",
+      "test_cases": [
+        {
+          "name": "simple_dag",
+          "input_json": "{\"n\":2,\"edges\":[[0,1]]}",
+          "expected_stdout": "true"
+        },
+        {
+          "name": "two_cycle",
+          "input_json": "{\"n\":2,\"edges\":[[0,1],[1,0]]}",
+          "expected_stdout": "false"
+        },
+        {
+          "name": "self_loop",
+          "input_json": "{\"n\":3,\"edges\":[[1,1]]}",
+          "expected_stdout": "false"
+        },
+        {
+          "name": "disconnected_dag",
+          "input_json": "{\"n\":4,\"edges\":[[0,1],[2,3]]}",
+          "expected_stdout": "true"
+        },
+        {
+          "name": "diamond_dag",
+          "input_json": "{\"n\":4,\"edges\":[[0,1],[0,2],[1,3],[2,3]]}",
+          "expected_stdout": "true"
+        },
+        {
+          "name": "three_cycle_with_tail",
+          "input_json": "{\"n\":4,\"edges\":[[0,1],[1,2],[2,3],[3,1]]}",
+          "expected_stdout": "false"
+        },
+        { "name": "no_edges", "input_json": "{\"n\":5,\"edges\":[]}", "expected_stdout": "true" },
+        { "name": "zero_nodes", "input_json": "{\"n\":0,\"edges\":[]}", "expected_stdout": "true" }
+      ],
+      "verified_at": null,
+      "source": "cadence-probe"
+    }
+  ]
+}
