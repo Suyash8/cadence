@@ -452,17 +452,24 @@ export default function ProfileReadinessPage() {
 
         {/* Monte Carlo Histogram & Domain Mastery Plate (7 cols) */}
         <Card as="section" className="cd-profile-panel relative overflow-hidden lg:col-span-7">
-          {isStarterGated && (
-            <div className="absolute inset-0 z-10 flex flex-col items-start justify-center gap-2 bg-ground/92 p-6 text-left">
-              <div className="flex items-center gap-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
-                <Lock size={11} aria-hidden="true" />
-                <span>Pro · copula_1000_loop</span>
-              </div>
-              <p className="m-0 max-w-sm text-caption text-ink-soft">
-                Round-by-round pass odds are a Pro feature.
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="m-0 text-h3 text-ink">Pass odds by round</h2>
+            {isStarterGated ? (
+              <Badge variant="neutral"><Lock size={11} aria-hidden="true" /> Pro</Badge>
+            ) : (
+              <span className="font-mono text-micro text-ink-muted">
+                {serverSim
+                  ? `Overall ${serverPassPct}% (95% CI ${Math.round(serverSim.overall_ci95.lower * 100)}–${Math.round(serverSim.overall_ci95.upper * 100)}%)`
+                  : "Waiting for the check"}
+              </span>
+            )}
+          </div>
+
+          {isStarterGated ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-sunk p-4">
+              <p className="m-0 text-caption text-ink-soft">Round-by-round pass odds are a Pro feature.</p>
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 onClick={() =>
                   setUpgradeModal({
@@ -478,19 +485,7 @@ export default function ProfileReadinessPage() {
                 <ArrowRight size={14} />
               </Button>
             </div>
-          )}
-          <div className="flex items-center justify-between">
-            <span className="type-micro text-ink-muted">
-              Pass odds by round
-            </span>
-            <span className="font-mono text-micro text-ink-muted">
-              {serverSim
-                ? `Overall ${serverPassPct}% (95% CI ${Math.round(serverSim.overall_ci95.lower * 100)}–${Math.round(serverSim.overall_ci95.upper * 100)}%)`
-                : "Waiting for the check"}
-            </span>
-          </div>
-
-          {serverSim && serverSim.rounds.length > 0 ? (
+          ) : serverSim && serverSim.rounds.length > 0 ? (
             <div
               role="img"
               aria-label={`Pass odds for ${serverSim.profile_name}: ${serverPassPct}% overall.`}
@@ -666,7 +661,6 @@ export default function ProfileReadinessPage() {
         <Card as="section" className="cd-profile-panel lg:col-span-12">
           <div className="flex items-center justify-between">
             <div>
-              <div className="type-micro">Recurring mistakes</div>
               <h2 className="type-h3 m-0 mt-0.5 text-ink">
                 {WORKSPACE_COPY["prof.traps.title"]}
               </h2>
