@@ -312,7 +312,7 @@ function WorkspaceChrome({
         </div>
 
         {/* 5 Primary Destinations */}
-        <div className="flex-1 px-2 py-2.5 space-y-0.5 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-1.5 py-2.5 space-y-1">
           {PRIMARY_NAV.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;

@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
-import { HairlineProgress } from "@/components/ui/Progress";
+import { Progress } from "@/components/ui/Progress";
 import { SimpleMarkdown } from "@/components/ui/SimpleMarkdown";
 import { SegmentedTabs, UnderlineTabs } from "@/components/ui/Tabs";
 import {
@@ -1489,10 +1489,13 @@ function TodayStudioInner() {
             </button>
           </div>
         </div>
-        <HairlineProgress
-          ratio={progressRatio}
-          label={`Today's queue: ${completedCount} of ${totalCount} done`}
-        />
+        <div className="border-b border-line bg-ground px-4 py-2">
+          <Progress
+            value={progressRatio * 100}
+            label="Today's queue"
+            valueLabel={`${completedCount} of ${totalCount} done`}
+          />
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-ground px-4 py-1.5 text-caption text-ink-soft">
           <span className="font-medium text-ink">{datedPlan.headline}</span>
           <Link
