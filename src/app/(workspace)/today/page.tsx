@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  AutopsyDrawers,
+  type AutopsyMiss,
+  type AutopsyResult,
+  type AutopsyTarget,
+} from "./AutopsyDrawers";
 import { enqueueRating, type OutboxEntry } from "@/lib/ux/outbox";
 import dynamic from "next/dynamic";
 import {
@@ -29,7 +35,6 @@ import { PatternPlaybookView } from "@/components/studio/PatternPlaybookView";
 import { PeakEndModal } from "@/components/studio/PeakEndModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
 import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
 import { MasteryRing } from "@/components/ui/Progress";
@@ -82,19 +87,6 @@ interface AttemptFeedbackPayload {
     }>;
     nextReviewDays: number | null;
   };
-}
-
-interface AutopsyTarget {
-  skillId: string;
-  skillName: string;
-  topic: string;
-  userCode?: string;
-  difficultyLabel?: "easy" | "medium" | "hard";
-}
-
-interface AutopsyMiss extends AutopsyTarget {
-  itemId: string;
-  itemTitle: string;
 }
 
 function getStarterCode(lang: EditorLanguage, title: string, entryFn?: string): string {
@@ -243,20 +235,7 @@ function TodayStudioInner() {
   useEffect(() => {
     if (requestedAutopsy) setAutopsyPickerOpen(true);
   }, [requestedAutopsy]);
-  const [autopsyResult, setAutopsyResult] = useState<{
-    bundle: {
-      bundle_version: 2;
-      prompt_id: string;
-      dsa_problems: Array<{
-        id: string;
-        title: string;
-        statement_md: string;
-        constraints: string[];
-      }>;
-    };
-    hints: string[];
-    complexityTarget: { time: string; space: string };
-  } | null>(null);
+  const [autopsyResult, setAutopsyResult] = useState<AutopsyResult | null>(null);
 
   // Strict Mode, Micro-Lesson & Guided Skeleton state (Deltas 01, 03, 07)
   const [strictMode, setStrictMode] = useState(false);
@@ -2676,135 +2655,20 @@ function TodayStudioInner() {
         pulling={pullingBonus}
       />
 
-      {/* AI Mistake Autopsy — the discoverable entry point (works even for a miss from an
-          earlier item, so the feature is reachable without knowing it exists) */}
-      <Drawer
-        open={autopsyPickerOpen}
-        onClose={() => setAutopsyPickerOpen(false)}
-        title="AI Mistake Autopsy"
-        subtitle="Turn a miss into a targeted fix drill"
-        width={420}
-        modal
-      >
-        <div className="space-y-4 text-caption leading-normal text-ink-soft">
-          <p className="m-0">
-            Pick a miss and Cadence generates a drill on the exact skill that slipped, with the fix
-            pattern, progressive hints, and complexity targets. Add it straight to Practice.
-          </p>
-          {autopsyMiss ? (
-            <div className="space-y-2 rounded-sm border border-action bg-sunk p-3">
-              <div className="type-micro text-action-text">Just missed</div>
-              <div className="text-caption font-semibold text-ink">{autopsyMiss.itemTitle}</div>
-              <div className="text-caption text-ink-muted">{autopsyMiss.skillName}</div>
-              <Button
-                variant="primary"
-                size="sm"
-                loading={autopsyBusy}
-                disabled={autopsyBusy}
-                onClick={() => void handleRunAutopsy(autopsyMiss)}
-              >
-                Run autopsy on this miss
-              </Button>
-            </div>
-          ) : null}
-          {recentMissSkills.length > 0 ? (
-            <div className="space-y-2">
-              <div className="type-micro text-ink-muted">Recent misses</div>
-              {recentMissSkills.map((row) => (
-                <button
-                  key={row.skillId}
-                  type="button"
-                  onClick={() =>
-                    void handleRunAutopsy({
-                      skillId: row.skillId,
-                      skillName: row.skillName,
-                      topic: row.skillName,
-                    })
-                  }
-                  className="flex w-full items-center justify-between gap-2 rounded-sm border border-line bg-sunk px-3 py-2 text-left hover:border-line-strong hover:bg-sunk cursor-pointer"
-                >
-                  <span className="min-w-0 truncate font-medium text-ink">{row.skillName}</span>
-                  <span className="shrink-0 font-mono text-micro text-ink-muted">
-                    {row.tag.replace(/_/g, " ")} ·{" "}
-                    {row.daysAgo === 0 ? "today" : `${row.daysAgo}d ago`}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {!autopsyMiss && recentMissSkills.length === 0 ? (
-            <div className="rounded-md border border-line bg-sunk px-4 py-4">
-              <p className="m-0 text-caption font-semibold text-ink">Nothing to autopsy yet</p>
-              <p className="m-0 mt-1 text-caption leading-normal text-ink-soft">
-                Grade a drill or a recall card <strong>Again</strong>, or tap &quot;I don&apos;t
-                know&quot;, and it shows up here.
-              </p>
-            </div>
-          ) : null}
-          <p className="m-0 text-micro text-ink-muted">
-            Mistake autopsies are included in Pro, 40 a month, and Elite, 150 a month.
-          </p>
-        </div>
-      </Drawer>
-
-      {/* AI Mistake Autopsy Drawer */}
-      <Drawer
-        open={autopsyDrawerOpen}
-        onClose={() => setAutopsyDrawerOpen(false)}
-        title={autopsyResult?.bundle.dsa_problems[0]?.title ?? "Mistake autopsy"}
-        subtitle="A drill for the mistake you just made"
-        width={420}
-        modal
-        footer={
-          <Button
-            variant="primary"
-            className="w-full"
-            loading={autopsySaving}
-            disabled={!autopsyResult || autopsySaving}
-            onClick={() => void handleAddAutopsyToPractice()}
-          >
-            Add to Practice
-          </Button>
-        }
-      >
-        {autopsyWriting && (
-          <div aria-busy="true" className="space-y-3">
-            <span role="status" className="sr-only">
-              Writing your autopsy for {autopsyWriting.skillName}
-            </span>
-            <p className="m-0 text-caption font-medium text-ink">
-              Writing your autopsy for {autopsyWriting.skillName}...
-            </p>
-            <p className="m-0 text-micro text-ink-muted">
-              {autopsyWriting.topic}. This takes a few seconds.
-            </p>
-            <div className="cadence-skeleton h-4 w-4/5" />
-            <div className="cadence-skeleton h-4 w-3/5" />
-            <div className="cadence-skeleton h-20 w-full" />
-            <div className="cadence-skeleton h-4 w-2/3" />
-          </div>
-        )}
-        {autopsyResult?.bundle.dsa_problems[0] && (
-          <div className="space-y-4 text-caption leading-normal text-ink-soft">
-            <SimpleMarkdown markdown={autopsyResult.bundle.dsa_problems[0].statement_md} />
-            <div className="rounded-sm border border-line bg-sunk p-3 font-mono text-caption space-y-1">
-              <div className="type-micro text-ink-muted">Complexity</div>
-              <div>Time: {autopsyResult.complexityTarget.time}</div>
-              <div>Space: {autopsyResult.complexityTarget.space}</div>
-            </div>
-            {autopsyResult.hints.length > 0 && (
-              <div className="space-y-2">
-                <div className="type-micro text-ink-muted">Hints</div>
-                <ol className="m-0 list-decimal space-y-1.5 pl-4">
-                  {autopsyResult.hints.map((hint, idx) => (
-                    <li key={`autopsy-hint-${idx}`}>{hint}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </div>
-        )}
-      </Drawer>
+      <AutopsyDrawers
+        pickerOpen={autopsyPickerOpen}
+        onClosePicker={() => setAutopsyPickerOpen(false)}
+        miss={autopsyMiss}
+        busy={autopsyBusy}
+        onRun={(target) => void handleRunAutopsy(target)}
+        recentMissSkills={recentMissSkills}
+        resultOpen={autopsyDrawerOpen}
+        onCloseResult={() => setAutopsyDrawerOpen(false)}
+        result={autopsyResult}
+        saving={autopsySaving}
+        writing={autopsyWriting}
+        onAdd={() => void handleAddAutopsyToPractice()}
+      />
     </div>
   );
 }
