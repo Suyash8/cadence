@@ -534,3 +534,52 @@ export const gameProfile = pgTable("game_profile", {
     .references(() => users.id, { onDelete: "cascade" }),
   dailyGoal: integer("daily_goal").notNull(),
 });
+
+// 10-Week Systems, C++ & Linux Refresher (0015). Separate from DAG mastery engine.
+export const refresherState = pgTable("refresher_state", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  topicsJson: jsonb("topics_json").$type<Record<string, unknown>>().notNull().default({}),
+  labsJson: jsonb("labs_json").$type<Record<string, unknown>>().notNull().default({}),
+  dsaCountsJson: jsonb("dsa_counts_json").$type<Record<string, unknown>>().notNull().default({}),
+  dailyLoopDay: text("daily_loop_day").notNull().default(""),
+  dailyLoopStepsJson: jsonb("daily_loop_steps_json").$type<number[]>().notNull().default([]),
+  tomorrowFirstTask: text("tomorrow_first_task").notNull().default(""),
+  seededMisconceptions: boolean("seeded_misconceptions").notNull().default(false),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const refresherMisconceptions = pgTable(
+  "refresher_misconceptions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    moduleId: text("module_id").notNull(),
+    topicId: text("topic_id"),
+    thought: text("thought").notNull(),
+    reality: text("reality").notNull(),
+    fix: text("fix").notNull(),
+    source: text("source").$type<"seed" | "manual" | "ai">().notNull().default("manual"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("refresher_misconceptions_user_idx").on(t.userId, t.createdAt)],
+);
+
+export const refresherAiThreads = pgTable(
+  "refresher_ai_threads",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    mode: text("mode").notNull(),
+    targetId: text("target_id").notNull(),
+    promptSummary: text("prompt_summary").notNull(),
+    responseJson: jsonb("response_json").$type<Record<string, unknown>>().notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("refresher_ai_threads_user_idx").on(t.userId, t.createdAt)],
+);

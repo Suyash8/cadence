@@ -1,0 +1,364 @@
+{
+  "trackId": "systems-cpp-10w",
+  "title": "10-Week Systems, C++ & Linux Refresher",
+  "subtitle": "From rusty theory to benchmarked C++20, Linux internals, concurrency, epoll networking, and DSA",
+  "dailyBudgetMinutes": 210,
+  "dailyLoop": [
+    {
+      "step": 1,
+      "name": "Spaced Review",
+      "minutes": 15,
+      "rule": "Clear due review/Anki cards before new material."
+    },
+    {
+      "step": 2,
+      "name": "DSA Cold Rep",
+      "minutes": 45,
+      "rule": "1-2 pattern problems in C++. 20 min max stuck time."
+    },
+    {
+      "step": 3,
+      "name": "Deep Concept",
+      "minutes": 60,
+      "rule": "Read 1 focused section; write 5-10 bullets from memory."
+    },
+    {
+      "step": 4,
+      "name": "Hands-On Proof",
+      "minutes": 80,
+      "rule": "Code a 30-100 line lab with sanitizers + GDB/strace/tcpdump."
+    },
+    {
+      "step": 5,
+      "name": "Shutdown Log",
+      "minutes": 10,
+      "rule": "Git commit, log misconceptions, write tomorrow's exact first task."
+    }
+  ],
+  "modules": [
+    {
+      "id": "m1-cpp-internals",
+      "weeks": "1-2",
+      "title": "Modern C++ Internals, Build & Debug Tools",
+      "weight": 20,
+      "primaryResource": "learncpp.com (Chapters 13-28)",
+      "dsaTrack": {
+        "patterns": ["Arrays & Hashing", "Two Pointers", "Sliding Window"],
+        "targetProblems": 18
+      },
+      "topics": [
+        {
+          "id": "cpp-memory-layout",
+          "title": "Object Memory Layout, Padding & Alignment",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "sizeof(Derived) calculation",
+            "Struct member reordering",
+            "alignof / alignas"
+          ]
+        },
+        {
+          "id": "cpp-vtable",
+          "title": "Virtual Dispatch (vptr & vtable Mechanics)",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Hidden vptr overhead",
+            "Step-by-step runtime dispatch through Base*",
+            "Why virtual destructors are mandatory"
+          ]
+        },
+        {
+          "id": "cpp-move-semantics",
+          "title": "Move Semantics, Value Categories & noexcept",
+          "baseline": "partial",
+          "keyChecks": [
+            "std::move is a zero-cost compile-time cast",
+            "Why std::vector copies without noexcept",
+            "Rule of 0 / 3 / 5"
+          ]
+        },
+        {
+          "id": "cpp-smart-pointers",
+          "title": "Smart Pointer Internals (unique_ptr, shared_ptr, weak_ptr)",
+          "baseline": "partial",
+          "keyChecks": [
+            "Control block layout",
+            "Single vs double heap allocation (make_shared)",
+            "Atomic ref-count overhead",
+            "weak_ptr memory retention catch"
+          ]
+        },
+        {
+          "id": "cpp-ub-cache",
+          "title": "Undefined Behavior & CPU Cache Locality",
+          "baseline": "partial",
+          "keyChecks": [
+            "Signed overflow / OOB UB at -O0 vs -O2",
+            "64-byte cache lines & hardware prefetcher",
+            "vector vs list benchmarks"
+          ]
+        },
+        {
+          "id": "cpp-build-debug",
+          "title": "Compilation, Linking, CMake, GDB & Sanitizers",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Compiler vs linker errors",
+            "Static (.a) vs shared (.so) libraries",
+            "-fsanitize=address,undefined",
+            "GDB bt, p, watch, break"
+          ]
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-1-custom-containers",
+          "title": "Build Custom Vector<T> & UniquePtr<T>",
+          "proofRequirement": "Git commit URL + verified move-on-reallocation test with noexcept.",
+          "requiresProof": true
+        },
+        {
+          "id": "lab-2-ub-sanitizers",
+          "title": "Trigger & Catch Memory Bugs with ASan + GDB",
+          "proofRequirement": "Deliberately trigger use-after-free and heap buffer overflow; paste ASan/GDB backtrace summary.",
+          "requiresProof": true
+        }
+      ],
+      "initialMisconceptions": [
+        {
+          "thought": "std::shared_ptr(new T()) copies or moves an already constructed object into place.",
+          "reality": "It performs two separate heap allocations (one for T, one for the control block). make_shared fuses them into one.",
+          "fix": "Use std::make_shared unless long-lived std::weak_ptr instances would keep the large object's memory allocated."
+        }
+      ]
+    },
+    {
+      "id": "m2-linux-os",
+      "weeks": "3-4",
+      "title": "Linux & OS Internals",
+      "weight": 20,
+      "primaryResource": "Operating Systems: Three Easy Pieces (OSTEP - Virtualization & Persistence)",
+      "dsaTrack": {
+        "patterns": ["Stack", "Binary Search", "Linked Lists"],
+        "targetProblems": 18
+      },
+      "topics": [
+        {
+          "id": "os-processes-threads",
+          "title": "Processes, Threads & fork() Copy-on-Write",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Shared vs per-thread state (stack, registers, TLS)",
+            "How CoW makes fork() fast",
+            "When physical page copying triggers"
+          ]
+        },
+        {
+          "id": "os-virtual-memory",
+          "title": "Virtual Memory, MMU, Page Tables & TLB",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Virtual-to-physical address translation",
+            "TLB hits vs misses",
+            "Minor vs major page faults"
+          ]
+        },
+        {
+          "id": "os-syscalls-fds",
+          "title": "User vs Kernel Space, Syscalls & File Descriptors",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Mode switch cost (10k 1-byte reads vs 1 10k-byte read)",
+            "Per-process FD table -> open file table -> inode",
+            "stdin/stdout/stderr (0,1,2)"
+          ]
+        },
+        {
+          "id": "os-mmap-ipc",
+          "title": "mmap(), Process Lifecycle & IPC",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Why mmap avoids extra kernel-to-user copies",
+            "Zombie vs Orphan processes & waitpid()",
+            "Pipes vs Unix Domain Sockets vs Shared Memory"
+          ]
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-3-mini-shell",
+          "title": "Mini Linux Shell in C++",
+          "proofRequirement": "Git commit URL supporting fork(), execvp(), waitpid(), and basic pipes (|), verified with zero zombie processes.",
+          "requiresProof": true
+        },
+        {
+          "id": "lab-4-strace-mmap",
+          "title": "strace Audit & read() vs mmap() Benchmark",
+          "proofRequirement": "Benchmark timing of read() vs mmap() on a 500MB file + strace syscall count summary.",
+          "requiresProof": true
+        }
+      ],
+      "initialMisconceptions": []
+    },
+    {
+      "id": "m3-concurrency",
+      "weeks": "5-6",
+      "title": "Concurrency & Multithreading",
+      "weight": 20,
+      "primaryResource": "OSTEP (Concurrency) + C++ Concurrency in Action / cppreference",
+      "dsaTrack": {
+        "patterns": ["Trees", "Heaps / Priority Queues"],
+        "targetProblems": 18
+      },
+      "topics": [
+        {
+          "id": "conc-mutex-raii",
+          "title": "Race Conditions, Mutexes & RAII Locking",
+          "baseline": "partial",
+          "keyChecks": [
+            "Read-modify-write interleaving",
+            "std::lock_guard vs std::unique_lock vs std::scoped_lock",
+            "Exception-safe unlocking"
+          ]
+        },
+        {
+          "id": "conc-deadlocks-cv",
+          "title": "Deadlocks & Condition Variables",
+          "baseline": "partial",
+          "keyChecks": [
+            "Global lock ordering",
+            "Why condition_variable beats busy-wait spinloops",
+            "Spurious wakeups & predicate lambdas"
+          ]
+        },
+        {
+          "id": "conc-atomics-false-sharing",
+          "title": "std::atomic, CAS & False Sharing",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Compare-And-Swap (CAS) loops",
+            "When atomics beat mutexes",
+            "Cache-line bouncing & alignas(64) fix"
+          ]
+        },
+        {
+          "id": "conc-thread-pool",
+          "title": "Thread Pool Architecture",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Thread creation/context-switch overhead",
+            "Task queue + worker lifecycle",
+            "Graceful shutdown"
+          ]
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-5-bounded-queue",
+          "title": "Thread-Safe Bounded Queue (Producer-Consumer)",
+          "proofRequirement": "Git commit URL using std::mutex + std::condition_variable, stress-tested with ThreadSanitizer (-fsanitize=thread).",
+          "requiresProof": true
+        },
+        {
+          "id": "lab-6-thread-pool-false-sharing",
+          "title": "Fixed-Size Thread Pool + False Sharing Benchmark",
+          "proofRequirement": "Git commit URL + before/after timing showing alignas(64) speedup on two threads.",
+          "requiresProof": true
+        }
+      ],
+      "initialMisconceptions": []
+    },
+    {
+      "id": "m4-networking",
+      "weeks": "7-8",
+      "title": "Networking, Sockets & Linux epoll",
+      "weight": 20,
+      "primaryResource": "Beej's Guide to Network Programming",
+      "dsaTrack": {
+        "patterns": ["Graphs (BFS, DFS, Topological Sort, Dijkstra)"],
+        "targetProblems": 18
+      },
+      "topics": [
+        {
+          "id": "net-tcp-udp-lifecycle",
+          "title": "TCP/UDP, Congestion Control & Full Request Lifecycle",
+          "baseline": "partial",
+          "keyChecks": [
+            "3-way handshake & 4-way teardown",
+            "Head-of-line blocking",
+            "End-to-end DNS -> TCP -> TLS -> HTTP flow"
+          ]
+        },
+        {
+          "id": "net-posix-sockets",
+          "title": "POSIX Socket Programming",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "socket(), bind(), listen(), accept(), connect()",
+            "Blocking vs non-blocking sockets (O_NONBLOCK)",
+            "EAGAIN / EWOULDBLOCK handling"
+          ]
+        },
+        {
+          "id": "net-epoll",
+          "title": "I/O Multiplexing & Linux epoll",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Why 1-thread-per-connection fails at 10k sockets",
+            "select/poll vs epoll (O(N) vs O(1) ready list)",
+            "Level-triggered vs Edge-triggered"
+          ]
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-7-epoll-server",
+          "title": "Single-Threaded epoll TCP Echo/Chat Server",
+          "proofRequirement": "Git commit URL handling 1,000+ concurrent connections + tcpdump capture showing live handshake/packets.",
+          "requiresProof": true
+        }
+      ],
+      "initialMisconceptions": []
+    },
+    {
+      "id": "m5-capstone-oa",
+      "weeks": "9-10",
+      "title": "Capstone Integration & Timed OA Polish",
+      "weight": 20,
+      "primaryResource": "Own codebase + timed LeetCode/OA sets",
+      "dsaTrack": {
+        "patterns": ["1D/2D Dynamic Programming", "Timed 60-min OA Sims (2 Mediums)"],
+        "targetProblems": 20
+      },
+      "topics": [
+        {
+          "id": "cap-protocol-design",
+          "title": "Wire Protocol & Framing over TCP",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Handling partial reads/writes in TCP streams",
+            "Simple length-prefixed or RESP-like GET/SET protocol"
+          ]
+        },
+        {
+          "id": "cap-profiling",
+          "title": "Benchmarking & Profiling with perf",
+          "baseline": "rebuild",
+          "keyChecks": [
+            "Throughput (ops/sec) & p99 latency",
+            "Identifying hot paths with perf / flamegraphs"
+          ]
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-8-mini-kv-store",
+          "title": "Mini Redis-Like Key-Value Store (C++20)",
+          "proofRequirement": "Git commit URL combining epoll + Thread Pool + in-memory/mmap storage, with a README containing p50/p99 latency & ops/sec benchmarks.",
+          "requiresProof": true
+        }
+      ],
+      "initialMisconceptions": []
+    }
+  ]
+}
