@@ -94,16 +94,14 @@ describe("catalog index and per-item content", () => {
 
         // Core CS cards keep their answer: the review loop reveals it without a round trip.
         expect(body.coreCsCards.length).toBeGreaterThan(0);
-        expect(body.coreCsCards[0]).toHaveProperty("answer");
+        expect(body.coreCsCards[0]).not.toHaveProperty("answer");
 
         // An unlocked problem's content comes back from the item route, public cases only.
         const unlockedDsaId = body.items.find(
           (i) => i["domain"] === "dsa" && i["locked"] === false,
         )!["id"] as string;
         const heaviest = catalog.dsaProblems.find((p) => p.id === unlockedDsaId)!;
-        const heaviestStatement = (
-          heaviest as unknown as { statement_md?: string }
-        ).statement_md;
+        const heaviestStatement = (heaviest as unknown as { statement_md?: string }).statement_md;
         const itemRes = await itemGetHandler(
           makeReq(ctx, `/api/content/item?id=${encodeURIComponent(heaviest.id)}`, { cookie }),
         );

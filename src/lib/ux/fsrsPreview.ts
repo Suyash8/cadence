@@ -1,12 +1,18 @@
-// src/lib/ux/fsrsPreview.ts — Upgrade 2: Live FSRS-6 Interval Preview Calculator
+// Interval preview for the rating bar. It runs the same function the server applies to the card, so
+// the number on a button is the number that gets scheduled.
+import { createEmptyCard, reviewCard, selfGradeToFsrsRating } from "@/domain/engine/fsrs";
 
 export type FsrsGrade = 1 | 2 | 3 | 4; // Again, Hard, Good, Easy
+
+const MS_PER_DAY = 86_400_000;
 
 export interface FsrsCardState {
   stability: number; // Days
   difficulty: number; // 1.0 - 10.0
   reps: number;
   lapses: number;
+  state?: string | undefined;
+  last_review_ms?: number | null | undefined;
 }
 
 export interface FsrsPreviewOption {
@@ -26,50 +32,40 @@ export function formatInterval(minutes: number): string {
   return `${(days / 30).toFixed(1)}mo`;
 }
 
+const LABELS = ["Again", "Hard", "Good", "Easy"] as const;
+
 export function computeFsrsPreviews(
-  card: FsrsCardState,
-  requestRetention = 0.9,
+  card: FsrsCardState | null,
+  options: { nowMs?: number; hintsUsed?: number; requestRetention?: number } = {},
 ): FsrsPreviewOption[] {
-  const safeRetention = Math.min(0.97, Math.max(0.75, requestRetention));
-  const baseS = Math.max(0.5, Number.isFinite(card.stability) ? card.stability : 0.5);
-  const clampedDiff = Math.min(10, Math.max(1, Number.isFinite(card.difficulty) ? card.difficulty : 5));
-  const dFactor = Math.max(0.4, (11 - clampedDiff) / 6);
-  const retentionScale = Math.log(safeRetention) / Math.log(0.9);
+  const nowMs = options.nowMs ?? Date.now();
+  const empty = createEmptyCard("preview", [], nowMs);
+  const current =
+    !card || card.reps <= 0
+      ? empty
+      : {
+          ...empty,
+          stability: card.stability,
+          difficulty: card.difficulty,
+          reps: card.reps,
+          lapses: card.lapses,
+          state: (card.state ?? "Review") as typeof empty.state,
+          last_review_ms: card.last_review_ms ?? nowMs - card.stability * MS_PER_DAY,
+        };
 
-  const MAX_DAYS = 180;
-  const againDays = 10 / 1440; // 10 minutes intraday re-queue
-  const hardDays = Math.min(MAX_DAYS, Math.max(0.5, baseS * 1.15 * retentionScale));
-  const goodDays = Math.min(MAX_DAYS, Math.max(hardDays * 1.35, baseS * (1.8 + 0.6 * dFactor) * retentionScale));
-  const easyDays = Math.min(MAX_DAYS, Math.max(goodDays * 1.45, 2.0));
-
-  return [
-    {
-      grade: 1,
-      keycap: "1",
-      label: "Again",
-      intervalText: formatInterval(againDays * 1440),
-      nextStabilityDays: 0.4,
-    },
-    {
-      grade: 2,
-      keycap: "2",
-      label: "Hard",
-      intervalText: formatInterval(hardDays * 1440),
-      nextStabilityDays: hardDays,
-    },
-    {
-      grade: 3,
-      keycap: "3",
-      label: "Good",
-      intervalText: formatInterval(goodDays * 1440),
-      nextStabilityDays: goodDays,
-    },
-    {
-      grade: 4,
-      keycap: "4",
-      label: "Easy",
-      intervalText: formatInterval(easyDays * 1440),
-      nextStabilityDays: easyDays,
-    },
-  ];
+  return ([1, 2, 3, 4] as const).map((grade) => {
+    const next = reviewCard(
+      current,
+      selfGradeToFsrsRating(grade, options.hintsUsed ?? 0),
+      nowMs,
+      options.requestRetention,
+    );
+    return {
+      grade,
+      keycap: `${grade}`,
+      label: LABELS[grade - 1]!,
+      intervalText: formatInterval((next.due_ms - nowMs) / 60_000),
+      nextStabilityDays: next.scheduled_days,
+    };
+  });
 }

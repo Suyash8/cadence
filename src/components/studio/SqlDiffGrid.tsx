@@ -16,9 +16,7 @@ export function SqlDiffGrid({
         role={diff.passed ? "status" : "alert"}
         aria-live={diff.passed ? "polite" : "assertive"}
         className={`flex min-h-9 flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-caption font-medium ${
-          diff.passed
-            ? "bg-action-soft text-action-text"
-            : "bg-danger-soft text-danger-text"
+          diff.passed ? "bg-action-soft text-action-text" : "bg-danger-soft text-danger-text"
         }`}
       >
         <span>{diff.diagnosis}</span>
@@ -47,9 +45,7 @@ export function SqlDiffGrid({
                   <td
                     key={cell.colName}
                     className={`px-2.5 py-1.5 whitespace-nowrap ${
-                      cell.matched
-                        ? "text-ink"
-                        : "bg-danger-soft ring-1 ring-inset ring-danger"
+                      cell.matched ? "text-ink" : "bg-danger-soft ring-1 ring-inset ring-danger"
                     }`}
                   >
                     {cell.matched ? (

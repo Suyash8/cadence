@@ -30,16 +30,16 @@ Open `http://localhost:3000`, create an account at `/signup`, and complete (or s
 
 ## Environment Variables
 
-| Variable                        | Required | Default / Example                                                                    | Description                                                                |
-| ------------------------------- | -------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `DATABASE_URL`                  | Yes      | `postgres://cadence:cadence@localhost:5432/cadence`                                  | PostgreSQL URL (or `pglite://<dir>` for local dev/smoke tests)             |
-| `APP_URL`                       | Yes      | `http://localhost:3000`                                                              | Canonical public origin for CSRF `Origin`/`Host` validation                |
-| `COOKIE_SECURE`                 | Yes      | `false` (`true` on HTTPS)                                                            | Enables `Secure` flag and `__Host-` cookie prefix                          |
-| `ALLOW_SIGNUP`                  | No       | `true`                                                                               | `true`, `false`, or `invite`                                               |
-| `INVITE_CODES`                  | No       | `""`                                                                                 | Comma-separated codes when `ALLOW_SIGNUP="invite"`                         |
-| `PISTON_URL`                    | No       | `http://piston:2000`                                                                 | Self-hosted Piston v2 execution engine URL for C++, Java, Go, and Python   |
-| `BRIDGE_ALLOWED_HOSTS`          | No       | `leetcode.com,neetcode.io,postgresql.org,en.cppreference.com,docs.python.org,go.dev` | Comma-separated HTTPS host allowlist for Prompt-Bridge imports             |
-| `SMTP_HOST/PORT/USER/PASS/FROM` | No       | `""`                                                                                 | Optional SMTP config for email workflows                                   |
+| Variable                        | Required | Default / Example                                                                    | Description                                                              |
+| ------------------------------- | -------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `DATABASE_URL`                  | Yes      | `postgres://cadence:cadence@localhost:5432/cadence`                                  | PostgreSQL URL (or `pglite://<dir>` for local dev/smoke tests)           |
+| `APP_URL`                       | Yes      | `http://localhost:3000`                                                              | Canonical public origin for CSRF `Origin`/`Host` validation              |
+| `COOKIE_SECURE`                 | Yes      | `false` (`true` on HTTPS)                                                            | Enables `Secure` flag and `__Host-` cookie prefix                        |
+| `ALLOW_SIGNUP`                  | No       | `true`                                                                               | `true`, `false`, or `invite`                                             |
+| `INVITE_CODES`                  | No       | `""`                                                                                 | Comma-separated codes when `ALLOW_SIGNUP="invite"`                       |
+| `PISTON_URL`                    | No       | `http://piston:2000`                                                                 | Self-hosted Piston v2 execution engine URL for C++, Java, Go, and Python |
+| `BRIDGE_ALLOWED_HOSTS`          | No       | `leetcode.com,neetcode.io,postgresql.org,en.cppreference.com,docs.python.org,go.dev` | Comma-separated HTTPS host allowlist for Prompt-Bridge imports           |
+| `SMTP_HOST/PORT/USER/PASS/FROM` | No       | `""`                                                                                 | Optional SMTP config for email workflows                                 |
 
 ## Code Execution Sandbox (`PISTON_URL`)
 

@@ -1,3 +1,5 @@
+import { forReplay } from "../replay-payload";
+import { optionOrder } from "@/domain/engine/option-order";
 import {
   ENGINE_VERSION,
   IRT_CONSTANTS,
@@ -278,9 +280,13 @@ export class RunDiagnosticStepUseCase {
               const { correct_index: _c, rationale: _r, ...publicItem } = fullMcq;
               void _c;
               void _r;
+              const order = optionOrder(`${userId}:${fullMcq.id}`, publicItem.options.length);
               return {
                 stepType: "mcq",
-                item: publicItem,
+                item: {
+                  ...publicItem,
+                  options: order.map((i) => publicItem.options[i]!) as typeof publicItem.options,
+                },
                 domainProgress,
               };
             }
@@ -335,7 +341,10 @@ export class RunDiagnosticStepUseCase {
 
     const nowMs = this.clock.nowMs();
     const cappedRtMs = Math.min(Math.max(0, input.responseTimeMs), MCQ_CAP_MS);
-    const solved = input.selectedIndex === mcq.correct_index;
+    // The learner answers in the shuffled order they were shown.
+    const order = optionOrder(`${input.userId}:${mcq.id}`, mcq.options.length);
+    const solved = order[input.selectedIndex] === mcq.correct_index;
+    const shownCorrectIndex = order.indexOf(mcq.correct_index) as 0 | 1 | 2 | 3;
 
     return this.uow.withTransaction(
       async (repos) => {
@@ -357,7 +366,7 @@ export class RunDiagnosticStepUseCase {
           const est = estimateThetaEap(progress.mcqByDomain[mcq.domain]);
           return {
             correct: solved,
-            correctIndex: mcq.correct_index,
+            correctIndex: shownCorrectIndex,
             rationale: mcq.rationale,
             domain: mcq.domain,
             theta: est.theta,
@@ -436,7 +445,7 @@ export class RunDiagnosticStepUseCase {
         const est = estimateThetaEap(updatedDomainResponses);
         return {
           correct: solved,
-          correctIndex: mcq.correct_index,
+          correctIndex: shownCorrectIndex,
           rationale: mcq.rationale,
           domain: mcq.domain,
           theta: est.theta,
@@ -719,7 +728,7 @@ export class RunDiagnosticStepUseCase {
           clientEventId: `${input.clientEventId}:plan`,
           eventType: "plan_build",
           payloadJson: {
-            items: effectiveItems,
+            items: forReplay(effectiveItems),
             track_weights: trackWeights,
             local_date: localDate,
             is_recovery_day: false,

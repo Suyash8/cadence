@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
-import { GET as executeGetHandler, POST as executePostHandler } from "../../src/app/api/execute/route";
+import {
+  GET as executeGetHandler,
+  POST as executePostHandler,
+} from "../../src/app/api/execute/route";
 import { parseEnv } from "../../src/infrastructure/config/env";
 import { createPgliteDb } from "../../src/infrastructure/db/client";
 import { runMigrations } from "../../src/infrastructure/db/migrate";
@@ -62,7 +69,11 @@ describe("P0-2: Piston sandbox execution and unconfigured error handling", () =>
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "piston-pro@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "piston-pro@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);
@@ -134,12 +145,18 @@ describe("P0-2: Piston sandbox execution and unconfigured error handling", () =>
         const code = body.files[0]?.content ?? "";
         if (code.includes("FAIL")) {
           return new Response(
-            JSON.stringify({ compile: { code: 0, stderr: "" }, run: { code: 1, stdout: "", stderr: "error" } }),
+            JSON.stringify({
+              compile: { code: 0, stderr: "" },
+              run: { code: 1, stdout: "", stderr: "error" },
+            }),
             { status: 200, headers: { "content-type": "application/json" } },
           );
         }
         return new Response(
-          JSON.stringify({ compile: { code: 0, stderr: "" }, run: { code: 0, stdout: "42\n", stderr: "" } }),
+          JSON.stringify({
+            compile: { code: 0, stderr: "" },
+            run: { code: 0, stdout: "42\n", stderr: "" },
+          }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
       });

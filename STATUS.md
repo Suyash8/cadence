@@ -9,30 +9,30 @@ trial behind a flag, and a 140-node DAG are all built and verified.
 
 ## Content in the tree
 
-| Pack              | Count                                  |
-| ----------------- | -------------------------------------- |
-| DAG nodes         | 140 (62 dsa / 15 sql / 63 core_cs), 145 edges, max_depth 5 |
-| DSA problems      | 240, each with an in-app statement and an 8-case harness (1,921 cases; 1,201 hidden) |
-| SQL drills        | 78                                     |
-| Core CS cards     | 460                                    |
-| Micro-lessons     | 120 (18 Tier-0, 15 Tier-1)             |
-| Diagnostic MCQs   | 279                                    |
-| Coding probes     | 6                                      |
-| Machine-coding specs | 2                                   |
+| Pack                 | Count                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| DAG nodes            | 140 (62 dsa / 15 sql / 63 core_cs), 145 edges, max_depth 5                           |
+| DSA problems         | 240, each with an in-app statement and an 8-case harness (1,921 cases; 1,201 hidden) |
+| SQL drills           | 78                                                                                   |
+| Core CS cards        | 460                                                                                  |
+| Micro-lessons        | 120 (18 Tier-0, 15 Tier-1)                                                           |
+| Diagnostic MCQs      | 279                                                                                  |
+| Coding probes        | 6                                                                                    |
+| Machine-coding specs | 2                                                                                    |
 
 `src/lib/copy/skill-count.ts` is pinned to the graph by `tests/content/skill-count.test.ts`, so
 copy cannot drift from the pack.
 
 ## Gate Results (this tree)
 
-| Gate Command                   | Result |
-| ------------------------------ | ------ |
-| `npm run content:validate-dag` | Passed (`OK: 140 nodes (62 dsa / 15 sql / 63 core_cs), 145 edges, max_depth=5, 2 tracks, 3 loop profiles`) |
+| Gate Command                   | Result                                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `npm run content:validate-dag` | Passed (`OK: 140 nodes (62 dsa / 15 sql / 63 core_cs), 145 edges, max_depth=5, 2 tracks, 3 loop profiles`)          |
 | `npm run validate:content`     | Passed (`140 DAG nodes (0 cycles), 120 micro-lessons, 240 DSA problems, 100% in-app statements & 8-case harnesses`) |
-| `npx tsc --noEmit`             | Passed (0 errors under `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) |
-| `npm run lint`                 | Passed on every file this pass touched (0 errors) |
-| `npx vitest run`               | Passed, run in six batches: 89 test files, 269 passed + 2 skipped, 0 failures |
-| `npx next build`               | Passed (Turbopack; 55 routes generated, 0 errors) |
+| `npx tsc --noEmit`             | Passed (0 errors under `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`)                          |
+| `npm run lint`                 | Passed on every file this pass touched (0 errors)                                                                   |
+| `npx vitest run`               | Passed, run in six batches: 89 test files, 269 passed + 2 skipped, 0 failures                                       |
+| `npx next build`               | Passed (Turbopack; 55 routes generated, 0 errors)                                                                   |
 
 ## UI and performance pass (this tree)
 

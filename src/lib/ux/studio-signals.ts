@@ -6,7 +6,11 @@
 // (a hint opened, a run finished, a miss recorded). This module is the one place that turns
 // those events plus the current clock reading into both signals, so the page can recompute on
 // events and a test can prove the band and the arm still move when they should.
-import { classifyStruggleMicroMl, type StruggleIntervention, type StruggleState } from "@/domain/engine/wheel-spinning-ml";
+import {
+  classifyStruggleMicroMl,
+  type StruggleIntervention,
+  type StruggleState,
+} from "@/domain/engine/wheel-spinning-ml";
 import { selectPedagogyArm, type LinUcbArm } from "@/domain/engine/pedagogy-bandit";
 
 export interface StudioSignalsInput {

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Database, Play, RotateCcw, Terminal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FsrsBar } from "@/components/studio/FsrsBar";
@@ -11,7 +12,6 @@ import { SegmentedTabs } from "@/components/ui/Tabs";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { DEFAULT_SQL_TRAPS, diffSqlResult, type SqlDiffResult } from "@/lib/ux/sqlCellDiff";
 import { apiFetch, makeClientEventId } from "./api-client";
-import { CodeEditor } from "./CodeEditor";
 import {
   runSqlDrillQuery,
   sqlExecutorIsAlive,
@@ -19,6 +19,12 @@ import {
   type SqlDrillSpec,
   type SqlExecutor,
 } from "./sql-runner-utils";
+
+// Loaded with the first drill shown, not with every page that imports this runner.
+const CodeEditor = dynamic(() => import("./CodeEditor").then((m) => m.CodeEditor), {
+  ssr: false,
+  loading: () => <div className="h-full min-h-40" aria-busy="true" />,
+});
 
 let browserPglitePromise: Promise<SqlExecutor> | null = null;
 
@@ -110,14 +116,8 @@ export function SqlDrillRunner({
 
   const parsedTables = useMemo(() => parseDdlTables(drill.schema_sql), [drill.schema_sql]);
   const fsrsOptions = useMemo(
-    () =>
-      computeFsrsPreviews({
-        stability: fsrsCard && fsrsCard.stability > 0 ? fsrsCard.stability : 0.5,
-        difficulty: fsrsCard && fsrsCard.difficulty > 0 ? fsrsCard.difficulty : 5.0,
-        reps: fsrsCard?.reps ?? 0,
-        lapses: fsrsCard?.lapses ?? 0,
-      }),
-    [fsrsCard],
+    () => computeFsrsPreviews(fsrsCard ?? null, { hintsUsed }),
+    [fsrsCard, hintsUsed],
   );
 
   useEffect(() => {
@@ -198,9 +198,10 @@ export function SqlDrillRunner({
 
         if (raced.ok) {
           const expectedCols =
-            reqDrill.expected_rows.length > 0
+            reqDrill.expected_columns ??
+            (reqDrill.expected_rows.length > 0
               ? Object.keys(reqDrill.expected_rows[0] ?? {})
-              : raced.columns;
+              : raced.columns);
           const diff = diffSqlResult(
             raced.columns,
             raced.rows,
@@ -288,6 +289,7 @@ export function SqlDrillRunner({
         elapsedMinutes: Math.max(1, Math.round(elapsedSeconds / 60)),
         failureTags: solved ? [] : [cellDiff?.columnMismatch ? "off_by_one" : "sql_join_logic"],
         selfAssessedMiss: !solved,
+        selfGrade: grade,
       },
     });
     setLogging(false);
@@ -308,12 +310,13 @@ export function SqlDrillRunner({
 
   const expectedCols = useMemo(
     () =>
-      drill.expected_rows.length > 0
+      drill.expected_columns ??
+      (drill.expected_rows.length > 0
         ? Object.keys(drill.expected_rows[0] ?? {})
         : outcome?.ok
           ? outcome.columns
-          : [],
-    [drill.expected_rows, outcome],
+          : []),
+    [drill.expected_columns, drill.expected_rows, outcome],
   );
 
   return (

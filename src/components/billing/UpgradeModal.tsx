@@ -46,9 +46,7 @@ export function UpgradeModal({
 
         {choppedPromptPreview && (
           <div className="field p-3 space-y-1.5">
-            <div className="type-micro">
-              STARTER GENERIC PROMPT PREVIEW
-            </div>
+            <div className="type-micro">STARTER GENERIC PROMPT PREVIEW</div>
             <pre className="m-0 whitespace-pre-wrap font-mono text-micro leading-normal text-ink-soft">
               {choppedPromptPreview}
             </pre>

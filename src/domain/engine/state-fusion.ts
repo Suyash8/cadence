@@ -23,10 +23,13 @@ export function updateBktWithForgetting(
   isMcq: boolean,
   jolSurpriseMult = 1.0, // 1.0 normal, up to 2.5 on high-confidence failure
 ): number {
-  const pDecayed = 0.08 + (pMasteryPrev - 0.08) * Math.pow(Math.max(0.01, fsrsRetrievability), 0.35);
+  const pDecayed =
+    0.08 + (pMasteryPrev - 0.08) * Math.pow(Math.max(0.01, fsrsRetrievability), 0.35);
   const pSlip = 0.09;
   const pGuess = isMcq ? 0.25 : 0.05;
-  const effWeight = solved ? Math.min(1.25, Math.max(0.1, fluencyMult)) : Math.min(2.5, Math.max(0.5, jolSurpriseMult));
+  const effWeight = solved
+    ? Math.min(1.25, Math.max(0.1, fluencyMult))
+    : Math.min(2.5, Math.max(0.5, jolSurpriseMult));
   const likL = solved ? Math.pow(1 - pSlip, effWeight) : Math.pow(pSlip, effWeight);
   const likN = solved ? Math.pow(pGuess, effWeight) : Math.pow(1 - pGuess, effWeight);
   const post = (pDecayed * likL) / (pDecayed * likL + (1 - pDecayed) * likN);

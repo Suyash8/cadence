@@ -65,7 +65,10 @@ describe("Cadence 4.0 Commercial Billing, Entitlements & Security Invariants", (
   });
 
   it("verifies raw-body Razorpay HMAC-SHA256 and Stripe signatures in constant time", () => {
-    const rawBody = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_123" } } } });
+    const rawBody = JSON.stringify({
+      event: "payment.captured",
+      payload: { payment: { entity: { id: "pay_123" } } },
+    });
     const secret = "rzp_webhook_test_secret_999";
     const validSig = createHmac("sha256", secret).update(rawBody, "utf8").digest("hex");
 

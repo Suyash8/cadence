@@ -1,6 +1,6 @@
 // src/app/api/webhooks/razorpay/route.ts
 // Raw-body timing-safe HMAC-SHA256 Razorpay UPI webhook handler (bypasses CSRF, atomic idempotency).
-import { NextResponse } from "next/server";
+import { jsonResponse } from "../../_lib/http";
 import {
   type BillingCycle,
   type CurrencyCode,
@@ -25,6 +25,7 @@ interface RazorpayWebhookPayload {
   payload?: {
     payment?: {
       entity?: {
+        amount_refunded?: number;
         id?: string;
         amount?: number;
         currency?: string;
@@ -67,14 +68,14 @@ export async function POST(req: Request): Promise<Response> {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET ?? "";
 
   if (!verifyRazorpaySignature(rawBody, signature, secret)) {
-    return NextResponse.json({ error: "Invalid Razorpay signature" }, { status: 400 });
+    return jsonResponse({ error: "Invalid Razorpay signature" }, 400);
   }
 
   let parsed: RazorpayWebhookPayload;
   try {
     parsed = JSON.parse(rawBody) as RazorpayWebhookPayload;
   } catch {
-    return NextResponse.json({ error: "Malformed JSON payload" }, { status: 400 });
+    return jsonResponse({ error: "Malformed JSON payload" }, 400);
   }
 
   const eventType = parsed.event ?? "unknown";
@@ -82,8 +83,7 @@ export async function POST(req: Request): Promise<Response> {
   const order = parsed.payload?.order?.entity;
   const refund = parsed.payload?.refund?.entity;
   const subscription = parsed.payload?.subscription?.entity;
-  const activeNotes =
-    payment?.notes ?? order?.notes ?? subscription?.notes ?? refund?.notes ?? {};
+  const activeNotes = payment?.notes ?? order?.notes ?? subscription?.notes ?? refund?.notes ?? {};
   const resolvedUserId = activeNotes.user_id ?? activeNotes.userId ?? null;
   const eventId = eventIdHeader ?? `rzp_${sha256Hex(rawBody).slice(0, 32)}`;
 
@@ -91,8 +91,7 @@ export async function POST(req: Request): Promise<Response> {
   const cycleRaw = activeNotes.billing_cycle ?? activeNotes.billingCycle ?? "sprint_90d";
   const billingCycle: BillingCycle =
     cycleRaw === "monthly" || cycleRaw === "yearly" ? cycleRaw : "sprint_90d";
-  const currency: CurrencyCode =
-    (payment?.currency ?? order?.currency) === "USD" ? "USD" : "INR";
+  const currency: CurrencyCode = (payment?.currency ?? order?.currency) === "USD" ? "USD" : "INR";
 
   if (
     resolvedUserId &&
@@ -101,10 +100,7 @@ export async function POST(req: Request): Promise<Response> {
     const paidMinor = payment?.amount ?? order?.amount_paid ?? 0;
     const expectedMinor = getPlanPriceMinor(tier, currency, billingCycle);
     if (paidMinor < expectedMinor) {
-      return NextResponse.json(
-        { error: "AMOUNT_MISMATCH", paidMinor, expectedMinor },
-        { status: 400 },
-      );
+      return jsonResponse({ error: "AMOUNT_MISMATCH", paidMinor, expectedMinor }, 400);
     }
   }
 
@@ -125,13 +121,20 @@ export async function POST(req: Request): Promise<Response> {
     },
     async (tx) => {
       if (eventType === "refund.processed" || eventType === "payment.refunded") {
+        // A partial refund is a price adjustment, not the end of the plan.
+        const refunded = payment?.amount_refunded ?? refund?.amount;
+        if (payment?.amount !== undefined && refunded !== undefined && refunded < payment.amount) {
+          return;
+        }
         const refundPaymentId = payment?.id ?? refund?.payment_id;
         if (refundPaymentId) {
           await markInvoiceRefunded(tx, "razorpay", refundPaymentId);
         }
         const refundUserId =
           resolvedUserId ??
-          (refundPaymentId ? await findInvoiceUserByPaymentId(tx, "razorpay", refundPaymentId) : null);
+          (refundPaymentId
+            ? await findInvoiceUserByPaymentId(tx, "razorpay", refundPaymentId)
+            : null);
         if (refundUserId) {
           await markEntitlementRefunded(tx, refundUserId);
         }
@@ -170,8 +173,8 @@ export async function POST(req: Request): Promise<Response> {
   );
 
   if (!isNew) {
-    return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
+    return jsonResponse({ ok: true, duplicate: true }, 200);
   }
 
-  return NextResponse.json({ ok: true, eventType }, { status: 200 });
+  return jsonResponse({ ok: true, eventType }, 200);
 }

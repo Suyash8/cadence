@@ -30,7 +30,17 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
   (
-    { label, variant = "secondary", size = "sm", loading = false, disabled, className, children, type, ...props },
+    {
+      label,
+      variant = "secondary",
+      size = "sm",
+      loading = false,
+      disabled,
+      className,
+      children,
+      type,
+      ...props
+    },
     ref,
   ) => (
     <button

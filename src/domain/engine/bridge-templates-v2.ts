@@ -8,9 +8,7 @@ export type BridgeTemplateId =
   | "TPL_COMPANY_SPRINT"
   | "TPL_CUSTOM_TOPIC";
 
-export function generateModeForTemplate(
-  templateId: BridgeTemplateId,
-): "drill_pack" | "jd_sprint" {
+export function generateModeForTemplate(templateId: BridgeTemplateId): "drill_pack" | "jd_sprint" {
   return templateId === "TPL_COMPANY_SPRINT" ? "jd_sprint" : "drill_pack";
 }
 
@@ -129,7 +127,7 @@ export function compileBridgeV2Prompt(args: {
         sharedHeader,
         `TASK: Generate 1 Interactive Micro-Lesson and 1 Guided Beginner DSA Drill for "${scope}".`,
         "OUTPUT CONTRACT:",
-        '- Return ONLY a single valid JSON object (markdown ```json fences are allowed).',
+        "- Return ONLY a single valid JSON object (markdown ```json fences are allowed).",
         `- Include exact "bundle_version": 2 and "prompt_id": "${args.promptId}".`,
         "- Every lesson hook_md <= 120 words. Include 3-5 worked_steps and 1-2 micro_checks.",
         "",
@@ -147,10 +145,15 @@ export function compileBridgeV2Prompt(args: {
                 estimated_minutes: 4,
                 hook_md:
                   "Scanning an array for a pair takes O(N^2). Storing seen complements in a hash map drops that to O(N) in one pass.",
-                mental_model: "Check for target - x before inserting x so an index never matches itself.",
+                mental_model:
+                  "Check for target - x before inserting x so an index never matches itself.",
                 worked_input: "nums = [2, 7, 11, 15], target = 9",
                 worked_steps: [
-                  { step_num: 1, state_snapshot: "i=0, seen={}", action_explanation: "Store 2 -> 0." },
+                  {
+                    step_num: 1,
+                    state_snapshot: "i=0, seen={}",
+                    action_explanation: "Store 2 -> 0.",
+                  },
                   {
                     step_num: 2,
                     state_snapshot: "i=1, seen={2:0}",
@@ -278,7 +281,8 @@ export function compileBridgeV2Prompt(args: {
                 title: "7-Calendar-Day Rolling Ledger Revenue",
                 prompt_md:
                   "Compute each day's tx_date and 7-calendar-day rolling rev_7d. Sort by tx_date ASC.",
-                schema_sql: "CREATE TABLE daily_rev (tx_date DATE PRIMARY KEY, amount INT NOT NULL);",
+                schema_sql:
+                  "CREATE TABLE daily_rev (tx_date DATE PRIMARY KEY, amount INT NOT NULL);",
                 seed_sql:
                   "INSERT INTO daily_rev VALUES ('2026-01-01',100),('2026-01-03',200),('2026-01-10',50);",
                 reference_query:

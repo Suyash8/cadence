@@ -81,11 +81,7 @@ export function HintLadder({
                       : `Unlock hint ${h.tier - 1} first`}
               </span>
             </button>
-            <div
-              className={`grid m-reveal duration-180 ${
-                isOpen ? "" : ""
-              }`}
-            >
+            <div className={`grid m-reveal duration-180 ${isOpen ? "" : ""}`}>
               <div className="overflow-hidden">
                 <p className="m-0 px-4 pb-3.5 pt-1 text-body leading-normal text-ink-soft">
                   {h.body_md}

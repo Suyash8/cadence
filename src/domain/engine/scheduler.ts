@@ -64,6 +64,8 @@ const BLOCK_RANK: Record<PlanBlockType, number> = {
 export function orderPlanItems(
   items: readonly PlanItem[],
   mandatoryBlocks?: ReadonlySet<PlanBlockType> | null,
+  /** Curriculum position per item, lowest first. Only passed for a learner with no history. */
+  curriculumRank?: ReadonlyMap<string, number> | null,
 ): PlanItem[] {
   return [...items].sort((a, b) => {
     if (mandatoryBlocks && mandatoryBlocks.size > 0) {
@@ -75,6 +77,11 @@ export function orderPlanItems(
     const ra = BLOCK_RANK[a.block];
     const rb = BLOCK_RANK[b.block];
     if (ra !== rb) return ra - rb;
+    if (curriculumRank) {
+      const ca = curriculumRank.get(a.item_id) ?? Number.MAX_SAFE_INTEGER;
+      const cb = curriculumRank.get(b.item_id) ?? Number.MAX_SAFE_INTEGER;
+      if (ca !== cb) return ca - cb;
+    }
     if (a.priority_value !== b.priority_value) return b.priority_value - a.priority_value;
     if (a.difficulty_elo !== b.difficulty_elo) return b.difficulty_elo - a.difficulty_elo;
     return a.item_id.localeCompare(b.item_id);
@@ -509,11 +516,25 @@ export function buildDailyPlan(
   for (const item of existingDayPlan?.items ?? []) {
     previousItemsById.set(item.item_id, item);
   }
-  const finalItems = orderPlanItems(markedItems, mandatoryBlockSet).map((it, index) => ({
-    ...it,
-    position: index,
-    completed: previousItemsById.get(it.item_id)?.completed ?? false,
-  }));
+  // With no history, priority mostly reflects how short a drill is. Follow the curriculum instead,
+  // so a new learner opens on fundamentals and not on whichever short card scores highest.
+  let curriculumRank: Map<string, number> | null = null;
+  if (next.seen_item_ids.length === 0) {
+    const slots = new Map(dag.nodes.map((n, i) => [n.id, n.slotIndex ?? i]));
+    curriculumRank = new Map(
+      markedItems.map((it) => [
+        it.item_id,
+        Math.min(Number.MAX_SAFE_INTEGER, ...it.subskills.map((s) => slots.get(s) ?? Infinity)),
+      ]),
+    );
+  }
+  const finalItems = orderPlanItems(markedItems, mandatoryBlockSet, curriculumRank).map(
+    (it, index) => ({
+      ...it,
+      position: index,
+      completed: previousItemsById.get(it.item_id)?.completed ?? false,
+    }),
+  );
   const completedMinutes = finalItems
     .filter((it) => it.completed)
     .reduce((acc, it) => acc + it.expected_minutes, 0);

@@ -4,10 +4,16 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto l-prose-68 px-6 py-16 text-ink">
       <div className="mb-8 flex items-center justify-between border-b border-line pb-4">
-        <Link href="/" className="font-mono-tabular text-caption font-semibold text-ink no-underline">
+        <Link
+          href="/"
+          className="font-mono-tabular text-caption font-semibold text-ink no-underline"
+        >
           Cadence
         </Link>
-        <Link href="/pricing" className="font-mono-tabular text-micro uppercase  text-ink-muted no-underline hover:text-ink">
+        <Link
+          href="/pricing"
+          className="font-mono-tabular text-micro uppercase  text-ink-muted no-underline hover:text-ink"
+        >
           Pricing
         </Link>
       </div>
@@ -45,8 +51,8 @@ export default function PrivacyPage() {
             Export and deletion
           </h2>
           <p className="m-0">
-            You can export everything as JSON, or delete your account and its data from Settings,
-            at any time. Invoices are kept as long as tax law requires.
+            You can export everything as JSON, or delete your account and its data from Settings, at
+            any time. Invoices are kept as long as tax law requires.
           </p>
         </section>
         <section className="border-t border-line pt-4 mt-8">

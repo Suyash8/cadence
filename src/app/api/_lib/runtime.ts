@@ -145,7 +145,8 @@ export async function getDefaultAppContext(): Promise<AppContext> {
                 : env.DATABASE_URL.slice("pglite://".length),
             )
           : createPostgresDb(env.DATABASE_URL, {
-              max: env.PG_POOL_MAX,
+              // Unset leaves the client default: 1 per serverless instance, 10 on a server.
+              ...(env.PG_POOL_MAX !== undefined ? { max: env.PG_POOL_MAX } : {}),
               sslCa: env.DATABASE_SSL_CA,
               ...(env.DATABASE_SSL_REJECT_UNAUTHORIZED !== undefined
                 ? { sslRejectUnauthorized: env.DATABASE_SSL_REJECT_UNAUTHORIZED }

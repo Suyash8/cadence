@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  bindRequestContext,
-  createAppContext,
-  type AppContext,
-} from "@/app/api/_lib/runtime";
+import { bindRequestContext, createAppContext, type AppContext } from "@/app/api/_lib/runtime";
 import { POST as attemptsPostHandler } from "@/app/api/attempts/route";
 import { POST as signupPostHandler } from "@/app/api/auth/signup/route";
 import { GET as bootstrapGetHandler } from "@/app/api/bootstrap/route";
@@ -51,7 +47,11 @@ describe("Item 6: Plan order stability across attempts and bootstrap", () => {
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "planstab@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "planstab@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);
@@ -63,7 +63,12 @@ describe("Item 6: Plan order stability across attempts and bootstrap", () => {
           method: "POST",
           cookie,
           csrf: csrfToken,
-          body: { action: "complete", skippedDomains: [], skipCoding: true, clientEventId: "ps-diag-1" },
+          body: {
+            action: "complete",
+            skippedDomains: [],
+            skipCoding: true,
+            clientEventId: "ps-diag-1",
+          },
         }),
       );
       expect(diagRes.status).toBe(200);
@@ -123,7 +128,8 @@ describe("Item 6: Plan order stability across attempts and bootstrap", () => {
 
       for (let i = 0; i < beforeIds.length; i += 1) {
         if (beforeIds[i] === target.item_id) {
-          expect(afterJson.plan.items[i]!.completed).toBe(isSql || isCs);
+          // "SELECT 1" is a wrong answer, so only a self-checked card finishes here.
+          expect(afterJson.plan.items[i]!.completed).toBe(isCs);
         } else {
           expect(afterJson.plan.items[i]!.completed).toBe(beforeJson.plan.items[i]!.completed);
         }

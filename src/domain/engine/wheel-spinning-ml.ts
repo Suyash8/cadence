@@ -13,10 +13,7 @@ export interface EditorTelemetryWindow {
 export type StruggleState = "FLOW" | "PRODUCTIVE_STRUGGLE" | "WHEEL_SPINNING" | "FRUSTRATION_RISK";
 
 export type StruggleIntervention =
-  | "NONE"
-  | "OFFER_TIER1_NUDGE"
-  | "SURFACE_WORKED_TRACE"
-  | "INJECT_PREREQ_BRIDGE";
+  "NONE" | "OFFER_TIER1_NUDGE" | "SURFACE_WORKED_TRACE" | "INJECT_PREREQ_BRIDGE";
 
 export function classifyStruggleMicroMl(t: EditorTelemetryWindow): {
   state: StruggleState;

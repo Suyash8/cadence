@@ -117,5 +117,7 @@ export function resolveDeepLinkedItem(params: {
     return null;
   }
 
-  return params.planItems.find((i) => !i.completed)?.item_id ?? params.planItems[0]?.item_id ?? null;
+  return (
+    params.planItems.find((i) => !i.completed)?.item_id ?? params.planItems[0]?.item_id ?? null
+  );
 }

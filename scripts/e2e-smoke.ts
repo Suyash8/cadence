@@ -49,17 +49,23 @@ async function main(): Promise<void> {
   const baseUrl = `http://127.0.0.1:${port}`;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cadence-e2e-pglite-"));
 
-  const server = spawn("npx", ["next", "start", "-H", "127.0.0.1", "-p", String(port)], {
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      DATABASE_URL: `pglite://${tmpDir}`,
-      APP_URL: baseUrl,
-      COOKIE_SECURE: "false",
-      ALLOW_SIGNUP: "true",
+  // Run Next directly: killing an `npx` wrapper leaves the server running and the script hanging.
+  const nextBin = path.join("node_modules", "next", "dist", "bin", "next");
+  const server = spawn(
+    process.execPath,
+    [nextBin, "start", "-H", "127.0.0.1", "-p", String(port)],
+    {
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        DATABASE_URL: `pglite://${tmpDir}`,
+        APP_URL: baseUrl,
+        COOKIE_SECURE: "false",
+        ALLOW_SIGNUP: "true",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
     },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  );
 
   let serverLogs = "";
   server.stdout.on("data", (d) => {
@@ -129,7 +135,10 @@ async function main(): Promise<void> {
     const preBootRes = await fetch(`${baseUrl}/api/bootstrap`, {
       headers: { cookie: cookiePair },
     });
-    assert(preBootRes.status === 200, `Pre-onboarding /api/bootstrap returned ${preBootRes.status}`);
+    assert(
+      preBootRes.status === 200,
+      `Pre-onboarding /api/bootstrap returned ${preBootRes.status}`,
+    );
     const preBootJson = (await preBootRes.json()) as { plan: unknown; reason?: string };
     assert(
       preBootJson.plan === null && preBootJson.reason === "onboarding_incomplete",
@@ -139,7 +148,10 @@ async function main(): Promise<void> {
     const preTodayRes = await fetch(`${baseUrl}/api/plan/today`, {
       headers: { cookie: cookiePair },
     });
-    assert(preTodayRes.status === 200, `Pre-onboarding /api/plan/today returned ${preTodayRes.status}`);
+    assert(
+      preTodayRes.status === 200,
+      `Pre-onboarding /api/plan/today returned ${preTodayRes.status}`,
+    );
     const preTodayJson = (await preTodayRes.json()) as { plan: unknown; reason?: string };
     assert(
       preTodayJson.plan === null && preTodayJson.reason === "onboarding_incomplete",
@@ -219,14 +231,17 @@ async function main(): Promise<void> {
       decisions: unknown[];
       evidenceStatus: string;
     };
-    assert(profJson.skills.length === 120, `Expected exactly 120 skills, got ${profJson.skills.length}`);
+    assert(
+      profJson.skills.length === 140,
+      `Expected exactly 140 skills, got ${profJson.skills.length}`,
+    );
     assert(profJson.decisions.length >= 1, "Expected logged engine decisions");
     assert(
       profJson.evidenceStatus === "insufficient_signal" || profJson.evidenceStatus === "calibrated",
       "Expected valid evidenceStatus",
     );
 
-    // 3.8: Assert every one of the 120 DAG nodes has at least one item, SQL drill, or Core CS card
+    // 3.8: Assert every one of the 140 DAG nodes has at least one item, SQL drill, or Core CS card
     const catRes = await fetch(`${baseUrl}/api/catalog`, {
       headers: { cookie: cookiePair },
     });
@@ -237,13 +252,19 @@ async function main(): Promise<void> {
       sqlDrills: Array<{ subskills: string[] }>;
       coreCsCards: Array<{ subskill_id: string }>;
     };
-    assert(catJson.dagNodes.length === 120, `Expected 120 DAG nodes, got ${catJson.dagNodes.length}`);
+    assert(
+      catJson.dagNodes.length === 140,
+      `Expected 140 DAG nodes, got ${catJson.dagNodes.length}`,
+    );
     const covered = new Set<string>();
     for (const it of catJson.items) for (const s of it.subskills) covered.add(s);
     for (const d of catJson.sqlDrills) for (const s of d.subskills) covered.add(s);
     for (const c of catJson.coreCsCards) covered.add(c.subskill_id);
     const uncovered = catJson.dagNodes.filter((n) => !covered.has(n.id)).map((n) => n.id);
-    assert(uncovered.length === 0, `Empty DAG nodes without content: ${uncovered.slice(0, 5).join(", ")}`);
+    assert(
+      uncovered.length === 0,
+      `Empty DAG nodes without content: ${uncovered.slice(0, 5).join(", ")}`,
+    );
 
     // 3. Practice Lab, Bridge Hub & Settings HTTP checks
     const pracRes = await fetch(`${baseUrl}/api/practice`, {

@@ -33,13 +33,7 @@ const INV_SQRT_PI = 1 / Math.sqrt(Math.PI);
 /**
  * BALD / Expected Information Gain: I(Y; theta | D) = H(E[p]) - E[H(p)] >= 0
  */
-export function computeBaldEig(
-  mu: number,
-  sigma: number,
-  a: number,
-  b: number,
-  c: number,
-): number {
+export function computeBaldEig(mu: number, sigma: number, a: number, b: number, c: number): number {
   let meanP = 0;
   let meanH = 0;
   for (let i = 0; i < GH_X.length; i++) {

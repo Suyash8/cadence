@@ -34,7 +34,7 @@ export function CoreCsScenarioPanel({
   upNext = [],
   onSelectUpNext,
 }: {
-  card: CoreCsCardDto;
+  card: CoreCsCardDto & { answer: string; key_points: string[] };
   skillName: string;
   fsrsOptions: FsrsPreviewOption[];
   busy: boolean;

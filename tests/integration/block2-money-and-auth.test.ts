@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as forgotPasswordPost } from "../../src/app/api/auth/forgot-password/route";
 import { POST as resetPasswordPost } from "../../src/app/api/auth/reset-password/route";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
@@ -120,7 +124,9 @@ describe("Block 2: Money path, atomic webhooks, renewals, GST/Bill of Supply & a
       process.env.RAZORPAY_KEY_ID = "rzp_test_123";
       process.env.RAZORPAY_KEY_SECRET = "secret_123";
       vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
-        Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" }),
+        Object.assign(new Error("The operation was aborted due to timeout"), {
+          name: "TimeoutError",
+        }),
       );
       const rzpTimeout = await razorpayCreatePost(
         makeReq(ctx, "/api/billing/razorpay/create", {
@@ -226,9 +232,9 @@ describe("Block 2: Money path, atomic webhooks, renewals, GST/Bill of Supply & a
       await markEntitlementCanceled(ctx.db.orm, userId, nowMs);
       const entAfterCancel = await getUserEntitlement(ctx.db.orm, userId, nowMs);
       expect(entAfterCancel.tier).toBe("pro");
-      expect(
-        resolveEffectiveTier("pro", "canceled", renewalEnd, null, renewalEnd + 1000),
-      ).toBe("starter");
+      expect(resolveEffectiveTier("pro", "canceled", renewalEnd, null, renewalEnd + 1000)).toBe(
+        "starter",
+      );
 
       await markEntitlementRefunded(ctx.db.orm, userId, nowMs);
       const entAfterRefund = await getUserEntitlement(ctx.db.orm, userId, nowMs + 1000);

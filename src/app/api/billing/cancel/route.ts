@@ -1,8 +1,7 @@
 // src/app/api/billing/cancel/route.ts — BUG-12: Stripe Billing Portal & Razorpay UPI Autopay Cancel
 import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import { userEntitlements } from "@/infrastructure/db/schema";
-import { authedJsonResponse, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, requireAuth, jsonResponse } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 export async function POST(req: Request): Promise<Response> {
@@ -43,10 +42,7 @@ export async function POST(req: Request): Promise<Response> {
         signal: AbortSignal.timeout(10_000),
       });
       if (!portalRes.ok) {
-        return NextResponse.json(
-          { error: "Unable to create Stripe Billing Portal session." },
-          { status: 502 },
-        );
+        return jsonResponse({ error: "Unable to create Stripe Billing Portal session." }, 502);
       }
       const portal = (await portalRes.json()) as { url: string };
       return authedJsonResponse(auth, { ok: true, action: "portal", portalUrl: portal.url });
@@ -63,9 +59,9 @@ export async function POST(req: Request): Promise<Response> {
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     if (!keyId || !keySecret) {
-      return NextResponse.json(
+      return jsonResponse(
         { error: "Razorpay credentials are not configured on this server." },
-        { status: 503 },
+        503,
       );
     }
     const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
@@ -82,13 +78,12 @@ export async function POST(req: Request): Promise<Response> {
       },
     );
     if (!cancelRes.ok) {
-      return NextResponse.json(
-        { error: "Unable to cancel Razorpay UPI Autopay subscription." },
-        { status: 502 },
-      );
+      return jsonResponse({ error: "Unable to cancel Razorpay UPI Autopay subscription." }, 502);
     }
     // Keep status active through currentPeriodEnd when cancel_at_cycle_end: 1 succeeded
-    const periodEndIso = row.currentPeriodEnd ? new Date(row.currentPeriodEnd).toISOString().slice(0, 10) : "end of billing cycle";
+    const periodEndIso = row.currentPeriodEnd
+      ? new Date(row.currentPeriodEnd).toISOString().slice(0, 10)
+      : "end of billing cycle";
     return authedJsonResponse(auth, {
       ok: true,
       action: "cancel_scheduled",

@@ -38,10 +38,7 @@ export async function enforceApiRateLimit(
   pruneCounter = (pruneCounter + 1) % 50;
   if (pruneCounter === 0) {
     // Opportunistically prune expired rate-limit rows and sessions so tables stay bounded
-    await Promise.allSettled([
-      limiter.pruneExpired(nowMs),
-      pruneExpiredSessions(ctx.db, nowMs),
-    ]);
+    await Promise.allSettled([limiter.pruneExpired(nowMs), pruneExpiredSessions(ctx.db, nowMs)]);
   }
   const status = await limiter.check(key, nowMs, maxRequests);
   if (!status.allowed) {

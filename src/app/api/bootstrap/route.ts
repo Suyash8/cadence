@@ -1,10 +1,12 @@
 // src/app/api/bootstrap/route.ts — Single-Roundtrip, Zero-Transaction Read (< 35ms P95)
 // BUG-10: Returns entitlementSummary, tier-scoped catalogVersion, and pre-projected todayPlan.
+import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
+import { capPlanPayload } from "../_lib/cap-plan";
 import { eq } from "drizzle-orm";
 import { getLocalDateKey } from "@/domain/engine";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { userEngineStateV3, users } from "@/infrastructure/db/schema";
-import { authedJsonResponse, requireAuth } from "../_lib/http";
+import { authedJsonResponse, enforceApiRateLimit, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 import { ServerTiming } from "../_lib/timing";
 
@@ -31,6 +33,13 @@ export async function GET(req: Request): Promise<Response> {
   const auth = await requireAuth(req, ctx, { mutate: false });
   endSession();
   if (!auth.ok) return timing.apply(auth.response);
+
+  const limited = await enforceApiRateLimit(
+    ctx,
+    buildApiRateLimitKey("bootstrap", auth.session.userId),
+    120,
+  );
+  if (limited) return limited;
 
   const userId = auth.session.userId;
   const endPreflight = timing.start("preflight");
@@ -172,7 +181,7 @@ export async function GET(req: Request): Promise<Response> {
         streakDays: stateRow?.streakDays ?? 0,
         confirmedCount: stateRow?.confirmedCount ?? 0,
         overallMasteryPct: Math.round((stateRow?.overallMasteryBp ?? 0) / 100),
-        todayPlan: projectedTodayPlan,
+        todayPlan: capPlanPayload(projectedTodayPlan, entitlement.tier, entitlement.drillsToday),
         recentFailures: stateRow?.recentFailuresTop8 ?? {},
       },
       catalogVersion: `${CATALOG_VERSION_BASE}:${entitlement.tier}`,

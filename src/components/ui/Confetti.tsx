@@ -148,7 +148,13 @@ function subscribeMotion(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-export function Confetti({ kind = "pass", anchorRef, originRef, className, onDone }: ConfettiProps) {
+export function Confetti({
+  kind = "pass",
+  anchorRef,
+  originRef,
+  className,
+  onDone,
+}: ConfettiProps) {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const [done, setDone] = React.useState(false);
   const reducedMotion = React.useSyncExternalStore(subscribeMotion, getReducedMotion, () => true);
@@ -158,7 +164,10 @@ export function Confetti({ kind = "pass", anchorRef, originRef, className, onDon
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) {
-      const frame = window.requestAnimationFrame(() => { setDone(true); onDone?.(); });
+      const frame = window.requestAnimationFrame(() => {
+        setDone(true);
+        onDone?.();
+      });
       return () => window.cancelAnimationFrame(frame);
     }
 
@@ -172,7 +181,10 @@ export function Confetti({ kind = "pass", anchorRef, originRef, className, onDon
     const anchor = anchorRef?.current;
     const origin = originRef?.current ?? anchor;
     if (!anchor || !origin || colours.length === 0) {
-      const frame = window.requestAnimationFrame(() => { setDone(true); onDone?.(); });
+      const frame = window.requestAnimationFrame(() => {
+        setDone(true);
+        onDone?.();
+      });
       return () => window.cancelAnimationFrame(frame);
     }
 

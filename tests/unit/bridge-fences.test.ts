@@ -49,9 +49,9 @@ describe("Item 2a: extractAndHealJson preserves inner code fences", () => {
     const res = extractAndHealJson("```json\n" + inner + "\n```");
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    expect((res.data as { dsa_problems: Array<{ statement_md: string }> }).dsa_problems[0]!.statement_md).toBe(
-      "Example:\n```python\nprint(1)\n```",
-    );
+    expect(
+      (res.data as { dsa_problems: Array<{ statement_md: string }> }).dsa_problems[0]!.statement_md,
+    ).toBe("Example:\n```python\nprint(1)\n```");
   });
 
   it("returns explicit error when no JSON object exists", () => {

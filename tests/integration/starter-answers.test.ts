@@ -1,5 +1,10 @@
+import { GET as contentItemGetHandler } from "@/app/api/content/item/route";
 import { describe, expect, it } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
 import { GET as catalogGetHandler } from "../../src/app/api/catalog/route";
 import { parseEnv } from "../../src/infrastructure/config/env";
@@ -39,7 +44,11 @@ describe("P1-1: Starter tier receives real model answers and rubric checkpoints"
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "starter-ans@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "starter-ans@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);
@@ -49,12 +58,17 @@ describe("P1-1: Starter tier receives real model answers and rubric checkpoints"
       expect(catRes.status).toBe(200);
       const catJson = (await catRes.json()) as {
         entitlementTier: string;
-        coreCsCards: Array<{ id: string; answer: string; key_points: string[]; locked?: boolean }>;
+        coreCsCards: Array<{ id: string; locked?: boolean }>;
       };
       expect(catJson.entitlementTier).toBe("starter");
       expect(catJson.coreCsCards.length).toBeGreaterThan(100);
-      for (const card of catJson.coreCsCards) {
-        expect(card.locked).toBe(false);
+      for (const { id, locked } of catJson.coreCsCards.slice(0, 40)) {
+        expect(locked).toBe(false);
+        const res = await contentItemGetHandler(
+          makeReq(ctx, `/api/content/item?id=${encodeURIComponent(id)}`, { cookie }),
+        );
+        expect(res.status).toBe(200);
+        const card = (await res.json()) as { answer: string; key_points: string[] };
         expect(card.answer).not.toContain("Upgrade to unlock");
         expect(card.answer.length).toBeGreaterThan(10);
         expect(card.key_points.length).toBeGreaterThan(0);

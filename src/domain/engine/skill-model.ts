@@ -27,6 +27,7 @@ import {
   computeSkillRetrievability,
   createEmptyCard,
   reviewCard,
+  selfGradeToFsrsRating,
 } from "./fsrs";
 
 export function createInitialSubSkillState(id: string): SubSkillState {
@@ -206,12 +207,16 @@ export function applyAttempt(
   // 1. Update FSRS card for this item
   const existingCard =
     next.cards[event.item_id] ?? createEmptyCard(event.item_id, event.subskills, nowMs);
-  const fsrsRating = attemptToFsrsRating(
-    event.solved,
-    event.hints_used,
-    event.elapsed_minutes,
-    event.par_minutes,
-  );
+  // The learner's grade drives spacing when they gave one; it never changes what counts as solved.
+  const fsrsRating =
+    event.solved && event.self_grade !== undefined
+      ? selfGradeToFsrsRating(event.self_grade, event.hints_used)
+      : attemptToFsrsRating(
+          event.solved,
+          event.hints_used,
+          event.elapsed_minutes,
+          event.par_minutes,
+        );
   const updatedCard = reviewCard(existingCard, fsrsRating, event.occurred_at, requestRetention);
   next.cards[event.item_id] = updatedCard;
 

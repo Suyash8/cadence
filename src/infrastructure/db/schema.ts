@@ -341,7 +341,6 @@ export const timerSessions = pgTable(
   ],
 );
 
-
 export const userEngineStateV3 = pgTable("user_engine_state_v3", {
   userId: text("user_id")
     .primaryKey()
@@ -432,9 +431,7 @@ export const billingInvoices = pgTable(
   "billing_invoices",
   {
     invoiceId: text("invoice_id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
     provider: text("provider").notNull(),
     providerPaymentId: text("provider_payment_id").notNull(),
     tier: text("tier").notNull(),

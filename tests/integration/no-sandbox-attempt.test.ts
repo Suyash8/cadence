@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  bindRequestContext,
-  createAppContext,
-  type AppContext,
-} from "@/app/api/_lib/runtime";
+import { bindRequestContext, createAppContext, type AppContext } from "@/app/api/_lib/runtime";
 import { POST as attemptsPostHandler } from "@/app/api/attempts/route";
 import { POST as signupPostHandler } from "@/app/api/auth/signup/route";
 import { POST as diagnosticPostHandler } from "@/app/api/diagnostic/route";
@@ -61,7 +57,11 @@ describe("Item 1B: Recording misses without a sandbox submission", () => {
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "nosandbox@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "nosandbox@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);
@@ -76,7 +76,12 @@ describe("Item 1B: Recording misses without a sandbox submission", () => {
           method: "POST",
           cookie,
           csrf: csrfToken,
-          body: { action: "complete", skippedDomains: ["core_cs"], skipCoding: true, clientEventId: "ns-diag-1" },
+          body: {
+            action: "complete",
+            skippedDomains: ["core_cs"],
+            skipCoding: true,
+            clientEventId: "ns-diag-1",
+          },
         }),
       );
       expect(diagRes.status).toBe(200);

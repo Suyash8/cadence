@@ -32,9 +32,7 @@ export function PatternPlaybookView({
             </Badge>
           </div>
         </div>
-        <p className="m-0 text-body leading-normal text-ink font-medium">
-          {playbook.invariant}
-        </p>
+        <p className="m-0 text-body leading-normal text-ink font-medium">{playbook.invariant}</p>
       </div>
 
       {/* Monochrome Declarative SVG Invariant Diagram */}
@@ -88,11 +86,7 @@ export function PatternPlaybookView({
       <div className="space-y-2">
         <div className="type-micro text-ink-muted">When to use it</div>
         <div className="flex items-start gap-2 rounded-sm border border-line bg-sunk px-3 py-2.5 text-caption leading-normal text-ink-soft">
-          <CheckCircle2
-            size={14}
-            className="mt-0.5 shrink-0 text-action-text"
-            aria-hidden="true"
-          />
+          <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-action-text" aria-hidden="true" />
           <span>{playbook.whenToUse}</span>
         </div>
       </div>

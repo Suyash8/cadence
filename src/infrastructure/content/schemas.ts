@@ -137,14 +137,17 @@ export const DsaProblemItemSchema = z
         go: z.string().min(1),
       })
       .optional(),
-    judge_spec: z.record(z.string(), z.unknown()).optional(),
+    judge_spec: z
+      .object({ entry_fn: z.string().min(1), comparator: z.string().min(1) })
+      .passthrough()
+      .optional(),
     test_cases: z
       .array(
         z
           .object({
             name: z.string().min(1),
             args: z.array(z.unknown()).optional(),
-            input: z.unknown(),
+            input: z.string().optional(),
             expected: z.unknown(),
             visibility: z.enum(["public", "hidden"]),
           })
@@ -174,6 +177,8 @@ export const SqlDrillItemSchema = z
     schema_sql: z.string().min(1),
     seed_sql: z.string().min(1),
     reference_query: z.string().min(1),
+    // Column order the grader enforces. JSON object key order is not a reliable source for it.
+    expected_columns: z.array(z.string().min(1)).min(1).optional(),
     expected_rows: z.array(z.record(z.string(), z.unknown())),
     order_sensitive: z.boolean(),
     tags: z.array(z.string().min(1)).min(1),

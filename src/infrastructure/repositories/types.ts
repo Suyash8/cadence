@@ -145,7 +145,7 @@ export interface ItemsRepository {
 
 export interface PlansRepository {
   getPlanDay(userId: string, localDate: string, tx?: DrizzleDb): Promise<PlanDay | null>;
-  listPlanDays(userId: string, tx?: DrizzleDb): Promise<PlanDay[]>;
+  listPlanDays(userId: string, tx?: DrizzleDb, latest?: number): Promise<PlanDay[]>;
   upsertPlanDay(userId: string, plan: PlanDay, tx?: DrizzleDb): Promise<void>;
   replaceAllPlanDays(userId: string, plans: readonly PlanDay[], tx?: DrizzleDb): Promise<void>;
 }

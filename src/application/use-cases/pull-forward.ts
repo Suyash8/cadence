@@ -1,3 +1,4 @@
+import { forReplay } from "../replay-payload";
 import {
   ENGINE_VERSION,
   getLocalDateKey,
@@ -95,7 +96,7 @@ export class PullForwardUseCase {
             clientEventId: `ensure_plan:${localDate}`,
             eventType: "plan_build",
             payloadJson: {
-              items: effectiveItems,
+              items: forReplay(effectiveItems),
               track_weights: trackWeights,
               local_date: localDate,
               reason: "ensure_today",

@@ -126,116 +126,116 @@ async function makeContext() {
   });
 }
 
-describe.skipIf(!wasmProbe.configured)("layer 3: the reference solution runs on the wasm judge", () => {
-  it(
-    "asks for entry_fn and reference_solution once a judge exists",
-    { timeout: 120_000 },
-    async () => {
-      process.env.JUDGE_BACKEND = "wasm";
-      const ctx = await makeContext();
-      const { cookie, csrf } = await proUser(ctx, "asks@example.com");
-      let systemPrompt = "";
-      useMockModel(
-        drill("def count_loads(Len, limit):\n    return 0\n"),
-        (payload) => {
+describe.skipIf(!wasmProbe.configured)(
+  "layer 3: the reference solution runs on the wasm judge",
+  () => {
+    it(
+      "asks for entry_fn and reference_solution once a judge exists",
+      { timeout: 120_000 },
+      async () => {
+        process.env.JUDGE_BACKEND = "wasm";
+        const ctx = await makeContext();
+        const { cookie, csrf } = await proUser(ctx, "asks@example.com");
+        let systemPrompt = "";
+        useMockModel(drill("def count_loads(Len, limit):\n    return 0\n"), (payload) => {
           const messages = (payload as { messages?: Array<{ role: string; content: string }> })
             .messages;
           systemPrompt = messages?.find((m) => m.role === "system")?.content ?? "";
-        },
-      );
+        });
 
-      await aiGeneratePostHandler(
-        makeReq(ctx, "/api/ai/generate", {
-          method: "POST",
-          cookie,
-          csrf,
-          body: {
-            mode: "drill_pack",
-            topicName: "Truck loading",
-            targetLanguage: "python",
-            subskillId: ctx.catalog.dag.nodes[0]!.id,
-          },
-        }),
-      );
+        await aiGeneratePostHandler(
+          makeReq(ctx, "/api/ai/generate", {
+            method: "POST",
+            cookie,
+            csrf,
+            body: {
+              mode: "drill_pack",
+              topicName: "Truck loading",
+              targetLanguage: "python",
+              subskillId: ctx.catalog.dag.nodes[0]!.id,
+            },
+          }),
+        );
 
-      expect(systemPrompt).toContain("reference_solution");
-      expect(systemPrompt).toContain("entry_fn");
-    },
-  );
+        expect(systemPrompt).toContain("reference_solution");
+        expect(systemPrompt).toContain("entry_fn");
+      },
+    );
 
-  it(
-    "rejects a drill whose own reference solution fails its own cases",
-    { timeout: 120_000 },
-    async () => {
-      process.env.JUDGE_BACKEND = "wasm";
-      const ctx = await makeContext();
-      const { cookie, csrf } = await proUser(ctx, "fails@example.com");
-      // Returns 0 for both cases, so the generator's own solution cannot pass its own cases.
-      useMockModel(drill("def count_loads(Len, limit):\n    return 0\n"));
+    it(
+      "rejects a drill whose own reference solution fails its own cases",
+      { timeout: 120_000 },
+      async () => {
+        process.env.JUDGE_BACKEND = "wasm";
+        const ctx = await makeContext();
+        const { cookie, csrf } = await proUser(ctx, "fails@example.com");
+        // Returns 0 for both cases, so the generator's own solution cannot pass its own cases.
+        useMockModel(drill("def count_loads(Len, limit):\n    return 0\n"));
 
-      const res = await aiGeneratePostHandler(
-        makeReq(ctx, "/api/ai/generate", {
-          method: "POST",
-          cookie,
-          csrf,
-          body: {
-            mode: "drill_pack",
-            topicName: "Truck loading",
-            targetLanguage: "python",
-            subskillId: ctx.catalog.dag.nodes[0]!.id,
-          },
-        }),
-      );
+        const res = await aiGeneratePostHandler(
+          makeReq(ctx, "/api/ai/generate", {
+            method: "POST",
+            cookie,
+            csrf,
+            body: {
+              mode: "drill_pack",
+              topicName: "Truck loading",
+              targetLanguage: "python",
+              subskillId: ctx.catalog.dag.nodes[0]!.id,
+            },
+          }),
+        );
 
-      expect(res.status).toBe(502);
-      const json = (await res.json()) as { code: string; issues: string[] };
-      expect(json.code).toBe("AI_DRILL_INCONSISTENT");
-      expect(json.issues.join(" ").toLowerCase()).toContain("reference solution");
-    },
-  );
+        expect(res.status).toBe(502);
+        const json = (await res.json()) as { code: string; issues: string[] };
+        expect(json.code).toBe("AI_DRILL_INCONSISTENT");
+        expect(json.issues.join(" ").toLowerCase()).toContain("reference solution");
+      },
+    );
 
-  it(
-    "accepts a drill whose own reference solution passes its own cases",
-    { timeout: 120_000 },
-    async () => {
-      process.env.JUDGE_BACKEND = "wasm";
-      const ctx = await makeContext();
-      const { cookie, csrf } = await proUser(ctx, "passes@example.com");
-      useMockModel(
-        drill(
-          [
-            "def count_loads(Len, limit):",
-            "    total = 0",
-            "    loads = 0",
-            "    for load in Len:",
-            "        if total + load <= limit:",
-            "            total += load",
-            "            loads += 1",
-            "    return loads",
-            "",
-          ].join("\n"),
-        ),
-      );
+    it(
+      "accepts a drill whose own reference solution passes its own cases",
+      { timeout: 120_000 },
+      async () => {
+        process.env.JUDGE_BACKEND = "wasm";
+        const ctx = await makeContext();
+        const { cookie, csrf } = await proUser(ctx, "passes@example.com");
+        useMockModel(
+          drill(
+            [
+              "def count_loads(Len, limit):",
+              "    total = 0",
+              "    loads = 0",
+              "    for load in Len:",
+              "        if total + load <= limit:",
+              "            total += load",
+              "            loads += 1",
+              "    return loads",
+              "",
+            ].join("\n"),
+          ),
+        );
 
-      const res = await aiGeneratePostHandler(
-        makeReq(ctx, "/api/ai/generate", {
-          method: "POST",
-          cookie,
-          csrf,
-          body: {
-            mode: "drill_pack",
-            topicName: "Truck loading",
-            targetLanguage: "python",
-            subskillId: ctx.catalog.dag.nodes[0]!.id,
-          },
-        }),
-      );
+        const res = await aiGeneratePostHandler(
+          makeReq(ctx, "/api/ai/generate", {
+            method: "POST",
+            cookie,
+            csrf,
+            body: {
+              mode: "drill_pack",
+              topicName: "Truck loading",
+              targetLanguage: "python",
+              subskillId: ctx.catalog.dag.nodes[0]!.id,
+            },
+          }),
+        );
 
-      expect(res.status).toBe(200);
-      const text = await res.text();
-      // The solution never leaves the route.
-      expect(text).not.toContain("count_loads(Len, limit)");
-      expect(text).not.toContain("reference_solution");
-    },
-  );
-});
+        expect(res.status).toBe(200);
+        const text = await res.text();
+        // The solution never leaves the route.
+        expect(text).not.toContain("count_loads(Len, limit)");
+        expect(text).not.toContain("reference_solution");
+      },
+    );
+  },
+);

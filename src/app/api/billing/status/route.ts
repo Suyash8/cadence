@@ -1,9 +1,6 @@
 // src/app/api/billing/status/route.ts
 import { PLAN_CATALOG } from "@/domain/engine/entitlements";
-import {
-  getUserEntitlement,
-  listUserInvoices,
-} from "@/infrastructure/billing/entitlement-service";
+import { getUserEntitlement, listUserInvoices } from "@/infrastructure/billing/entitlement-service";
 import { authedJsonResponse, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 

@@ -13,7 +13,7 @@ const EnvSchema = z
     DATABASE_SSL_REJECT_UNAUTHORIZED: BooleanString.optional(),
     PG_POOL_MAX: z.preprocess(
       (v) => (v === "" ? undefined : v),
-      z.coerce.number().int().min(1).max(50).default(10),
+      z.coerce.number().int().min(1).max(50).optional(),
     ),
     TRUSTED_PROXY_HOPS: z.preprocess(
       (v) => (v === "" ? undefined : v),
@@ -21,6 +21,8 @@ const EnvSchema = z
     ),
     APP_URL: z.string().url().default("http://localhost:3000"),
     COOKIE_SECURE: BooleanString.optional(),
+    // Set by the Vercel runtime; used to catch local settings carried into a deployment.
+    VERCEL: z.string().optional(),
     ALLOW_SIGNUP: z.enum(["true", "false", "invite"]).default("true"),
     // Signup trial (14 days of Pro, no card). Off by default: the payment rail is not live yet,
     // and a trial that ends with no way to pay is a dead end. Set to "true" to enable it.
@@ -34,6 +36,27 @@ const EnvSchema = z
           .map((s) => s.trim())
           .filter((s) => s.length > 0),
       ),
+    // Optional integrations. Declared so every variable the app reads is listed in one place.
+    PISTON_PYTHON_VERSION: z.string().optional(),
+    PISTON_CPP_VERSION: z.string().optional(),
+    PISTON_JAVA_VERSION: z.string().optional(),
+    PISTON_GO_VERSION: z.string().optional(),
+    STRIPE_SECRET_KEY: z.string().optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    RAZORPAY_KEY_ID: z.string().optional(),
+    RAZORPAY_KEY_SECRET: z.string().optional(),
+    RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+    RAZORPAY_API_BASE_URL: z.string().optional(),
+    RAZORPAY_PLAN_PRO_MONTHLY_INR: z.string().optional(),
+    RAZORPAY_PLAN_ELITE_MONTHLY_INR: z.string().optional(),
+    CADENCE_SELLER_GSTIN: z.string().optional(),
+    TRANSCRIPT_SIGNING_SECRET: z.string().optional(),
+    REQUIRE_EMAIL_VERIFICATION: z.string().optional(),
+    LOCAL_OWNER_ELITE_BYPASS: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_PROVIDER: z.string().optional(),
+    UPSTASH_REDIS_REST_URL: z.string().optional(),
+    UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
     JUDGE0_URL: z
       .string()
       .default("")
@@ -62,6 +85,13 @@ const EnvSchema = z
   })
   .superRefine((env, ctx) => {
     const isHttpsApp = env.APP_URL.startsWith("https://");
+    if (env.NODE_ENV === "production" && env.VERCEL && !isHttpsApp) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["APP_URL"],
+        message: "APP_URL must be the public https address when deployed on Vercel.",
+      });
+    }
     if (env.NODE_ENV === "production" && isHttpsApp && env.COOKIE_SECURE === false) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

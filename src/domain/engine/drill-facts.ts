@@ -71,9 +71,7 @@ export function parseCase(testCase: GeneratedCaseInput): ParsedCase | null {
   }
   if (input === null || input === undefined) return null;
   const named =
-    !Array.isArray(input) && typeof input === "object"
-      ? (input as Record<string, unknown>)
-      : null;
+    !Array.isArray(input) && typeof input === "object" ? (input as Record<string, unknown>) : null;
   const args = named ? [named] : Array.isArray(input) ? input : [input];
   return { id: testCase.id, args, named, expected };
 }
@@ -84,9 +82,7 @@ export function parseCase(testCase: GeneratedCaseInput): ParsedCase | null {
  * invented.
  */
 export function deriveDrillFacts(testCases: readonly GeneratedCaseInput[]): DrillFacts {
-  const runnableCases = testCases
-    .map(parseCase)
-    .filter((c): c is ParsedCase => c !== null);
+  const runnableCases = testCases.map(parseCase).filter((c): c is ParsedCase => c !== null);
 
   const first = runnableCases.find((c) => c.named) ?? runnableCases[0];
   const inputs: DrillInputFact[] = first?.named
@@ -99,9 +95,11 @@ export function deriveDrillFacts(testCases: readonly GeneratedCaseInput[]): Dril
 
   const example = runnableCases[0]
     ? {
-        input: clip(runnableCases[0].named
-          ? JSON.stringify(runnableCases[0].named)
-          : JSON.stringify(runnableCases[0].args)),
+        input: clip(
+          runnableCases[0].named
+            ? JSON.stringify(runnableCases[0].named)
+            : JSON.stringify(runnableCases[0].args),
+        ),
         expected: clip(JSON.stringify(runnableCases[0].expected)),
       }
     : null;
@@ -109,10 +107,14 @@ export function deriveDrillFacts(testCases: readonly GeneratedCaseInput[]): Dril
   return { inputs, example, runnableCases };
 }
 
-const DEFINITION_VERB = /\b(is|are|denotes|denote|means|represent|represents|stands for|refers to|holds|contains)\b/i;
+const DEFINITION_VERB =
+  /\b(is|are|denotes|denote|means|represent|represents|stands for|refers to|holds|contains)\b/i;
 
 function normaliseSentence(sentence: string): string {
-  return sentence.replace(/^[\s>*_-]+/, "").replace(/^`+|`+$/g, "").trim();
+  return sentence
+    .replace(/^[\s>*_-]+/, "")
+    .replace(/^`+|`+$/g, "")
+    .trim();
 }
 
 /**
@@ -160,7 +162,10 @@ export function stripInputDefinitions(
 }
 
 /** The Inputs / Example blocks, rendered from the case values only. */
-export function buildFactsBlock(facts: DrillFacts): { markdown: string; constraint: string | null } {
+export function buildFactsBlock(facts: DrillFacts): {
+  markdown: string;
+  constraint: string | null;
+} {
   const lines: string[] = [];
   if (facts.inputs.length > 0) {
     lines.push("### Inputs", "");
@@ -170,7 +175,13 @@ export function buildFactsBlock(facts: DrillFacts): { markdown: string; constrai
     lines.push("");
   }
   if (facts.example) {
-    lines.push("### Example 1", "", `Input: \`${facts.example.input}\``, "", `Output: \`${facts.example.expected}\``);
+    lines.push(
+      "### Example 1",
+      "",
+      `Input: \`${facts.example.input}\``,
+      "",
+      `Output: \`${facts.example.expected}\``,
+    );
   }
   const markdown = lines.join("\n").trim();
   const constraint =
@@ -215,13 +226,17 @@ export function checkDrillSelfConsistency(params: {
   for (const input of facts.inputs) {
     const rx = new RegExp(`\\b${input.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
     if (!rx.test(lowered)) {
-      issues.push(`The statement never names the input "${input.name}" that its own test cases use.`);
+      issues.push(
+        `The statement never names the input "${input.name}" that its own test cases use.`,
+      );
     }
   }
 
   const expected = facts.example;
   if (expected && expected.input === expected.expected && facts.runnableCases.length > 0) {
-    issues.push("The first test case expects its own input back, so the drill has no observable result.");
+    issues.push(
+      "The first test case expects its own input back, so the drill has no observable result.",
+    );
   }
 
   return issues;

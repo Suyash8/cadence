@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
 import { GET as bootstrapGetHandler } from "../../src/app/api/bootstrap/route";
 import { GET as planTodayGetHandler } from "../../src/app/api/plan/today/route";
@@ -47,7 +51,11 @@ describe("P0-5: Pre-onboarding workspace fast-path", () => {
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "pre-onb@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "pre-onb@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);

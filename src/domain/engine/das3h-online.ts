@@ -33,9 +33,7 @@ export function createDas3hUserWeights(): Das3hUserWeights {
 
 export function sigmoid(x: number): number {
   const clamped = Math.max(-35, Math.min(35, x));
-  return clamped >= 0
-    ? 1 / (1 + Math.exp(-clamped))
-    : Math.exp(clamped) / (1 + Math.exp(clamped));
+  return clamped >= 0 ? 1 / (1 + Math.exp(-clamped)) : Math.exp(clamped) / (1 + Math.exp(clamped));
 }
 
 export function predictDas3h(

@@ -72,7 +72,11 @@ export function ShortcutCheatsheet({ open, onClose }: { open: boolean; onClose: 
                     {item.chord ? (
                       <KeyChord keys={item.chord} />
                     ) : (
-                      item.keys?.map((k) => <Kbd key={k} hideOnTouch={false}>{k}</Kbd>)
+                      item.keys?.map((k) => (
+                        <Kbd key={k} hideOnTouch={false}>
+                          {k}
+                        </Kbd>
+                      ))
                     )}
                   </span>
                 </div>

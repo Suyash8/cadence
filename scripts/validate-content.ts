@@ -239,6 +239,21 @@ for (const q of mcqDiag) {
   }
 }
 
+// Option order is shuffled per learner; length is the other tell, so cap how often it works.
+{
+  const items = mcqDiag as Array<{ options: string[]; correct_index: number }>;
+  const longest = items.filter((q) =>
+    q.options.every(
+      (o, i) => i === q.correct_index || o.length < q.options[q.correct_index]!.length,
+    ),
+  ).length;
+  if (longest > items.length * 0.35) {
+    errors.push(
+      `mcq-diagnostic.json: the correct option is the longest in ${longest}/${items.length} questions (limit 35%)`,
+    );
+  }
+}
+
 const machineCoding = readJson("content/packs/machine-coding.json").specs ?? [];
 for (const m of machineCoding) {
   if (!m.verified_at) errors.push(`machine-coding.json: ${m.id} missing verified_at`);

@@ -1,7 +1,7 @@
 // src/app/api/execute/route.ts — Remote Code Execution Proxy (Piston v2)
 // Supports Python, C++, Java, Go via self-hosted Piston v2 (PISTON_URL).
 // Starter returns HTTP 402 (use browser WASM Python/SQL); Pro = 50/day, Elite = 250/day.
-import { NextResponse } from "next/server";
+import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
 import { z } from "zod";
 import { canAccessFeature } from "@/domain/engine/entitlements";
 import {
@@ -14,7 +14,13 @@ import {
   probeJudgeBackend,
   resolveJudgeBackend,
 } from "@/infrastructure/sandbox/server-judge";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import {
+  authedJsonResponse,
+  parseJsonBody,
+  enforceApiRateLimit,
+  requireAuth,
+  jsonResponse,
+} from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const ExecuteBodySchema = z
@@ -81,12 +87,19 @@ export async function POST(req: Request): Promise<Response> {
   const auth = await requireAuth(req, ctx, { mutate: true });
   if (!auth.ok) return auth.response;
 
+  const limited = await enforceApiRateLimit(
+    ctx,
+    buildApiRateLimitKey("execute", auth.session.userId),
+    30,
+  );
+  if (limited) return limited;
+
   const parsed = await parseJsonBody(req, ExecuteBodySchema);
   if (!parsed.ok) return parsed.response;
 
   const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
   if (!canAccessFeature(entitlement.tier, "remote_code_sandbox")) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "ENTITLEMENT_REQUIRED",
         requiredTier: "pro",
@@ -95,7 +108,7 @@ export async function POST(req: Request): Promise<Response> {
           "C++, Java and Go run on our servers. Pro includes 50 runs a day, Elite 250. Starter includes Python and SQL in the browser.",
         upgradeUrl: "/pricing",
       },
-      { status: 402 },
+      402,
     );
   }
 
@@ -105,23 +118,23 @@ export async function POST(req: Request): Promise<Response> {
   // The in-process WebAssembly backend has no toolchain, so it can only take Python. Saying so is
   // better than letting the request fall through to a Piston host that is not there.
   if (backend === "wasm" && parsed.data.language !== "python") {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "SANDBOX_LANGUAGE_UNSUPPORTED",
         error: `${parsed.data.language === "cpp" ? "C++" : parsed.data.language === "java" ? "Java" : "Go"} needs a Piston host. This deployment runs Python and SQL in WebAssembly.`,
         languages: ["python"],
       },
-      { status: 503 },
+      503,
     );
   }
 
   if (backend !== "wasm" && !pistonBase) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "SANDBOX_NOT_CONFIGURED",
         error: "Code execution is not set up on this deployment.",
       },
-      { status: 503 },
+      503,
     );
   }
 
@@ -131,14 +144,14 @@ export async function POST(req: Request): Promise<Response> {
     entitlement.remoteRunsLimit,
   );
   if (!quota.allowed) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "DAILY_SANDBOX_LIMIT",
         requiredTier: "elite",
         message: `Daily remote sandbox limit reached (${entitlement.remoteRunsLimit}/${entitlement.remoteRunsLimit}).`,
         upgradeUrl: "/pricing",
       },
-      { status: 402 },
+      402,
     );
   }
 
@@ -178,13 +191,13 @@ export async function POST(req: Request): Promise<Response> {
 
     if (!res.ok) {
       await refundRemoteRun(ctx.db.orm, auth.session.userId);
-      return NextResponse.json(
+      return jsonResponse(
         {
           code: "SANDBOX_UNAVAILABLE",
           error: "Code execution is not set up on this deployment.",
           status: res.status,
         },
-        { status: 502 },
+        502,
       );
     }
 
@@ -208,14 +221,14 @@ export async function POST(req: Request): Promise<Response> {
     });
   } catch {
     await refundRemoteRun(ctx.db.orm, auth.session.userId);
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "SANDBOX_UNREACHABLE",
         error: "Code execution is not set up on this deployment.",
         usedToday: Math.max(0, quota.usedAfter - 1),
         limitToday: entitlement.remoteRunsLimit,
       },
-      { status: 503 },
+      503,
     );
   }
 }

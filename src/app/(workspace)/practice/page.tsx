@@ -387,103 +387,103 @@ function PracticeHubInner() {
             />
           ) : (
             <>
-            <div className="cd-practice-grid grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2 xl:grid-cols-3">
-              {rows.slice(0, visibleSkillCount).map((r) => {
-                const expanded = expandedSkillId === r.node.id;
-                const pct = Math.round(r.pKnown * 100);
-                return (
-                  <Card key={r.node.id} variant="plain" className="cd-practice-skill">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-micro font-bold text-ink-soft">
-                        <span className="cd-badge__dot text-action" aria-hidden="true" />
-                        {r.node.domain === "core_cs" ? "Core CS" : r.node.domain}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {r.node.locked && (
-                          <Badge variant="neutral" className="inline-flex items-center gap-1">
-                            <Lock size={10} aria-hidden="true" />
-                            {r.node.requiredTier === "elite" ? "Elite" : "Pro"}
-                          </Badge>
-                        )}
-                        <Badge
-                          variant={
-                            r.attempts === 0 ? "neutral" : pct >= 70 ? "confirmed" : "provisional"
-                          }
-                        >
-                          {r.attempts === 0 ? "New" : `${pct}%`}
-                        </Badge>
-                      </div>
-                    </div>
-
-                    <div>
-                      <h3 className="m-0 text-h3 text-ink">{r.node.name}</h3>
-                      <p className="m-0 mt-1 text-caption text-ink-soft">{r.node.category}</p>
-                    </div>
-
-                    <div>
-                      <div className="mb-1 flex items-center justify-between text-micro text-ink-muted">
-                        <span>Mastery</span>
-                        <span className="font-mono-tabular">
-                          {r.attempts === 0 ? "Not assessed" : `${pct}%`}
+              <div className="cd-practice-grid grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2 xl:grid-cols-3">
+                {rows.slice(0, visibleSkillCount).map((r) => {
+                  const expanded = expandedSkillId === r.node.id;
+                  const pct = Math.round(r.pKnown * 100);
+                  return (
+                    <Card key={r.node.id} variant="plain" className="cd-practice-skill">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-micro font-bold text-ink-soft">
+                          <span className="cd-badge__dot text-action" aria-hidden="true" />
+                          {r.node.domain === "core_cs" ? "Core CS" : r.node.domain}
                         </span>
+                        <div className="flex items-center gap-1.5">
+                          {r.node.locked && (
+                            <Badge variant="neutral" className="inline-flex items-center gap-1">
+                              <Lock size={10} aria-hidden="true" />
+                              {r.node.requiredTier === "elite" ? "Elite" : "Pro"}
+                            </Badge>
+                          )}
+                          <Badge
+                            variant={
+                              r.attempts === 0 ? "neutral" : pct >= 70 ? "confirmed" : "provisional"
+                            }
+                          >
+                            {r.attempts === 0 ? "New" : `${pct}%`}
+                          </Badge>
+                        </div>
                       </div>
-                      <Progress
-                        value={r.attempts > 0 ? pct : 0}
-                        ariaLabel={`${r.node.name} mastery`}
-                      />
-                    </div>
 
-                    {expanded && (
-                      <div className="border-t border-line pt-3 text-caption text-ink-soft">
-                        {r.attempts > 0
-                          ? `${r.attempts} solves · ${pct}% assessed · ${r.nextReview}`
-                          : "No attempts yet."}
+                      <div>
+                        <h3 className="m-0 text-h3 text-ink">{r.node.name}</h3>
+                        <p className="m-0 mt-1 text-caption text-ink-soft">{r.node.category}</p>
                       </div>
-                    )}
 
-                    <div className="cd-practice-skill__actions flex items-center justify-between gap-2 border-t border-line pt-3 text-micro text-ink-muted">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedSkillId(expanded ? null : r.node.id)}
-                        aria-expanded={expanded}
-                        className="cd-tap-target cursor-pointer border-0 bg-transparent p-0 text-micro text-ink-muted hover:text-ink"
-                      >
-                        {r.attempts === 0 ? "No attempts" : `${r.gapPct}% gap`} · {r.nextReview}
-                      </button>
-                      {r.node.locked ? (
-                        <Button asChild variant="secondary" size="sm">
-                          <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
-                            Preview
-                            <ArrowRight size={14} />
-                          </Link>
-                        </Button>
-                      ) : (
-                        <Button asChild variant="primary" size="sm">
-                          <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
-                            {r.attempts === 0 ? "Start" : "Practice"}
-                            <ArrowRight size={14} />
-                          </Link>
-                        </Button>
+                      <div>
+                        <div className="mb-1 flex items-center justify-between text-micro text-ink-muted">
+                          <span>Mastery</span>
+                          <span className="font-mono-tabular">
+                            {r.attempts === 0 ? "Not assessed" : `${pct}%`}
+                          </span>
+                        </div>
+                        <Progress
+                          value={r.attempts > 0 ? pct : 0}
+                          ariaLabel={`${r.node.name} mastery`}
+                        />
+                      </div>
+
+                      {expanded && (
+                        <div className="border-t border-line pt-3 text-caption text-ink-soft">
+                          {r.attempts > 0
+                            ? `${r.attempts} solves · ${pct}% assessed · ${r.nextReview}`
+                            : "No attempts yet."}
+                        </div>
                       )}
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-            {rows.length > visibleSkillCount && (
-              <div className="mt-4 flex flex-col items-center gap-2 border-t border-line pt-4">
-                <p className="m-0 text-caption text-ink-muted">
-                  Showing {Math.min(visibleSkillCount, rows.length)} of {rows.length} skills
-                </p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setVisibleSkillCount((n) => n + 30)}
-                >
-                  Show 30 more
-                </Button>
+
+                      <div className="cd-practice-skill__actions flex items-center justify-between gap-2 border-t border-line pt-3 text-micro text-ink-muted">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedSkillId(expanded ? null : r.node.id)}
+                          aria-expanded={expanded}
+                          className="cd-tap-target cursor-pointer border-0 bg-transparent p-0 text-micro text-ink-muted hover:text-ink"
+                        >
+                          {r.attempts === 0 ? "No attempts" : `${r.gapPct}% gap`} · {r.nextReview}
+                        </button>
+                        {r.node.locked ? (
+                          <Button asChild variant="secondary" size="sm">
+                            <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
+                              Preview
+                              <ArrowRight size={14} />
+                            </Link>
+                          </Button>
+                        ) : (
+                          <Button asChild variant="primary" size="sm">
+                            <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
+                              {r.attempts === 0 ? "Start" : "Practice"}
+                              <ArrowRight size={14} />
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
+                    </Card>
+                  );
+                })}
               </div>
-            )}
+              {rows.length > visibleSkillCount && (
+                <div className="mt-4 flex flex-col items-center gap-2 border-t border-line pt-4">
+                  <p className="m-0 text-caption text-ink-muted">
+                    Showing {Math.min(visibleSkillCount, rows.length)} of {rows.length} skills
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setVisibleSkillCount((n) => n + 30)}
+                  >
+                    Show 30 more
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </div>

@@ -61,7 +61,9 @@ describe("P1-2: Deterministic queue advancement and deep-link resolution", () =>
     const resolved = resolveDeepLinkedItem({
       requestedItemId: null,
       requestedSkillId: "cs.complexity.big_o",
-      planItems: [{ item_id: "cs.lang.memory_model_1", completed: false, subskills: ["lang.memory_model"] }],
+      planItems: [
+        { item_id: "cs.lang.memory_model_1", completed: false, subskills: ["lang.memory_model"] },
+      ],
       catalogItems: [],
       coreCsCards: [
         { id: "cs.lang.memory_model_1", subskill_id: "lang.memory_model" },

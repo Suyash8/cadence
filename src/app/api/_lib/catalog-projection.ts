@@ -7,10 +7,7 @@
 // spec, public test cases) is not in it: at 240 DSA problems that was 402 KB of the
 // 1,033 KB /api/catalog body, and no surface but the one selected drill ever reads it.
 // /api/content/item serves it for a single id through the same lock rules.
-import {
-  canAccessNodeTier,
-  requiredTierForNodeTier,
-} from "@/domain/engine/entitlements";
+import { resolveNodeAccess } from "@/domain/engine/entitlements";
 import type { ContentCatalogPort } from "@/application";
 import type {
   UserContentEdgeRecord,
@@ -41,43 +38,8 @@ export function buildNodeLockMap(
 ): { lockMap: Map<string, NodeLock>; dagNodes: Array<Record<string, unknown>> } {
   const effectiveDag = catalog.buildEffectiveDag(userNodes, userEdges);
   const nodeList = effectiveDag.nodes;
-  const nodeById = new Map(nodeList.map((n) => [n.id, n]));
-  const depthMemo = new Map<string, number>();
-  const getDepth = (id: string, seen = new Set<string>()): number => {
-    if (depthMemo.has(id)) return depthMemo.get(id)!;
-    if (seen.has(id)) return 0;
-    seen.add(id);
-    const node = nodeById.get(id);
-    if (!node || node.prerequisites.length === 0) {
-      depthMemo.set(id, 0);
-      return 0;
-    }
-    const d = Math.min(
-      5,
-      1 + Math.max(...node.prerequisites.map((p: string) => getDepth(p, seen))),
-    );
-    depthMemo.set(id, d);
-    return d;
-  };
-
-  const lockMap = new Map<string, NodeLock>();
-  let tier1PreviewCount = 0;
-
-  const dagNodes = nodeList.map((node) => {
-    const explicitTier = (node as unknown as { tier?: number }).tier;
-    const tier = typeof explicitTier === "number" ? explicitTier : getDepth(node.id);
-    const isPreview = tier === 1 && tier1PreviewCount < 10;
-    if (tier === 1) tier1PreviewCount++;
-    const allowed = canAccessNodeTier(entitlementTier, tier, isPreview);
-    const reqTier = allowed ? null : requiredTierForNodeTier(tier, isPreview);
-    lockMap.set(node.id, { tier, locked: !allowed, requiredTier: reqTier });
-    return {
-      ...node,
-      tier,
-      locked: !allowed,
-      requiredTier: reqTier,
-    };
-  });
+  const lockMap = resolveNodeAccess(nodeList, entitlementTier);
+  const dagNodes = nodeList.map((node) => ({ ...node, ...lockMap.get(node.id)! }));
 
   return { lockMap, dagNodes };
 }
@@ -127,6 +89,13 @@ export function projectSqlDrills(
     });
 }
 
+function withoutAnswer<T extends { answer?: unknown; key_points?: unknown }>(card: T) {
+  const slim: Partial<T> = { ...card };
+  delete slim.answer;
+  delete slim.key_points;
+  return slim;
+}
+
 export function projectCoreCsCards(
   catalog: ContentCatalogPort,
   userCards: ReadonlyArray<{
@@ -140,11 +109,10 @@ export function projectCoreCsCards(
   return [
     ...catalog.coreCsCards
       .filter((c) => !flaggedIds.includes(c.id))
-      .map((c) => ({
-        ...c,
-        // P1-1: Always include real model answer and rubric checkpoints on Starter so
-        // learners can verify recall honestly; gate volume/extras instead of withholding
-        // the answer key.
+      .map((card) => ({
+        ...withoutAnswer(card),
+        // The answer and checkpoints come from /api/content/item, on every tier: they were
+        // most of the catalog's weight and only the open card shows them.
         locked: false,
         requiredTier: null,
       })),
@@ -154,8 +122,6 @@ export function projectCoreCsCards(
       language: "any" as const,
       difficulty_elo: 1400,
       prompt: c.prompt,
-      answer: c.answer,
-      key_points: [] as string[],
       tags: ["user-bridge"],
       verified_at: null,
       source: "prompt-bridge",
@@ -175,21 +141,14 @@ export function dsaItemContent(
 ): CatalogItemContent | null {
   const problem = catalog.dsaProblems.find((p) => p.id === itemId);
   if (!problem) return null;
-  const raw = problem as unknown as {
-    statement_md?: string;
-    hints?: string[];
-    starter_code?: Record<string, string>;
-    judge_spec?: unknown;
-    test_cases?: Array<Record<string, unknown>>;
-  };
   return {
     id: problem.id,
-    ...(raw.statement_md ? { statement_md: raw.statement_md } : {}),
-    ...(raw.hints && raw.hints.length > 0 ? { hints: raw.hints } : {}),
-    ...(raw.starter_code ? { starter_code: raw.starter_code } : {}),
-    ...(raw.judge_spec ? { judge_spec: raw.judge_spec } : {}),
-    ...(raw.test_cases
-      ? { test_cases: raw.test_cases.filter((tc) => tc.visibility !== "hidden") }
+    ...(problem.statement_md ? { statement_md: problem.statement_md } : {}),
+    ...(problem.hints && problem.hints.length > 0 ? { hints: problem.hints } : {}),
+    ...(problem.starter_code ? { starter_code: problem.starter_code } : {}),
+    ...(problem.judge_spec ? { judge_spec: problem.judge_spec } : {}),
+    ...(problem.test_cases
+      ? { test_cases: problem.test_cases.filter((tc) => tc.visibility !== "hidden") }
       : {}),
   };
 }

@@ -1,13 +1,12 @@
 // src/app/api/billing/razorpay/create/route.ts
 // Creates a Razorpay Order (90-Day UPI Sprint / Yearly Prepaid) or Subscription (Monthly UPI AutoPay).
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   computeGstBreakdown,
   getPlanPriceMinor,
   type BillingCycle,
 } from "@/domain/engine/entitlements";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../../../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth, jsonResponse } from "../../../_lib/http";
 import { resolveAppContext } from "../../../_lib/runtime";
 
 const CreateRazorpaySchema = z
@@ -33,17 +32,20 @@ export async function POST(req: Request): Promise<Response> {
   const keyId = process.env.RAZORPAY_KEY_ID?.trim();
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
   if (!keyId || !keySecret) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "PAYMENTS_NOT_CONFIGURED",
         error: "UPI checkout is not set up on this deployment.",
       },
-      { status: 503 },
+      503,
     );
   }
 
   const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
-  const apiBase = (process.env.RAZORPAY_API_BASE_URL ?? "https://api.razorpay.com").replace(/\/+$/, "");
+  const apiBase = (process.env.RAZORPAY_API_BASE_URL ?? "https://api.razorpay.com").replace(
+    /\/+$/,
+    "",
+  );
 
   try {
     // Monthly INR plans use Razorpay /v1/subscriptions (UPI Autopay e-Mandate)
@@ -53,12 +55,12 @@ export async function POST(req: Request): Promise<Response> {
           ? process.env.RAZORPAY_PLAN_ELITE_MONTHLY_INR?.trim()
           : process.env.RAZORPAY_PLAN_PRO_MONTHLY_INR?.trim();
       if (!planId) {
-        return NextResponse.json(
+        return jsonResponse(
           {
             code: "PAYMENTS_NOT_CONFIGURED",
             error: "The monthly UPI plan is not set up on this deployment.",
           },
-          { status: 503 },
+          503,
         );
       }
       const subRes = await fetch(`${apiBase}/v1/subscriptions`, {
@@ -81,9 +83,9 @@ export async function POST(req: Request): Promise<Response> {
         signal: AbortSignal.timeout(10_000),
       });
       if (!subRes.ok) {
-        return NextResponse.json(
+        return jsonResponse(
           { code: "PAYMENT_PROVIDER_ERROR", error: "Unable to create Razorpay subscription." },
-          { status: 502 },
+          502,
         );
       }
       const sub = (await subRes.json()) as { id: string };
@@ -120,9 +122,9 @@ export async function POST(req: Request): Promise<Response> {
     });
 
     if (!orderRes.ok) {
-      return NextResponse.json(
+      return jsonResponse(
         { code: "PAYMENT_PROVIDER_ERROR", error: "Unable to create Razorpay order right now." },
-        { status: 502 },
+        502,
       );
     }
 
@@ -140,14 +142,14 @@ export async function POST(req: Request): Promise<Response> {
   } catch (err) {
     const isTimeout =
       err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: isTimeout ? "PAYMENT_PROVIDER_TIMEOUT" : "PAYMENT_PROVIDER_UNREACHABLE",
         error: isTimeout
           ? "Razorpay did not respond within 10 seconds. Please try again."
           : "Unable to reach Razorpay right now. Please try again.",
       },
-      { status: isTimeout ? 504 : 502 },
+      isTimeout ? 504 : 502,
     );
   }
 }

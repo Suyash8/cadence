@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  createPedagogyBanditArms,
-  updateLinUcbArm,
-} from "../../src/domain/engine/pedagogy-bandit";
+import { createPedagogyBanditArms, updateLinUcbArm } from "../../src/domain/engine/pedagogy-bandit";
 import {
   computeStudioSignals,
   fatigueFromElapsed,
@@ -66,12 +63,8 @@ describe("studio signals", () => {
       updateLinUcbArm(arms[0]!, [1, 0.95, 0.05, 0.2], 1);
       updateLinUcbArm(arms[2]!, [1, 0.05, 0.95, 0.8], 1);
     }
-    const easy = computeStudioSignals(
-      base({ arms, masteryNorm: 0.95, difficultyNorm: 0.05 }),
-    );
-    const hard = computeStudioSignals(
-      base({ arms, masteryNorm: 0.05, difficultyNorm: 0.95 }),
-    );
+    const easy = computeStudioSignals(base({ arms, masteryNorm: 0.95, difficultyNorm: 0.05 }));
+    const hard = computeStudioSignals(base({ arms, masteryNorm: 0.05, difficultyNorm: 0.95 }));
     expect(hard.pedagogy.ucbScores).not.toEqual(easy.pedagogy.ucbScores);
     expect(easy.pedagogy.armIndex).not.toBe(hard.pedagogy.armIndex);
   });

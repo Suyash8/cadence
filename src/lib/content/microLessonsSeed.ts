@@ -220,7 +220,12 @@ function adaptPackLesson(p: PackMicroLesson): MicroLessonV3 {
         kind: "fill_invariant",
         prompt_md: p.check_probe.question,
         code_snippet: null,
-        options: [p.check_probe.options[0] ?? "", p.check_probe.options[1] ?? "", p.check_probe.options[2] ?? "", p.check_probe.options[3] ?? ""] as [string, string, string, string],
+        options: [
+          p.check_probe.options[0] ?? "",
+          p.check_probe.options[1] ?? "",
+          p.check_probe.options[2] ?? "",
+          p.check_probe.options[3] ?? "",
+        ] as [string, string, string, string],
         correct_index: p.check_probe.correct_index,
         explanation: p.check_probe.explanation,
       },
@@ -263,9 +268,7 @@ export function getMicroLessonForSkill(
     );
   }
   if (domain === "core_cs") {
-    return (
-      PACK_LESSONS.find((l) => l.skill_id === "found.os_process_thread") ?? PACK_LESSONS[0]!
-    );
+    return PACK_LESSONS.find((l) => l.skill_id === "found.os_process_thread") ?? PACK_LESSONS[0]!;
   }
   return (
     PACK_LESSONS.find((l) => l.skill_id === "found.loops_invariants") ?? SEED_MICRO_LESSONS[0]!

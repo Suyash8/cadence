@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { authedJsonResponse, requireAuth } from "../_lib/http";
 import {
@@ -39,7 +40,7 @@ export async function GET(req: Request): Promise<Response> {
     const sqlDrills = projectSqlDrills(ctx.catalog, flaggedIds, lockMap);
     const coreCsCards = projectCoreCsCards(ctx.catalog, userCards, flaggedIds);
 
-    const res = authedJsonResponse(auth, {
+    const body = {
       entitlementTier: entitlement.tier,
       dagNodes,
       items,
@@ -49,7 +50,12 @@ export async function GET(req: Request): Promise<Response> {
       flaggedItemIds: flaggedIds,
       tracks: Object.values(ctx.catalog.tracks),
       loopProfiles: Object.values(ctx.catalog.loopProfiles),
-    });
+    };
+    // Most loads find the catalog unchanged; answer those with headers only.
+    const etag = `"${createHash("sha256").update(JSON.stringify(body)).digest("base64url")}"`;
+    const unchanged = req.headers.get("if-none-match")?.replace(/^W\//, "") === etag;
+    const res = unchanged ? new Response(null, { status: 304 }) : authedJsonResponse(auth, body);
+    res.headers.set("ETag", etag);
     res.headers.set("Cache-Control", "private, max-age=120, stale-while-revalidate=600");
     return res;
   });

@@ -31,7 +31,14 @@ function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
 }
 
-export function Progress({ value, label, ariaLabel, valueLabel, tone = "action", className }: ProgressProps) {
+export function Progress({
+  value,
+  label,
+  ariaLabel,
+  valueLabel,
+  tone = "action",
+  className,
+}: ProgressProps) {
   const pct = clampPercent(value);
 
   return (
@@ -86,7 +93,13 @@ export function CardProgressBar({
   className?: string;
 }) {
   const mapped: ProgressTone =
-    tone === "weak" ? "danger" : tone === "provisional" ? "reward" : tone === "neutral" ? "neutral" : "action";
+    tone === "weak"
+      ? "danger"
+      : tone === "provisional"
+        ? "reward"
+        : tone === "neutral"
+          ? "neutral"
+          : "action";
   const naming = ariaLabel ? { ariaLabel } : { label };
   return <Progress value={valuePct} {...naming} tone={mapped} className={className} />;
 }

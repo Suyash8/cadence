@@ -1,5 +1,4 @@
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { EvidenceTier } from "@/domain/engine";
 import { allowedSubskillsForTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
@@ -19,7 +18,14 @@ import {
   formatTodayPlanPayloadFromState,
   persistTodayPlanCompact,
 } from "@/infrastructure/db/today-plan-compact";
-import { authedJsonResponse, parseJsonBody, requireAuth, serverErrorResponse } from "../_lib/http";
+import {
+  authedJsonResponse,
+  parseJsonBody,
+  requireAuth,
+  serverErrorResponse,
+  jsonResponse,
+} from "../_lib/http";
+import { isOnFirstDrill } from "../_lib/first-loop";
 import { resolveAppContext } from "../_lib/runtime";
 import { ServerTiming } from "../_lib/timing";
 
@@ -48,7 +54,7 @@ const LogAttemptBodySchema = z
   .object({
     clientEventId: z.string().min(1).max(200),
     itemId: z.string().min(1).max(200),
-    subskills: z.array(z.string().min(1)).min(1).optional(),
+    subskills: z.array(z.string().min(1).max(200)).min(1).max(20).optional(),
     archetype: z.string().min(1).optional(),
     difficultyElo: z.number().int().min(800).max(2400).optional(),
     parMinutes: z.number().positive().max(240).optional(),
@@ -61,7 +67,7 @@ const LogAttemptBodySchema = z
       .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
       .nullable()
       .optional(),
-    failureTags: z.array(FailureTagSchema).optional(),
+    failureTags: z.array(FailureTagSchema).max(20).optional(),
     patternCorrect: z.boolean().nullable().optional(),
     tacticArm: z.string().min(1).nullable().optional(),
     sessionId: z.string().min(1).nullable().optional(),
@@ -70,6 +76,7 @@ const LogAttemptBodySchema = z
     // The learner's own rating when it is a miss. It can only ever downgrade a stored PASS to a
     // miss, never upgrade a failed submission to a pass, so it cannot forge evidence.
     selfAssessedMiss: z.boolean().optional(),
+    selfGrade: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
   })
   .strict();
 
@@ -145,12 +152,12 @@ async function handlePost(req: Request): Promise<Response> {
     if (!attemptedItem) {
       endPreflight();
       return timing.apply(
-        NextResponse.json(
+        jsonResponse(
           {
             code: "ITEM_NOT_FOUND",
             error: `Item "${b.itemId}" was not found in the effective catalog.`,
           },
-          { status: 404 },
+          404,
         ),
       );
     }
@@ -159,20 +166,26 @@ async function handlePost(req: Request): Promise<Response> {
     // Starter one full loop before gating, so the same grace applies here.
     const allowedNodes = allowedSubskillsForTier(ctx.catalog.dag, entitlement.tier);
     const blockedNode = attemptedItem.subskills.find((s) => !allowedNodes.has(s));
-    const isFirstDrillGrace = entitlement.tier === "starter" && entitlement.drillsToday === 0;
-    if (blockedNode !== undefined && !isFirstDrillGrace) {
+    if (
+      blockedNode !== undefined &&
+      !(
+        entitlement.tier === "starter" &&
+        entitlement.drillsToday === 0 &&
+        (await isOnFirstDrill(ctx.db.orm, auth.session.userId, b.itemId))
+      )
+    ) {
       const nodeTier =
         (ctx.catalog.dag.nodes.find((n) => n.id === blockedNode) as { tier?: number } | undefined)
           ?.tier ?? 0;
       endPreflight();
       return timing.apply(
-        NextResponse.json(
+        jsonResponse(
           {
             code: "ENTITLEMENT_REQUIRED",
             requiredTier: requiredTierForNodeTier(nodeTier) ?? "pro",
             message: "This drill is part of the Pro curriculum.",
           },
-          { status: 402 },
+          402,
         ),
       );
     }
@@ -263,16 +276,16 @@ async function handlePost(req: Request): Promise<Response> {
     if (entitlement.tier === "starter" && !drillQuota.allowed) {
       endPreflight();
       return timing.apply(
-        NextResponse.json(
+        jsonResponse(
           {
             code: "DAILY_DRILL_LIMIT",
             requiredTier: "pro",
             resetsAtIso: drillQuota.resetsAtIso,
             message:
-              "Starter accounts include 3 logged drills per UTC day. Upgrade to Pro for unlimited daily drills.",
+              "Starter accounts include 3 logged drills per day. Upgrade to Pro for unlimited daily drills.",
             upgradeUrl: "/pricing",
           },
-          { status: 402 },
+          402,
         ),
       );
     }
@@ -289,6 +302,7 @@ async function handlePost(req: Request): Promise<Response> {
       itemId: b.itemId,
       tier: derivedTier,
       solved,
+      ...(b.selfGrade !== undefined ? { selfGrade: b.selfGrade } : {}),
       hintsUsed,
       timed,
       serverVerified,
@@ -364,8 +378,9 @@ async function handlePost(req: Request): Promise<Response> {
         orderedNodeIds: cachedDagOrder.orderedNodeIds,
         prerequisitesByNode: cachedDagOrder.prerequisitesByNode,
       });
-    } catch {
-      // Non-blocking fallback when 0004 CQRS migration is not yet applied
+    } catch (err) {
+      // Non-blocking, but not silent: the transcript reads this state, so a failure shows up there.
+      console.error("[cadence] v3 state sync failed", err instanceof Error ? err.message : err);
       engineV3Sync = null;
     }
 

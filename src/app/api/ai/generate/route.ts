@@ -3,7 +3,6 @@
 // atomic monthly quota reservation/refund, workspace DB persistence, and zero free-bypass preview on 402.
 import { eq } from "drizzle-orm";
 import crypto from "node:crypto";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { compileChoppedFreePrompt } from "@/domain/engine/chopped-free-prompt";
 import { canAccessFeature } from "@/domain/engine/entitlements";
@@ -22,7 +21,7 @@ import {
   deriveDrillFacts,
 } from "@/domain/engine/drill-facts";
 import { executeDsaServerJudge, resolveJudgeBackend } from "@/infrastructure/sandbox/server-judge";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth, jsonResponse } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const GenerateBodySchema = z
@@ -143,7 +142,8 @@ async function judgeReferenceSolution(
   for (const testCases of readings) {
     const result = await executeDsaServerJudge({ language, code, spec, testCases });
     if (result.verdict === "PASS" || result.verdict === "UNCONFIGURED") return null;
-    lastFailure = result.failureSummary ?? `The reference solution failed its own cases (${result.verdict}).`;
+    lastFailure =
+      result.failureSummary ?? `The reference solution failed its own cases (${result.verdict}).`;
   }
 
   return `The generator's reference solution does not pass its own test cases: ${lastFailure}`;
@@ -172,7 +172,7 @@ export async function POST(req: Request): Promise<Response> {
       entitlement.choppedPromptsLimit,
     );
     if (!quota.allowed) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           code: "ENTITLEMENT_REQUIRED",
           requiredTier: "pro",
@@ -181,7 +181,7 @@ export async function POST(req: Request): Promise<Response> {
             "You have used your 2 monthly Starter study prompts. Pro includes 40 generated drills a month.",
           upgradeUrl: "/pricing",
         },
-        { status: 402 },
+        402,
       );
     }
 
@@ -209,7 +209,7 @@ export async function POST(req: Request): Promise<Response> {
 
   if (!canAccessFeature(entitlement.tier, requiredFeature)) {
     // BUG-07: Never leak choppedPromptPreview for free on 402
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "ENTITLEMENT_REQUIRED",
         requiredTier: body.mode === "jd_sprint" ? "elite" : "pro",
@@ -222,26 +222,30 @@ export async function POST(req: Request): Promise<Response> {
               : "Generated drills are included in Pro, 40 a month, and Elite, 150 a month.",
         upgradeUrl: "/pricing",
       },
-      { status: 402 },
+      402,
     );
   }
 
   // BUG-07 & BUG-08: Atomic monthly quota reservation before LLM call
   const aiProvider = createAiProvider();
   if (!aiProvider) {
-    return NextResponse.json(
-      { code: "AI_NOT_CONFIGURED", error: "Generation is not set up on this deployment. No quota was used." },
-      { status: 503 },
+    return jsonResponse(
+      {
+        code: "AI_NOT_CONFIGURED",
+        error: "Generation is not set up on this deployment. No quota was used.",
+      },
+      503,
     );
   }
 
   if (body.mode === "jd_sprint" && !body.jobDescription) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "JD_REQUIRED",
-        message: "A company sprint needs a job description of at least 40 characters. No quota was used.",
+        message:
+          "A company sprint needs a job description of at least 40 characters. No quota was used.",
       },
-      { status: 400 },
+      400,
     );
   }
 
@@ -277,12 +281,12 @@ export async function POST(req: Request): Promise<Response> {
     if (match) resolvedSubskillId = match.id;
   }
   if (!resolvedSubskillId) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "SKILL_REQUIRED",
         message: "Choose the skill this drill belongs to. No quota was used.",
       },
-      { status: 400 },
+      400,
     );
   }
   const subskillId = resolvedSubskillId;
@@ -296,7 +300,7 @@ export async function POST(req: Request): Promise<Response> {
     entitlement.aiGenerationsLimit,
   );
   if (!quota.allowed) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "QUOTA_EXCEEDED",
         requiredTier: "elite",
@@ -304,7 +308,7 @@ export async function POST(req: Request): Promise<Response> {
         message: `You have used all ${entitlement.aiGenerationsLimit} generated drills this month.`,
         upgradeUrl: "/pricing",
       },
-      { status: 402 },
+      402,
     );
   }
 
@@ -316,16 +320,16 @@ export async function POST(req: Request): Promise<Response> {
   const sysPrompt =
     'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}, "test_cases": [{"id": string, "input_json": string, "expected_json": string, "is_sample": boolean}]}. Include at least 2 worked test_cases, keep each hint under 300 characters, keep the title under 90 characters, keep par_minutes between 10 and 45, and keep complexity_target.time / space concise (e.g. "O(n log n)").' +
     (body.mode === "mistake_autopsy"
-      ? ' Honesty rule: never state, quote, or invent learner code, a submission, a LeetCode problem number, or an attempt unless the learner code is quoted verbatim in the input. When no learner code is supplied, say in the prompt that no code was submitted and reason only from the stated miss.'
-      : '') +
+      ? " Honesty rule: never state, quote, or invent learner code, a submission, a LeetCode problem number, or an attempt unless the learner code is quoted verbatim in the input. When no learner code is supplied, say in the prompt that no code was submitted and reason only from the stated miss."
+      : "") +
     (body.mode === "jd_sprint"
       ? ' Also return "plan_hints": an array of 2 to 4 short strings (each under 200 characters) naming what to prioritise this week, ordered most important first.'
-      : '') +
+      : "") +
     // Only asked for when there is something to run them with. Both fields stay inside this route:
     // they are stripped before the bundle is built and never reach the client.
     (judgeConfigured
       ? ' Also return "entry_fn": the name of the function your test cases call, and "reference_solution": a complete solution that defines that function and passes every test case you returned.'
-      : '');
+      : "");
   const truncatedCode = body.userCode ? body.userCode.slice(0, 8000) : "";
   const userPrompt =
     body.mode === "mistake_autopsy"
@@ -347,9 +351,9 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (!llmRes.ok || !llmRes.parsed) {
     await refundAiQuota(ctx.db.orm, auth.session.userId, "direct");
-    return NextResponse.json(
+    return jsonResponse(
       { error: "AI generation upstream failed. Your monthly quota was refunded." },
-      { status: 502 },
+      502,
     );
   }
   let candidate = llmRes.parsed;
@@ -378,12 +382,12 @@ export async function POST(req: Request): Promise<Response> {
   let { facts, issues: consistencyIssues } = await inspect(candidate);
   if (consistencyIssues.length > 0) {
     const repairPrompt = [
-      'Rewrite this drill so that it agrees with itself. Fix every problem below and keep the JSON shape identical:',
+      "Rewrite this drill so that it agrees with itself. Fix every problem below and keep the JSON shape identical:",
       ...consistencyIssues.map((issue) => `- ${issue}`),
-      '',
-      'Current output:',
+      "",
+      "Current output:",
       JSON.stringify(candidate).slice(0, 6000),
-    ].join('\n');
+    ].join("\n");
     const retry = await callAiStructured(aiProvider, sysPrompt, repairPrompt);
     if (retry.ok && retry.parsed) {
       candidate = retry.parsed;
@@ -404,7 +408,7 @@ export async function POST(req: Request): Promise<Response> {
         timestamp: new Date().toISOString(),
       }),
     );
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "AI_DRILL_INCONSISTENT",
         error:
@@ -412,7 +416,7 @@ export async function POST(req: Request): Promise<Response> {
         issues: consistencyIssues,
         requestId,
       },
-      { status: 502 },
+      502,
     );
   }
 
@@ -426,7 +430,9 @@ export async function POST(req: Request): Promise<Response> {
   // Inputs and Example blocks built from the cases. The parts that must be true come from the
   // cases, so a mislabel in the prose cannot survive into them.
   const safeStatement = assembleStatement(
-    statementRaw.length >= 24 ? statementRaw : `${statementRaw} Solve the problem described in the title.`,
+    statementRaw.length >= 24
+      ? statementRaw
+      : `${statementRaw} Solve the problem described in the title.`,
     facts,
   ).slice(0, 4000);
   const factsBlock = buildFactsBlock(facts);
@@ -500,14 +506,14 @@ export async function POST(req: Request): Promise<Response> {
         timestamp: new Date().toISOString(),
       }),
     );
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "AI_OUTPUT_INVALID",
         error: "The model's output did not pass validation. Your monthly quota was refunded.",
         issues,
         requestId,
       },
-      { status: 502 },
+      502,
     );
   }
 

@@ -206,7 +206,9 @@ export function isAiConfigured(env: Record<string, string | undefined> = process
   return Boolean((env.AI_API_KEY ?? env.GEMINI_API_KEY ?? "").trim());
 }
 
-export function isTranscriptConfigured(env: Record<string, string | undefined> = process.env): boolean {
+export function isTranscriptConfigured(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
   return Boolean((env.TRANSCRIPT_SIGNING_SECRET ?? env.SESSION_SECRET ?? "").trim());
 }
 
@@ -231,13 +233,9 @@ export function createAiProvider(
   }
 
   const defaultBaseUrl =
-    provider === "openai"
-      ? "https://api.openai.com/v1"
-      : "https://api.z.ai/api/paas/v4";
+    provider === "openai" ? "https://api.openai.com/v1" : "https://api.z.ai/api/paas/v4";
   const baseUrl = (env.AI_BASE_URL ?? defaultBaseUrl).trim();
-  const model = (
-    env.AI_MODEL ?? (provider === "openai" ? "gpt-4o-mini" : "glm-5.3-flash")
-  ).trim();
+  const model = (env.AI_MODEL ?? (provider === "openai" ? "gpt-4o-mini" : "glm-5.3-flash")).trim();
   const rawEffort = (env.AI_REASONING_EFFORT ?? "low").trim().toLowerCase();
   const reasoningEffort =
     rawEffort === "off" || rawEffort === "low" || rawEffort === "medium" || rawEffort === "high"

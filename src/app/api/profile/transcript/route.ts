@@ -1,13 +1,10 @@
 // src/app/api/profile/transcript/route.ts — Verifiable Skill Transcript PDF (zero simulation on request path)
 import { createHmac } from "node:crypto";
-import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import { canAccessFeature } from "@/domain/engine/entitlements";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { buildSinglePagePdf } from "@/infrastructure/billing/pdf-builder";
-import { userEngineStateV3 } from "@/infrastructure/db/schema";
 import { computeMeasurementSummary } from "@/lib/ux/measurement";
-import { requireAuth, serverErrorResponse } from "../../_lib/http";
+import { requireAuth, serverErrorResponse, jsonResponse } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 export async function GET(req: Request): Promise<Response> {
@@ -18,7 +15,7 @@ export async function GET(req: Request): Promise<Response> {
 
     const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
     if (!canAccessFeature(entitlement.tier, "verified_skill_transcript")) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           code: "ENTITLEMENT_REQUIRED",
           requiredTier: "elite",
@@ -26,33 +23,18 @@ export async function GET(req: Request): Promise<Response> {
           message: "Transcript PDF export is part of Elite.",
           upgradeUrl: "/pricing",
         },
-        { status: 402 },
+        402,
       );
     }
 
     const signingSecret = process.env.TRANSCRIPT_SIGNING_SECRET ?? process.env.SESSION_SECRET;
     if (!signingSecret) {
-      return NextResponse.json(
-        { error: "Transcript signing secret is not configured." },
-        { status: 503 },
-      );
+      return jsonResponse({ error: "Transcript signing secret is not configured." }, 503);
     }
 
     const skills = await ctx.uow.withTransaction(async (repos) => {
       return repos.skills.getAllSkills(auth.session.userId);
     });
-
-    // Optional projection read (non-blocking if v3 row is not initialized yet)
-    await ctx.db.orm
-      .select({
-        confirmedCount: userEngineStateV3.confirmedCount,
-        overallMasteryBp: userEngineStateV3.overallMasteryBp,
-        streakDays: userEngineStateV3.streakDays,
-      })
-      .from(userEngineStateV3)
-      .where(eq(userEngineStateV3.userId, auth.session.userId))
-      .limit(1)
-      .catch(() => []);
 
     // Only include skills confirmed via verified T1 evidence (never self-reported synced solves).
     const confirmed = skills.filter(

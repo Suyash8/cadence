@@ -65,13 +65,16 @@ function ResetPasswordInner() {
           </h1>
           <p className="m-0 text-caption text-ink-soft">
             {token
-              ? "Choose a new password, at least 10 characters. This signs out every other session."
+              ? "Choose a new password, at least 8 characters. This signs out every other session."
               : "Enter your email and we will send a link that works once."}
           </p>
         </div>
 
         {error && (
-          <div role="alert" className="border-l-2 border-action pl-3 py-1 text-caption text-action-text">
+          <div
+            role="alert"
+            className="border-l-2 border-action pl-3 py-1 text-caption text-action-text"
+          >
             {error}
           </div>
         )}
@@ -88,7 +91,7 @@ function ResetPasswordInner() {
               label="New password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              minLength={10}
+              minLength={8}
               required
             />
             <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full">

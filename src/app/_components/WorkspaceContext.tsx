@@ -1,5 +1,6 @@
 "use client";
 
+import { flushRatings, OUTBOX_PREFIX } from "@/lib/ux/outbox";
 import {
   createContext,
   useCallback,
@@ -16,7 +17,7 @@ import {
   reportCatalogCacheMiss,
   writeCatalogCache,
 } from "@/lib/ux/catalog-cache";
-import { apiFetch, setCsrfToken } from "./api-client";
+import { apiFetch, setCsrfToken, SESSION_EXPIRED_EVENT } from "./api-client";
 import type { SqlDrillSpec } from "./sql-runner-utils";
 
 export interface AuthMeResponse {
@@ -83,6 +84,7 @@ export interface PlanFsrsCardDto {
   due_ms: number;
   scheduled_days: number;
   state: string;
+  last_review_ms?: number | null;
 }
 
 export interface PlanTodayResponse {
@@ -135,6 +137,9 @@ export interface CatalogItemContent {
   starter_code?: Record<string, string>;
   judge_spec?: CatalogItemDto["judge_spec"];
   test_cases?: CatalogItemDto["test_cases"];
+  /** Recall cards only. */
+  answer?: string;
+  key_points?: string[];
 }
 
 // One map for the whole session: selecting back and forth must not refetch a statement.
@@ -158,8 +163,9 @@ export interface CoreCsCardDto {
   language: "any" | "python" | "cpp" | "java" | "go";
   difficulty_elo: number;
   prompt: string;
-  answer: string;
-  key_points: string[];
+  /** Absent from the index; see CatalogItemContent. */
+  answer?: string;
+  key_points?: string[];
   tags: string[];
   verified_at: string | null;
   source: string;
@@ -205,6 +211,31 @@ export interface BootstrapResponse extends AuthMeResponse {
     recentFailures: Record<string, unknown>;
   };
   catalogVersion?: string;
+}
+
+const DRAFT_PREFIXES = ["cadence-code:", "cadence-notes:"];
+const DRAFT_OWNER_KEY = "cadence-draft-owner";
+
+/** Drafts are kept per browser, so they are dropped when a different account signs in. */
+function purgeOtherUsersDrafts(userId: string): void {
+  try {
+    const owner = window.localStorage.getItem(DRAFT_OWNER_KEY);
+    if (owner && owner !== userId) {
+      for (let i = window.localStorage.length - 1; i >= 0; i--) {
+        const k = window.localStorage.key(i);
+        if (k && DRAFT_PREFIXES.some((p) => k.startsWith(p))) window.localStorage.removeItem(k);
+      }
+    }
+    for (let i = window.localStorage.length - 1; i >= 0; i--) {
+      const k = window.localStorage.key(i);
+      if (k?.startsWith(OUTBOX_PREFIX) && k !== OUTBOX_PREFIX + userId) {
+        window.localStorage.removeItem(k);
+      }
+    }
+    window.localStorage.setItem(DRAFT_OWNER_KEY, userId);
+  } catch {
+    // Storage is optional.
+  }
 }
 
 interface WorkspaceContextValue {
@@ -268,6 +299,13 @@ export function WorkspaceProvider({
   const [me, setMe] = useState<AuthMeResponse | null>(null);
   const [bootstrapMeta, setBootstrapMeta] = useState<WorkspaceContextValue["bootstrapMeta"]>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onExpired = () => authFailRef.current();
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
   const [catalog, setCatalog] = useState<CatalogPayload | null>(null);
   const [planToday, setPlanToday] = useState<PlanTodayResponse | null>(null);
   const [planLoading, setPlanLoading] = useState(false);
@@ -304,6 +342,12 @@ export function WorkspaceProvider({
   const refreshMe = useCallback(async (): Promise<BootstrapResponse | null> => {
     // Single-roundtrip CQRS bootstrap hydration (< 35ms P95) replacing legacy /api/auth/me waterfall
     const res = await apiFetch<BootstrapResponse>("/api/bootstrap");
+    // Only a 401 means signed out. A server error or a dropped connection must not look like one.
+    if (!res.ok && res.status !== 401) {
+      setLoadError(res.error ?? "Couldn't load your workspace.");
+      setAuthLoading(false);
+      return null;
+    }
     if (!res.ok || !res.data || !res.data.profile) {
       setMe(null);
       setBootstrapMeta(null);
@@ -311,6 +355,8 @@ export function WorkspaceProvider({
       authFailRef.current();
       return null;
     }
+    setLoadError(null);
+    purgeOtherUsersDrafts(res.data.userId);
     setCsrfToken(res.data.csrfToken);
     setBootstrapMeta({
       ...(res.data.stateVersion !== undefined ? { stateVersion: res.data.stateVersion } : {}),
@@ -335,7 +381,8 @@ export function WorkspaceProvider({
   }, []);
 
   const refreshCatalog = useCallback(async (): Promise<CatalogPayload | null> => {
-    const res = await apiFetch<CatalogPayload>("/api/catalog");
+    // "revalidate" lets the browser send If-None-Match and reuse its copy on a 304.
+    const res = await apiFetch<CatalogPayload>("/api/catalog", { revalidate: true });
     if (res.ok && res.data) {
       setCatalog(res.data);
       return res.data;
@@ -410,9 +457,7 @@ export function WorkspaceProvider({
             if (fresh && boot.catalogVersion) {
               // The size budget and the failure path live in catalog-cache: a write that is
               // skipped or refused now says so instead of disappearing into a catch.
-              reportCatalogCacheMiss(
-                writeCatalogCache(boot.userId, boot.catalogVersion, fresh),
-              );
+              reportCatalogCacheMiss(writeCatalogCache(boot.userId, boot.catalogVersion, fresh));
             }
           }),
         );
@@ -496,6 +541,20 @@ export function WorkspaceProvider({
     });
   }, []);
 
+  const outboxUserId = me?.userId;
+  useEffect(() => {
+    if (!outboxUserId) return;
+    const flush = async () => {
+      const { sent } = await flushRatings(window.localStorage, outboxUserId, (url, body) =>
+        apiFetch(url, { method: "POST", body }),
+      );
+      if (sent > 0) await refreshPlan();
+    };
+    void flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [outboxUserId, refreshPlan]);
+
   const updateMeProfile = useCallback((patch: Partial<AuthMeResponse["profile"]>) => {
     setMe((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...patch } } : prev));
   }, []);
@@ -515,7 +574,7 @@ export function WorkspaceProvider({
     try {
       for (let i = window.localStorage.length - 1; i >= 0; i--) {
         const k = window.localStorage.key(i);
-        if (k && k.startsWith("cadence-bandit-")) {
+        if (k && (k.startsWith("cadence-bandit-") || DRAFT_PREFIXES.some((p) => k.startsWith(p)))) {
           window.localStorage.removeItem(k);
         }
       }
@@ -606,5 +665,27 @@ export function WorkspaceProvider({
     ],
   );
 
-  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+  return (
+    <WorkspaceContext.Provider value={value}>
+      {loadError && !me ? (
+        <div role="alert" className="mx-auto max-w-105 space-y-3 px-4 py-16 text-center">
+          <p className="m-0 text-body text-ink">{loadError}</p>
+          <button
+            type="button"
+            className="min-h-11 rounded-sm border border-line-strong px-4 text-caption text-ink"
+            onClick={() => {
+              setLoadError(null);
+              setAuthLoading(true);
+              void refreshMe();
+              void refreshCatalog();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        children
+      )}
+    </WorkspaceContext.Provider>
+  );
 }

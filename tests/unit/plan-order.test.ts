@@ -71,9 +71,7 @@ describe("Item 6: Deterministic queue ordering and stored positions", () => {
       { nowMs: () => 1_700_000_000_000 },
     );
     expect(res.plan.items.length).toBeGreaterThan(0);
-    expect(res.plan.items.map((i) => i.position)).toEqual(
-      res.plan.items.map((_, idx) => idx),
-    );
+    expect(res.plan.items.map((i) => i.position)).toEqual(res.plan.items.map((_, idx) => idx));
   });
 
   it("produces the exact same item_id sequence on repeated calls with the same state and clock", () => {
@@ -81,9 +79,7 @@ describe("Item 6: Deterministic queue ordering and stored positions", () => {
     const weights = loaded.tracks["swe-generalist"]?.interview_weights ?? {};
     const first = buildDailyPlan(makeFreshState(), dag, items, weights, "2026-12-22", clock);
     const second = buildDailyPlan(makeFreshState(), dag, items, weights, "2026-12-22", clock);
-    expect(first.plan.items.map((i) => i.item_id)).toEqual(
-      second.plan.items.map((i) => i.item_id),
-    );
+    expect(first.plan.items.map((i) => i.item_id)).toEqual(second.plan.items.map((i) => i.item_id));
   });
 
   it("yields more than one distinct priority_value across mixed-difficulty/par items", () => {
@@ -101,13 +97,97 @@ describe("Item 6: Deterministic queue ordering and stored positions", () => {
 
   it("orderPlanItems produces identical order across 20 deterministic shuffles", () => {
     const sample: PlanItem[] = [
-      { item_id: "c1", subskills: ["s1"], block: "core", badge: "CORE", expected_minutes: 20, difficulty_elo: 1400, priority_value: 0.05, mandatory: true, completed: false, is_hard_prereq: false, position: 0 },
-      { item_id: "c2", subskills: ["s2"], block: "core", badge: "CORE", expected_minutes: 15, difficulty_elo: 1500, priority_value: 0.05, mandatory: true, completed: false, is_hard_prereq: false, position: 1 },
-      { item_id: "r1", subskills: ["s3"], block: "recall", badge: "FSRS-DUE", expected_minutes: 5, difficulty_elo: 1200, priority_value: 0.8, mandatory: true, completed: false, is_hard_prereq: false, position: 2 },
-      { item_id: "v1", subskills: ["s4"], block: "verify_remedial", badge: "REMEDIAL", expected_minutes: 10, difficulty_elo: 1300, priority_value: 0.1, mandatory: true, completed: false, is_hard_prereq: false, position: 3 },
-      { item_id: "t1", subskills: ["s5"], block: "timed_stretch", badge: "CORE", expected_minutes: 30, difficulty_elo: 1900, priority_value: 0.03, mandatory: false, completed: false, is_hard_prereq: false, position: 4 },
-      { item_id: "r_done", subskills: ["s6"], block: "recall", badge: "FSRS-DUE", expected_minutes: 5, difficulty_elo: 1100, priority_value: 0.9, mandatory: true, completed: true, is_hard_prereq: false, position: 5 },
-      { item_id: "c0", subskills: ["s7"], block: "core", badge: "CORE", expected_minutes: 20, difficulty_elo: 1400, priority_value: 0.05, mandatory: true, completed: false, is_hard_prereq: false, position: 6 },
+      {
+        item_id: "c1",
+        subskills: ["s1"],
+        block: "core",
+        badge: "CORE",
+        expected_minutes: 20,
+        difficulty_elo: 1400,
+        priority_value: 0.05,
+        mandatory: true,
+        completed: false,
+        is_hard_prereq: false,
+        position: 0,
+      },
+      {
+        item_id: "c2",
+        subskills: ["s2"],
+        block: "core",
+        badge: "CORE",
+        expected_minutes: 15,
+        difficulty_elo: 1500,
+        priority_value: 0.05,
+        mandatory: true,
+        completed: false,
+        is_hard_prereq: false,
+        position: 1,
+      },
+      {
+        item_id: "r1",
+        subskills: ["s3"],
+        block: "recall",
+        badge: "FSRS-DUE",
+        expected_minutes: 5,
+        difficulty_elo: 1200,
+        priority_value: 0.8,
+        mandatory: true,
+        completed: false,
+        is_hard_prereq: false,
+        position: 2,
+      },
+      {
+        item_id: "v1",
+        subskills: ["s4"],
+        block: "verify_remedial",
+        badge: "REMEDIAL",
+        expected_minutes: 10,
+        difficulty_elo: 1300,
+        priority_value: 0.1,
+        mandatory: true,
+        completed: false,
+        is_hard_prereq: false,
+        position: 3,
+      },
+      {
+        item_id: "t1",
+        subskills: ["s5"],
+        block: "timed_stretch",
+        badge: "CORE",
+        expected_minutes: 30,
+        difficulty_elo: 1900,
+        priority_value: 0.03,
+        mandatory: false,
+        completed: false,
+        is_hard_prereq: false,
+        position: 4,
+      },
+      {
+        item_id: "r_done",
+        subskills: ["s6"],
+        block: "recall",
+        badge: "FSRS-DUE",
+        expected_minutes: 5,
+        difficulty_elo: 1100,
+        priority_value: 0.9,
+        mandatory: true,
+        completed: true,
+        is_hard_prereq: false,
+        position: 5,
+      },
+      {
+        item_id: "c0",
+        subskills: ["s7"],
+        block: "core",
+        badge: "CORE",
+        expected_minutes: 20,
+        difficulty_elo: 1400,
+        priority_value: 0.05,
+        mandatory: true,
+        completed: false,
+        is_hard_prereq: false,
+        position: 6,
+      },
     ];
 
     const baselineIds = orderPlanItems(sample).map((i) => i.item_id);

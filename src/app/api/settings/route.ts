@@ -1,3 +1,4 @@
+import { isValidTimeZone } from "../_lib/timezone";
 import { z } from "zod";
 import { ENGINE_VERSION } from "@/domain/engine";
 import { packSkillStates } from "@/infrastructure/codec/packed-skill-state";
@@ -21,15 +22,6 @@ const SettingsPatchSchema = z
     target_company_code: z.number().int().min(0).max(10).optional(),
   })
   .strict();
-
-function isValidTimeZone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export async function GET(req: Request): Promise<Response> {
   const ctx = await resolveAppContext(req);

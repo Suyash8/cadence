@@ -1,9 +1,10 @@
 // src/app/api/capabilities/route.ts — Reports which optional paid integrations are configured on this instance.
+import { isSignupTrialEnabled, TRIAL_DURATION_DAYS } from "@/domain/engine/entitlements";
 import {
-  isSignupTrialEnabled,
-  TRIAL_DURATION_DAYS,
-} from "@/domain/engine/entitlements";
-import { createAiProvider, isAiConfigured, isTranscriptConfigured } from "@/infrastructure/ai/provider";
+  createAiProvider,
+  isAiConfigured,
+  isTranscriptConfigured,
+} from "@/infrastructure/ai/provider";
 import { probeJudgeBackend } from "@/infrastructure/sandbox/server-judge";
 import { jsonResponse } from "../_lib/http";
 

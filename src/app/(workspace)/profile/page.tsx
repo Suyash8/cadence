@@ -10,10 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
 import { SegmentedTabs } from "@/components/ui/Tabs";
-import {
-  BKT_CONSTANTS,
-  LOOP_PROFILES,
-} from "@/domain/engine";
+import { BKT_CONSTANTS, LOOP_PROFILES } from "@/domain/engine";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import type { MeasurementSummary } from "@/lib/ux/measurement";
 import { apiFetch } from "../../_components/api-client";
@@ -175,7 +172,10 @@ export default function ProfileReadinessPage() {
     [templateId],
   );
 
-  const skillNameMap = useMemo(() => new Map((catalog?.dagNodes ?? []).map((n) => [n.id, n.name])), [catalog?.dagNodes]);
+  const skillNameMap = useMemo(
+    () => new Map((catalog?.dagNodes ?? []).map((n) => [n.id, n.name])),
+    [catalog?.dagNodes],
+  );
 
   const skillNodes = useMemo(() => {
     const byId = new Map((data?.skills ?? []).map((s) => [s.id, s]));
@@ -183,7 +183,12 @@ export default function ProfileReadinessPage() {
       const s = byId.get(node.id);
       return {
         skillId: node.id,
-        domain: node.domain === "dsa" ? ("DSA" as const) : node.domain === "sql" ? ("SQL" as const) : ("CS" as const),
+        domain:
+          node.domain === "dsa"
+            ? ("DSA" as const)
+            : node.domain === "sql"
+              ? ("SQL" as const)
+              : ("CS" as const),
         pKnown: s ? s.p_mastery : BKT_CONSTANTS.P_INIT,
       };
     });
@@ -197,10 +202,7 @@ export default function ProfileReadinessPage() {
         Math.round(((serverSim.overall_ci95.upper - serverSim.overall_ci95.lower) / 2) * 100),
       )
     : null;
-  const topLevers = useMemo(
-    () => data?.sensitivity ?? [],
-    [data?.sensitivity],
-  );
+  const topLevers = useMemo(() => data?.sensitivity ?? [], [data?.sensitivity]);
 
   const domainBreakdown = useMemo(() => {
     const domains: Array<{ key: "DSA" | "SQL" | "CS"; label: string }> = [
@@ -226,8 +228,12 @@ export default function ProfileReadinessPage() {
       byDate.set(p.local_date, p.completed_minutes);
     }
     const today = new Date();
-    const cells: Array<{ date: string; minutes: number; level: 0 | 1 | 2 | 3 | 4; grace: boolean }> =
-      [];
+    const cells: Array<{
+      date: string;
+      minutes: number;
+      level: 0 | 1 | 2 | 3 | 4;
+      grace: boolean;
+    }> = [];
     for (let i = 111; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
@@ -257,7 +263,9 @@ export default function ProfileReadinessPage() {
   const assessedCount = data?.measurement?.assessedSkillCount ?? data?.calibratedSkillCount ?? null;
   const streak = planToday?.summary?.streakDays;
   const track = catalog.tracks.find((entry) => entry.id === me?.profile.track_id)?.name;
-  const language = me ? { python: "Python", cpp: "C++", java: "Java", go: "Go" }[me.profile.target_language] : null;
+  const language = me
+    ? { python: "Python", cpp: "C++", java: "Java", go: "Go" }[me.profile.target_language]
+    : null;
   const activeDays = heatmapCells.filter((cell) => cell.minutes > 0).length;
 
   return (
@@ -310,7 +318,9 @@ export default function ProfileReadinessPage() {
         <dl className="cd-profile-summary__metrics">
           <div>
             <dt>Pass odds</dt>
-            <dd className="text-action-text">{serverPassPct === null ? "Not assessed" : `${serverPassPct}%`}</dd>
+            <dd className="text-action-text">
+              {serverPassPct === null ? "Not assessed" : `${serverPassPct}%`}
+            </dd>
           </div>
           {typeof streak === "number" && (
             <div>
@@ -342,7 +352,7 @@ export default function ProfileReadinessPage() {
           <div>
             <h2 className="m-0 text-h3 text-ink">{WORKSPACE_COPY["prof.odds.label"]}</h2>
             <p className="m-0 mt-1 text-caption text-ink-soft">
-              {activeTemplate.description} Computed on our server from your solve history.
+              {activeTemplate.description} Based on what you have solved.
             </p>
           </div>
           {data?.evidenceStatus !== "calibrated" || !data?.simulation ? (
@@ -356,7 +366,9 @@ export default function ProfileReadinessPage() {
               </div>
               <div className="space-y-3">
                 <div className="text-h3 font-semibold tracking-tight text-ink">
-                  Odds appear at {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} assessed skills
+                  Odds appear at{" "}
+                  {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} assessed
+                  skills
                 </div>
                 {(data?.measurement?.verifiedSkillCount ?? 0) > 0 && (
                   <div className="text-caption text-ink-soft">
@@ -365,9 +377,7 @@ export default function ProfileReadinessPage() {
                 )}
                 {data?.measurement?.meanAssessedMasteryPct === null ||
                 data?.measurement?.meanAssessedMasteryPct === undefined ? (
-                  <div className="text-caption text-ink-muted">
-                    No skills assessed yet
-                  </div>
+                  <div className="text-caption text-ink-muted">No skills assessed yet</div>
                 ) : (
                   <div className="text-caption text-ink-soft">
                     Assessed mastery:{" "}
@@ -409,9 +419,7 @@ export default function ProfileReadinessPage() {
                   color="var(--brand-fill)"
                   label={`Pass odds: ${serverPassPct ?? 0}%`}
                 >
-                  <span className="type-kpi-xl text-ink">
-                    {serverPassPct ?? 0}%
-                  </span>
+                  <span className="type-kpi-xl text-ink">{serverPassPct ?? 0}%</span>
                   <span className="font-mono text-micro text-ink-muted">Pass odds</span>
                 </MasteryRing>
 
@@ -456,7 +464,9 @@ export default function ProfileReadinessPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="m-0 text-h3 text-ink">Pass odds by round</h2>
             {isStarterGated ? (
-              <Badge variant="neutral"><Lock size={11} aria-hidden="true" /> Pro</Badge>
+              <Badge variant="neutral">
+                <Lock size={11} aria-hidden="true" /> Pro
+              </Badge>
             ) : (
               <span className="font-mono text-micro text-ink-muted">
                 {serverSim
@@ -468,7 +478,9 @@ export default function ProfileReadinessPage() {
 
           {isStarterGated ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-sunk p-4">
-              <p className="m-0 text-caption text-ink-soft">Round-by-round pass odds are a Pro feature.</p>
+              <p className="m-0 text-caption text-ink-soft">
+                Round-by-round pass odds are a Pro feature.
+              </p>
               <Button
                 variant="secondary"
                 size="sm"
@@ -501,9 +513,7 @@ export default function ProfileReadinessPage() {
                     key={round.round_id}
                     className="flex h-full flex-col items-center justify-end gap-1.5"
                   >
-                    <span className="font-mono text-micro tabular-nums text-ink-muted">
-                      {pct}%
-                    </span>
+                    <span className="font-mono text-micro tabular-nums text-ink-muted">{pct}%</span>
                     <div
                       className="w-full max-w-13 rounded-t-sm transition-all duration-200"
                       style={{
@@ -521,7 +531,9 @@ export default function ProfileReadinessPage() {
             </div>
           ) : (
             <div className="flex h-30 items-center justify-center rounded-sm border border-dashed border-line bg-sunk/40 px-4 text-center text-caption text-ink-muted">
-              Round-by-round odds appear once {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} skills have recorded attempts.
+              Round-by-round odds appear once{" "}
+              {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} skills have
+              recorded attempts.
             </div>
           )}
 
@@ -575,11 +587,11 @@ export default function ProfileReadinessPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="type-micro">Last 16 weeks</div>
-              <h2 className="type-h3 m-0 mt-0.5 text-ink">
-                Consistency
-              </h2>
+              <h2 className="type-h3 m-0 mt-0.5 text-ink">Consistency</h2>
             </div>
-            <Badge variant="neutral">{activeDays} active {activeDays === 1 ? "day" : "days"}</Badge>
+            <Badge variant="neutral">
+              {activeDays} active {activeDays === 1 ? "day" : "days"}
+            </Badge>
           </div>
 
           <div className="overflow-x-auto pb-1">
@@ -598,7 +610,9 @@ export default function ProfileReadinessPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-micro text-ink-muted">
-            <span>A missed day does not reset anything. Overdue skills go back into the queue first.</span>
+            <span>
+              A missed day does not reset anything. Overdue skills go back into the queue first.
+            </span>
             <span className="flex items-center gap-1 font-mono-tabular text-micro">
               Less
               {[0, 1, 2, 3, 4].map((lv) => (
@@ -630,9 +644,7 @@ export default function ProfileReadinessPage() {
             />
           ) : (
             <div className="space-y-3">
-              <h2 className="type-h3 m-0 text-ink">
-                {WORKSPACE_COPY["prof.circadian.title"]}
-              </h2>
+              <h2 className="type-h3 m-0 text-ink">{WORKSPACE_COPY["prof.circadian.title"]}</h2>
               <div className="space-y-2">
                 {circadianBins
                   .filter((b) => b.n > 0)
@@ -664,9 +676,7 @@ export default function ProfileReadinessPage() {
         <Card as="section" className="cd-profile-panel lg:col-span-12">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="type-h3 m-0 mt-0.5 text-ink">
-                {WORKSPACE_COPY["prof.traps.title"]}
-              </h2>
+              <h2 className="type-h3 m-0 mt-0.5 text-ink">{WORKSPACE_COPY["prof.traps.title"]}</h2>
             </div>
           </div>
 

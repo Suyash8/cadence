@@ -27,10 +27,18 @@ export interface CadenceDb {
   close(): Promise<void>;
 }
 
+function withoutSslParams(databaseUrl: string): string {
+  const url = new URL(databaseUrl);
+  url.searchParams.delete("sslmode");
+  url.searchParams.delete("uselibpqcompat");
+  return url.toString();
+}
+
 export function createPostgresDb(databaseUrl: string, options: PostgresDbOptions = {}): CadenceDb {
   const isServerless = Boolean(options.serverless);
   const poolConfig: PoolConfig = {
-    connectionString: databaseUrl,
+    // sslmode in the URL overrides the ssl options below, silently turning verification off.
+    connectionString: options.sslCa?.trim() ? withoutSslParams(databaseUrl) : databaseUrl,
     max: options.max ?? (isServerless ? 1 : 10),
     connectionTimeoutMillis: isServerless ? 3_000 : 5_000,
     idleTimeoutMillis: isServerless ? 1_000 : 30_000,

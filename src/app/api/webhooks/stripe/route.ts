@@ -1,6 +1,6 @@
 // src/app/api/webhooks/stripe/route.ts
 // Raw-body timing-safe HMAC-SHA256 Stripe global webhook handler (bypasses CSRF, atomic idempotency).
-import { NextResponse } from "next/server";
+import { jsonResponse } from "../../_lib/http";
 import {
   type BillingCycle,
   type CurrencyCode,
@@ -28,6 +28,10 @@ interface StripeWebhookEvent {
       id?: string;
       customer?: string;
       subscription?: string;
+      invoice?: string;
+      payment_intent?: string;
+      amount?: number;
+      amount_refunded?: number;
       amount_total?: number;
       amount_paid?: number;
       currency?: string;
@@ -52,14 +56,14 @@ export async function POST(req: Request): Promise<Response> {
   const secret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
 
   if (!verifyStripeSignature(rawBody, signature, secret)) {
-    return NextResponse.json({ error: "Invalid Stripe signature" }, { status: 400 });
+    return jsonResponse({ error: "Invalid Stripe signature" }, 400);
   }
 
   let event: StripeWebhookEvent;
   try {
     event = JSON.parse(rawBody) as StripeWebhookEvent;
   } catch {
-    return NextResponse.json({ error: "Malformed JSON payload" }, { status: 400 });
+    return jsonResponse({ error: "Malformed JSON payload" }, 400);
   }
 
   const eventType = event.type ?? "unknown";
@@ -88,23 +92,17 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const tier: "pro" | "elite" =
-    meta.tier === "elite" ? "elite" : meta.tier === "pro" ? "pro" : fallbackTier ?? "pro";
+    meta.tier === "elite" ? "elite" : meta.tier === "pro" ? "pro" : (fallbackTier ?? "pro");
   const cycleRaw = meta.billing_cycle ?? meta.billingCycle ?? fallbackCycle ?? "monthly";
   const billingCycle: BillingCycle =
     cycleRaw === "sprint_90d" || cycleRaw === "yearly" ? cycleRaw : "monthly";
   const currency: CurrencyCode = obj?.currency?.toUpperCase() === "INR" ? "INR" : "USD";
   const paidMinor = obj?.amount_total ?? obj?.amount_paid ?? 0;
 
-  if (
-    userId &&
-    (eventType === "checkout.session.completed" || eventType === "invoice.paid")
-  ) {
+  if (userId && (eventType === "checkout.session.completed" || eventType === "invoice.paid")) {
     const expectedMinor = getPlanPriceMinor(tier, currency, billingCycle);
     if (paidMinor < expectedMinor) {
-      return NextResponse.json(
-        { error: "AMOUNT_MISMATCH", paidMinor, expectedMinor },
-        { status: 400 },
-      );
+      return jsonResponse({ error: "AMOUNT_MISMATCH", paidMinor, expectedMinor }, 400);
     }
   }
 
@@ -125,7 +123,9 @@ export async function POST(req: Request): Promise<Response> {
     async (tx) => {
       if (!userId) return;
       if (eventType === "checkout.session.completed" || eventType === "invoice.paid") {
-        const paymentId = obj?.id ?? eventId;
+        // One payment, one id: a subscription's checkout session names the same invoice that
+        // invoice.paid carries, so the second event is recognised as a duplicate.
+        const paymentId = obj?.invoice ?? obj?.payment_intent ?? obj?.id ?? eventId;
         const alreadyCredited = await hasInvoiceForPayment(tx, "stripe", paymentId);
         if (!alreadyCredited) {
           await activatePaidEntitlement(tx, {
@@ -147,15 +147,23 @@ export async function POST(req: Request): Promise<Response> {
       } else if (eventType === "customer.subscription.deleted") {
         await markEntitlementCanceled(tx, userId);
       } else if (eventType === "charge.refunded" || eventType === "charge.dispute.created") {
-        if (obj?.id) await markInvoiceRefunded(tx, "stripe", obj.id);
+        const partial =
+          eventType === "charge.refunded" &&
+          obj?.amount !== undefined &&
+          obj.amount_refunded !== undefined &&
+          obj.amount_refunded < obj.amount;
+        if (partial) return;
+        for (const id of [obj?.invoice, obj?.payment_intent]) {
+          if (id) await markInvoiceRefunded(tx, "stripe", id);
+        }
         await markEntitlementRefunded(tx, userId);
       }
     },
   );
 
   if (!isNew) {
-    return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
+    return jsonResponse({ ok: true, duplicate: true }, 200);
   }
 
-  return NextResponse.json({ ok: true, eventType }, { status: 200 });
+  return jsonResponse({ ok: true, eventType }, 200);
 }

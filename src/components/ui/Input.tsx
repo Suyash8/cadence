@@ -92,7 +92,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {!isPassword && trailingSlot && <div className="cd-field__trailing">{trailingSlot}</div>}
         </div>
         {invalid ? (
-          <p id={`${inputId}-error`} role="alert" className="cd-field__message cd-field__message--error">
+          <p
+            id={`${inputId}-error`}
+            role="alert"
+            className="cd-field__message cd-field__message--error"
+          >
             <AlertCircle size={14} aria-hidden="true" />
             <span>{errorText}</span>
           </p>

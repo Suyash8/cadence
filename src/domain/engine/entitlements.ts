@@ -328,20 +328,59 @@ export const STARTER_PREVIEW_NODE_COUNT = 10;
  * The DAG nodes a plan tier may be scheduled. One rule, used by the diagnostic's first plan and by
  * every later day, so a plan never offers a node the learner cannot open.
  */
+export interface NodeAccess {
+  tier: number;
+  locked: boolean;
+  requiredTier: ReturnType<typeof requiredTierForNodeTier> | null;
+}
+
+/**
+ * Which skills a plan tier opens. The one definition used by the catalog, the judge, the attempt
+ * log and the planner. A node without an explicit tier takes its prerequisite depth.
+ */
+export function resolveNodeAccess(
+  nodes: ReadonlyArray<{ id: string; tier?: number; prerequisites?: readonly string[] }>,
+  planTier: PlanTier,
+): Map<string, NodeAccess> {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const memo = new Map<string, number>();
+  const depth = (id: string, seen: Set<string>): number => {
+    const known = memo.get(id);
+    if (known !== undefined) return known;
+    if (seen.has(id)) return 0;
+    seen.add(id);
+    const prerequisites = byId.get(id)?.prerequisites ?? [];
+    const d =
+      prerequisites.length === 0
+        ? 0
+        : Math.min(5, 1 + Math.max(...prerequisites.map((p) => depth(p, seen))));
+    memo.set(id, d);
+    return d;
+  };
+
+  const access = new Map<string, NodeAccess>();
+  let tier1PreviewCount = 0;
+  for (const node of nodes) {
+    const tier = typeof node.tier === "number" ? node.tier : depth(node.id, new Set());
+    const isPreview = tier === 1 && tier1PreviewCount < STARTER_PREVIEW_NODE_COUNT;
+    if (tier === 1) tier1PreviewCount += 1;
+    const allowed = canAccessNodeTier(planTier, tier, isPreview);
+    access.set(node.id, {
+      tier,
+      locked: !allowed,
+      requiredTier: allowed ? null : requiredTierForNodeTier(tier, isPreview),
+    });
+  }
+  return access;
+}
+
 export function allowedSubskillsForTier(
-  dag: { nodes: ReadonlyArray<{ id: string }> },
+  dag: { nodes: ReadonlyArray<{ id: string; tier?: number; prerequisites?: readonly string[] }> },
   planTier: PlanTier,
 ): Set<string> {
   const allowed = new Set<string>();
-  let tier1PreviewCount = 0;
-  for (const node of dag.nodes) {
-    const explicitTier = (node as { tier?: number }).tier;
-    const tier = typeof explicitTier === "number" ? explicitTier : 0;
-    const isPreview = tier === 1 && tier1PreviewCount < STARTER_PREVIEW_NODE_COUNT;
-    if (tier === 1) tier1PreviewCount += 1;
-    if (canAccessNodeTier(planTier, tier, isPreview)) {
-      allowed.add(node.id);
-    }
+  for (const [id, access] of resolveNodeAccess(dag.nodes, planTier)) {
+    if (!access.locked) allowed.add(id);
   }
   return allowed;
 }

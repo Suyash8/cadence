@@ -10,7 +10,13 @@ export interface KbdProps extends React.HTMLAttributes<HTMLElement> {
   hideOnTouch?: boolean;
 }
 
-export function Kbd({ active = false, hideOnTouch = true, className, children, ...props }: KbdProps) {
+export function Kbd({
+  active = false,
+  hideOnTouch = true,
+  className,
+  children,
+  ...props
+}: KbdProps) {
   return (
     <kbd
       aria-hidden="true"

@@ -265,9 +265,7 @@ export function PhaseTimer({
               }}
             >
               {ph.label}
-              {mins > 0 && (
-                <span className="font-mono-tabular text-micro opacity-75">{mins}m</span>
-              )}
+              {mins > 0 && <span className="font-mono-tabular text-micro opacity-75">{mins}m</span>}
             </button>
           );
         })}

@@ -22,9 +22,7 @@ describe("Block 1: Today hook order, crash copy, 500 request IDs & migration gua
     for (const relPath of pages) {
       const content = fs.readFileSync(path.join(process.cwd(), relPath), "utf8");
       const lines = content.split("\n");
-      const skeletonIdx = lines.findIndex(
-        (l) => l.includes("Skeleton") && l.includes("return"),
-      );
+      const skeletonIdx = lines.findIndex((l) => l.includes("Skeleton") && l.includes("return"));
       expect(skeletonIdx, `${relPath} should have skeleton return`).toBeGreaterThan(-1);
       const afterLines = lines.slice(skeletonIdx + 1);
       const hookAfter = afterLines.find((l) =>
@@ -87,16 +85,10 @@ describe("Block 1: Today hook order, crash copy, 500 request IDs & migration gua
       // Copy existing migrations + add one unapplied migration to prove drift detection
       for (const f of fs.readdirSync(path.join(process.cwd(), "drizzle"))) {
         if (f.endsWith(".sql")) {
-          fs.copyFileSync(
-            path.join(process.cwd(), "drizzle", f),
-            path.join(tmpMigrations, f),
-          );
+          fs.copyFileSync(path.join(process.cwd(), "drizzle", f), path.join(tmpMigrations, f));
         }
       }
-      fs.writeFileSync(
-        path.join(tmpMigrations, "9999_unapplied_test.sql"),
-        "SELECT 1;\n",
-      );
+      fs.writeFileSync(path.join(tmpMigrations, "9999_unapplied_test.sql"), "SELECT 1;\n");
 
       const driftCheck = await checkPendingMigrations(db, tmpMigrations);
       expect(driftCheck.pending).toEqual(["9999_unapplied_test.sql"]);

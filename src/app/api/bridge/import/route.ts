@@ -2,11 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { assertSafePlainMarkdown, extractAndHealJson } from "@/domain/engine/bridge-ingest-v2";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
-import {
-  userContentCards,
-  userContentItems,
-  userContentNodes,
-} from "@/infrastructure/db/schema";
+import { userContentCards, userContentItems, userContentNodes } from "@/infrastructure/db/schema";
 import { ContentBundleV2Schema } from "@/lib/schemas/content-v3";
 import {
   authedJsonResponse,
@@ -86,7 +82,11 @@ export async function POST(req: Request): Promise<Response> {
     if (forbidden) {
       return authedJsonResponse(
         auth,
-        { ok: false, errors: [`Forbidden key "${forbidden}" detected.`], autoFixes: healed.autoFixes },
+        {
+          ok: false,
+          errors: [`Forbidden key "${forbidden}" detected.`],
+          autoFixes: healed.autoFixes,
+        },
         400,
       );
     }

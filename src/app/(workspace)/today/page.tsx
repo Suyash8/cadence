@@ -1,6 +1,14 @@
 "use client";
 
 import {
+  AutopsyDrawers,
+  type AutopsyMiss,
+  type AutopsyResult,
+  type AutopsyTarget,
+} from "./AutopsyDrawers";
+import { enqueueRating, type OutboxEntry } from "@/lib/ux/outbox";
+import dynamic from "next/dynamic";
+import {
   ArrowRight,
   BookOpen,
   Check,
@@ -27,7 +35,6 @@ import { PatternPlaybookView } from "@/components/studio/PatternPlaybookView";
 import { PeakEndModal } from "@/components/studio/PeakEndModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
 import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
 import { MasteryRing } from "@/components/ui/Progress";
@@ -49,7 +56,7 @@ import { deriveConsoleState, type ConsoleState } from "@/lib/ux/console-state";
 import { computeFsrsPreviews, type FsrsGrade, type FsrsPreviewOption } from "@/lib/ux/fsrsPreview";
 import { advanceQueue, resolveDeepLinkedItem } from "@/lib/ux/queueNavigator";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
-import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
+import type { EditorLanguage } from "../../_components/CodeEditor";
 import { getPatternPlaybook } from "../../_components/pattern-playbooks";
 import { SessionClock } from "../../_components/SessionClock";
 import { StudioSkeleton } from "../../_components/Skeleton";
@@ -58,6 +65,12 @@ import { useToast } from "../../_components/ToastProvider";
 import { explainPlanItemReason, formatNextReview } from "../../_components/ui-labels";
 import { useWorkspace, type CatalogItemContent } from "../../_components/WorkspaceContext";
 import { Card } from "@/components/ui/Card";
+
+// The editor and its language packs are only needed once a coding drill is on screen.
+const CodeEditor = dynamic(() => import("../../_components/CodeEditor").then((m) => m.CodeEditor), {
+  ssr: false,
+  loading: () => <div className="h-full min-h-80" aria-busy="true" />,
+});
 
 interface AttemptFeedbackPayload {
   duplicate: boolean;
@@ -74,19 +87,6 @@ interface AttemptFeedbackPayload {
     }>;
     nextReviewDays: number | null;
   };
-}
-
-interface AutopsyTarget {
-  skillId: string;
-  skillName: string;
-  topic: string;
-  userCode?: string;
-  difficultyLabel?: "easy" | "medium" | "hard";
-}
-
-interface AutopsyMiss extends AutopsyTarget {
-  itemId: string;
-  itemTitle: string;
 }
 
 function getStarterCode(lang: EditorLanguage, title: string, entryFn?: string): string {
@@ -139,7 +139,10 @@ function TodayStudioInner() {
   const [sandboxConfigured, setSandboxConfigured] = useState<boolean>(false);
   const [sandboxBackend, setSandboxBackend] = useState<string | null>(null);
 
+  const signedIn = Boolean(me);
   useEffect(() => {
+    // Signed out, this can only answer 401.
+    if (!signedIn) return;
     let active = true;
     apiFetch<{
       backend?: string;
@@ -161,7 +164,7 @@ function TodayStudioInner() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [signedIn]);
 
   // Code buffer + 400ms localStorage autosave
   const [codeBuffer, setCodeBuffer] = useState("");
@@ -232,20 +235,7 @@ function TodayStudioInner() {
   useEffect(() => {
     if (requestedAutopsy) setAutopsyPickerOpen(true);
   }, [requestedAutopsy]);
-  const [autopsyResult, setAutopsyResult] = useState<{
-    bundle: {
-      bundle_version: 2;
-      prompt_id: string;
-      dsa_problems: Array<{
-        id: string;
-        title: string;
-        statement_md: string;
-        constraints: string[];
-      }>;
-    };
-    hints: string[];
-    complexityTarget: { time: string; space: string };
-  } | null>(null);
+  const [autopsyResult, setAutopsyResult] = useState<AutopsyResult | null>(null);
 
   // Strict Mode, Micro-Lesson & Guided Skeleton state (Deltas 01, 03, 07)
   const [strictMode, setStrictMode] = useState(false);
@@ -430,8 +420,8 @@ function TodayStudioInner() {
   const [itemContent, setItemContent] = useState<Record<string, CatalogItemContent>>({});
   useEffect(() => {
     if (!selectedItemId) return;
-    const base = catalogItemMap.get(selectedItemId);
-    if (!base || base.domain !== "dsa") return;
+    const isCard = catalog?.coreCsCards.some((c) => c.id === selectedItemId);
+    if (!isCard && catalogItemMap.get(selectedItemId)?.domain !== "dsa") return;
     if (itemContent[selectedItemId]) return;
     let alive = true;
     void fetchItemContent(selectedItemId).then((content) => {
@@ -442,7 +432,7 @@ function TodayStudioInner() {
     return () => {
       alive = false;
     };
-  }, [catalogItemMap, fetchItemContent, itemContent, selectedItemId]);
+  }, [catalog?.coreCsCards, catalogItemMap, fetchItemContent, itemContent, selectedItemId]);
 
   const activeCatalogItem = useMemo(() => {
     if (!selectedItemId) return undefined;
@@ -457,11 +447,18 @@ function TodayStudioInner() {
     !activeCatalogItem ||
     activeCatalogItem.domain !== "dsa" ||
     Boolean(selectedItemId && itemContent[selectedItemId]);
-  const activeCoreCsCard = useMemo(
-    () =>
-      selectedItemId ? (catalog?.coreCsCards.find((c) => c.id === selectedItemId) ?? null) : null,
-    [catalog?.coreCsCards, selectedItemId],
-  );
+  const activeCoreCsCard = useMemo(() => {
+    const card = selectedItemId
+      ? catalog?.coreCsCards.find((c) => c.id === selectedItemId)
+      : undefined;
+    if (!card) return null;
+    const extra = itemContent[card.id];
+    return {
+      ...card,
+      answer: extra?.answer ?? "Loading the model answer…",
+      key_points: extra?.key_points ?? [],
+    };
+  }, [catalog?.coreCsCards, itemContent, selectedItemId]);
   const activeSqlDrill = useMemo(
     () =>
       selectedItemId ? (catalog?.sqlDrills.find((d) => d.id === selectedItemId) ?? null) : null,
@@ -580,15 +577,8 @@ function TodayStudioInner() {
 
   const activeFsrsCard = selectedItemId ? (planToday?.cards?.[selectedItemId] ?? null) : null;
   const fsrsOptions = useMemo(
-    () =>
-      computeFsrsPreviews({
-        stability: activeFsrsCard && activeFsrsCard.stability > 0 ? activeFsrsCard.stability : 0.5,
-        difficulty:
-          activeFsrsCard && activeFsrsCard.difficulty > 0 ? activeFsrsCard.difficulty : 5.0,
-        reps: activeFsrsCard?.reps ?? 0,
-        lapses: activeFsrsCard?.lapses ?? 0,
-      }),
-    [activeFsrsCard],
+    () => computeFsrsPreviews(activeFsrsCard, { hintsUsed: Math.min(2, hintsUnlockedCount) }),
+    [activeFsrsCard, hintsUnlockedCount],
   );
 
   const earliestNextReviewIso = useMemo(() => {
@@ -1258,6 +1248,8 @@ function TodayStudioInner() {
     pushToast({ title: "Added to Practice", tone: "success" });
   }, [autopsyResult, autopsySaving, pushToast, refreshCatalog]);
 
+  const attemptEventIdsRef = useRef(new Map<string, string>());
+
   const handleCommitFsrs = useCallback(
     async (grade: FsrsGrade) => {
       if (!selectedItemId || busy || recordedItemId === selectedItemId) return;
@@ -1324,44 +1316,86 @@ function TodayStudioInner() {
         void refreshPlan();
       };
 
-      // For Core CS flashcards, record a server-side unverified recall submission first (T3)
+      // With no network the rating stays on screen and goes to this browser's outbox.
+      const keepForLater = (entry: OutboxEntry): boolean => {
+        if (!me?.userId || !enqueueRating(window.localStorage, me.userId, entry)) return false;
+        attemptEventIdsRef.current.delete(itemId);
+        setBusy(false);
+        setRecordedItemId(itemId);
+        pendingGradeRef.current = false;
+        setFrozenFsrs(null);
+        setShowFsrs(false);
+        setPendingGrade(null);
+        settleToast({
+          title: `Rated ${gradeLabel}. Saved on this device.`,
+          description: "It will be sent when you're back online.",
+          tone: "neutral",
+        });
+        return true;
+      };
+      let clientEventId = attemptEventIdsRef.current.get(itemId);
+      if (!clientEventId) {
+        clientEventId = makeClientEventId("studio");
+        attemptEventIdsRef.current.set(itemId, clientEventId);
+      }
+
+      const attemptBody = {
+        clientEventId,
+        itemId,
+        elapsedMinutes: Math.max(1, Math.round(elapsedSecRef.current / 60)),
+        tacticArm: `linucb_arm_${pedagogySelection.armIndex}`,
+        failureTags: solved ? [] : ["wrong_pattern"],
+        // Rating a code drill a miss is the learner's own call, and it has to be recorded even
+        // when a stored submission for the drill passed: without this the server reads the
+        // submission and writes a pass, so the miss never reaches the review queue.
+        selfAssessedMiss: !solved,
+        selfGrade: grade,
+      };
+      // The rating is stored as a submission first and /api/attempts derives the outcome from
+      // it. If that first write fails, stop here: carrying on would record a miss.
+      let submissionBody: Record<string, unknown> | null = null;
       if (activeCoreCsCard) {
-        await apiFetch("/api/judge/submit", {
-          method: "POST",
-          body: {
-            itemId,
-            language: "core_cs",
-            code: "self-recall",
-            hintsUsed: Math.min(2, hintsUnlockedCount),
-            selfReportedPassed: solved,
-          },
-        });
+        submissionBody = { language: "core_cs", code: "self-recall", selfReportedPassed: solved };
       } else if (!solved && !runOutput.isSubmitRun && sandboxConfigured) {
-        // Logging a DSA miss without a prior submit: submit current buffer server-side when a sandbox exists
-        await apiFetch("/api/judge/submit", {
-          method: "POST",
-          body: {
-            itemId,
-            language: editorLang,
-            code: codeBuffer || "# incomplete",
-            hintsUsed: Math.min(2, hintsUnlockedCount),
-          },
-        });
+        // Logging a DSA miss without a prior submit: submit the current buffer when a sandbox exists
+        submissionBody = { language: editorLang, code: codeBuffer || "# incomplete" };
       } else if (!sandboxConfigured && editorLang !== "sql") {
-        // No judge here, so the rating on the bar is the only evidence there will be. It has to be
-        // recorded as a submission or /api/attempts derives a miss from its absence and writes a
-        // failure against a drill the learner just said they solved. Server stores it unverified,
-        // so it can only ever be T3 evidence.
-        await apiFetch("/api/judge/submit", {
+        // No judge here, so the rating is the only evidence there will be. The server stores it
+        // unverified, so it can only ever be T3 evidence.
+        submissionBody = {
+          language: editorLang,
+          code: codeBuffer || "# not run",
+          selfReportedPassed: solved,
+        };
+      }
+      // A miss needs no stored submission, so a failure to judge it does not block recording it.
+      if (submissionBody) {
+        const sub = await apiFetch<{ message?: string }>("/api/judge/submit", {
           method: "POST",
           body: {
             itemId,
-            language: editorLang,
-            code: codeBuffer || "# not run",
             hintsUsed: Math.min(2, hintsUnlockedCount),
-            selfReportedPassed: solved,
+            ...submissionBody,
           },
         });
+        // Offline: stop here, or the attempt could be recorded without its submission.
+        const submission = {
+          itemId,
+          hintsUsed: Math.min(2, hintsUnlockedCount),
+          ...submissionBody,
+        };
+        if (sub.status === 0 && keepForLater({ submission, attempt: attemptBody })) return;
+        if (!sub.ok && solved) {
+          setBusy(false);
+          rollback(sub.error ?? "Couldn't save that rating. Rate it again.");
+          if (sub.status === 402) {
+            setDailyLimitModal({
+              open: true,
+              message: sub.data?.message ?? "This drill is part of the Pro curriculum.",
+            });
+          }
+          return;
+        }
       }
 
       // Optimistic queue progress update
@@ -1375,30 +1409,23 @@ function TodayStudioInner() {
         }
       >("/api/attempts", {
         method: "POST",
-        body: {
-          clientEventId: makeClientEventId("studio"),
-          itemId,
-          elapsedMinutes: Math.max(1, Math.round(elapsedSecRef.current / 60)),
-          tacticArm: `linucb_arm_${pedagogySelection.armIndex}`,
-          failureTags: solved ? [] : ["wrong_pattern"],
-          // Rating a code drill a miss is the learner's own call, and it has to be recorded even
-          // when a stored submission for the drill passed: without this the server reads the
-          // submission and writes a pass, so the miss never reaches the review queue.
-          selfAssessedMiss: !solved,
-        },
+        body: attemptBody,
       });
+      if (res.status === 0 && keepForLater({ submission: null, attempt: attemptBody })) {
+        return;
+      }
       setBusy(false);
 
       if (res.status === 402) {
         rollback(
           res.data?.message ??
-            "Starter includes 3 drills a day, resetting at 00:00 UTC. Pro removes the cap.",
+            "Starter includes 3 drills a day, resetting when your study day rolls over. Pro removes the cap.",
         );
         setDailyLimitModal({
           open: true,
           message:
             res.data?.message ??
-            "Starter includes 3 drills a day, resetting at 00:00 UTC. Pro removes the cap.",
+            "Starter includes 3 drills a day, resetting when your study day rolls over. Pro removes the cap.",
         });
         return;
       }
@@ -1433,8 +1460,15 @@ function TodayStudioInner() {
         return;
       }
 
+      attemptEventIdsRef.current.delete(itemId);
       const nextReviewDays = res.data?.feedback?.nextReviewDays;
-      const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Review scheduled";
+      // Sub-day steps are reported as one day by the server; say what the button said.
+      const preview = fsrsOptions.find((o) => o.grade === grade)?.intervalText ?? "";
+      const nextText = /^\d+[mh]$/.test(preview)
+        ? `Next review in ${preview}`
+        : nextReviewDays
+          ? formatNextReview(nextReviewDays)
+          : "Review scheduled";
       setRecordedItemId(itemId);
       pendingGradeRef.current = false;
       setFrozenFsrs(null);
@@ -1500,6 +1534,7 @@ function TodayStudioInner() {
       busy,
       codeBuffer,
       editorLang,
+      me?.userId,
       hintsUnlockedCount,
       optimisticCompletePlanItem,
       revertOptimisticCompletePlanItem,
@@ -2620,135 +2655,20 @@ function TodayStudioInner() {
         pulling={pullingBonus}
       />
 
-      {/* AI Mistake Autopsy — the discoverable entry point (works even for a miss from an
-          earlier item, so the feature is reachable without knowing it exists) */}
-      <Drawer
-        open={autopsyPickerOpen}
-        onClose={() => setAutopsyPickerOpen(false)}
-        title="AI Mistake Autopsy"
-        subtitle="Turn a miss into a targeted fix drill"
-        width={420}
-        modal
-      >
-        <div className="space-y-4 text-caption leading-normal text-ink-soft">
-          <p className="m-0">
-            Pick a miss and Cadence generates a drill on the exact skill that slipped, with the fix
-            pattern, progressive hints, and complexity targets. Add it straight to Practice.
-          </p>
-          {autopsyMiss ? (
-            <div className="space-y-2 rounded-sm border border-action bg-sunk p-3">
-              <div className="type-micro text-action-text">Just missed</div>
-              <div className="text-caption font-semibold text-ink">{autopsyMiss.itemTitle}</div>
-              <div className="text-caption text-ink-muted">{autopsyMiss.skillName}</div>
-              <Button
-                variant="primary"
-                size="sm"
-                loading={autopsyBusy}
-                disabled={autopsyBusy}
-                onClick={() => void handleRunAutopsy(autopsyMiss)}
-              >
-                Run autopsy on this miss
-              </Button>
-            </div>
-          ) : null}
-          {recentMissSkills.length > 0 ? (
-            <div className="space-y-2">
-              <div className="type-micro text-ink-muted">Recent misses</div>
-              {recentMissSkills.map((row) => (
-                <button
-                  key={row.skillId}
-                  type="button"
-                  onClick={() =>
-                    void handleRunAutopsy({
-                      skillId: row.skillId,
-                      skillName: row.skillName,
-                      topic: row.skillName,
-                    })
-                  }
-                  className="flex w-full items-center justify-between gap-2 rounded-sm border border-line bg-sunk px-3 py-2 text-left hover:border-line-strong hover:bg-sunk cursor-pointer"
-                >
-                  <span className="min-w-0 truncate font-medium text-ink">{row.skillName}</span>
-                  <span className="shrink-0 font-mono text-micro text-ink-muted">
-                    {row.tag.replace(/_/g, " ")} ·{" "}
-                    {row.daysAgo === 0 ? "today" : `${row.daysAgo}d ago`}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {!autopsyMiss && recentMissSkills.length === 0 ? (
-            <div className="rounded-md border border-line bg-sunk px-4 py-4">
-              <p className="m-0 text-caption font-semibold text-ink">Nothing to autopsy yet</p>
-              <p className="m-0 mt-1 text-caption leading-normal text-ink-soft">
-                Grade a drill or a recall card <strong>Again</strong>, or tap &quot;I don&apos;t
-                know&quot;, and it shows up here.
-              </p>
-            </div>
-          ) : null}
-          <p className="m-0 text-micro text-ink-muted">
-            Mistake autopsies are included in Pro, 40 a month, and Elite, 150 a month.
-          </p>
-        </div>
-      </Drawer>
-
-      {/* AI Mistake Autopsy Drawer */}
-      <Drawer
-        open={autopsyDrawerOpen}
-        onClose={() => setAutopsyDrawerOpen(false)}
-        title={autopsyResult?.bundle.dsa_problems[0]?.title ?? "Mistake autopsy"}
-        subtitle="A drill for the mistake you just made"
-        width={420}
-        modal
-        footer={
-          <Button
-            variant="primary"
-            className="w-full"
-            loading={autopsySaving}
-            disabled={!autopsyResult || autopsySaving}
-            onClick={() => void handleAddAutopsyToPractice()}
-          >
-            Add to Practice
-          </Button>
-        }
-      >
-        {autopsyWriting && (
-          <div aria-busy="true" className="space-y-3">
-            <span role="status" className="sr-only">
-              Writing your autopsy for {autopsyWriting.skillName}
-            </span>
-            <p className="m-0 text-caption font-medium text-ink">
-              Writing your autopsy for {autopsyWriting.skillName}...
-            </p>
-            <p className="m-0 text-micro text-ink-muted">
-              {autopsyWriting.topic}. This takes a few seconds.
-            </p>
-            <div className="cadence-skeleton h-4 w-4/5" />
-            <div className="cadence-skeleton h-4 w-3/5" />
-            <div className="cadence-skeleton h-20 w-full" />
-            <div className="cadence-skeleton h-4 w-2/3" />
-          </div>
-        )}
-        {autopsyResult?.bundle.dsa_problems[0] && (
-          <div className="space-y-4 text-caption leading-normal text-ink-soft">
-            <SimpleMarkdown markdown={autopsyResult.bundle.dsa_problems[0].statement_md} />
-            <div className="rounded-sm border border-line bg-sunk p-3 font-mono text-caption space-y-1">
-              <div className="type-micro text-ink-muted">Complexity</div>
-              <div>Time: {autopsyResult.complexityTarget.time}</div>
-              <div>Space: {autopsyResult.complexityTarget.space}</div>
-            </div>
-            {autopsyResult.hints.length > 0 && (
-              <div className="space-y-2">
-                <div className="type-micro text-ink-muted">Hints</div>
-                <ol className="m-0 list-decimal space-y-1.5 pl-4">
-                  {autopsyResult.hints.map((hint, idx) => (
-                    <li key={`autopsy-hint-${idx}`}>{hint}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </div>
-        )}
-      </Drawer>
+      <AutopsyDrawers
+        pickerOpen={autopsyPickerOpen}
+        onClosePicker={() => setAutopsyPickerOpen(false)}
+        miss={autopsyMiss}
+        busy={autopsyBusy}
+        onRun={(target) => void handleRunAutopsy(target)}
+        recentMissSkills={recentMissSkills}
+        resultOpen={autopsyDrawerOpen}
+        onCloseResult={() => setAutopsyDrawerOpen(false)}
+        result={autopsyResult}
+        saving={autopsySaving}
+        writing={autopsyWriting}
+        onAdd={() => void handleAddAutopsyToPractice()}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // src/components/studio/MicroLessonStepper.tsx — Delta 01: 4-Step Interactive Micro-Lesson
 "use client";
 
+import { optionOrder } from "@/domain/engine/option-order";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -95,9 +96,7 @@ export function MicroLessonStepper({
                   />
                   <span
                     className={`font-mono text-micro truncate ${
-                      active
-                        ? "font-semibold text-ink"
-                        : "text-ink-muted"
+                      active ? "font-semibold text-ink" : "text-ink-muted"
                     }`}
                   >
                     {s.label}
@@ -113,9 +112,7 @@ export function MicroLessonStepper({
           {stage === 0 && (
             <div className="space-y-3">
               <div className="type-micro text-action-text">Why this pattern exists</div>
-              <p className="m-0 text-body leading-relaxed text-ink">
-                {lesson.hook_md}
-              </p>
+              <p className="m-0 text-body leading-relaxed text-ink">{lesson.hook_md}</p>
             </div>
           )}
 
@@ -183,9 +180,7 @@ export function MicroLessonStepper({
           {stage === 3 && check && (
             <div className="space-y-4">
               <div className="type-micro text-action-text">30-second check</div>
-              <p className="m-0 text-body font-medium leading-normal text-ink">
-                {check.prompt_md}
-              </p>
+              <p className="m-0 text-body font-medium leading-normal text-ink">{check.prompt_md}</p>
 
               {check.code_snippet && (
                 <pre className="m-0 overflow-x-auto rounded-sm border border-line bg-sunk p-3 font-mono text-caption text-ink">
@@ -194,7 +189,8 @@ export function MicroLessonStepper({
               )}
 
               <div className="space-y-2">
-                {check.options.map((opt, idx) => {
+                {optionOrder(check.prompt_md, check.options.length).map((idx, position) => {
+                  const opt = check.options[idx]!;
                   const isSel = selectedChoice === idx;
                   const isCorrect = checked && idx === check.correct_index;
                   const isWrong = checked && isSel && idx !== check.correct_index;
@@ -216,7 +212,7 @@ export function MicroLessonStepper({
                               : "border-line bg-ground text-ink hover:border-line-strong"
                       }`}
                     >
-                      <Kbd hideOnTouch={false}>{idx + 1}</Kbd>
+                      <Kbd hideOnTouch={false}>{position + 1}</Kbd>
                       <span>{opt}</span>
                     </button>
                   );

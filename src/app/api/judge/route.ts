@@ -1,8 +1,7 @@
 // src/app/api/judge/route.ts — Public test case metadata for local practice debugging ONLY.
 // Hidden test cases and their expected values NEVER leave the server.
-import { NextResponse } from "next/server";
 import { z } from "zod";
-import { canAccessNodeTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
+import { resolveNodeAccess } from "@/domain/engine/entitlements";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import {
@@ -10,6 +9,7 @@ import {
   enforceApiRateLimit,
   parseJsonBody,
   requireAuth,
+  jsonResponse,
 } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -34,7 +34,7 @@ export async function POST(req: Request): Promise<Response> {
 
   const dsa = ctx.catalog.dsaProblems.find((p) => p.id === parsed.data.itemId);
   if (!dsa) {
-    return NextResponse.json({ error: "DSA problem not found." }, { status: 404 });
+    return jsonResponse({ error: "DSA problem not found." }, 404);
   }
 
   const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
@@ -48,74 +48,28 @@ export async function POST(req: Request): Promise<Response> {
 
   const effectiveDag = ctx.catalog.buildEffectiveDag(userNodes, userEdges);
   const nodeList = effectiveDag.nodes;
-  const nodeById = new Map(nodeList.map((n) => [n.id, n]));
-  const depthMemo = new Map<string, number>();
-  const getDepth = (id: string, seen = new Set<string>()): number => {
-    if (depthMemo.has(id)) return depthMemo.get(id)!;
-    if (seen.has(id)) return 0;
-    seen.add(id);
-    const node = nodeById.get(id);
-    if (!node || node.prerequisites.length === 0) {
-      depthMemo.set(id, 0);
-      return 0;
-    }
-    const d = Math.min(
-      5,
-      1 + Math.max(...node.prerequisites.map((p: string) => getDepth(p, seen))),
-    );
-    depthMemo.set(id, d);
-    return d;
-  };
-
-  let tier1PreviewCount = 0;
-  let primaryAllowed = false;
-  let primaryRequiredTier: "pro" | "elite" | null = null;
-  const primarySubskill = dsa.subskills[0];
-
-  for (const node of nodeList) {
-    const explicitTier = (node as unknown as { tier?: number }).tier;
-    const tier = typeof explicitTier === "number" ? explicitTier : getDepth(node.id);
-    const isPreview = tier === 1 && tier1PreviewCount < 10;
-    if (tier === 1) tier1PreviewCount++;
-    if (node.id === primarySubskill) {
-      primaryAllowed = canAccessNodeTier(entitlement.tier, tier, isPreview);
-      primaryRequiredTier = primaryAllowed ? null : requiredTierForNodeTier(tier, isPreview);
-      break;
-    }
-  }
+  const access = resolveNodeAccess(nodeList, entitlement.tier).get(dsa.subskills[0] ?? "");
+  const primaryAllowed = access !== undefined && !access.locked;
+  const primaryRequiredTier = access?.requiredTier ?? null;
 
   if (!primaryAllowed) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "ENTITLEMENT_REQUIRED",
         requiredTier: primaryRequiredTier ?? "pro",
         message: "Server judging is included in Pro and Elite.",
       },
-      { status: 402 },
+      402,
     );
   }
 
-  const raw = dsa as unknown as {
-    judge_spec?: { entry_fn: string; comparator?: string };
-    test_cases?: Array<{
-      name: string;
-      args?: unknown[];
-      input?: string;
-      expected: unknown;
-      visibility?: "public" | "hidden";
-    }>;
-  };
-
-  if (!raw.judge_spec || !Array.isArray(raw.test_cases) || raw.test_cases.length === 0) {
-    return NextResponse.json(
-      { error: "Automated test harness not available for this item." },
-      { status: 404 },
-    );
+  if (!dsa.judge_spec || !Array.isArray(dsa.test_cases) || dsa.test_cases.length === 0) {
+    return jsonResponse({ error: "Automated test harness not available for this item." }, 404);
   }
 
   // Strictly strip all hidden cases at the serialization boundary.
   // Hidden expected values and hidden args never leave the server.
-  const publicCases = raw.test_cases
+  const publicCases = dsa.test_cases
     .filter((tc) => tc.visibility !== "hidden")
     .map((tc) => ({
       name: tc.name,
@@ -124,11 +78,11 @@ export async function POST(req: Request): Promise<Response> {
       visibility: "public" as const,
     }));
 
-  const hiddenCaseCount = raw.test_cases.filter((tc) => tc.visibility === "hidden").length;
+  const hiddenCaseCount = dsa.test_cases.filter((tc) => tc.visibility === "hidden").length;
 
   return authedJsonResponse(auth, {
     itemId: dsa.id,
-    judge_spec: raw.judge_spec,
+    judge_spec: dsa.judge_spec,
     test_cases: publicCases,
     hiddenCaseCount,
   });

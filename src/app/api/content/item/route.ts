@@ -19,9 +19,19 @@ export async function GET(req: Request): Promise<Response> {
     return authedJsonResponse(auth, { error: "An item id is required." }, 400);
   }
 
+  const card = ctx.catalog.coreCsCards.find((c) => c.id === itemId);
+  if (card) {
+    return cached(auth, { id: card.id, answer: card.answer, key_points: card.key_points });
+  }
+
   const content = dsaItemContent(ctx.catalog, itemId);
   if (!content) {
-    // SQL drills and Core CS cards carry their body in the index; only DSA problems split.
+    const own = await ctx.uow.withTransaction((repos) =>
+      repos.userContent.listCards(auth.session.userId),
+    );
+    const mine = own.find((c) => c.cardId === itemId);
+    if (mine) return cached(auth, { id: mine.cardId, answer: mine.answer, key_points: [] });
+    // SQL drills carry their body in the index.
     return authedJsonResponse(auth, { error: "Unknown item." }, 404);
   }
 
@@ -39,15 +49,15 @@ export async function GET(req: Request): Promise<Response> {
     const { lockMap } = buildNodeLockMap(ctx.catalog, userNodes, userEdges, entitlement.tier);
     const lock = lockMap.get(primarySubskill);
     if (lock?.locked) {
-      return authedJsonResponse(
-        auth,
-        { error: "locked", requiredTier: lock.requiredTier },
-        403,
-      );
+      return authedJsonResponse(auth, { error: "locked", requiredTier: lock.requiredTier }, 403);
     }
   }
 
-  const res = authedJsonResponse(auth, content);
+  return cached(auth, content);
+}
+
+function cached(auth: Parameters<typeof authedJsonResponse>[0], body: unknown): Response {
+  const res = authedJsonResponse(auth, body);
   res.headers.set("Cache-Control", "private, max-age=300");
   return res;
 }

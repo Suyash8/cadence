@@ -18,6 +18,6 @@ describe("P1-3: Dated interview sprint plan summary", () => {
     expect(summary.prioritySkillsCount).toBe(23);
     expect(summary.skippedSkillsCount).toBe(97);
     expect(summary.dailyHours).toBe(2.1);
-    expect(summary.headline).toBe("18 days, 23 priority skills, 2.1 hours/day (97 skipped)");
+    expect(summary.headline).toBe("18 days left. Focusing on 23 skills, about 2.1 hours a day.");
   });
 });

@@ -46,12 +46,17 @@ export async function POST(req: Request): Promise<Response> {
       nowMs: ctx.clock.nowMs(),
     });
     const resetUrl = `${ctx.env.APP_URL.replace(/\/$/, "")}/reset-password?token=${encodeURIComponent(rawToken)}`;
-    await emailProvider.send({
-      to: user.email,
-      subject: "Reset your Cadence password",
-      text: `Someone asked to reset the password for this address. The link works once and expires in 30 minutes:\n\n${resetUrl}\n\nIf that was not you, ignore this email. Nothing has changed.`,
-      html: `<p>Someone asked to reset the password for this address. The link works once and expires in 30 minutes:</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>If that was not you, ignore this email. Nothing has changed.</p>`,
-    });
+    // A provider outage must look the same as an unknown address, or it reveals which exist.
+    await emailProvider
+      .send({
+        to: user.email,
+        subject: "Reset your Cadence password",
+        text: `Someone asked to reset the password for this address. The link works once and expires in 30 minutes:\n\n${resetUrl}\n\nIf that was not you, ignore this email. Nothing has changed.`,
+        html: `<p>Someone asked to reset the password for this address. The link works once and expires in 30 minutes:</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>If that was not you, ignore this email. Nothing has changed.</p>`,
+      })
+      .catch((err: unknown) => {
+        console.error("password reset email failed", err instanceof Error ? err.message : err);
+      });
   }
 
   // Always return a generic 200 response to avoid email enumeration

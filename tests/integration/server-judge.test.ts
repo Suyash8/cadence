@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as attemptsPostHandler } from "../../src/app/api/attempts/route";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
 import { POST as judgePostHandler } from "../../src/app/api/judge/route";
@@ -51,14 +55,28 @@ describe("P0-1: Server-side judging and tamper-proof attempts", () => {
       process.env.PISTON_URL = "http://piston.test:2000";
       vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
         const body = JSON.parse(String(init?.body ?? "{}")) as { stdin?: string };
-        const payload = JSON.parse(body.stdin ?? "{}") as { code?: string; cases?: unknown[] };
-        const total = payload.cases?.length ?? 8;
+        const payload = JSON.parse(body.stdin ?? "{}") as {
+          code?: string;
+          marker: string;
+          cases: Array<{ args: [number[], number]; expected?: unknown }>;
+        };
+        expect(payload.cases.every((c) => !("expected" in c))).toBe(true);
         const isCorrect = Boolean(payload.code?.includes("target - x in seen"));
-        const result = isCorrect
-          ? { verdict: "PASS", passedCases: total, totalCases: total, runtimeMs: 12, failureSummary: null }
-          : { verdict: "WA", passedCases: 0, totalCases: total, runtimeMs: 9, failureSummary: "Wrong Answer on public test case 'public_case_1'." };
+        // Stand in for the sandbox: it returns what the function produced, never a verdict.
+        const results = payload.cases.map(({ args: [nums, target] }) => {
+          const seen = new Map<number, number>();
+          for (let i = 0; isCorrect && i < nums.length; i += 1) {
+            const j = seen.get(target - nums[i]!);
+            if (j !== undefined) return { ok: true, value: [j, i] };
+            seen.set(nums[i]!, i);
+          }
+          return { ok: true, value: null };
+        });
+        const stdout = `\n${payload.marker} ${JSON.stringify({ results, runtimeMs: 12 })}\n`;
         return new Response(
-          JSON.stringify({ run: { stdout: JSON.stringify(result), stderr: "", code: 0, signal: null } }),
+          JSON.stringify({
+            run: { stdout, stderr: "", code: 0, signal: null },
+          }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
       });
@@ -84,7 +102,11 @@ describe("P0-1: Server-side judging and tamper-proof attempts", () => {
         const signupRes = await signupPostHandler(
           makeReq(ctx, "/api/auth/signup", {
             method: "POST",
-            body: { email: "judge-test@example.com", password: "correct-horse-battery", timezone: "UTC" },
+            body: {
+              email: "judge-test@example.com",
+              password: "correct-horse-battery",
+              timezone: "UTC",
+            },
           }),
         );
         expect(signupRes.status).toBe(201);

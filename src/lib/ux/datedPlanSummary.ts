@@ -10,7 +10,10 @@ export interface DatedPlanSummary {
   headline: string;
 }
 
-export function computeSprintDaysFromDate(targetDateIso: string, nowMs = Date.now()): number | null {
+export function computeSprintDaysFromDate(
+  targetDateIso: string,
+  nowMs = Date.now(),
+): number | null {
   if (!targetDateIso) return null;
   const targetMs = Date.parse(`${targetDateIso}T23:59:59Z`);
   if (!Number.isFinite(targetMs)) return null;
@@ -44,6 +47,6 @@ export function buildDatedPlanSummary(params: {
     prioritySkillsCount,
     skippedSkillsCount,
     dailyHours,
-    headline: `${daysRemaining} days, ${prioritySkillsCount} priority skills, ${dailyHours} hours/day (${skippedSkillsCount} skipped)`,
+    headline: `${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} left. Focusing on ${prioritySkillsCount} ${prioritySkillsCount === 1 ? "skill" : "skills"}, about ${dailyHours} ${dailyHours === 1 ? "hour" : "hours"} a day.`,
   };
 }

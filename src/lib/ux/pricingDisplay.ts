@@ -49,7 +49,10 @@ export function getDisplayPrice(
   };
 }
 
-export function formatTierDualSummary(tier: Exclude<PlanTier, "starter">, currency: CurrencyCode): string {
+export function formatTierDualSummary(
+  tier: Exclude<PlanTier, "starter">,
+  currency: CurrencyCode,
+): string {
   const mo = getDisplayPrice(tier, currency, "monthly").formatted;
   const s90 = getDisplayPrice(tier, currency, "sprint_90d").formatted;
   return currency === "INR" ? `${mo}/mo · ${s90} / 90d UPI` : `${mo}/mo · ${s90} / 90d`;

@@ -22,7 +22,13 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   dot?: boolean;
 }
 
-export function Badge({ variant = "neutral", dot = false, className, children, ...props }: BadgeProps) {
+export function Badge({
+  variant = "neutral",
+  dot = false,
+  className,
+  children,
+  ...props
+}: BadgeProps) {
   return (
     <span className={cn("cd-badge", BADGE_CLS[variant], className)} {...props}>
       {dot && <span aria-hidden="true" className="cd-badge__dot" />}

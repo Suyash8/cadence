@@ -1,5 +1,9 @@
 # `JUDGE_BACKEND=wasm`: server-side judging with no host
 
+> **Security warning.** This backend runs learner code inside the app process. Code can escape the
+> Python import blocker and read server environment variables. It is disabled in production unless
+> `ALLOW_UNSAFE_WASM_JUDGE=true`. Use an isolated Piston host for anything public.
+
 A new judge backend that runs learner code inside the server function itself, in WebAssembly.
 Nothing to deploy, nothing to pay for, no container, no VM.
 

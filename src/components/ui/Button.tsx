@@ -78,18 +78,18 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }
 
     return (
-    <button
-      ref={ref}
-      type={type ?? "button"}
-      data-cta={cta}
-      aria-busy={loading || undefined}
-      disabled={disabled || loading}
-      className={classes}
-      {...props}
-    >
-      {loading && <span className="cd-btn__spinner" aria-hidden="true" />}
-      {children}
-    </button>
+      <button
+        ref={ref}
+        type={type ?? "button"}
+        data-cta={cta}
+        aria-busy={loading || undefined}
+        disabled={disabled || loading}
+        className={classes}
+        {...props}
+      >
+        {loading && <span className="cd-btn__spinner" aria-hidden="true" />}
+        {children}
+      </button>
     );
   },
 );

@@ -1,9 +1,8 @@
 // src/app/api/billing/stripe/checkout/route.ts
 // Creates a Stripe Global USD Checkout Session for Pro / Elite plans.
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPlanPriceMinor, type BillingCycle } from "@/domain/engine/entitlements";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../../../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth, jsonResponse } from "../../../_lib/http";
 import { resolveAppContext } from "../../../_lib/runtime";
 
 const StripeCheckoutSchema = z
@@ -61,14 +60,11 @@ export async function POST(req: Request): Promise<Response> {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: params.toString(),
-    signal: AbortSignal.timeout(10_000),
-});
+      signal: AbortSignal.timeout(10_000),
+    });
 
     if (!res.ok) {
-      return NextResponse.json(
-        { error: "Unable to initialize Stripe Checkout session." },
-        { status: 502 },
-      );
+      return jsonResponse({ error: "Unable to initialize Stripe Checkout session." }, 502);
     }
 
     const session = (await res.json()) as { id: string; url: string };
@@ -81,11 +77,11 @@ export async function POST(req: Request): Promise<Response> {
     });
   }
 
-  return NextResponse.json(
+  return jsonResponse(
     {
       code: "PAYMENTS_NOT_CONFIGURED",
       error: "Card checkout is not set up on this deployment.",
     },
-    { status: 503 },
+    503,
   );
 }

@@ -1,9 +1,8 @@
 // src/app/api/profile/transcript/verify/route.ts
 // Stateless public HMAC-SHA256 verification endpoint for Skill Transcript PDFs.
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
-import { enforceApiRateLimit } from "../../../_lib/http";
+import { enforceApiRateLimit, jsonResponse } from "../../../_lib/http";
 import { resolveAppContext } from "../../../_lib/runtime";
 
 const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,11 +23,7 @@ export async function GET(req: Request): Promise<Response> {
     req.headers.get("x-real-ip")?.trim() ||
     "direct";
 
-  const limited = await enforceApiRateLimit(
-    ctx,
-    buildApiRateLimitKey("transcript_verify", ip),
-    30,
-  );
+  const limited = await enforceApiRateLimit(ctx, buildApiRateLimitKey("transcript_verify", ip), 30);
   if (limited) return limited;
 
   const url = new URL(req.url);
@@ -38,27 +33,27 @@ export async function GET(req: Request): Promise<Response> {
   const mRaw = url.searchParams.get("m") ?? "";
   const c = url.searchParams.get("c") ?? "";
 
-  if (!UUID_RX.test(u) || !isValidIsoDate(d) || !INT_RX.test(nRaw) || !INT_RX.test(mRaw) || !CODE_RX.test(c)) {
-    return NextResponse.json(
-      { valid: false, error: "Invalid verification parameters." },
-      { status: 400 },
-    );
+  if (
+    !UUID_RX.test(u) ||
+    !isValidIsoDate(d) ||
+    !INT_RX.test(nRaw) ||
+    !INT_RX.test(mRaw) ||
+    !CODE_RX.test(c)
+  ) {
+    return jsonResponse({ valid: false, error: "Invalid verification parameters." }, 400);
   }
 
   const n = Number(nRaw);
   const m = Number(mRaw);
   if (!Number.isSafeInteger(n) || !Number.isSafeInteger(m) || n < 0 || m < 0 || m > 100) {
-    return NextResponse.json(
-      { valid: false, error: "Invalid numeric verification parameters." },
-      { status: 400 },
-    );
+    return jsonResponse({ valid: false, error: "Invalid numeric verification parameters." }, 400);
   }
 
   const signingSecret = process.env.TRANSCRIPT_SIGNING_SECRET ?? process.env.SESSION_SECRET;
   if (!signingSecret) {
-    return NextResponse.json(
+    return jsonResponse(
       { valid: false, error: "Transcript verification secret is not configured." },
-      { status: 503 },
+      503,
     );
   }
 
@@ -76,10 +71,10 @@ export async function GET(req: Request): Promise<Response> {
     providedBuf.length === expectedBuf.length && timingSafeEqual(providedBuf, expectedBuf);
 
   if (!valid) {
-    return NextResponse.json({ valid: false }, { status: 404 });
+    return jsonResponse({ valid: false }, 404);
   }
 
-  return NextResponse.json(
+  return jsonResponse(
     {
       valid: true,
       issuedDate: d,
@@ -87,6 +82,7 @@ export async function GET(req: Request): Promise<Response> {
       avgPct: m,
       algorithm: "HMAC-SHA256",
     },
-    { status: 200, headers: { "Cache-Control": "no-store" } },
+    200,
+    { "Cache-Control": "no-store" },
   );
 }

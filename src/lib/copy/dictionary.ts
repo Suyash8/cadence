@@ -95,10 +95,10 @@ export const WORKSPACE_COPY = {
   "err.authInvalid":
     "That email and password do not match. Check caps lock, or reset your password.",
   "err.offline":
-    "You are offline. SQL and code editing still work here. Sync resumes when you reconnect.",
+    "You are offline. You can keep editing. Ratings and server runs need a connection.",
   "err.pgliteTimeout":
     "The query ran past 5 seconds and was stopped. Check for a recursive query with no exit condition, or a join without a key.",
-  "err.notFound": "That page does not exist. G then T opens today's queue.",
+  "err.notFound": "That page does not exist.",
   "err.crashBoundary":
     "Something broke while this page was loading. Reload, or send us the reference below if it keeps happening.",
   "empty.traps": "No recurring mistakes yet. Two misses on the same skill are logged here.",

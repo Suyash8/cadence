@@ -41,6 +41,8 @@ export interface FsrsCardState {
 }
 
 export interface SkillDagNode {
+  /** Position in the curriculum, when the pack states one. */
+  slotIndex?: number | undefined;
   id: string;
   name: string;
   domain: Domain;
@@ -86,6 +88,8 @@ export interface AttemptEvent {
   solved: boolean;
   hints_used: number;
   elapsed_minutes: number;
+  /** The button the learner pressed. Absent on events recorded before it was kept. */
+  self_grade?: 1 | 2 | 3 | 4 | undefined;
   timed: boolean;
   is_mcq: boolean;
   response_time_ms: number | null;
