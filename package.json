@@ -8,6 +8,8 @@
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check .",
     "content:validate-dag": "tsx scripts/validate-dag.ts",
+    "content:validate": "tsx scripts/validate-content.ts",
+    "content:verify-live": "tsx scripts/verify-content-live.ts",
     "fsrs:generate-golden": "tsx scripts/generate-fsrs-golden.ts",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "engine:replay": "tsx scripts/engine-replay.ts",
