@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it } from "vitest";
 import { POST as attemptsPostHandler } from "../../src/app/api/attempts/route";
+import { POST as judgeSubmitPostHandler } from "../../src/app/api/judge/submit/route";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
 import { POST as bridgeCompilePostHandler } from "../../src/app/api/bridge/compile/route";
 import { POST as bridgeImportPostHandler } from "../../src/app/api/bridge/import/route";
@@ -172,7 +173,21 @@ describe("In-browser PGlite SQL runner, /api/practice & Bridge import preview", 
         expect(signupBRes.status).toBe(201);
         const cookieB = extractCookiePair(signupBRes.headers.get("set-cookie"));
 
-        // User A logs a failed SQL attempt + a clean SQL attempt
+        // User A submits a failing SQL query and logs the attempt
+        const failSub = await judgeSubmitPostHandler(
+          makeReq(ctx, "/api/judge/submit", {
+            method: "POST",
+            cookie: cookieA,
+            csrf: csrfA,
+            body: {
+              itemId: "sql.jn.left_anti_never_ordered",
+              language: "sql",
+              code: "SELECT 1 AS wrong_col;",
+            },
+          }),
+        );
+        expect(failSub.status).toBe(200);
+
         const failRes = await attemptsPostHandler(
           makeReq(ctx, "/api/attempts", {
             method: "POST",
@@ -181,17 +196,30 @@ describe("In-browser PGlite SQL runner, /api/practice & Bridge import preview", 
             body: {
               clientEventId: "att-fail-sql",
               itemId: "sql.jn.left_anti_never_ordered",
-              tier: "T3",
-              solved: false,
-              hintsUsed: 0,
               elapsedMinutes: 12,
-              timed: true,
               failureTags: ["sql_join_logic"],
               patternCorrect: false,
             },
           }),
         );
         expect(failRes.status).toBe(200);
+
+        // User A submits the passing reference SQL query and logs the attempt
+        const activeUsersDrill = ctx.catalog.sqlDrills.find((d) => d.id === "sql.sf.active_users");
+        expect(activeUsersDrill).toBeDefined();
+        const passSub = await judgeSubmitPostHandler(
+          makeReq(ctx, "/api/judge/submit", {
+            method: "POST",
+            cookie: cookieA,
+            csrf: csrfA,
+            body: {
+              itemId: "sql.sf.active_users",
+              language: "sql",
+              code: activeUsersDrill!.reference_query,
+            },
+          }),
+        );
+        expect(passSub.status).toBe(200);
 
         const passRes = await attemptsPostHandler(
           makeReq(ctx, "/api/attempts", {
@@ -201,11 +229,7 @@ describe("In-browser PGlite SQL runner, /api/practice & Bridge import preview", 
             body: {
               clientEventId: "att-pass-sql",
               itemId: "sql.sf.active_users",
-              tier: "T1",
-              solved: true,
-              hintsUsed: 0,
               elapsedMinutes: 6,
-              timed: true,
             },
           }),
         );

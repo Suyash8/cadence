@@ -449,7 +449,7 @@ function TodayStudioInner() {
           setConsecutiveMisses(0);
           setRunOutput({
             status: "passed",
-            message: `Passed ${jRes.passedCount}/${jRes.totalCount} public test cases. Press Submit (⌘⇧↵) to run full hidden test suite.`,
+            message: `Self-checked (not verified): Passed ${jRes.passedCount}/${jRes.totalCount} public test cases in browser WASM. Press Submit (⌘⇧↵) for server-side verification.`,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
             isSubmitRun: false,
@@ -458,7 +458,7 @@ function TodayStudioInner() {
           setConsecutiveMisses((c) => c + 1);
           setRunOutput({
             status: "needs_review",
-            message: `${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} public test cases passed.`,
+            message: `Self-checked (not verified) · ${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} public test cases passed.`,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
             isSubmitRun: false,
@@ -563,32 +563,39 @@ function TodayStudioInner() {
       return;
     }
 
-    if (editorLang === "python" && activeCatalogItem?.judge_spec && selectedItemId) {
+    if (activeCatalogItem?.judge_spec && selectedItemId) {
       setShowFsrs(false);
       setRunOutput({
         status: "idle",
-        message: "Running full verification suite (public + hidden test cases)...",
+        message: "Running server-side verification (public + hidden test cases)...",
         latencyMs: 0,
         judgeResult: null,
         isSubmitRun: true,
       });
-      const suiteRes = await apiFetch<{
-        judge_spec?: typeof activeCatalogItem.judge_spec;
-        test_cases?: typeof activeCatalogItem.test_cases;
+      const submitRes = await apiFetch<{
+        verdict?: "PASS" | "WA" | "TLE" | "RE" | "CE";
+        passedCases?: number;
+        totalCases?: number;
+        runtimeMs?: number;
+        failureSummary?: string | null;
         message?: string;
         error?: string;
-      }>("/api/judge", {
+      }>("/api/judge/submit", {
         method: "POST",
-        body: { itemId: selectedItemId },
+        body: {
+          itemId: selectedItemId,
+          language: editorLang,
+          code: codeBuffer,
+          hintsUsed: Math.min(2, hintsUnlockedCount),
+        },
       });
-      const fullCases = (suiteRes.data?.test_cases ?? []).filter((tc) => Array.isArray(tc.args));
-      const spec = suiteRes.data?.judge_spec ?? activeCatalogItem.judge_spec;
-      if (!suiteRes.ok || fullCases.length === 0) {
-        if (suiteRes.status === 402) {
+
+      if (!submitRes.ok || !submitRes.data?.verdict) {
+        if (submitRes.status === 402) {
           setDailyLimitModal({
             open: true,
             message:
-              suiteRes.data?.message ??
+              submitRes.data?.message ??
               "Upgrade to unlock full automated judging for this tier.",
           });
         }
@@ -596,10 +603,10 @@ function TodayStudioInner() {
         setRunOutput({
           status: "needs_review",
           message:
-            suiteRes.data?.message ??
-            suiteRes.data?.error ??
-            suiteRes.error ??
-            "Could not load the full hidden verification suite. Please retry.",
+            submitRes.data?.message ??
+            submitRes.data?.error ??
+            submitRes.error ??
+            "Server-side verification failed. Please retry.",
           latencyMs: 0,
           judgeResult: null,
           isSubmitRun: true,
@@ -607,28 +614,17 @@ function TodayStudioInner() {
         return;
       }
 
-      const jRes = await runPythonJudgeInWasm(
-        codeBuffer,
-        spec,
-        fullCases.map((tc) => ({
-          id: tc.name,
-          args: tc.args ?? [],
-          expected: tc.expected,
-          visibility: tc.visibility ?? "public",
-        })),
-        3500,
-      );
-      const firstFailIdx = jRes.cases.findIndex((c) => !c.passed);
-      setSelectedCaseIdx(firstFailIdx >= 0 ? firstFailIdx : 0);
+      const { verdict, passedCases = 0, totalCases = 0, runtimeMs = 0, failureSummary } =
+        submitRes.data;
 
-      if (jRes.verdict === "PASS") {
+      if (verdict === "PASS") {
         setConsecutiveMisses(0);
         setShowFsrs(true);
         setRunOutput({
           status: "passed",
-          message: `All ${jRes.passedCount}/${jRes.totalCount} test cases passed. Grade your recall (1–4) to lock your next FSRS-6 interval.`,
-          latencyMs: jRes.elapsedMs,
-          judgeResult: jRes,
+          message: `Verified on server: All ${passedCases}/${totalCases} test cases passed (${runtimeMs}ms). Grade your recall (1–4) to lock your next FSRS-6 interval.`,
+          latencyMs: runtimeMs,
+          judgeResult: null,
           isSubmitRun: true,
         });
       } else {
@@ -636,19 +632,19 @@ function TodayStudioInner() {
         setShowFsrs(false);
         setRunOutput({
           status: "needs_review",
-          message: `${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} test cases passed. Fix failing cases or log this attempt as a miss.`,
-          latencyMs: jRes.elapsedMs,
-          judgeResult: jRes,
+          message: `Server verdict ${verdict}: ${passedCases}/${totalCases} test cases passed.${failureSummary ? ` ${failureSummary}` : ""}`,
+          latencyMs: runtimeMs,
+          judgeResult: null,
           isSubmitRun: true,
         });
       }
       return;
     }
 
-    // Non-Python languages: run remote compile/exec check and unlock FSRS only if it passes
+    // Fallback for items without judge_spec: run local/remote check
     const remoteOk = await handleRunLocalCheck();
     setShowFsrs(remoteOk);
-  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, selectedItemId]);
+  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, hintsUnlockedCount, selectedItemId]);
 
   useEffect(() => {
     if (activeSqlDrill || activeCoreCsCard) return;
@@ -694,7 +690,31 @@ function TodayStudioInner() {
       if (!selectedItemId || busy) return;
       setBusy(true);
       const solved = grade >= 2;
-      const tier = grade === 1 ? "T3" : hintsUnlockedCount > 0 ? "T2" : "T1";
+
+      // For Core CS flashcards, record a server-side unverified recall submission first (T3)
+      if (activeCoreCsCard) {
+        await apiFetch("/api/judge/submit", {
+          method: "POST",
+          body: {
+            itemId: selectedItemId,
+            language: "core_cs",
+            code: "self-recall",
+            hintsUsed: Math.min(2, hintsUnlockedCount),
+            selfReportedPassed: solved,
+          },
+        });
+      } else if (!solved && !runOutput.isSubmitRun) {
+        // Logging a DSA miss without a prior submit: submit current buffer server-side
+        await apiFetch("/api/judge/submit", {
+          method: "POST",
+          body: {
+            itemId: selectedItemId,
+            language: editorLang,
+            code: codeBuffer || "# incomplete",
+            hintsUsed: Math.min(2, hintsUnlockedCount),
+          },
+        });
+      }
 
       // Optimistic queue progress update
       if (solved) optimisticCompletePlanItem(selectedItemId);
@@ -704,11 +724,7 @@ function TodayStudioInner() {
         body: {
           clientEventId: makeClientEventId("studio"),
           itemId: selectedItemId,
-          tier,
-          solved,
-          hintsUsed: Math.min(2, hintsUnlockedCount),
           elapsedMinutes: Math.max(1, Math.round(elapsedSec / 60)),
-          timed: strictMode,
           tacticArm: `linucb_arm_${pedagogySelection.armIndex}`,
           failureTags: solved ? [] : ["wrong_pattern"],
         },

@@ -231,18 +231,27 @@ export function SqlDrillRunner({
 
   async function handleCommitFsrs(grade: FsrsGrade) {
     setLogging(true);
-    const solved = grade >= 2 && Boolean(cellDiff?.passed);
-    const tier = grade === 1 ? "T3" : hintsUsed > 0 ? "T2" : "T1";
+    const submitRes = await apiFetch<{ verdict?: string }>("/api/judge/submit", {
+      method: "POST",
+      body: {
+        itemId: drill.id,
+        language: "sql",
+        code: sqlText,
+        hintsUsed,
+      },
+    });
+    if (!submitRes.ok) {
+      setLogging(false);
+      setFeedback(submitRes.error ?? "Server-side SQL verification failed.");
+      return;
+    }
+    const solved = grade >= 2 && submitRes.data?.verdict === "PASS";
     const res = await apiFetch("/api/attempts", {
       method: "POST",
       body: {
         clientEventId: makeClientEventId("sql"),
         itemId: drill.id,
-        tier,
-        solved,
-        hintsUsed,
         elapsedMinutes: Math.max(1, Math.round(elapsedSeconds / 60)),
-        timed: true,
         failureTags: solved ? [] : [cellDiff?.columnMismatch ? "off_by_one" : "sql_join_logic"],
       },
     });
