@@ -26,6 +26,8 @@ import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
 import { HairlineProgress } from "@/components/ui/Progress";
 import { SegmentedTabs, UnderlineTabs } from "@/components/ui/Tabs";
+import { createPedagogyBanditArms, selectPedagogyArm } from "@/domain/engine/pedagogy-bandit";
+import { classifyStruggleMicroMl } from "@/domain/engine/wheel-spinning-ml";
 import { getMicroLessonForSkill } from "@/lib/content/microLessonsSeed";
 import { getPrimarySourcesForSkill } from "@/lib/content/readingMap";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
@@ -121,6 +123,25 @@ function TodayStudioInner() {
 
   // Elapsed timer
   const [elapsedSec, setElapsedSec] = useState(0);
+
+  // Engine v3: Real-time Beck-Gong wheel-spinning micro-ML + 4-Arm LinUCB pedagogy bandit
+  const banditArmsRef = useRef(createPedagogyBanditArms());
+  const struggleAssessment = useMemo(() => {
+    return classifyStruggleMicroMl({
+      elapsedSec,
+      parCompetentSec: 900,
+      idlePauseSecMax: 0,
+      consecutiveSameErrorRuns: consecutiveMisses,
+      astEditOscillationScore: consecutiveMisses >= 2 ? 0.65 : 0.1,
+      testPassRatioSlope: runOutput.status === "passed" ? 0.5 : 0,
+      hintHoverCount: hintsUnlockedCount,
+    });
+  }, [consecutiveMisses, elapsedSec, hintsUnlockedCount, runOutput.status]);
+
+  const pedagogySelection = useMemo(() => {
+    const fatigue = Math.min(1, elapsedSec / 2700);
+    return selectPedagogyArm(banditArmsRef.current, [1, 0.45, 0.7, fatigue], 0.65);
+  }, [elapsedSec]);
 
   const queueMenuRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
@@ -577,6 +598,18 @@ function TodayStudioInner() {
               {mm}:{ss}
             </span>
             {strictMode && <Badge variant="bottleneck">Strict</Badge>}
+            {!strictMode &&
+              (struggleAssessment.state === "WHEEL_SPINNING" ||
+                struggleAssessment.state === "FRUSTRATION_RISK") && (
+                <Badge
+                  variant="provisional"
+                  title={`Micro-ML P(wheel-spin)=${Math.round(struggleAssessment.probWheelSpin * 100)}% · LinUCB Arm ${pedagogySelection.armIndex}`}
+                >
+                  {struggleAssessment.intervention === "INJECT_PREREQ_BRIDGE"
+                    ? "Switch to Micro-Lesson"
+                    : "Worked Trace Ready"}
+                </Badge>
+              )}
           </div>
 
           {/* Right: Micro-Lesson Toggle + Strict Mode Switch */}

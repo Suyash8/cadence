@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { syncAttemptToEngineV3 } from "@/infrastructure/db/engine-v3-sync";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -84,5 +85,36 @@ export async function POST(req: Request): Promise<Response> {
     ...(b.isProbeAttempt !== undefined ? { isProbeAttempt: b.isProbeAttempt } : {}),
   });
 
-  return authedJsonResponse(auth, result);
+  let engineV3Sync: {
+    synced: boolean;
+    stateVersion: number;
+    recommendedRetention: number;
+    optimalIntervalDays: number;
+    das3hPredictedProb: number;
+    firePropagatedCount: number;
+  } | null = null;
+
+  if (!result.duplicate) {
+    try {
+      const baseNodes = Object.values(ctx.catalog.buildEffectiveDag([], []).nodes);
+      const orderedNodeIds = baseNodes.map((n) => n.id);
+      const prerequisitesByNode = new Map<string, readonly string[]>(
+        baseNodes.map((n) => [n.id, n.prerequisites]),
+      );
+      engineV3Sync = await syncAttemptToEngineV3(ctx.db.orm, {
+        userId: auth.session.userId,
+        attempt: result.attempt,
+        orderedNodeIds,
+        prerequisitesByNode,
+      });
+    } catch {
+      // Non-blocking fallback when 0004 CQRS migration is not yet applied
+      engineV3Sync = null;
+    }
+  }
+
+  return authedJsonResponse(auth, {
+    ...result,
+    ...(engineV3Sync ? { engineV3: engineV3Sync } : {}),
+  });
 }
