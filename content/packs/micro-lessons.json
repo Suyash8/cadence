@@ -5,864 +5,866 @@
       "id": "ml.found.big_o_complexity",
       "subskill_id": "found.big_o_complexity",
       "tier": 0,
-      "title": "Big-O Time & Space Complexity \u2014 Core Mental Model",
-      "mental_model": "Master Big-O Time & Space Complexity by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Big-O Time & Space Complexity",
+      "mental_model": "Big-O drops constant factors and lower-order terms to measure how runtime or memory grows as input size n approaches the upper constraint. Always check the problem's max n first: n <= 10^5 requires O(n) or O(n log n); n <= 20 allows O(2^n) backtracking.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Big-O Time & Space Complexity.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "n = 10^5: an O(n^2) nested loop executes ~10^10 operations (~10+ seconds -> TLE).",
+        "n = 10^5: an O(n log n) sort executes ~1.7 * 10^6 operations (~15ms -> PASS).",
+        "Space check: recursive DFS on a skewed tree of depth n uses O(n) call-stack frames even with zero extra arrays."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Big-O Time & Space Complexity, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Ignoring hidden O(n) work inside a loop—such as slicing a Python list (`arr[i:]`), concatenating strings in a loop (`s += ch` in Java/Go), or calling `list.pop(0)` instead of `collections.deque.popleft()`.",
       "check_probe": {
-        "question": "What should you establish first before coding a Big-O Time & Space Complexity solution in an interview?",
+        "question": "A problem gives n <= 2 * 10^5 integers and a 1-second time limit. Which worst-case complexity is guaranteed to TLE?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "O(n^2) nested pair comparison",
+          "O(n) with a hash map",
+          "O(n log n) via sorting and two pointers",
+          "O(n log k) with a min-heap of size k"
         ],
         "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Big-O Time & Space Complexity."
+        "explanation": "At n = 2 * 10^5, n^2 = 4 * 10^10 operations, far exceeding the ~10^8 ops/sec budget."
       }
     },
     {
       "id": "ml.found.arrays_memory",
       "subskill_id": "found.arrays_memory",
       "tier": 0,
-      "title": "Contiguous Arrays & Indexing \u2014 Core Mental Model",
-      "mental_model": "Master Contiguous Arrays & Indexing by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Contiguous Arrays & Indexing",
+      "mental_model": "Arrays store elements in contiguous memory, giving O(1) random access via `base + index * stride` and strong CPU cache locality, at the cost of O(n) mid-array insertions/deletions due to element shifting.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Contiguous Arrays & Indexing.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Dynamic array `a = [10, 20, 30, 40]` (len=4, cap=4): `a[2]` reads directly at `base + 2*stride` in O(1).",
+        "Inserting `15` at index 1 shifts `20, 30, 40` right by one slot -> O(n) writes.",
+        "Appending past capacity allocates a 2x buffer and copies n elements; amortized over n appends, each `append` costs O(1)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Contiguous Arrays & Indexing, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Off-by-one bounds on inclusive vs half-open ranges: `range(len(a) - 1)` skips the last element, while `a[i + 1]` at `i = len(a) - 1` raises `IndexError`.",
       "check_probe": {
-        "question": "What should you establish first before coding a Contiguous Arrays & Indexing solution in an interview?",
+        "question": "Why is appending to a dynamic array (Python list / C++ std::vector) O(1) amortized even though resizing copies all elements?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Resizing uses a linked list internally",
+          "Doubling capacity makes copies occur at powers of 2, so total copies across n appends sum to < 2n",
+          "The OS extends virtual memory without copying",
+          "Dynamic arrays never exceed initial capacity"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Contiguous Arrays & Indexing."
+        "correct_index": 1,
+        "explanation": "Geometric growth (2x) means copies happen at 1, 2, 4, ..., n, whose geometric sum is < 2n, or < 2 copies per element on average."
       }
     },
     {
       "id": "ml.found.strings_utf8",
       "subskill_id": "found.strings_utf8",
       "tier": 0,
-      "title": "Strings, ASCII & Immutability \u2014 Core Mental Model",
-      "mental_model": "Master Strings, ASCII & Immutability by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Strings, ASCII & Immutability",
+      "mental_model": "In Python, Java, and Go, strings are immutable: concatenating inside a loop copies the entire prefix on every iteration (O(n^2)). Collect characters in a list/StringBuilder and join once at the end for O(n) total work.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Strings, ASCII & Immutability.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "ASCII lowercase mapping: `ord(c) - ord('a')` maps `'a'..'z'` to indices `0..25` for O(1) fixed-size frequency arrays.",
+        "Loop `res += ch` over n=50,000 chars allocates 1 + 2 + ... + n = ~1.25 * 10^9 bytes.",
+        "Using `parts.append(ch); ''.join(parts)` allocates O(n) total memory and finishes in milliseconds."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Strings, ASCII & Immutability, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Assuming 1 byte == 1 character on UTF-8 strings (e.g., indexing `s[i]` in Go gives a byte, not a Unicode rune) or forgetting case/non-alphanumeric normalization.",
       "check_probe": {
-        "question": "What should you establish first before coding a Strings, ASCII & Immutability solution in an interview?",
+        "question": "What is the time complexity of building a string of length n by repeatedly executing `out = out + ch` inside a loop in Java or Go?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "O(n) because strings are mutated in place",
+          "O(n log n) due to rope balancing",
+          "O(n^2) because each concatenation allocates and copies the growing string",
+          "O(1) per character amortized"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Strings, ASCII & Immutability."
+        "correct_index": 2,
+        "explanation": "Immutable string concatenation copies k characters on step k, summing to n(n+1)/2 = O(n^2)."
       }
     },
     {
       "id": "ml.found.hash_basics",
       "subskill_id": "found.hash_basics",
       "tier": 0,
-      "title": "Hash Tables & Collisions \u2014 Core Mental Model",
-      "mental_model": "Master Hash Tables & Collisions by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Hash Tables & Collisions",
+      "mental_model": "A hash table maps keys via `hash(key) % buckets` for O(1) average lookup, insert, and delete. Keys must be immutable/hashable so their bucket index never changes after insertion.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Hash Tables & Collisions.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Insert `seen[7] = 1`: `hash(7) % 8 -> bucket 7` stores `(7, 1)`.",
+        "Query `9 - 2 = 7`: `7 in seen` hashes once and returns `True` in O(1) instead of scanning the array.",
+        "Collision: if two keys land in the same bucket, chaining or open addressing probes until found; resizing keeps load factor <= 0.75."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Hash Tables & Collisions, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Using a mutable list as a dict key in Python (`TypeError: unhashable type: 'list'`) instead of converting to `tuple(counts)`, or mutating a dict while iterating over it.",
       "check_probe": {
-        "question": "What should you establish first before coding a Hash Tables & Collisions solution in an interview?",
+        "question": "Which Python value is valid as a dictionary key for grouping anagrams by character counts?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "A list of 26 integers `[0] * 26`",
+          "A set of characters `set(word)`",
+          "A dictionary `Counter(word)`",
+          "A 26-element tuple `tuple(counts)`"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Hash Tables & Collisions."
+        "correct_index": 3,
+        "explanation": "Only immutable, hashable objects like tuples can be dictionary keys; lists, sets, and dicts are mutable and unhashable."
       }
     },
     {
       "id": "ml.found.loops_invariants",
       "subskill_id": "found.loops_invariants",
       "tier": 0,
-      "title": "Loop Invariants & Boundary Proofs \u2014 Core Mental Model",
-      "mental_model": "Master Loop Invariants & Boundary Proofs by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Loop Invariants & Boundary Proofs",
+      "mental_model": "A loop invariant is a condition that holds before the loop starts, after every iteration, and at termination. Writing the invariant down in one sentence prevents off-by-one bugs before you write a single line of code.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Loop Invariants & Boundary Proofs.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Example (max element): invariant is `best == max(nums[0..i])`.",
+        "Init: `best = nums[0]` (holds for `i = 0`; fails if you initialize `best = 0` on all-negative arrays!).",
+        "Maintenance: at index `i`, `best = max(best, nums[i])` restores the invariant for `0..i`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Loop Invariants & Boundary Proofs, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Initializing accumulators to `0` instead of `nums[0]` or `-inf` when inputs can contain negative numbers, or forgetting to handle empty/1-element arrays.",
       "check_probe": {
-        "question": "What should you establish first before coding a Loop Invariants & Boundary Proofs solution in an interview?",
+        "question": "You initialize `max_sum = 0` when finding the maximum subarray sum of `[-5, -2, -8]`. What happens?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "It returns 0 instead of -2 because 0 is larger than every element",
+          "It returns -2 correctly",
+          "It raises an IndexError",
+          "It loops infinitely"
         ],
         "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Loop Invariants & Boundary Proofs."
+        "explanation": "Initializing to 0 breaks the invariant when all valid non-empty subarrays have negative sums; initialize to `nums[0]` or `-math.inf`."
       }
     },
     {
       "id": "ml.found.recursion_stack",
       "subskill_id": "found.recursion_stack",
       "tier": 0,
-      "title": "Recursion & Call Stack Frames \u2014 Core Mental Model",
-      "mental_model": "Master Recursion & Call Stack Frames by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Recursion & Call Stack Frames",
+      "mental_model": "Every recursive call pushes a frame (parameters, local variables, return address) onto the call stack. A valid recursion needs (1) a base case that returns without recursing and (2) strictly smaller subproblems that converge to that base case.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Recursion & Call Stack Frames.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`fib(4)` calls `fib(3)` and `fib(2)`; without memoization, `fib(2)` is recomputed twice -> O(2^n) tree.",
+        "With `@lru_cache` or a memo dict, each state `0..n` computes once -> O(n) time, O(n) stack depth.",
+        "In Python, default recursion limit is 1000 frames: for depth > 1000 (e.g., skewed graphs), convert to an explicit stack."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Recursion & Call Stack Frames, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Forgetting to backtrack (undo) mutations to a shared `path` list after returning from a recursive branch, causing earlier choices to bleed into sibling branches.",
       "check_probe": {
-        "question": "What should you establish first before coding a Recursion & Call Stack Frames solution in an interview?",
+        "question": "What happens in Python if a recursive DFS traverses a linear chain of 5,000 nodes without changing sys.setrecursionlimit?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Python automatically optimizes tail recursion",
+          "It raises RecursionError once call depth exceeds ~1,000 frames",
+          "It runs in O(1) space",
+          "It silently truncates at depth 1,000"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Recursion & Call Stack Frames."
+        "correct_index": 1,
+        "explanation": "CPython does not perform tail-call optimization and enforces a default recursion limit of 1,000 frames."
       }
     },
     {
       "id": "ml.found.sorting_basics",
       "subskill_id": "found.sorting_basics",
       "tier": 0,
-      "title": "Comparison Sorts & Stability \u2014 Core Mental Model",
-      "mental_model": "Master Comparison Sorts & Stability by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Comparison Sorts & Stability",
+      "mental_model": "Any comparison-based sort has an Omega(n log n) lower bound. A stable sort preserves the relative order of equal keys, which lets you sort by secondary then primary keys cleanly.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Comparison Sorts & Stability.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Input pairs: `[(2, 'b'), (1, 'a'), (2, 'c')]`.",
+        "Stable sort by key `x[0]` -> `[(1, 'a'), (2, 'b'), (2, 'c')]` (`'b'` stays before `'c'`).",
+        "Python's Timsort and Java's `Arrays.sort(Object[])` are stable O(n log n) worst-case; C++ `std::sort` is unstable (use `std::stable_sort` when order matters)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Comparison Sorts & Stability, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Writing a non-transitive comparator (e.g., returning `a < b` inconsistently or subtracting two large 32-bit ints `a - b` that overflow in Java/C++).",
       "check_probe": {
-        "question": "What should you establish first before coding a Comparison Sorts & Stability solution in an interview?",
+        "question": "Why can `return a - b;` inside a Java/C++ integer comparator fail on extreme inputs?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "It runs in O(n^2) time",
+          "Comparators cannot return negative numbers",
+          "32-bit signed integer overflow when `a` is negative and `b` is large positive",
+          "It violates sort stability"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Comparison Sorts & Stability."
+        "correct_index": 2,
+        "explanation": "For example, `Integer.MIN_VALUE - 1` overflows to a positive int, flipping the comparison result. Use `Integer.compare(a, b)`."
       }
     },
     {
       "id": "ml.found.linked_list_refs",
       "subskill_id": "found.linked_list_refs",
       "tier": 0,
-      "title": "Singly Linked Lists & Pointers \u2014 Core Mental Model",
-      "mental_model": "Master Singly Linked Lists & Pointers by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Singly Linked Lists & Pointers",
+      "mental_model": "Linked lists trade O(1) random indexing for O(1) pointer rewiring once you hold the predecessor node. A sentinel (`dummy = ListNode(0, head)`) eliminates special-case code whenever the head node itself might be deleted or moved.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Singly Linked Lists & Pointers.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "List `1 -> 2 -> 3`, remove `1`: `dummy.next = head`, `prev = dummy`, `prev.next = prev.next.next`.",
+        "Result is simply `dummy.next` (`2 -> 3`) with zero `if node == head` branches.",
+        "Before overwriting `curr.next`, always save `nxt = curr.next` first or you orphan the rest of the list."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Singly Linked Lists & Pointers, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Dereferencing `curr.next.next` without checking `curr and curr.next`, causing `AttributeError: 'NoneType' object has no attribute 'next'`.",
       "check_probe": {
-        "question": "What should you establish first before coding a Singly Linked Lists & Pointers solution in an interview?",
+        "question": "What is the main advantage of prepending a dummy sentinel node (`dummy = ListNode(0, head)`) before mutating a linked list?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "It reduces traversal time from O(n) to O(1)",
+          "It prevents cycles automatically",
+          "It halves memory usage",
+          "It gives the head node a valid predecessor so head deletion/insertion needs no special branch"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Singly Linked Lists & Pointers."
+        "correct_index": 3,
+        "explanation": "Every real node—including `head`—has a predecessor, so pointer rewiring logic is identical for all positions."
       }
     },
     {
       "id": "ml.found.stacks_queues_basics",
       "subskill_id": "found.stacks_queues_basics",
       "tier": 0,
-      "title": "Stacks, Queues & Deques \u2014 Core Mental Model",
-      "mental_model": "Master Stacks, Queues & Deques by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Stacks, Queues & Deques",
+      "mental_model": "Use a Stack (LIFO) when the most recently seen unresolved element must be matched first (brackets, DFS, undo). Use a Queue/Deque (FIFO) when items must be processed in arrival order (BFS shortest paths, sliding-window max).",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Stacks, Queues & Deques.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Stack `[]`: push `'('`, push `'['`, see `']'` -> matches top `'['` -> pop -> stack is `['(']`.",
+        "Queue via `deque([start])`: `popleft()` takes O(1) from the front; `append()` adds O(1) at the back.",
+        "Contrast: `list.pop(0)` in Python shifts every remaining element left -> O(n) per dequeue, turning BFS into O(V^2)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Stacks, Queues & Deques, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Calling `stack.pop()` or `stack[-1]` without checking `if not stack:` first—for instance on input `')('` where a closing bracket arrives on an empty stack.",
       "check_probe": {
-        "question": "What should you establish first before coding a Stacks, Queues & Deques solution in an interview?",
+        "question": "Why should you use `collections.deque` instead of a Python `list` for a BFS queue?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "`list.pop(0)` is O(n) due to shifting, whereas `deque.popleft()` is O(1)",
+          "`list` cannot hold tuples",
+          "`deque` sorts elements automatically",
+          "`list.append()` is O(n)"
         ],
         "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Stacks, Queues & Deques."
+        "explanation": "Popping from index 0 of a contiguous array shifts all remaining elements left in O(n); a deque pops from either end in O(1)."
       }
     },
     {
       "id": "ml.found.binary_search_basics",
       "subskill_id": "found.binary_search_basics",
       "tier": 0,
-      "title": "Binary Search on Sorted Arrays \u2014 Core Mental Model",
-      "mental_model": "Master Binary Search on Sorted Arrays by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Binary Search on Sorted Arrays",
+      "mental_model": "Binary search halves a monotonic search interval `[lo, hi]` on every step, finishing in O(log n). Pick one interval convention—either closed `[lo, hi]` (`while lo <= hi`) or half-open `[lo, hi)` (`while lo < hi`)—and never mix the two.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Binary Search on Sorted Arrays.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`nums = [-1, 0, 3, 5, 9, 12]`, `target = 9`, closed `[lo=0, hi=5]`.",
+        "Step 1: `mid = 2` (`nums[2]=3 < 9`) -> discard left half: `lo = mid + 1 = 3`.",
+        "Step 2: `mid = 4` (`nums[4]=9 == 9`) -> return `4`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Binary Search on Sorted Arrays, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Setting `lo = mid` instead of `lo = mid + 1` with floor midpoint `(lo + hi) // 2`, which causes an infinite loop when `hi == lo + 1`.",
       "check_probe": {
-        "question": "What should you establish first before coding a Binary Search on Sorted Arrays solution in an interview?",
+        "question": "In Java/C++, why is `int mid = lo + (hi - lo) / 2;` preferred over `(lo + hi) / 2`?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "It rounds up instead of down",
+          "It prevents signed 32-bit integer overflow when `lo + hi > Integer.MAX_VALUE`",
+          "It avoids division instructions",
+          "It works on unsorted arrays"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Binary Search on Sorted Arrays."
+        "correct_index": 1,
+        "explanation": "When `lo` and `hi` are both > 10^9, `lo + hi` overflows 32-bit signed int; `lo + (hi - lo) / 2` stays within bounds."
       }
     },
     {
       "id": "ml.found.trees_traversal_basics",
       "subskill_id": "found.trees_traversal_basics",
       "tier": 0,
-      "title": "Binary Trees & DFS/BFS Basics \u2014 Core Mental Model",
-      "mental_model": "Master Binary Trees & DFS/BFS Basics by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Binary Trees & DFS/BFS Basics",
+      "mental_model": "DFS explores one branch to a leaf before backtracking (preorder: root-L-R, inorder: L-root-R, postorder: L-R-root). BFS explores level by level using a queue, snapshotting `level_size = len(q)` before each level loop.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Binary Trees & DFS/BFS Basics.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Tree `root=2, left=1, right=3` (a BST).",
+        "Inorder (L-root-R) yields `[1, 2, 3]` (sorted for any valid BST!).",
+        "BFS level-order yields `[[2], [1, 3]]` by popping `len(q)` nodes per level."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Binary Trees & DFS/BFS Basics, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Computing `for _ in range(len(q)):` dynamically in languages where the loop bound re-evaluates as children are appended, mixing two levels together.",
       "check_probe": {
-        "question": "What should you establish first before coding a Binary Trees & DFS/BFS Basics solution in an interview?",
+        "question": "Which traversal of a Binary Search Tree visits node values in strictly non-decreasing sorted order?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Preorder (Root, Left, Right)",
+          "Postorder (Left, Right, Root)",
+          "Inorder (Left, Root, Right)",
+          "Level-order (BFS)"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Binary Trees & DFS/BFS Basics."
+        "correct_index": 2,
+        "explanation": "Because every left subtree value <= root <= right subtree value, Left -> Root -> Right visits nodes in sorted order."
       }
     },
     {
       "id": "ml.found.graphs_adjacency",
       "subskill_id": "found.graphs_adjacency",
       "tier": 0,
-      "title": "Graph Representations (Adj List/Matrix) \u2014 Core Mental Model",
-      "mental_model": "Master Graph Representations (Adj List/Matrix) by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Graph Representations (Adj List/Matrix)",
+      "mental_model": "Most interview graphs are sparse (`E << V^2`), so an adjacency list (`O(V + E)` memory, `O(deg(u))` neighbor iteration) beats an adjacency matrix (`O(V^2)` memory). Always mark nodes `visited` when **enqueueing**, not when popping, to avoid duplicate queue entries.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Graph Representations (Adj List/Matrix).",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Edges `[[0,1], [0,2], [1,2]]` (undirected): `adj = {0:[1,2], 1:[0,2], 2:[0,1]}`.",
+        "BFS from `0`: mark `0` visited, enqueue `0`. Pop `0` -> mark & enqueue `1, 2`.",
+        "Pop `1`: neighbor `2` is already in `visited`, so skip immediately."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Graph Representations (Adj List/Matrix), leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Marking a node visited only after popping it from a BFS queue—in dense grids or diamond graphs, the same node gets enqueued exponentially many times.",
       "check_probe": {
-        "question": "What should you establish first before coding a Graph Representations (Adj List/Matrix) solution in an interview?",
+        "question": "In unweighted BFS on a graph with V vertices and E edges, when should you add a neighbor to the `visited` set?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "After popping it from the queue",
+          "Only after all of its neighbors have been popped",
+          "BFS does not need a visited set on undirected graphs",
+          "Immediately when pushing it onto the queue"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Graph Representations (Adj List/Matrix)."
+        "correct_index": 3,
+        "explanation": "Marking on enqueue guarantees each vertex enters the queue at most once, keeping BFS strictly O(V + E)."
       }
     },
     {
       "id": "ml.found.sql_select_where",
       "subskill_id": "found.sql_select_where",
       "tier": 0,
-      "title": "SQL SELECT, WHERE & NULL Semantics \u2014 Core Mental Model",
-      "mental_model": "Master SQL SELECT, WHERE & NULL Semantics by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "SQL SELECT, WHERE & NULL Semantics",
+      "mental_model": "SQL uses three-valued logic (`TRUE`, `FALSE`, `UNKNOWN`). Any comparison with `NULL` (`x = NULL`, `x != NULL`, `x NOT IN (1, NULL)`) evaluates to `UNKNOWN`, which `WHERE` filters out. Always use `IS NULL` / `IS NOT NULL` and `NOT EXISTS`.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for SQL SELECT, WHERE & NULL Semantics.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Table `users(id, dept)`: `(1, 'Eng'), (2, NULL)`.",
+        "`WHERE dept != 'Eng'` returns **0 rows** because `NULL != 'Eng'` is `UNKNOWN`.",
+        "`WHERE dept IS DISTINCT FROM 'Eng'` (or `dept IS NULL OR dept != 'Eng'`) returns row `2`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing SQL SELECT, WHERE & NULL Semantics, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Writing `WHERE id NOT IN (SELECT manager_id FROM emp)` when `manager_id` contains a single `NULL`—the entire query returns 0 rows!",
       "check_probe": {
-        "question": "What should you establish first before coding a SQL SELECT, WHERE & NULL Semantics solution in an interview?",
+        "question": "If `subq` returns `(10, 20, NULL)`, what rows does `WHERE x NOT IN (SELECT v FROM subq)` return for `x = 30`?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Returns 0 rows because `30 != NULL` evaluates to UNKNOWN",
+          "Includes `x = 30` because 30 is neither 10 nor 20",
+          "Throws a SQL syntax error",
+          "Returns all rows where `x IS NOT NULL`"
         ],
         "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for SQL SELECT, WHERE & NULL Semantics."
+        "explanation": "`30 NOT IN (10, 20, NULL)` expands to `30 != 10 AND 30 != 20 AND 30 != NULL`, which is `TRUE AND TRUE AND UNKNOWN = UNKNOWN`."
       }
     },
     {
       "id": "ml.found.sql_group_having",
       "subskill_id": "found.sql_group_having",
       "tier": 0,
-      "title": "SQL GROUP BY & HAVING Aggregation \u2014 Core Mental Model",
-      "mental_model": "Master SQL GROUP BY & HAVING Aggregation by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "SQL GROUP BY & HAVING Aggregation",
+      "mental_model": "Logical SQL execution runs `FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY`. `WHERE` filters raw rows before aggregation; `HAVING` filters collapsed groups after aggregation. `COUNT(*)` counts NULL rows; `COUNT(col)` ignores NULLs.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for SQL GROUP BY & HAVING Aggregation.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Rows: `(Eng, 100), (Eng, NULL), (Sales, 50)`.",
+        "`COUNT(*)` for Eng is `2`; `COUNT(bonus)` for Eng is `1`; `AVG(bonus)` is `100` (divides by 1, not 2!).",
+        "Filter groups with >1 row: `GROUP BY dept HAVING COUNT(*) > 1` -> returns `Eng`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing SQL GROUP BY & HAVING Aggregation, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Filtering an aggregate inside `WHERE` (`WHERE SUM(amount) > 100` -> syntax error) or expecting `AVG(col)` to treat `NULL` as `0` without `COALESCE(col, 0)`.",
       "check_probe": {
-        "question": "What should you establish first before coding a SQL GROUP BY & HAVING Aggregation solution in an interview?",
+        "question": "A column `score` has values `(10, 20, NULL)`. What does `SELECT AVG(score), COUNT(score), COUNT(*) FROM t` return?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "10, 3, 3",
+          "15, 2, 3",
+          "15, 3, 3",
+          "NULL, 2, 3"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for SQL GROUP BY & HAVING Aggregation."
+        "correct_index": 1,
+        "explanation": "`AVG(score)` and `COUNT(score)` ignore NULLs (`(10+20)/2 = 15`, count `2`), while `COUNT(*)` counts all 3 rows."
       }
     },
     {
       "id": "ml.found.sql_joins_basics",
       "subskill_id": "found.sql_joins_basics",
       "tier": 0,
-      "title": "SQL INNER vs LEFT JOIN Cardinality \u2014 Core Mental Model",
-      "mental_model": "Master SQL INNER vs LEFT JOIN Cardinality by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "SQL INNER vs LEFT JOIN Cardinality",
+      "mental_model": "`INNER JOIN` keeps only matching pairs. `LEFT JOIN` preserves every left-table row, filling unmatched right columns with `NULL`. Placing a filter on the right table inside `WHERE` instead of `ON` silently turns a `LEFT JOIN` into an `INNER JOIN`.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for SQL INNER vs LEFT JOIN Cardinality.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`users(1,2)` LEFT JOIN `orders(user_id=1, status='paid')`.",
+        "With `ON u.id = o.user_id AND o.status = 'paid'`: user 2 stays with `o.id = NULL`.",
+        "With `WHERE o.status = 'paid'`: user 2 has `NULL = 'paid'` (UNKNOWN) and gets dropped!"
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing SQL INNER vs LEFT JOIN Cardinality, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Joining two tables with 1-to-many rows on both sides before `SUM()`, multiplying totals by the fan-out factor (aggregate first in a CTE, then join).",
       "check_probe": {
-        "question": "What should you establish first before coding a SQL INNER vs LEFT JOIN Cardinality solution in an interview?",
+        "question": "You want all users and their count of 2026 orders (0 if none). Where must `o.order_year = 2026` go in a `LEFT JOIN`?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "In the `WHERE` clause",
+          "In the `HAVING` clause",
+          "In the `ON` clause of the `LEFT JOIN`",
+          "In the `ORDER BY` clause"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for SQL INNER vs LEFT JOIN Cardinality."
+        "correct_index": 2,
+        "explanation": "Putting `o.order_year = 2026` in `WHERE` filters out NULL-padded unmatched users; putting it in `ON` preserves them with 0 count."
       }
     },
     {
       "id": "ml.found.os_process_thread",
       "subskill_id": "found.os_process_thread",
       "tier": 0,
-      "title": "Processes, Threads & Stack/Heap \u2014 Core Mental Model",
-      "mental_model": "Master Processes, Threads & Stack/Heap by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Processes, Threads & Stack/Heap",
+      "mental_model": "A process owns an isolated virtual address space (code, heap, file descriptors). Threads inside the same process share that heap and globals, while each thread gets its own private stack and CPU register set.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Processes, Threads & Stack/Heap.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Process context switch: saves registers, switches page table (`CR3`), flushes/tags TLB -> higher cost.",
+        "Thread context switch (same process): saves registers & stack pointer; shares page table -> much cheaper.",
+        "Shared heap means `counter++` (load-add-store) across 2 threads races unless protected by a mutex or atomic."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Processes, Threads & Stack/Heap, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Assuming `counter += 1` is atomic because it is one line of source code—at the CPU level it is 3 instructions (read, increment, write) and loses updates under concurrency.",
       "check_probe": {
-        "question": "What should you establish first before coding a Processes, Threads & Stack/Heap solution in an interview?",
+        "question": "Which resource is private to each thread rather than shared across threads in the same process?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Heap allocations (`malloc` / `new`)",
+          "Open file descriptor table",
+          "Global/static variables",
+          "Call stack and CPU register state"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Processes, Threads & Stack/Heap."
+        "correct_index": 3,
+        "explanation": "Threads share heap, globals, and open FDs, but each thread maintains its own call stack and register context."
       }
     },
     {
       "id": "ml.found.http_tcp_basics",
       "subskill_id": "found.http_tcp_basics",
       "tier": 0,
-      "title": "TCP Handshake, HTTP/1.1 & Status Codes \u2014 Core Mental Model",
-      "mental_model": "Master TCP Handshake, HTTP/1.1 & Status Codes by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "TCP Handshake, HTTP/1.1 & Status Codes",
+      "mental_model": "TCP establishes a reliable byte stream via a 3-way handshake (`SYN -> SYN-ACK -> ACK`), costing 1 RTT before any HTTP payload flows (TLS 1.3 adds 1 RTT). HTTP status codes signal retry semantics: 4xx are client errors (except 429), 5xx are server/transient errors.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for TCP Handshake, HTTP/1.1 & Status Codes.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Client -> `SYN(seq=x)` -> Server -> `SYN-ACK(seq=y, ack=x+1)` -> Client -> `ACK(ack=y+1)`.",
+        "HTTP `PUT` and `DELETE` are idempotent (safe to retry on timeout); `POST` is not unless guarded by an `Idempotency-Key`.",
+        "`429 Too Many Requests` and `503 Service Unavailable` should be retried with exponential backoff + jitter."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing TCP Handshake, HTTP/1.1 & Status Codes, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Retrying non-idempotent `POST /charge` requests on network timeouts without an idempotency key, causing duplicate charges.",
       "check_probe": {
-        "question": "What should you establish first before coding a TCP Handshake, HTTP/1.1 & Status Codes solution in an interview?",
+        "question": "Which HTTP status code indicates rate limiting where a client should back off and retry later?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "429 Too Many Requests",
+          "400 Bad Request",
+          "403 Forbidden",
+          "404 Not Found"
         ],
         "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for TCP Handshake, HTTP/1.1 & Status Codes."
+        "explanation": "429 signals transient throttling (often paired with a `Retry-After` header); 400/403/404 will fail identically on retry."
       }
     },
     {
       "id": "ml.found.git_testing_debug",
       "subskill_id": "found.git_testing_debug",
       "tier": 0,
-      "title": "Deterministic Testing & Edge-Case Harness \u2014 Core Mental Model",
-      "mental_model": "Master Deterministic Testing & Edge-Case Harness by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Deterministic Testing & Edge-Case Harness",
+      "mental_model": "Before declaring a solution done, dry-run a 5-case adversarial checklist by hand: (1) empty / min size, (2) single element, (3) all duplicates, (4) already sorted / reverse sorted, and (5) negative / max-bound values.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Deterministic Testing & Edge-Case Harness.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Bug hunt on `two_sum([3, 3], 6)`: pre-building a dict `{v: i}` overwrites index 0 with 1; checking `target - x in seen` before inserting `seen[x] = i` handles duplicates cleanly.",
+        "When a test fails, print `(input, state_vars, actual, expected)` to isolate the exact loop step where the invariant breaks.",
+        "Finally test empty `[]`, 1-element `[x]`, and negative/max-bound inputs before clicking Submit."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Deterministic Testing & Edge-Case Harness, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Only testing the happy-path example from the prompt and missing single-element, empty, or duplicate-value edge cases.",
       "check_probe": {
-        "question": "What should you establish first before coding a Deterministic Testing & Edge-Case Harness solution in an interview?",
+        "question": "Why does pre-populating `idx = {v: i for i, v in enumerate(nums)}` fail on `two_sum([3, 3], 6)`?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Dictionaries cannot store integer keys",
+          "The second `3` overwrites index 0, and checking `target - x in idx` can reuse the same index if you don't guard `idx[comp] != i`",
+          "It runs in O(n^2)",
+          "Python dicts are unsorted"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Deterministic Testing & Edge-Case Harness."
+        "correct_index": 1,
+        "explanation": "Building the map one-pass as you scan guarantees `seen[target - x]` is always a strictly earlier index."
       }
     },
     {
       "id": "ml.ah.frequency_maps",
       "subskill_id": "ah.frequency_maps",
       "tier": 1,
-      "title": "Frequency Maps & Hash Counting \u2014 Core Mental Model",
-      "mental_model": "Master Frequency Maps & Hash Counting by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Frequency Maps & Hash Counting",
+      "mental_model": "Trade O(n) space for O(1) complement or multiplicity lookups. Whenever an O(n^2) nested loop asks 'have I seen a value matching `f(nums[i])` before?', a single-pass hash map collapses it to O(n).",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Frequency Maps & Hash Counting.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`two_sum([2, 7, 11, 15], 9)`: `i=0, x=2` -> need `7` (miss) -> `seen={2:0}`.",
+        "`i=1, x=7` -> need `2` (hit at `0`!) -> return `[0, 1]`.",
+        "Top-K frequent: count frequencies in O(n), then bucket-sort into `buckets[freq]` of length `n+1` for O(n) instead of O(n log n)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Frequency Maps & Hash Counting, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Checking `if x in list` inside a loop (O(n) linear scan per lookup -> O(n^2) total) instead of a `set` or `dict`.",
       "check_probe": {
-        "question": "What should you establish first before coding a Frequency Maps & Hash Counting solution in an interview?",
+        "question": "How can you find the top `k` most frequent elements in an array of length `n` in O(n) worst-case time?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Sort the array and scan",
+          "Insert all elements into a balanced BST",
+          "Count frequencies in a hash map, then place elements into frequency buckets `0..n` and read from `n` down",
+          "Use nested loops to count each distinct element"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Frequency Maps & Hash Counting."
+        "correct_index": 2,
+        "explanation": "Since max frequency is bounded by `n`, bucket sort by frequency takes O(n) time and O(n) space."
       }
     },
     {
       "id": "ml.ah.prefix_sums",
       "subskill_id": "ah.prefix_sums",
       "tier": 1,
-      "title": "Prefix Sums & Difference Arrays \u2014 Core Mental Model",
-      "mental_model": "Master Prefix Sums & Difference Arrays by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Prefix Sums & Difference Arrays",
+      "mental_model": "A prefix array `P[i] = sum(nums[0..i-1])` answers any range sum `sum(l..r) = P[r+1] - P[l]` in O(1). Combining prefix sum with a hash map of `{prefix_sum: count}` counts subarrays summing to `k` in O(n) even with negative numbers (where sliding window fails!).",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Prefix Sums & Difference Arrays.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`nums = [1, 2, 3], k = 3`: init `counts = {0: 1}`, `cur = 0`, `ans = 0`.",
+        "`x=1`: `cur=1`, `cur-3=-2` (0 hits), `counts={0:1, 1:1}`.",
+        "`x=2`: `cur=3`, `cur-3=0` (1 hit -> `ans=1`), `counts={0:1, 1:1, 3:1}`.",
+        "`x=3`: `cur=6`, `cur-3=3` (1 hit -> `ans=2`)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Prefix Sums & Difference Arrays, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Forgetting to seed `counts = {0: 1}` before the loop—without it, any valid subarray starting at index 0 is missed.",
       "check_probe": {
-        "question": "What should you establish first before coding a Prefix Sums & Difference Arrays solution in an interview?",
+        "question": "Why does `subarray_sum_equals_k` require Prefix Sum + Hash Map instead of a two-pointer Sliding Window?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Sliding window cannot sum integers",
+          "Prefix sums use O(1) space",
+          "Hash maps are faster than pointers",
+          "Negative numbers break monotonicity: shrinking a window can increase its sum"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Prefix Sums & Difference Arrays."
+        "correct_index": 3,
+        "explanation": "Sliding window relies on window sum moving monotonically as pointers advance; negative numbers violate that property."
       }
     },
     {
       "id": "ml.ah.in_place_ops",
       "subskill_id": "ah.in_place_ops",
       "tier": 1,
-      "title": "In-Place Array & Matrix Operations \u2014 Core Mental Model",
-      "mental_model": "Master In-Place Array & Matrix Operations by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "In-Place Array & Matrix Operations",
+      "mental_model": "In-place algorithms achieve O(1) auxiliary space by partitioning the array with read/write pointers or using the matrix's own first row/column as flag storage. For 90-degree clockwise matrix rotation, compose two simple involutions: transpose, then reverse each row.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for In-Place Array & Matrix Operations.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Dutch National Flag (`sort_colors`): `[0..lo-1]` are 0s, `[lo..mid-1]` are 1s, `[mid..hi]` unknown, `[hi+1..n-1]` are 2s.",
+        "When `nums[mid] == 2`: swap with `nums[hi]`, decrement `hi`, and DO NOT increment `mid` (the swapped value hasn't been inspected yet!).",
+        "When `nums[mid] == 0`: swap with `nums[lo]`, increment both `lo` and `mid`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing In-Place Array & Matrix Operations, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Incrementing `mid` after swapping `nums[mid] == 2` with `nums[hi]` in Dutch National Flag, skipping inspection of the newly arrived element.",
       "check_probe": {
-        "question": "What should you establish first before coding a In-Place Array & Matrix Operations solution in an interview?",
+        "question": "To rotate an N x N matrix 90 degrees clockwise in place, which two operations in sequence produce the exact result?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Transpose (`m[i][j] <-> m[j][i]` for `j > i`), then reverse each row",
+          "Reverse each row, then reverse each column",
+          "Transpose, then reverse each column",
+          "Swap diagonals only"
         ],
         "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for In-Place Array & Matrix Operations."
+        "explanation": "Transpose maps `(r, c) -> (c, r)`, then reversing each row maps `(c, r) -> (c, n-1-r)`, which is a 90-degree clockwise rotation."
       }
     },
     {
       "id": "ml.ah.grouping_encoding",
       "subskill_id": "ah.grouping_encoding",
       "tier": 1,
-      "title": "Grouping, Hashing Keys & Encoding \u2014 Core Mental Model",
-      "mental_model": "Master Grouping, Hashing Keys & Encoding by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Grouping, Hashing Keys & Encoding",
+      "mental_model": "To group equivalent objects in O(n), map every item to a canonical hashable signature (e.g., 26-letter count tuple for anagrams, `(r//3, c//3)` box index for Sudoku, or `start` detection `x - 1 not in num_set` for consecutive sequences).",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Grouping, Hashing Keys & Encoding.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`longest_consecutive([100, 4, 200, 1, 3, 2])`: put all in `s = set(nums)`.",
+        "Skip `2, 3, 4` because `x - 1 in s`.",
+        "Only start counting at sequence heads `100` (len 1), `200` (len 1), and `1` (`1->2->3->4`, len 4) -> each number visited at most twice -> O(n)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Grouping, Hashing Keys & Encoding, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Starting a `while x + 1 in s` scan from every element in `nums` instead of only sequence heads (`x - 1 not in s`), degrading O(n) to O(n^2).",
       "check_probe": {
-        "question": "What should you establish first before coding a Grouping, Hashing Keys & Encoding solution in an interview?",
+        "question": "In Longest Consecutive Sequence, what check ensures the inner `while` loop executes O(n) times total across the whole array?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Sorting the set first",
+          "Only entering the `while` loop when `num - 1` is NOT in the set",
+          "Breaking when length exceeds 100",
+          "Removing elements during iteration"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Grouping, Hashing Keys & Encoding."
+        "correct_index": 1,
+        "explanation": "Starting only at sequence heads ensures each contiguous run is walked exactly once from its minimum element."
       }
     },
     {
       "id": "ml.tp.converging",
       "subskill_id": "tp.converging",
       "tier": 1,
-      "title": "Converging Two Pointers \u2014 Core Mental Model",
-      "mental_model": "Master Converging Two Pointers by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Converging Two Pointers",
+      "mental_model": "On a sorted array (or geometric width problem like Container With Most Water), start `l = 0, r = n - 1`. On each step, compare against the target or greedily discard the side that cannot possibly improve the answer—eliminating an entire row/column of pairs in O(1).",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Converging Two Pointers.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Container `[1, 8, 6, 2, 5, 4, 8, 3, 7]`: `l=0 (h=1), r=8 (h=7)` -> area = `min(1,7) * 8 = 8`.",
+        "Moving `r` inward can only shrink width while height stays capped at `1`. So we MUST advance `l += 1`.",
+        "Every step shrinks `r - l` by 1 -> guaranteed O(n) time, O(1) space."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Converging Two Pointers, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "In 3Sum, forgetting to skip duplicate values for `i`, `l`, and `r`, which emits duplicate triplets or misses valid ones.",
       "check_probe": {
-        "question": "What should you establish first before coding a Converging Two Pointers solution in an interview?",
+        "question": "In Container With Most Water, why is moving the pointer with the taller line inward never strictly necessary?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Because the taller line is always at the end",
+          "Because heights are sorted",
+          "Because width decreases AND water height stays capped by the shorter line, so area cannot increase",
+          "Because moving the taller pointer causes an out-of-bounds index"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Converging Two Pointers."
+        "correct_index": 2,
+        "explanation": "Area is `min(h[l], h[r]) * (r - l)`. Keeping the shorter wall caps height while decreasing width, so only advancing the shorter wall can find a larger area."
       }
     },
     {
       "id": "ml.tp.fast_slow_partition",
       "subskill_id": "tp.fast_slow_partition",
-      "tier": 1,
-      "title": "Fast/Slow & Partitioning Pointers \u2014 Core Mental Model",
-      "mental_model": "Master Fast/Slow & Partitioning Pointers by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "tier": 2,
+      "title": "Fast/Slow & Partitioning Pointers",
+      "mental_model": "Two same-direction pointers solve two distinct families: (1) read/write partitioning where `write` tracks the end of the kept prefix, and (2) Floyd's tortoise-and-hare (`slow += 1, fast += 2`) which detects cycles in O(1) space.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Fast/Slow & Partitioning Pointers.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "Floyd cycle entry (`find_duplicate`): Phase 1 moves `slow = nums[slow]`, `fast = nums[nums[fast]]` until they meet inside the cycle.",
+        "Phase 2 resets `slow = nums[0]` and moves both 1 step at a time: they meet at the exact cycle entrance (the duplicate value).",
+        "Read/write compaction (`move_zeroes`): `write` marks the end of non-zero prefix; swap `nums[read]` into `nums[write]` and advance both."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Fast/Slow & Partitioning Pointers, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "In Floyd's algorithm, checking `while slow != fast` BEFORE advancing them once when both start at `nums[0]` (the loop body never executes).",
       "check_probe": {
-        "question": "What should you establish first before coding a Fast/Slow & Partitioning Pointers solution in an interview?",
+        "question": "In Floyd's cycle-finding algorithm, after `slow` and `fast` first meet inside a cycle, how do you find the exact cycle entry node?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Return the meeting node directly",
+          "Continue advancing `fast` by 2 until it laps `slow` again",
+          "Reverse the list from the meeting point",
+          "Reset one pointer to the start and advance both pointers 1 step at a time until they meet"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Fast/Slow & Partitioning Pointers."
+        "correct_index": 3,
+        "explanation": "By modular arithmetic, the distance from start to cycle entry equals the remaining distance from the meeting point to cycle entry (mod cycle length)."
       }
     },
     {
       "id": "ml.tp.merge_dedupe",
       "subskill_id": "tp.merge_dedupe",
-      "tier": 1,
-      "title": "Merge & Deduplication Pointers \u2014 Core Mental Model",
-      "mental_model": "Master Merge & Deduplication Pointers by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "tier": 2,
+      "title": "Merge & Deduplication Pointers",
+      "mental_model": "When merging two sorted arrays in place into `nums1` (which has trailing zeros), fill **backwards** from `m + n - 1` down to `0` so you never overwrite unmerged elements in `nums1`.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Merge & Deduplication Pointers.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`nums1 = [1, 2, 3, 0, 0, 0] (m=3)`, `nums2 = [2, 5, 6] (n=3)`.",
+        "Pointers `i=2 (3), j=2 (6), k=5`: `6 > 3` -> `nums1[5] = 6, j=1, k=4`.",
+        "Once `j < 0`, remaining elements in `nums1[0..i]` are already in their final positions."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Merge & Deduplication Pointers, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Merging forward into `nums1`, which clobbers unread elements in `nums1` unless you allocate an O(m) copy.",
       "check_probe": {
-        "question": "What should you establish first before coding a Merge & Deduplication Pointers solution in an interview?",
+        "question": "When merging sorted `nums2` into the trailing buffer of `nums1` in O(1) extra space, which direction should you write?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Right-to-left starting at index `m + n - 1`, placing the larger element each step",
+          "Left-to-right starting at index 0",
+          "From the middle outward",
+          "Copy `nums2` first, then run insertion sort"
         ],
         "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Merge & Deduplication Pointers."
+        "explanation": "Writing right-to-left fills the empty tail first, guaranteeing `k >= i` so unread values in `nums1` are never overwritten."
       }
     },
     {
       "id": "ml.sw.fixed",
       "subskill_id": "sw.fixed",
       "tier": 1,
-      "title": "Fixed-Size Sliding Window \u2014 Core Mental Model",
-      "mental_model": "Master Fixed-Size Sliding Window by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Fixed-Size Sliding Window",
+      "mental_model": "For a contiguous window of fixed length `k`, update window state in O(1) as `r` advances: add `nums[r]`, and once `r >= k`, subtract `nums[r - k]`. Record the answer whenever `r >= k - 1`.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Fixed-Size Sliding Window.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`nums = [1, 12, -5, -6, 50, 3], k = 4`.",
+        "`r=3`: window `[1, 12, -5, -6]`, sum = `2`.",
+        "`r=4`: add `50`, subtract `nums[0]=1` -> sum = `51` (new max).",
+        "`r=5`: add `3`, subtract `nums[1]=12` -> sum = `42` -> best avg = `51 / 4 = 12.75`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Fixed-Size Sliding Window, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Recomputing `sum(nums[i:i+k])` inside the loop, which silently turns an O(n) fixed window into O(n * k).",
       "check_probe": {
-        "question": "What should you establish first before coding a Fixed-Size Sliding Window solution in an interview?",
+        "question": "In a 0-indexed fixed sliding window of size `k`, which element leaves the window when index `r` (with `r >= k`) enters?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "`nums[r - k + 1]`",
+          "`nums[r - k]`",
+          "`nums[k - 1]`",
+          "`nums[r - 1]`"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Fixed-Size Sliding Window."
+        "correct_index": 1,
+        "explanation": "The new window covers `[r - k + 1 .. r]`, so the element that just fell off the left edge is `nums[r - k]`."
       }
     },
     {
       "id": "ml.sw.variable_longest",
       "subskill_id": "sw.variable_longest",
-      "tier": 1,
-      "title": "Variable Sliding Window (Longest) \u2014 Core Mental Model",
-      "mental_model": "Master Variable Sliding Window (Longest) by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "tier": 2,
+      "title": "Variable Sliding Window (Longest)",
+      "mental_model": "Expand `r` one step at a time to include `s[r]`. While the window violates the constraint (e.g., duplicate char or > `k` replacements needed), shrink `l += 1` until valid again, then update `best = max(best, r - l + 1)`.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Variable Sliding Window (Longest).",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`s = 'abcabcbb'` (no repeating chars): `l=0`.",
+        "`r=0..2 ('abc')`: `last = {'a':0,'b':1,'c':2}`, `best=3`.",
+        "`r=3 ('a')`: duplicate at `0 >= l` -> jump `l = 0 + 1 = 1`, `last['a'] = 3`, window `'bca'` (len 3)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Variable Sliding Window (Longest), leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Jumping `l = last[ch] + 1` without `max(l, last[ch] + 1)`, which moves `l` **backwards** when seeing a stale character from before the current window.",
       "check_probe": {
-        "question": "What should you establish first before coding a Variable Sliding Window (Longest) solution in an interview?",
+        "question": "Why must you write `l = max(l, last_seen[ch] + 1)` when jumping the left pointer in Longest Substring Without Repeating Characters?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "To prevent `l` from moving past `r`",
+          "To handle empty strings",
+          "Because `last_seen[ch]` might point to an index already to the left of `l`, and `l` must never move backward",
+          "To reduce space from O(n) to O(1)"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Variable Sliding Window (Longest)."
+        "correct_index": 2,
+        "explanation": "For `'abba'`, at the final `'a'` (`r=3`), `l` is `2` while `last_seen['a']` is `0`; without `max`, `l` would regress to `1` and include `'bb'`."
       }
     },
     {
       "id": "ml.sw.variable_shortest_cover",
       "subskill_id": "sw.variable_shortest_cover",
-      "tier": 1,
-      "title": "Variable Sliding Window (Minimum Cover) \u2014 Core Mental Model",
-      "mental_model": "Master Variable Sliding Window (Minimum Cover) by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "tier": 3,
+      "title": "Variable Sliding Window (Minimum Cover)",
+      "mental_model": "For shortest-window problems, expand `r` until the window satisfies the target condition, then **while valid**, record `best = min(best, r - l + 1)` and shrink `l += 1` to tighten the cover.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Variable Sliding Window (Minimum Cover).",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`min_window('ADOBECODEBANC', 'ABC')`: `need = {'A':1,'B':1,'C':1}`, `missing = 3`.",
+        "Expand `r` to index 5 (`'ADOBEC'`): `missing == 0` -> record `'ADOBEC'` (len 6), shrink `l` until `'A'` leaves (`missing=1`).",
+        "Continue to end -> shortest valid cover is `'BANC'` (len 4)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Variable Sliding Window (Minimum Cover), leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Updating `best` outside the `while valid:` loop instead of inside it, missing tighter windows produced as `l` advances.",
       "check_probe": {
-        "question": "What should you establish first before coding a Variable Sliding Window (Minimum Cover) solution in an interview?",
+        "question": "How does the shrinking condition differ between 'longest valid window' and 'shortest valid cover'?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Both shrink while valid",
+          "Shortest uses two nested loops of O(n^2)",
+          "Longest never moves `l`",
+          "Longest shrinks while INVALID and records after; shortest shrinks while VALID and records inside the shrink loop"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Variable Sliding Window (Minimum Cover)."
+        "correct_index": 3,
+        "explanation": "For longest, you restore validity then maximize; for shortest, you greedily minimize every valid window as you tighten `l`."
       }
     },
     {
       "id": "ml.st.matching_simulation",
       "subskill_id": "st.matching_simulation",
       "tier": 1,
-      "title": "Stack Matching & Simulation \u2014 Core Mental Model",
-      "mental_model": "Master Stack Matching & Simulation by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Stack Matching & Simulation",
+      "mental_model": "Use a stack when nested structures cancel or unwind from the inside out (brackets, Unix path `..`, backspace `#`, or tracking running minimums via paired `(val, cur_min)` tuples).",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Stack Matching & Simulation.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`simplify_path('/a/./b/../../c/')`: split by `'/'` -> `['', 'a', '.', 'b', '..', '..', 'c', '']`.",
+        "Push `'a'`, skip `'.'`, push `'b'`, pop `'b'` on `'..'`, pop `'a'` on `'..'`, push `'c'`.",
+        "Join with leading slash -> `'/c'`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Stack Matching & Simulation, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Returning `True` in `valid_parentheses` when the loop ends without checking `len(stack) == 0` (which wrongly accepts `'((('`).",
       "check_probe": {
-        "question": "What should you establish first before coding a Stack Matching & Simulation solution in an interview?",
+        "question": "How does `MinStack` support `push`, `pop`, `top`, and `getMin` all in O(1) time?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "Storing a paired `(value, min_so_far)` on every push (or a parallel min-stack)",
+          "Re-scanning the stack on `getMin`",
+          "Maintaining a sorted array",
+          "Using a heap alongside the stack"
         ],
         "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Stack Matching & Simulation."
+        "explanation": "Each stack entry records the minimum at or below it, so popping restores the prior minimum in O(1)."
       }
     },
     {
       "id": "ml.st.monotonic",
       "subskill_id": "st.monotonic",
-      "tier": 1,
-      "title": "Monotonic Stack \u2014 Core Mental Model",
-      "mental_model": "Master Monotonic Stack by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "tier": 2,
+      "title": "Monotonic Stack",
+      "mental_model": "Maintain a stack of **indices** whose values stay strictly increasing or decreasing. When a new element breaks monotonicity, pop all dominated indices and resolve their 'next greater/smaller element' in O(1) amortized (each index is pushed once and popped at most once -> O(n)).",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Monotonic Stack.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`daily_temperatures([73, 74, 75, 71, 69, 72])`: stack holds unresolved cooler days.",
+        "`i=0 (73)` push `0`. `i=1 (74 > 73)` pop `0` -> `ans[0] = 1 - 0 = 1`; push `1`.",
+        "`i=5 (72)` pops `4 (69)` (`ans[4]=1`) and `3 (71)` (`ans[3]=2`), stops at `2 (75)`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Monotonic Stack, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Storing values instead of indices on the stack, making it impossible to compute index distances (`i - prev_idx`) or histogram widths.",
       "check_probe": {
-        "question": "What should you establish first before coding a Monotonic Stack solution in an interview?",
+        "question": "Why is a monotonic stack algorithm O(n) despite having a `while` loop nested inside a `for` loop?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "The `while` loop runs at most 10 times",
+          "Each array index is pushed onto the stack once and popped at most once, so total pops <= n",
+          "The stack size never exceeds log n",
+          "It skips half the array each iteration"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Monotonic Stack."
+        "correct_index": 1,
+        "explanation": "Amortized analysis: n pushes + at most n pops = at most 2n stack operations total -> O(n)."
       }
     },
     {
       "id": "ml.st.expression_eval",
       "subskill_id": "st.expression_eval",
-      "tier": 1,
-      "title": "Expression Parsing & Evaluation \u2014 Core Mental Model",
-      "mental_model": "Master Expression Parsing & Evaluation by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "tier": 2,
+      "title": "Expression Parsing & Evaluation",
+      "mental_model": "Track the **previous** operator (`prev_op = '+'`) and accumulate multi-digit numbers (`num = num * 10 + int(ch)`). When you hit the next operator or end-of-string, apply `prev_op`: push `+num` or `-num` for low precedence, or immediately fold `stack.pop() * num` / `int(stack.pop() / num)` for `*` and `/`.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Expression Parsing & Evaluation.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`'3+2*2'`: see `'+'` -> push `3`, `prev_op='+'`.",
+        "See `'*'` -> push `2`, `prev_op='*'`.",
+        "End of string (`num=2`) -> pop `2`, push `2*2=4`. Final `sum([3, 4]) = 7`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Expression Parsing & Evaluation, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Using Python's `//` floor division for negative numbers (`-3 // 2 == -2`) instead of truncation toward zero (`int(-3 / 2) == -1`).",
       "check_probe": {
-        "question": "What should you establish first before coding a Expression Parsing & Evaluation solution in an interview?",
+        "question": "In Python, what is the difference between `-3 // 2` and `int(-3 / 2)` when evaluating integer division that truncates toward zero?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "They both evaluate to -1",
+          "`int(-3 / 2)` raises a ValueError",
+          "`-3 // 2` evaluates to `-2` (floor), whereas `int(-3 / 2)` evaluates to `-1` (truncates toward zero)",
+          "`-3 // 2` evaluates to `0`"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Expression Parsing & Evaluation."
+        "correct_index": 2,
+        "explanation": "Python's `//` floors toward negative infinity; expression evaluators specifying truncation toward zero require `int(a / b)`."
       }
     },
     {
       "id": "ml.bs.classic_boundaries",
       "subskill_id": "bs.classic_boundaries",
       "tier": 1,
-      "title": "Classic Binary Search & Bounds \u2014 Core Mental Model",
-      "mental_model": "Master Classic Binary Search & Bounds by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Classic Binary Search & Bounds",
+      "mental_model": "To find the leftmost index where predicate `P(i)` is True (`lower_bound`), use half-open `[lo=0, hi=n]` with `while lo < hi`: if `P(mid)` is True, `hi = mid`; else `lo = mid + 1`. At exit, `lo == hi` is the exact insertion/first-true index.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Classic Binary Search & Bounds.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`nums = [5, 7, 7, 8, 8, 10]`, find first `8` (`P(i): nums[i] >= 8`).",
+        "`lo=0, hi=6`: `mid=3` (`8 >= 8`) -> `hi=3`.",
+        "`lo=0, hi=3`: `mid=1` (`7 < 8`) -> `lo=2`; `mid=2` (`7 < 8`) -> `lo=3`. Loop exits with `lo=3`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Classic Binary Search & Bounds, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Initializing `hi = n - 1` for `search_insert_position`, which can never return `n` when `target` is larger than every element in `nums`.",
       "check_probe": {
-        "question": "What should you establish first before coding a Classic Binary Search & Bounds solution in an interview?",
+        "question": "In `lower_bound` (`while lo < hi`), why should `hi` be initialized to `len(nums)` rather than `len(nums) - 1`?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "To avoid integer overflow",
+          "Because `nums[len(nums)]` is always checked first",
+          "To skip the first element",
+          "Because if `target` is greater than all elements, the valid insertion index is `len(nums)`"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Classic Binary Search & Bounds."
+        "correct_index": 3,
+        "explanation": "The half-open interval `[0, n)` includes `n` as the convergence point when no existing index satisfies `nums[i] >= target`."
       }
     },
     {
       "id": "ml.bs.rotated_modified",
       "subskill_id": "bs.rotated_modified",
-      "tier": 1,
-      "title": "Rotated & Modified Binary Search \u2014 Core Mental Model",
-      "mental_model": "Master Rotated & Modified Binary Search by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "tier": 2,
+      "title": "Rotated & Modified Binary Search",
+      "mental_model": "In a rotated sorted array with distinct values, at least one half (`[lo..mid]` or `[mid..hi]`) is ALWAYS strictly sorted. Check which half is sorted (`nums[lo] <= nums[mid]`), test if `target` lies inside that sorted range, and discard the other half.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Rotated & Modified Binary Search.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`nums = [4, 5, 6, 7, 0, 1, 2], target = 0`: `lo=0, hi=6, mid=3 (7)`.",
+        "Left half `[4..7]` is sorted (`4 <= 7`), but `0` is NOT in `[4, 7]` -> search right (`lo = 4`).",
+        "`lo=4, hi=6, mid=5 (1)`: left `[0..1]` is sorted and `0 in [0, 1]` -> `hi = 4` -> found at `4`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Rotated & Modified Binary Search, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Writing `nums[lo] < nums[mid]` instead of `<=` when checking if the left half is sorted—when `lo == mid` (2-element window), `<` misclassifies the left half.",
       "check_probe": {
-        "question": "What should you establish first before coding a Rotated & Modified Binary Search solution in an interview?",
+        "question": "In `find_min` on a rotated sorted array with unique elements, comparing `nums[mid]` against which endpoint reliably tells you which side holds the pivot?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "`nums[hi]` (if `nums[mid] > nums[hi]`, the minimum must be strictly right of `mid`)",
+          "`nums[0]` only",
+          "`nums[mid - 1]`",
+          "The array average"
         ],
         "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Rotated & Modified Binary Search."
+        "explanation": "Comparing `nums[mid] > nums[hi]` works cleanly even when the array is unrotated (0 rotations), whereas comparing against `nums[lo]` requires an extra unrotated check."
       }
     },
     {
       "id": "ml.bs.answer_space",
       "subskill_id": "bs.answer_space",
-      "tier": 1,
-      "title": "Binary Search on Answer Space \u2014 Core Mental Model",
-      "mental_model": "Master Binary Search on Answer Space by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "tier": 2,
+      "title": "Binary Search on Answer Space",
+      "mental_model": "When asked for the minimum capacity/speed `x` that makes a feasibility check `can_finish(x)` True, and `can_finish` is monotonic (`F, F, ..., F, T, T, ...`), binary search directly over the answer range `[min_possible, max_possible]` in `O(n log(max - min))`.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Binary Search on Answer Space.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`koko_eating_bananas([3, 6, 7, 11], h=8)`: search speed `k` in `[1, max(piles)=11]`.",
+        "`mid=6`: hours = `ceil(3/6)+ceil(6/6)+ceil(7/6)+ceil(11/6) = 1+1+2+2 = 6 <= 8` (feasible -> `hi=6`).",
+        "Converges to `lo = 4` (`1+2+2+3 = 8` hours)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Binary Search on Answer Space, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Setting `lo = 0` for eating speed (causing `ZeroDivisionError` in `ceil(p / mid)`) or setting `lo < max(weights)` in ship-capacity problems.",
       "check_probe": {
-        "question": "What should you establish first before coding a Binary Search on Answer Space solution in an interview?",
+        "question": "For 'Capacity To Ship Packages Within D Days', what is the tightest valid lower bound `lo` for the binary search?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "`0`",
+          "`max(weights)` (the ship must carry the heaviest single package)",
+          "`1`",
+          "`sum(weights)`"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Binary Search on Answer Space."
+        "correct_index": 1,
+        "explanation": "Packages cannot be split, so capacity must be at least `max(weights)` and at most `sum(weights)`."
       }
     },
     {
       "id": "ml.ll.reversal_pointers",
       "subskill_id": "ll.reversal_pointers",
       "tier": 1,
-      "title": "Linked List Reversal & Pointer Rewiring \u2014 Core Mental Model",
-      "mental_model": "Master Linked List Reversal & Pointer Rewiring by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "title": "Linked List Reversal & Pointer Rewiring",
+      "mental_model": "Iterative linked-list reversal uses three pointers (`prev = None`, `curr = head`, `nxt = curr.next`) and flips one link per step (`curr.next = prev; prev = curr; curr = nxt`). Every complex list problem (palindrome, reorder, k-group) composes find-middle + reverse-second-half + merge.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Linked List Reversal & Pointer Rewiring.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`1 -> 2 -> 3 -> None`: init `prev=None, curr=1`.",
+        "Step 1: `nxt=2`, `1.next=None`, `prev=1, curr=2`.",
+        "Step 2: `nxt=3`, `2.next=1`, `prev=2, curr=3`. Step 3: `prev=3` (new head)."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Linked List Reversal & Pointer Rewiring, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Forgetting to break the link between the first and second halves before merging in `reorder_list`, creating a self-cycle that loops infinitely.",
       "check_probe": {
-        "question": "What should you establish first before coding a Linked List Reversal & Pointer Rewiring solution in an interview?",
+        "question": "When reversing a singly linked list iteratively, what is the exact order of pointer updates inside `while curr:`?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "`curr.next = prev; nxt = curr.next; prev = curr; curr = nxt`",
+          "`prev = curr; curr = curr.next; curr.next = prev`",
+          "`nxt = curr.next; curr.next = prev; prev = curr; curr = nxt`",
+          "`curr = curr.next; prev = curr`"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Linked List Reversal & Pointer Rewiring."
+        "correct_index": 2,
+        "explanation": "You must save `nxt = curr.next` BEFORE overwriting `curr.next = prev`, otherwise the reference to the rest of the list is lost."
       }
     },
     {
       "id": "ml.ll.cycle_merge",
       "subskill_id": "ll.cycle_merge",
-      "tier": 1,
-      "title": "Linked List Cycle, Merge & Cache Structures \u2014 Core Mental Model",
-      "mental_model": "Master Linked List Cycle, Merge & Cache Structures by maintaining an explicit invariant before mutating state, bounding worst-case complexity up front, and verifying empty/singleton/duplicate boundaries.",
+      "tier": 3,
+      "title": "Linked List Cycle, Merge & Cache Structures",
+      "mental_model": "Combine a hash map (`key -> node`) with a doubly linked list (with head/tail sentinels) for O(1) `LRU Cache` `get` and `put`: the map gives O(1) node lookup, and the doubly linked list gives O(1) unlink + move-to-front.",
       "visual_trace": [
-        "Step 1 (Setup): Identify the state variables and boundary invariants required for Linked List Cycle, Merge & Cache Structures.",
-        "Step 2 (Transition): Advance pointers, buckets, or recursion frames while preserving the invariant at every iteration.",
-        "Step 3 (Verify): Trace edge cases (empty input, 1 element, all duplicates) to confirm zero off-by-one defects."
+        "`LRUCache(cap=2)`: `put(1,1)`, `put(2,2)` -> `head <-> 2 <-> 1 <-> tail`.",
+        "`get(1)` -> unlink `1`, insert after `head` -> `head <-> 1 <-> 2 <-> tail`.",
+        "`put(3,3)` -> evict `tail.prev` (`2`), delete `map[2]`, insert `3` after `head`."
       ],
-      "common_pitfall": "Skipping the invariant check on boundary inputs when implementing Linked List Cycle, Merge & Cache Structures, leading to subtle off-by-one or quadratic blowup.",
+      "common_pitfall": "Forgetting to store the `key` inside each doubly-linked-list node in an LRU Cache—without `node.key`, you cannot delete the evicted tail node from the hash map in O(1).",
       "check_probe": {
-        "question": "What should you establish first before coding a Linked List Cycle, Merge & Cache Structures solution in an interview?",
+        "question": "Why must each node in an O(1) LRU Cache's doubly linked list store both `key` and `value`?",
         "options": [
-          "The exact loop/state invariant and worst-case time/space bounds",
-          "Micro-optimizing variable names before analyzing constraints",
-          "Assuming inputs are always non-empty and sorted",
-          "Hardcoding answers for the sample test cases"
+          "To sort the cache alphabetically",
+          "To prevent hash collisions",
+          "To support duplicate keys",
+          "Because when evicting the LRU tail node, you need `tail_node.key` to remove its entry from the hash map in O(1)"
         ],
-        "correct_index": 0,
-        "explanation": "Stating the invariant and complexity bounds up front prevents logical bugs and demonstrates structured engineering for Linked List Cycle, Merge & Cache Structures."
+        "correct_index": 3,
+        "explanation": "The hash map is keyed by `key`; when evicting `tail.prev`, you must read `node.key` to execute `del cache[node.key]` in O(1)."
       }
     }
   ]
