@@ -109,6 +109,12 @@ export default function SettingsPage() {
   async function handleSaveSettings(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
+    const companyCodes: Record<string, number> = {
+      "FAANG / Big Tech": 0,
+      "High-Growth Startup": 1,
+      "Quant / Low-Latency": 2,
+      "Systems / Infra": 3,
+    };
     const patch = {
       target_language: targetLanguage,
       track_id: trackId,
@@ -118,6 +124,8 @@ export default function SettingsPage() {
       maintenance_daily_minutes: Number(maintenanceDailyMinutes),
       timezone: timezone.trim() || "UTC",
       leetcode_username: leetcodeUsername.trim() ? leetcodeUsername.trim() : null,
+      explanation_depth: explanationDepth,
+      target_company_code: companyCodes[companyArchetype] ?? 0,
     };
     const res = await apiFetch("/api/settings", { method: "PATCH", body: patch });
     setBusy(false);
