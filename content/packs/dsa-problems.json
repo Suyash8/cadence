@@ -11051,6 +11051,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.ah.group-anagrams",
+      "platform": "cadence",
+      "slug": "group-anagrams",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ah.grouping_encoding",
+      "title": "Group Words That Are Anagrams",
+      "subskills": ["ah.grouping_encoding"],
+      "archetype": "canonical_key_grouping",
+      "difficulty_elo": 1350,
+      "par_minutes": 20,
+      "tags": ["hash_map", "grouping", "strings"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a list of words, group the ones that are anagrams of each other. Return the groups sorted by their first word, and each group's words sorted alphabetically, so the result is deterministic.\n\n### Examples\n- **Input:** `[\"eat\",\"tea\",\"tan\",\"ate\",\"nat\",\"bat\"]` -> **Output:** `[[\"ate\",\"eat\",\"tea\"],[\"bat\"],[\"nat\",\"tan\"]]`\n- **Input:** `[\"a\"]` -> **Output:** `[[\"a\"]]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= words.length <= 10^4`\n- Words are lower-case ASCII, length at most 100.\n- The canonical key must be order-independent: sorted letters or a letter count both work.\n\n### Edge cases to handle\n- Duplicate words belong to the same group, and both copies are kept.\n- A single-letter word groups only with itself unless the letter repeats.\n- An empty input returns an empty list of groups.\n- Group order and word order must be deterministic, so sort both levels.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef group_anagrams(words: List[str]) -> List[List[str]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::vector<std::string>> groupAnagrams(std::vector<std::string> words) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<List<String>> groupAnagrams(String[] words) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc groupAnagrams(words []string) [][]string {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "group_anagrams",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [["eat", "tea", "tan", "ate", "nat", "bat"]],
+          "input": "[eat,tea,tan,ate,nat,bat]",
+          "expected": [["ate", "eat", "tea"], ["bat"], ["nat", "tan"]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [["a"]],
+          "input": "[a]",
+          "expected": [["a"]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [["ab", "ba", "ab"]],
+          "input": "[ab,ba,ab]",
+          "expected": [["ab", "ab", "ba"]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [["abc", "def"]],
+          "input": "[abc,def]",
+          "expected": [["abc"], ["def"]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [["z", "z"]],
+          "input": "[z,z]",
+          "expected": [["z", "z"]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [["listen", "silent", "enlist", "google"]],
+          "input": "[listen,silent,enlist,google]",
+          "expected": [["enlist", "listen", "silent"], ["google"]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [["b", "a"]],
+          "input": "[b,a]",
+          "expected": [["a"], ["b"]],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.ah.move-zeroes",
+      "platform": "cadence",
+      "slug": "move-zeroes",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ah.in_place_ops",
+      "title": "Move Zeroes to the End in Place",
+      "subskills": ["ah.in_place_ops"],
+      "archetype": "stable_partition",
+      "difficulty_elo": 1200,
+      "par_minutes": 15,
+      "tags": ["in_place", "two_pointers", "stable"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Move every zero in an array to the end while keeping the relative order of the non-zero values. Do it in place with O(1) extra space and return the modified array.\n\n### Examples\n- **Input:** `[0,1,0,3,12]` -> **Output:** `[1,3,12,0,0]`\n- **Input:** `[0]` -> **Output:** `[0]`\n- **Input:** `[1,2]` -> **Output:** `[1,2]`\n\n### Constraints\n- `0 <= nums.length <= 10^4`\n- `-10^9 <= nums[i] <= 10^9`\n- A second array is not allowed: write into the input and fill the tail with zeroes.\n\n### Edge cases to handle\n- An array of only zeroes is unchanged.\n- An array with no zeroes is unchanged, and the write pointer must not corrupt it.\n- Relative order of the non-zero values must be preserved, so swaps must be stable.\n- Negative values are not zero and must be moved forward like any other value.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef move_zeroes(nums: List[int]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> moveZeroes(std::vector<int> nums) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] moveZeroes(int[] nums) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc moveZeroes(nums []int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "move_zeroes",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[0, 1, 0, 3, 12]],
+          "input": "[0,1,0,3,12]",
+          "expected": [1, 3, 12, 0, 0],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[0]],
+          "input": "[0]",
+          "expected": [0],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1, 2]],
+          "input": "[1,2]",
+          "expected": [1, 2],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[0, 0, 0]],
+          "input": "[0,0,0]",
+          "expected": [0, 0, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[-1, 0, -2]],
+          "input": "[-1,0,-2]",
+          "expected": [-1, -2, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[0, 0, 1]],
+          "input": "[0,0,1]",
+          "expected": [1, 0, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[4, 0, 5, 0, 6]],
+          "input": "[4,0,5,0,6]",
+          "expected": [4, 5, 6, 0, 0],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.ll.reverse-between",
+      "platform": "cadence",
+      "slug": "reverse-between",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ll.reversal_pointers",
+      "title": "Reverse a Sublist Between Two Positions",
+      "subskills": ["ll.reversal_pointers"],
+      "archetype": "bounded_reversal",
+      "difficulty_elo": 1500,
+      "par_minutes": 25,
+      "tags": ["linked_list", "pointers", "sublist"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the values of a singly linked list and two 1-based positions `left` and `right` with `left <= right`, reverse the nodes between those positions inclusive and return the full list's values. Only the sublist changes; everything outside keeps its order.\n\n### Examples\n- **Input:** `values = [1,2,3,4,5], left = 2, right = 4` -> **Output:** `[1,4,3,2,5]`\n- **Input:** `values = [5], left = 1, right = 1` -> **Output:** `[5]`\n- **Input:** `values = [1,2], left = 1, right = 2` -> **Output:** `[2,1]`\n\n### Constraints\n- `1 <= nodes <= 500`\n- `1 <= left <= right <= nodes`\n- One pass: a dummy head removes the special case where `left` is 1.\n\n### Edge cases to handle\n- Reversing from the first node must relink the head, which a dummy node makes uniform.\n- Reversing to the last node must leave the tail's next pointer null.\n- `left == right` leaves the list unchanged.\n- The node before the sublist must point at the new sublist head, and the old sublist head must point at the node after it.",
+      "starter_code": {
+        "python": "from typing import List\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef reverse_between(values: List[int], left: int, right: int) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> reverseBetween(std::vector<int> values, int left, int right) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] reverseBetween(int[] values, int left, int right) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc reverseBetween(values []int, left int, right int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "reverse_between",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 4, 5], 2, 4],
+          "input": "values=[1,2,3,4,5], left=2, right=4",
+          "expected": [1, 4, 3, 2, 5],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[5], 1, 1],
+          "input": "values=[5], left=1, right=1",
+          "expected": [5],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1, 2], 1, 2],
+          "input": "values=[1,2], left=1, right=2",
+          "expected": [2, 1],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 2, 3], 1, 1],
+          "input": "values=[1,2,3], left=1, right=1",
+          "expected": [1, 2, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, 3], 2, 3],
+          "input": "values=[1,2,3], left=2, right=3",
+          "expected": [1, 3, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 2, 3, 4], 1, 4],
+          "input": "values=[1,2,3,4], left=1, right=4",
+          "expected": [4, 3, 2, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[-1, 0, 1], 2, 3],
+          "input": "values=[-1,0,1], left=2, right=3",
+          "expected": [-1, 1, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, 2, 3, 4, 5], 3, 5],
+          "input": "values=[1,2,3,4,5], left=3, right=5",
+          "expected": [1, 2, 5, 4, 3],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
