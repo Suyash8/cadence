@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: cadence_local_dev_password
       POSTGRES_DB: cadence
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - cadence_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +24,7 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     command: ["redis-server", "--appendonly", "yes"]
 
   piston:
@@ -32,12 +32,12 @@ services:
     restart: unless-stopped
     privileged: true
     ports:
-      - "2000:2000"
+      - "127.0.0.1:2000:2000"
     tmpfs:
       - /tmp:rw,exec,size=512m
 
   web:
-    image: node:20-alpine
+    image: node:22-alpine
     working_dir: /app
     depends_on:
       postgres:
@@ -45,7 +45,7 @@ services:
       redis:
         condition: service_started
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       NODE_ENV: development
       DATABASE_URL: postgres://cadence:cadence_local_dev_password@postgres:5432/cadence

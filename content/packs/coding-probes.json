@@ -4,7 +4,9 @@
     {
       "id": "probe.ah.two_sum_indices",
       "probe_group": "arrays_hashing",
-      "subskills": ["ah.frequency_maps"],
+      "subskills": [
+        "ah.frequency_maps"
+      ],
       "archetype": "complement_lookup",
       "difficulty_elo": 1200,
       "par_minutes": 12,
@@ -59,13 +61,15 @@
           "expected_stdout": "[0, 2]"
         }
       ],
-      "verified_at": null,
+      "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-probe"
     },
     {
       "id": "probe.ah.subarray_sum_count",
       "probe_group": "arrays_hashing",
-      "subskills": ["ah.prefix_sums"],
+      "subskills": [
+        "ah.prefix_sums"
+      ],
       "archetype": "prefix_hash_count",
       "difficulty_elo": 1450,
       "par_minutes": 12,
@@ -94,23 +98,41 @@
           "input_json": "{\"nums\":[1,-1,0],\"k\":0}",
           "expected_stdout": "3"
         },
-        { "name": "all_zeros", "input_json": "{\"nums\":[0,0,0],\"k\":0}", "expected_stdout": "6" },
-        { "name": "single_hit", "input_json": "{\"nums\":[5],\"k\":5}", "expected_stdout": "1" },
-        { "name": "single_miss", "input_json": "{\"nums\":[5],\"k\":0}", "expected_stdout": "0" },
-        { "name": "empty", "input_json": "{\"nums\":[],\"k\":0}", "expected_stdout": "0" },
+        {
+          "name": "all_zeros",
+          "input_json": "{\"nums\":[0,0,0],\"k\":0}",
+          "expected_stdout": "6"
+        },
+        {
+          "name": "single_hit",
+          "input_json": "{\"nums\":[5],\"k\":5}",
+          "expected_stdout": "1"
+        },
+        {
+          "name": "single_miss",
+          "input_json": "{\"nums\":[5],\"k\":0}",
+          "expected_stdout": "0"
+        },
+        {
+          "name": "empty",
+          "input_json": "{\"nums\":[],\"k\":0}",
+          "expected_stdout": "0"
+        },
         {
           "name": "negative_k",
           "input_json": "{\"nums\":[-2,-1,-3,1],\"k\":-3}",
           "expected_stdout": "3"
         }
       ],
-      "verified_at": null,
+      "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-probe"
     },
     {
       "id": "probe.sw.longest_unique_substring",
       "probe_group": "sliding_window_binary_search",
-      "subskills": ["sw.variable_longest"],
+      "subskills": [
+        "sw.variable_longest"
+      ],
       "archetype": "last_seen_expand_shrink",
       "difficulty_elo": 1400,
       "par_minutes": 12,
@@ -124,22 +146,56 @@
       },
       "reference_solution_python": "import json, sys\ns = json.load(sys.stdin)[\"s\"]\nlast = {}\nleft = 0\nbest = 0\nfor right, ch in enumerate(s):\n    if ch in last and last[ch] >= left:\n        left = last[ch] + 1\n    last[ch] = right\n    best = max(best, right - left + 1)\nprint(best)",
       "test_cases": [
-        { "name": "mixed_repeats", "input_json": "{\"s\":\"abcabcbb\"}", "expected_stdout": "3" },
-        { "name": "all_identical", "input_json": "{\"s\":\"bbbbb\"}", "expected_stdout": "1" },
-        { "name": "subsequence_trap", "input_json": "{\"s\":\"pwwkew\"}", "expected_stdout": "3" },
-        { "name": "empty_string", "input_json": "{\"s\":\"\"}", "expected_stdout": "0" },
-        { "name": "single_char", "input_json": "{\"s\":\"z\"}", "expected_stdout": "1" },
-        { "name": "abba_shrink_guard", "input_json": "{\"s\":\"abba\"}", "expected_stdout": "2" },
-        { "name": "all_unique", "input_json": "{\"s\":\"abcdef\"}", "expected_stdout": "6" },
-        { "name": "whitespace_symbols", "input_json": "{\"s\":\"a b!a\"}", "expected_stdout": "4" }
+        {
+          "name": "mixed_repeats",
+          "input_json": "{\"s\":\"abcabcbb\"}",
+          "expected_stdout": "3"
+        },
+        {
+          "name": "all_identical",
+          "input_json": "{\"s\":\"bbbbb\"}",
+          "expected_stdout": "1"
+        },
+        {
+          "name": "subsequence_trap",
+          "input_json": "{\"s\":\"pwwkew\"}",
+          "expected_stdout": "3"
+        },
+        {
+          "name": "empty_string",
+          "input_json": "{\"s\":\"\"}",
+          "expected_stdout": "0"
+        },
+        {
+          "name": "single_char",
+          "input_json": "{\"s\":\"z\"}",
+          "expected_stdout": "1"
+        },
+        {
+          "name": "abba_shrink_guard",
+          "input_json": "{\"s\":\"abba\"}",
+          "expected_stdout": "2"
+        },
+        {
+          "name": "all_unique",
+          "input_json": "{\"s\":\"abcdef\"}",
+          "expected_stdout": "6"
+        },
+        {
+          "name": "whitespace_symbols",
+          "input_json": "{\"s\":\"a b!a\"}",
+          "expected_stdout": "4"
+        }
       ],
-      "verified_at": null,
+      "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-probe"
     },
     {
       "id": "probe.bs.first_true_boundary",
       "probe_group": "sliding_window_binary_search",
-      "subskills": ["bs.classic_boundaries"],
+      "subskills": [
+        "bs.classic_boundaries"
+      ],
       "archetype": "lower_bound_predicate",
       "difficulty_elo": 1200,
       "par_minutes": 12,
@@ -194,13 +250,15 @@
           "expected_stdout": "1"
         }
       ],
-      "verified_at": null,
+      "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-probe"
     },
     {
       "id": "probe.gr.island_count_grid",
       "probe_group": "recursion_graph_basics",
-      "subskills": ["gr.traversal_grid"],
+      "subskills": [
+        "gr.traversal_grid"
+      ],
       "archetype": "grid_flood_fill",
       "difficulty_elo": 1450,
       "par_minutes": 12,
@@ -229,9 +287,21 @@
           "input_json": "{\"grid\":[[1,0],[0,1]]}",
           "expected_stdout": "2"
         },
-        { "name": "all_water", "input_json": "{\"grid\":[[0,0],[0,0]]}", "expected_stdout": "0" },
-        { "name": "all_land", "input_json": "{\"grid\":[[1,1],[1,1]]}", "expected_stdout": "1" },
-        { "name": "empty_grid", "input_json": "{\"grid\":[]}", "expected_stdout": "0" },
+        {
+          "name": "all_water",
+          "input_json": "{\"grid\":[[0,0],[0,0]]}",
+          "expected_stdout": "0"
+        },
+        {
+          "name": "all_land",
+          "input_json": "{\"grid\":[[1,1],[1,1]]}",
+          "expected_stdout": "1"
+        },
+        {
+          "name": "empty_grid",
+          "input_json": "{\"grid\":[]}",
+          "expected_stdout": "0"
+        },
         {
           "name": "single_row_checker",
           "input_json": "{\"grid\":[[1,0,1,0,1]]}",
@@ -243,13 +313,15 @@
           "expected_stdout": "1"
         }
       ],
-      "verified_at": null,
+      "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-probe"
     },
     {
       "id": "probe.gr.dag_topo_check",
       "probe_group": "recursion_graph_basics",
-      "subskills": ["gr.topo_sort"],
+      "subskills": [
+        "gr.topo_sort"
+      ],
       "archetype": "kahn_indegree_bfs",
       "difficulty_elo": 1550,
       "par_minutes": 12,
@@ -293,10 +365,18 @@
           "input_json": "{\"n\":4,\"edges\":[[0,1],[1,2],[2,3],[3,1]]}",
           "expected_stdout": "false"
         },
-        { "name": "no_edges", "input_json": "{\"n\":5,\"edges\":[]}", "expected_stdout": "true" },
-        { "name": "zero_nodes", "input_json": "{\"n\":0,\"edges\":[]}", "expected_stdout": "true" }
+        {
+          "name": "no_edges",
+          "input_json": "{\"n\":5,\"edges\":[]}",
+          "expected_stdout": "true"
+        },
+        {
+          "name": "zero_nodes",
+          "input_json": "{\"n\":0,\"edges\":[]}",
+          "expected_stdout": "true"
+        }
       ],
-      "verified_at": null,
+      "verified_at": "2026-12-20T14:51:05Z",
       "source": "cadence-probe"
     }
   ]

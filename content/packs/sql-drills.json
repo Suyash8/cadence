@@ -3,7 +3,9 @@
   "drills": [
     {
       "id": "sql.sf.active_users",
-      "subskills": ["sql.select_filter"],
+      "subskills": [
+        "sql.select_filter"
+      ],
       "archetype": "predicate_ordering",
       "difficulty_elo": 1100,
       "par_minutes": 10,
@@ -13,17 +15,27 @@
       "seed_sql": "INSERT INTO users VALUES (1,'a@x.com','pro',true),(2,'b@x.com','free',true),(3,'c@x.com','pro',false),(4,'d@x.com','pro',true);",
       "reference_query": "SELECT id, email FROM users WHERE plan = 'pro' AND active = true ORDER BY id ASC;",
       "expected_rows": [
-        { "id": 1, "email": "a@x.com" },
-        { "id": 4, "email": "d@x.com" }
+        {
+          "id": 1,
+          "email": "a@x.com"
+        },
+        {
+          "id": 4,
+          "email": "d@x.com"
+        }
       ],
       "order_sensitive": true,
-      "tags": ["where_filter"],
-      "verified_at": null,
+      "tags": [
+        "where_filter"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.sf.top_salaries",
-      "subskills": ["sql.select_filter"],
+      "subskills": [
+        "sql.select_filter"
+      ],
       "archetype": "limit_offset",
       "difficulty_elo": 1150,
       "par_minutes": 10,
@@ -32,15 +44,24 @@
       "schema_sql": "CREATE TABLE emp (id INT PRIMARY KEY, name TEXT NOT NULL, salary INT NOT NULL);",
       "seed_sql": "INSERT INTO emp VALUES (1,'Ana',100),(2,'Bob',150),(3,'Cara',120);",
       "reference_query": "SELECT name, salary FROM emp ORDER BY salary DESC LIMIT 1 OFFSET 1;",
-      "expected_rows": [{ "name": "Cara", "salary": 120 }],
+      "expected_rows": [
+        {
+          "name": "Cara",
+          "salary": 120
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["limit_offset"],
-      "verified_at": null,
+      "tags": [
+        "limit_offset"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.sf.distinct_domains",
-      "subskills": ["sql.select_filter"],
+      "subskills": [
+        "sql.select_filter"
+      ],
       "archetype": "distinct_projection",
       "difficulty_elo": 1150,
       "par_minutes": 10,
@@ -49,15 +70,26 @@
       "schema_sql": "CREATE TABLE items (id INT PRIMARY KEY, category TEXT NOT NULL, archived BOOLEAN NOT NULL);",
       "seed_sql": "INSERT INTO items VALUES (1,'sql',false),(2,'dsa',false),(3,'sql',false),(4,'ml',true);",
       "reference_query": "SELECT DISTINCT category FROM items WHERE NOT archived ORDER BY category ASC;",
-      "expected_rows": [{ "category": "dsa" }, { "category": "sql" }],
+      "expected_rows": [
+        {
+          "category": "dsa"
+        },
+        {
+          "category": "sql"
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["distinct"],
-      "verified_at": null,
+      "tags": [
+        "distinct"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.sf.range_pattern",
-      "subskills": ["sql.select_filter"],
+      "subskills": [
+        "sql.select_filter"
+      ],
       "archetype": "predicate_ordering",
       "difficulty_elo": 1200,
       "par_minutes": 10,
@@ -67,17 +99,27 @@
       "seed_sql": "INSERT INTO products VALUES ('CAD-1',2500),('CAD-2',500),('CAD-3',5000),('OTH-1',2000);",
       "reference_query": "SELECT sku, price_cents FROM products WHERE sku LIKE 'CAD-%' AND price_cents BETWEEN 1000 AND 5000 ORDER BY price_cents ASC;",
       "expected_rows": [
-        { "sku": "CAD-1", "price_cents": 2500 },
-        { "sku": "CAD-3", "price_cents": 5000 }
+        {
+          "sku": "CAD-1",
+          "price_cents": 2500
+        },
+        {
+          "sku": "CAD-3",
+          "price_cents": 5000
+        }
       ],
       "order_sensitive": true,
-      "tags": ["like_between"],
-      "verified_at": null,
+      "tags": [
+        "like_between"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.inner_orders",
-      "subskills": ["sql.joins"],
+      "subskills": [
+        "sql.joins"
+      ],
       "archetype": "inner_join",
       "difficulty_elo": 1250,
       "par_minutes": 12,
@@ -87,18 +129,31 @@
       "seed_sql": "INSERT INTO customers VALUES (1,'Alice'),(2,'Bob'); INSERT INTO orders VALUES (10,1,300),(11,2,450),(12,1,150);",
       "reference_query": "SELECT c.name, o.total_cents FROM orders o INNER JOIN customers c ON c.id = o.customer_id ORDER BY o.id ASC;",
       "expected_rows": [
-        { "name": "Alice", "total_cents": 300 },
-        { "name": "Bob", "total_cents": 450 },
-        { "name": "Alice", "total_cents": 150 }
+        {
+          "name": "Alice",
+          "total_cents": 300
+        },
+        {
+          "name": "Bob",
+          "total_cents": 450
+        },
+        {
+          "name": "Alice",
+          "total_cents": 150
+        }
       ],
       "order_sensitive": true,
-      "tags": ["inner_join"],
-      "verified_at": null,
+      "tags": [
+        "inner_join"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.left_anti_never_ordered",
-      "subskills": ["sql.joins"],
+      "subskills": [
+        "sql.joins"
+      ],
       "archetype": "left_anti_join",
       "difficulty_elo": 1350,
       "par_minutes": 15,
@@ -108,17 +163,28 @@
       "seed_sql": "INSERT INTO customers VALUES (1,'Alice'),(2,'Bob'),(3,'Cara'); INSERT INTO orders VALUES (10,1),(11,1);",
       "reference_query": "SELECT c.id, c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL ORDER BY c.id ASC;",
       "expected_rows": [
-        { "id": 2, "name": "Bob" },
-        { "id": 3, "name": "Cara" }
+        {
+          "id": 2,
+          "name": "Bob"
+        },
+        {
+          "id": 3,
+          "name": "Cara"
+        }
       ],
       "order_sensitive": true,
-      "tags": ["left_join", "sql_join_logic"],
-      "verified_at": null,
+      "tags": [
+        "left_join",
+        "sql_join_logic"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.self_join_manager",
-      "subskills": ["sql.joins"],
+      "subskills": [
+        "sql.joins"
+      ],
       "archetype": "self_join",
       "difficulty_elo": 1450,
       "par_minutes": 15,
@@ -127,15 +193,23 @@
       "schema_sql": "CREATE TABLE emp (id INT PRIMARY KEY, name TEXT NOT NULL, salary INT NOT NULL, manager_id INT);",
       "seed_sql": "INSERT INTO emp VALUES (1,'Boss',100,NULL),(2,'Dev',120,1),(3,'Jr',80,1);",
       "reference_query": "SELECT e.name FROM emp e INNER JOIN emp m ON m.id = e.manager_id WHERE e.salary > m.salary ORDER BY e.name ASC;",
-      "expected_rows": [{ "name": "Dev" }],
+      "expected_rows": [
+        {
+          "name": "Dev"
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["self_join"],
-      "verified_at": null,
+      "tags": [
+        "self_join"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.multi_table_enrollment",
-      "subskills": ["sql.joins"],
+      "subskills": [
+        "sql.joins"
+      ],
       "archetype": "multi_join",
       "difficulty_elo": 1400,
       "par_minutes": 15,
@@ -145,18 +219,31 @@
       "seed_sql": "INSERT INTO students VALUES (1,'Zoe'),(2,'Ian'); INSERT INTO courses VALUES (10,'OS'),(20,'DB'); INSERT INTO enroll VALUES (1,20),(2,10),(2,20);",
       "reference_query": "SELECT s.name AS student_name, c.title AS course_title FROM enroll e JOIN students s ON s.id = e.student_id JOIN courses c ON c.id = e.course_id ORDER BY student_name ASC, course_title ASC;",
       "expected_rows": [
-        { "student_name": "Ian", "course_title": "DB" },
-        { "student_name": "Ian", "course_title": "OS" },
-        { "student_name": "Zoe", "course_title": "DB" }
+        {
+          "student_name": "Ian",
+          "course_title": "DB"
+        },
+        {
+          "student_name": "Ian",
+          "course_title": "OS"
+        },
+        {
+          "student_name": "Zoe",
+          "course_title": "DB"
+        }
       ],
       "order_sensitive": true,
-      "tags": ["junction_join"],
-      "verified_at": null,
+      "tags": [
+        "junction_join"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.left_join_predicate_trap",
-      "subskills": ["sql.joins"],
+      "subskills": [
+        "sql.joins"
+      ],
       "archetype": "left_anti_join",
       "difficulty_elo": 1550,
       "par_minutes": 15,
@@ -166,17 +253,28 @@
       "seed_sql": "INSERT INTO depts VALUES (1,'Eng'),(2,'Ops'); INSERT INTO emp VALUES (1,1,true),(2,1,false),(3,2,false);",
       "reference_query": "SELECT d.id AS dept_id, COUNT(e.id)::INT AS active_count FROM depts d LEFT JOIN emp e ON e.dept_id = d.id AND e.active = true GROUP BY d.id ORDER BY d.id ASC;",
       "expected_rows": [
-        { "dept_id": 1, "active_count": 1 },
-        { "dept_id": 2, "active_count": 0 }
+        {
+          "dept_id": 1,
+          "active_count": 1
+        },
+        {
+          "dept_id": 2,
+          "active_count": 0
+        }
       ],
       "order_sensitive": true,
-      "tags": ["sql_join_logic", "on_vs_where"],
-      "verified_at": null,
+      "tags": [
+        "sql_join_logic",
+        "on_vs_where"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.dept_totals",
-      "subskills": ["sql.aggregation_groupby"],
+      "subskills": [
+        "sql.aggregation_groupby"
+      ],
       "archetype": "group_by_sum",
       "difficulty_elo": 1250,
       "par_minutes": 12,
@@ -186,17 +284,27 @@
       "seed_sql": "INSERT INTO emp VALUES (1,'eng',100),(2,'eng',150),(3,'hr',90);",
       "reference_query": "SELECT dept, SUM(salary)::INT AS total_salary FROM emp GROUP BY dept ORDER BY dept ASC;",
       "expected_rows": [
-        { "dept": "eng", "total_salary": 250 },
-        { "dept": "hr", "total_salary": 90 }
+        {
+          "dept": "eng",
+          "total_salary": 250
+        },
+        {
+          "dept": "hr",
+          "total_salary": 90
+        }
       ],
       "order_sensitive": true,
-      "tags": ["group_by"],
-      "verified_at": null,
+      "tags": [
+        "group_by"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.having_threshold",
-      "subskills": ["sql.aggregation_groupby"],
+      "subskills": [
+        "sql.aggregation_groupby"
+      ],
       "archetype": "having_filter",
       "difficulty_elo": 1350,
       "par_minutes": 15,
@@ -206,17 +314,27 @@
       "seed_sql": "INSERT INTO tx VALUES (1,10,'ok'),(2,10,'ok'),(3,20,'fail'),(4,20,'ok'),(5,30,'ok'),(6,30,'ok'),(7,30,'ok');",
       "reference_query": "SELECT merchant_id, COUNT(*)::INT AS tx_count FROM tx WHERE status = 'ok' GROUP BY merchant_id HAVING COUNT(*) >= 2 ORDER BY merchant_id ASC;",
       "expected_rows": [
-        { "merchant_id": 10, "tx_count": 2 },
-        { "merchant_id": 30, "tx_count": 3 }
+        {
+          "merchant_id": 10,
+          "tx_count": 2
+        },
+        {
+          "merchant_id": 30,
+          "tx_count": 3
+        }
       ],
       "order_sensitive": true,
-      "tags": ["having"],
-      "verified_at": null,
+      "tags": [
+        "having"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.count_distinct_users",
-      "subskills": ["sql.aggregation_groupby"],
+      "subskills": [
+        "sql.aggregation_groupby"
+      ],
       "archetype": "count_distinct",
       "difficulty_elo": 1350,
       "par_minutes": 15,
@@ -226,17 +344,27 @@
       "seed_sql": "INSERT INTO events VALUES (1,'2026-01-01',1),(2,'2026-01-01',1),(3,'2026-01-01',2),(4,'2026-01-02',2);",
       "reference_query": "SELECT event_day, COUNT(DISTINCT user_id)::INT AS unique_users FROM events GROUP BY event_day ORDER BY event_day ASC;",
       "expected_rows": [
-        { "event_day": "2026-01-01", "unique_users": 2 },
-        { "event_day": "2026-01-02", "unique_users": 1 }
+        {
+          "event_day": "2026-01-01",
+          "unique_users": 2
+        },
+        {
+          "event_day": "2026-01-02",
+          "unique_users": 1
+        }
       ],
       "order_sensitive": true,
-      "tags": ["count_distinct"],
-      "verified_at": null,
+      "tags": [
+        "count_distinct"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.conditional_filter",
-      "subskills": ["sql.aggregation_groupby"],
+      "subskills": [
+        "sql.aggregation_groupby"
+      ],
       "archetype": "conditional_aggregation",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -246,17 +374,29 @@
       "seed_sql": "INSERT INTO attempts VALUES (1,'dp',true),(2,'dp',false),(3,'dp',false),(4,'gr',true);",
       "reference_query": "SELECT subskill, COUNT(*) FILTER (WHERE passed)::INT AS passed_cnt, COUNT(*) FILTER (WHERE NOT passed)::INT AS failed_cnt FROM attempts GROUP BY subskill ORDER BY subskill ASC;",
       "expected_rows": [
-        { "subskill": "dp", "passed_cnt": 1, "failed_cnt": 2 },
-        { "subskill": "gr", "passed_cnt": 1, "failed_cnt": 0 }
+        {
+          "subskill": "dp",
+          "passed_cnt": 1,
+          "failed_cnt": 2
+        },
+        {
+          "subskill": "gr",
+          "passed_cnt": 1,
+          "failed_cnt": 0
+        }
       ],
       "order_sensitive": true,
-      "tags": ["filter_clause"],
-      "verified_at": null,
+      "tags": [
+        "filter_clause"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.group_avg_rounded",
-      "subskills": ["sql.aggregation_groupby"],
+      "subskills": [
+        "sql.aggregation_groupby"
+      ],
       "archetype": "group_by_sum",
       "difficulty_elo": 1400,
       "par_minutes": 15,
@@ -266,17 +406,27 @@
       "seed_sql": "INSERT INTO scores VALUES (1,'dsa',80),(2,'dsa',90),(3,'sql',70),(4,'sql',71);",
       "reference_query": "SELECT domain, ROUND(AVG(score))::INT AS avg_score FROM scores GROUP BY domain ORDER BY domain ASC;",
       "expected_rows": [
-        { "domain": "dsa", "avg_score": 85 },
-        { "domain": "sql", "avg_score": 71 }
+        {
+          "domain": "dsa",
+          "avg_score": 85
+        },
+        {
+          "domain": "sql",
+          "avg_score": 71
+        }
       ],
       "order_sensitive": true,
-      "tags": ["avg_round"],
-      "verified_at": null,
+      "tags": [
+        "avg_round"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.above_dept_avg",
-      "subskills": ["sql.subqueries_cte"],
+      "subskills": [
+        "sql.subqueries_cte"
+      ],
       "archetype": "correlated_subquery",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -285,15 +435,24 @@
       "schema_sql": "CREATE TABLE emp (id INT PRIMARY KEY, name TEXT, dept TEXT, salary INT);",
       "seed_sql": "INSERT INTO emp VALUES (1,'A','eng',100),(2,'B','eng',200),(3,'C','hr',80),(4,'D','hr',80);",
       "reference_query": "SELECT e.id, e.name FROM emp e WHERE e.salary > (SELECT AVG(e2.salary) FROM emp e2 WHERE e2.dept = e.dept) ORDER BY e.id ASC;",
-      "expected_rows": [{ "id": 2, "name": "B" }],
+      "expected_rows": [
+        {
+          "id": 2,
+          "name": "B"
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["correlated_subquery"],
-      "verified_at": null,
+      "tags": [
+        "correlated_subquery"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.exists_high_value",
-      "subskills": ["sql.subqueries_cte"],
+      "subskills": [
+        "sql.subqueries_cte"
+      ],
       "archetype": "exists_semijoin",
       "difficulty_elo": 1450,
       "par_minutes": 15,
@@ -302,15 +461,24 @@
       "schema_sql": "CREATE TABLE users (id INT PRIMARY KEY, name TEXT); CREATE TABLE orders (id INT PRIMARY KEY, user_id INT, amount INT);",
       "seed_sql": "INSERT INTO users VALUES (1,'A'),(2,'B'); INSERT INTO orders VALUES (10,1,200),(11,1,600),(12,2,100);",
       "reference_query": "SELECT u.id, u.name FROM users u WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id AND o.amount >= 500) ORDER BY u.id ASC;",
-      "expected_rows": [{ "id": 1, "name": "A" }],
+      "expected_rows": [
+        {
+          "id": 1,
+          "name": "A"
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["exists"],
-      "verified_at": null,
+      "tags": [
+        "exists"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.two_stage_rollup",
-      "subskills": ["sql.subqueries_cte"],
+      "subskills": [
+        "sql.subqueries_cte"
+      ],
       "archetype": "cte_pipeline",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -319,15 +487,24 @@
       "schema_sql": "CREATE TABLE orders (id INT PRIMARY KEY, user_id INT, amount INT);",
       "seed_sql": "INSERT INTO orders VALUES (1,1,100),(2,1,200),(3,2,100),(4,3,50);",
       "reference_query": "WITH totals AS (SELECT user_id, SUM(amount)::INT AS total_amt FROM orders GROUP BY user_id) SELECT user_id, total_amt FROM totals WHERE total_amt > (SELECT AVG(total_amt) FROM totals) ORDER BY user_id ASC;",
-      "expected_rows": [{ "user_id": 1, "total_amt": 300 }],
+      "expected_rows": [
+        {
+          "user_id": 1,
+          "total_amt": 300
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["cte"],
-      "verified_at": null,
+      "tags": [
+        "cte"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.recursive_series",
-      "subskills": ["sql.subqueries_cte"],
+      "subskills": [
+        "sql.subqueries_cte"
+      ],
       "archetype": "recursive_cte",
       "difficulty_elo": 1650,
       "par_minutes": 20,
@@ -337,19 +514,35 @@
       "seed_sql": "INSERT INTO emp VALUES (1,NULL),(2,1),(3,2),(4,1);",
       "reference_query": "WITH RECURSIVE tree AS (SELECT id, 0 AS depth FROM emp WHERE manager_id IS NULL UNION ALL SELECT e.id, t.depth + 1 FROM emp e JOIN tree t ON e.manager_id = t.id) SELECT id, depth FROM tree ORDER BY id ASC;",
       "expected_rows": [
-        { "id": 1, "depth": 0 },
-        { "id": 2, "depth": 1 },
-        { "id": 3, "depth": 2 },
-        { "id": 4, "depth": 1 }
+        {
+          "id": 1,
+          "depth": 0
+        },
+        {
+          "id": 2,
+          "depth": 1
+        },
+        {
+          "id": 3,
+          "depth": 2
+        },
+        {
+          "id": 4,
+          "depth": 1
+        }
       ],
       "order_sensitive": true,
-      "tags": ["recursive_cte"],
-      "verified_at": null,
+      "tags": [
+        "recursive_cte"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.cte.not_exists_safe_null",
-      "subskills": ["sql.subqueries_cte"],
+      "subskills": [
+        "sql.subqueries_cte"
+      ],
       "archetype": "exists_semijoin",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -358,15 +551,27 @@
       "schema_sql": "CREATE TABLE items (item_id INT PRIMARY KEY); CREATE TABLE blocked_items (item_id INT);",
       "seed_sql": "INSERT INTO items VALUES (1),(2),(3); INSERT INTO blocked_items VALUES (2),(NULL);",
       "reference_query": "SELECT i.item_id FROM items i WHERE NOT EXISTS (SELECT 1 FROM blocked_items b WHERE b.item_id = i.item_id) ORDER BY i.item_id ASC;",
-      "expected_rows": [{ "item_id": 1 }, { "item_id": 3 }],
+      "expected_rows": [
+        {
+          "item_id": 1
+        },
+        {
+          "item_id": 3
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["not_exists", "null_trap"],
-      "verified_at": null,
+      "tags": [
+        "not_exists",
+        "null_trap"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.top_n_per_group",
-      "subskills": ["sql.window_functions"],
+      "subskills": [
+        "sql.window_functions"
+      ],
       "archetype": "row_number_top_k",
       "difficulty_elo": 1550,
       "par_minutes": 18,
@@ -376,17 +581,27 @@
       "seed_sql": "INSERT INTO logs VALUES (1,1,'login',10),(2,1,'solve',20),(3,2,'login',15);",
       "reference_query": "WITH ranked AS (SELECT user_id, event_name, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY ts DESC) AS rn FROM logs) SELECT user_id, event_name FROM ranked WHERE rn = 1 ORDER BY user_id ASC;",
       "expected_rows": [
-        { "user_id": 1, "event_name": "solve" },
-        { "user_id": 2, "event_name": "login" }
+        {
+          "user_id": 1,
+          "event_name": "solve"
+        },
+        {
+          "user_id": 2,
+          "event_name": "login"
+        }
       ],
       "order_sensitive": true,
-      "tags": ["row_number"],
-      "verified_at": null,
+      "tags": [
+        "row_number"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.dense_rank_ties",
-      "subskills": ["sql.window_functions"],
+      "subskills": [
+        "sql.window_functions"
+      ],
       "archetype": "dense_rank",
       "difficulty_elo": 1550,
       "par_minutes": 15,
@@ -396,18 +611,34 @@
       "seed_sql": "INSERT INTO scores VALUES ('A',100),('B',100),('C',90);",
       "reference_query": "SELECT player, score, DENSE_RANK() OVER (ORDER BY score DESC)::INT AS rnk FROM scores ORDER BY score DESC, player ASC;",
       "expected_rows": [
-        { "player": "A", "score": 100, "rnk": 1 },
-        { "player": "B", "score": 100, "rnk": 1 },
-        { "player": "C", "score": 90, "rnk": 2 }
+        {
+          "player": "A",
+          "score": 100,
+          "rnk": 1
+        },
+        {
+          "player": "B",
+          "score": 100,
+          "rnk": 1
+        },
+        {
+          "player": "C",
+          "score": 90,
+          "rnk": 2
+        }
       ],
       "order_sensitive": true,
-      "tags": ["dense_rank"],
-      "verified_at": null,
+      "tags": [
+        "dense_rank"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.running_total",
-      "subskills": ["sql.window_functions"],
+      "subskills": [
+        "sql.window_functions"
+      ],
       "archetype": "running_aggregate",
       "difficulty_elo": 1550,
       "par_minutes": 18,
@@ -417,18 +648,34 @@
       "seed_sql": "INSERT INTO ledger VALUES (1,100),(2,-30),(3,50);",
       "reference_query": "SELECT day, delta, SUM(delta) OVER (ORDER BY day ASC)::INT AS running_balance FROM ledger ORDER BY day ASC;",
       "expected_rows": [
-        { "day": 1, "delta": 100, "running_balance": 100 },
-        { "day": 2, "delta": -30, "running_balance": 70 },
-        { "day": 3, "delta": 50, "running_balance": 120 }
+        {
+          "day": 1,
+          "delta": 100,
+          "running_balance": 100
+        },
+        {
+          "day": 2,
+          "delta": -30,
+          "running_balance": 70
+        },
+        {
+          "day": 3,
+          "delta": 50,
+          "running_balance": 120
+        }
       ],
       "order_sensitive": true,
-      "tags": ["running_sum"],
-      "verified_at": null,
+      "tags": [
+        "running_sum"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.lag_delta",
-      "subskills": ["sql.window_functions"],
+      "subskills": [
+        "sql.window_functions"
+      ],
       "archetype": "lag_lead",
       "difficulty_elo": 1600,
       "par_minutes": 18,
@@ -438,18 +685,31 @@
       "seed_sql": "INSERT INTO metrics VALUES (1,10),(2,15),(3,12);",
       "reference_query": "SELECT day, (val - LAG(val) OVER (ORDER BY day ASC))::INT AS diff FROM metrics ORDER BY day ASC;",
       "expected_rows": [
-        { "day": 1, "diff": null },
-        { "day": 2, "diff": 5 },
-        { "day": 3, "diff": -3 }
+        {
+          "day": 1,
+          "diff": null
+        },
+        {
+          "day": 2,
+          "diff": 5
+        },
+        {
+          "day": 3,
+          "diff": -3
+        }
       ],
       "order_sensitive": true,
-      "tags": ["lag"],
-      "verified_at": null,
+      "tags": [
+        "lag"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.win.moving_avg_frame",
-      "subskills": ["sql.window_functions"],
+      "subskills": [
+        "sql.window_functions"
+      ],
       "archetype": "running_aggregate",
       "difficulty_elo": 1700,
       "par_minutes": 20,
@@ -459,18 +719,31 @@
       "seed_sql": "INSERT INTO metrics VALUES (1,10),(2,20),(3,30);",
       "reference_query": "SELECT day, SUM(val) OVER (ORDER BY day ASC ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)::INT AS roll2 FROM metrics ORDER BY day ASC;",
       "expected_rows": [
-        { "day": 1, "roll2": 10 },
-        { "day": 2, "roll2": 30 },
-        { "day": 3, "roll2": 50 }
+        {
+          "day": 1,
+          "roll2": 10
+        },
+        {
+          "day": 2,
+          "roll2": 30
+        },
+        {
+          "day": 3,
+          "roll2": 50
+        }
       ],
       "order_sensitive": true,
-      "tags": ["window_frame"],
-      "verified_at": null,
+      "tags": [
+        "window_frame"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.coalesce_null_math",
-      "subskills": ["sql.set_ops_null"],
+      "subskills": [
+        "sql.set_ops_null"
+      ],
       "archetype": "null_semantics",
       "difficulty_elo": 1250,
       "par_minutes": 12,
@@ -480,17 +753,27 @@
       "seed_sql": "INSERT INTO comp VALUES (1,100,20),(2,100,NULL);",
       "reference_query": "SELECT id, (salary + COALESCE(bonus, 0))::INT AS total_comp FROM comp ORDER BY id ASC;",
       "expected_rows": [
-        { "id": 1, "total_comp": 120 },
-        { "id": 2, "total_comp": 100 }
+        {
+          "id": 1,
+          "total_comp": 120
+        },
+        {
+          "id": 2,
+          "total_comp": 100
+        }
       ],
       "order_sensitive": true,
-      "tags": ["coalesce"],
-      "verified_at": null,
+      "tags": [
+        "coalesce"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.union_all_vs_union",
-      "subskills": ["sql.set_ops_null"],
+      "subskills": [
+        "sql.set_ops_null"
+      ],
       "archetype": "set_operations",
       "difficulty_elo": 1300,
       "par_minutes": 12,
@@ -499,15 +782,29 @@
       "schema_sql": "CREATE TABLE web_leads (email TEXT); CREATE TABLE app_leads (email TEXT);",
       "seed_sql": "INSERT INTO web_leads VALUES ('a@x.com'),('b@x.com'); INSERT INTO app_leads VALUES ('b@x.com'),('c@x.com');",
       "reference_query": "SELECT email FROM web_leads UNION SELECT email FROM app_leads ORDER BY email ASC;",
-      "expected_rows": [{ "email": "a@x.com" }, { "email": "b@x.com" }, { "email": "c@x.com" }],
+      "expected_rows": [
+        {
+          "email": "a@x.com"
+        },
+        {
+          "email": "b@x.com"
+        },
+        {
+          "email": "c@x.com"
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["union"],
-      "verified_at": null,
+      "tags": [
+        "union"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.except_diff",
-      "subskills": ["sql.set_ops_null"],
+      "subskills": [
+        "sql.set_ops_null"
+      ],
       "archetype": "set_operations",
       "difficulty_elo": 1350,
       "par_minutes": 12,
@@ -516,15 +813,26 @@
       "schema_sql": "CREATE TABLE all_users (user_id INT); CREATE TABLE verified_users (user_id INT);",
       "seed_sql": "INSERT INTO all_users VALUES (1),(2),(3); INSERT INTO verified_users VALUES (2);",
       "reference_query": "SELECT user_id FROM all_users EXCEPT SELECT user_id FROM verified_users ORDER BY user_id ASC;",
-      "expected_rows": [{ "user_id": 1 }, { "user_id": 3 }],
+      "expected_rows": [
+        {
+          "user_id": 1
+        },
+        {
+          "user_id": 3
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["except"],
-      "verified_at": null,
+      "tags": [
+        "except"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.null_distinct_from",
-      "subskills": ["sql.set_ops_null"],
+      "subskills": [
+        "sql.set_ops_null"
+      ],
       "archetype": "null_semantics",
       "difficulty_elo": 1450,
       "par_minutes": 15,
@@ -533,15 +841,26 @@
       "schema_sql": "CREATE TABLE posts (id INT PRIMARY KEY, tag TEXT);",
       "seed_sql": "INSERT INTO posts VALUES (1,'tech'),(2,'spam'),(3,NULL);",
       "reference_query": "SELECT id FROM posts WHERE tag IS DISTINCT FROM 'spam' ORDER BY id ASC;",
-      "expected_rows": [{ "id": 1 }, { "id": 3 }],
+      "expected_rows": [
+        {
+          "id": 1
+        },
+        {
+          "id": 3
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["three_valued_logic"],
-      "verified_at": null,
+      "tags": [
+        "three_valued_logic"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.dml.upsert_on_conflict",
-      "subskills": ["sql.dml_constraints"],
+      "subskills": [
+        "sql.dml_constraints"
+      ],
       "archetype": "upsert",
       "difficulty_elo": 1450,
       "par_minutes": 15,
@@ -550,15 +869,24 @@
       "schema_sql": "CREATE TABLE kv (key TEXT PRIMARY KEY, val INT NOT NULL);",
       "seed_sql": "INSERT INTO kv VALUES ('hits', 5);",
       "reference_query": "INSERT INTO kv (key, val) VALUES ('hits', 3) ON CONFLICT (key) DO UPDATE SET val = kv.val + EXCLUDED.val RETURNING key, val;",
-      "expected_rows": [{ "key": "hits", "val": 8 }],
+      "expected_rows": [
+        {
+          "key": "hits",
+          "val": 8
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["on_conflict"],
-      "verified_at": null,
+      "tags": [
+        "on_conflict"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.dml.delete_returning",
-      "subskills": ["sql.dml_constraints"],
+      "subskills": [
+        "sql.dml_constraints"
+      ],
       "archetype": "dml_returning",
       "difficulty_elo": 1350,
       "par_minutes": 12,
@@ -567,15 +895,26 @@
       "schema_sql": "CREATE TABLE sess (id INT PRIMARY KEY, expires_at INT NOT NULL);",
       "seed_sql": "INSERT INTO sess VALUES (1,500),(2,1500),(3,900);",
       "reference_query": "WITH del AS (DELETE FROM sess WHERE expires_at < 1000 RETURNING id) SELECT id FROM del ORDER BY id ASC;",
-      "expected_rows": [{ "id": 1 }, { "id": 3 }],
+      "expected_rows": [
+        {
+          "id": 1
+        },
+        {
+          "id": 3
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["delete_returning"],
-      "verified_at": null,
+      "tags": [
+        "delete_returning"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.dml.update_from_join",
-      "subskills": ["sql.dml_constraints"],
+      "subskills": [
+        "sql.dml_constraints"
+      ],
       "archetype": "dml_returning",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -584,15 +923,24 @@
       "schema_sql": "CREATE TABLE products (sku TEXT PRIMARY KEY, price INT); CREATE TABLE overrides (sku TEXT PRIMARY KEY, new_price INT);",
       "seed_sql": "INSERT INTO products VALUES ('A',10),('B',20); INSERT INTO overrides VALUES ('B',25);",
       "reference_query": "UPDATE products p SET price = o.new_price FROM overrides o WHERE p.sku = o.sku RETURNING p.sku, p.price;",
-      "expected_rows": [{ "sku": "B", "price": 25 }],
+      "expected_rows": [
+        {
+          "sku": "B",
+          "price": 25
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["update_from"],
-      "verified_at": null,
+      "tags": [
+        "update_from"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.dml.check_constraint_cascade",
-      "subskills": ["sql.dml_constraints"],
+      "subskills": [
+        "sql.dml_constraints"
+      ],
       "archetype": "constraints_fk",
       "difficulty_elo": 1400,
       "par_minutes": 15,
@@ -601,15 +949,24 @@
       "schema_sql": "CREATE TABLE parent (id INT PRIMARY KEY); CREATE TABLE child (id INT PRIMARY KEY, parent_id INT NOT NULL REFERENCES parent(id) ON DELETE CASCADE);",
       "seed_sql": "INSERT INTO parent VALUES (1),(2); INSERT INTO child VALUES (10,1),(11,2); DELETE FROM parent WHERE id = 1;",
       "reference_query": "SELECT id, parent_id FROM child ORDER BY id ASC;",
-      "expected_rows": [{ "id": 11, "parent_id": 2 }],
+      "expected_rows": [
+        {
+          "id": 11,
+          "parent_id": 2
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["on_delete_cascade"],
-      "verified_at": null,
+      "tags": [
+        "on_delete_cascade"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.composite_index_def",
-      "subskills": ["sql.indexing_plans"],
+      "subskills": [
+        "sql.indexing_plans"
+      ],
       "archetype": "composite_index",
       "difficulty_elo": 1500,
       "par_minutes": 15,
@@ -618,15 +975,24 @@
       "schema_sql": "CREATE TABLE events (id INT PRIMARY KEY, user_id INT NOT NULL, ts BIGINT NOT NULL); CREATE INDEX idx_events_user_ts ON events (user_id, ts DESC);",
       "seed_sql": "INSERT INTO events VALUES (1,10,100),(2,10,200);",
       "reference_query": "SELECT indexname, tablename FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'idx_events_user_ts';",
-      "expected_rows": [{ "indexname": "idx_events_user_ts", "tablename": "events" }],
+      "expected_rows": [
+        {
+          "indexname": "idx_events_user_ts",
+          "tablename": "events"
+        }
+      ],
       "order_sensitive": true,
-      "tags": ["composite_index"],
-      "verified_at": null,
+      "tags": [
+        "composite_index"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.partial_unique_index",
-      "subskills": ["sql.indexing_plans"],
+      "subskills": [
+        "sql.indexing_plans"
+      ],
       "archetype": "partial_index",
       "difficulty_elo": 1600,
       "par_minutes": 15,
@@ -636,17 +1002,27 @@
       "seed_sql": "INSERT INTO accounts VALUES (1,'a@x.com',100),(2,'a@x.com',NULL);",
       "reference_query": "SELECT id, (deleted_at IS NULL) AS is_active FROM accounts WHERE email = 'a@x.com' ORDER BY id ASC;",
       "expected_rows": [
-        { "id": 1, "is_active": false },
-        { "id": 2, "is_active": true }
+        {
+          "id": 1,
+          "is_active": false
+        },
+        {
+          "id": 2,
+          "is_active": true
+        }
       ],
       "order_sensitive": true,
-      "tags": ["partial_index"],
-      "verified_at": null,
+      "tags": [
+        "partial_index"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.explain_index_scan",
-      "subskills": ["sql.indexing_plans"],
+      "subskills": [
+        "sql.indexing_plans"
+      ],
       "archetype": "explain_plan",
       "difficulty_elo": 1650,
       "par_minutes": 18,
@@ -675,13 +1051,17 @@
         }
       ],
       "order_sensitive": true,
-      "tags": ["explain_plan"],
-      "verified_at": null,
+      "tags": [
+        "explain_plan"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.keyset_pagination",
-      "subskills": ["sql.indexing_plans"],
+      "subskills": [
+        "sql.indexing_plans"
+      ],
       "archetype": "composite_index",
       "difficulty_elo": 1550,
       "par_minutes": 15,
@@ -691,12 +1071,22 @@
       "seed_sql": "INSERT INTO feed VALUES (1,100,'p1'),(2,100,'p2'),(3,100,'p3'),(4,200,'p4');",
       "reference_query": "SELECT id, created_at, title FROM feed WHERE (created_at, id) > (100, 2) ORDER BY created_at ASC, id ASC LIMIT 2;",
       "expected_rows": [
-        { "id": 3, "created_at": 100, "title": "p3" },
-        { "id": 4, "created_at": 200, "title": "p4" }
+        {
+          "id": 3,
+          "created_at": 100,
+          "title": "p3"
+        },
+        {
+          "id": 4,
+          "created_at": 200,
+          "title": "p4"
+        }
       ],
       "order_sensitive": true,
-      "tags": ["keyset_pagination"],
-      "verified_at": null,
+      "tags": [
+        "keyset_pagination"
+      ],
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
     }
   ]
