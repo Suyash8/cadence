@@ -2,6 +2,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import type { CurrencyCode } from "@/domain/engine/entitlements";
+import { isAiConfigured, isTranscriptConfigured } from "@/infrastructure/ai/provider";
 import { CadenceMark } from "../_components/CadenceMark";
 import { ThemeToggle } from "../_components/ThemeToggle";
 import { PricingClient } from "./PricingClient";
@@ -14,6 +15,8 @@ export default async function PricingPage() {
     "IN"
   ).toUpperCase();
   const initialCurrency: CurrencyCode = country === "IN" ? "INR" : "USD";
+  const aiConfigured = isAiConfigured();
+  const transcriptConfigured = isTranscriptConfigured();
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
@@ -39,7 +42,11 @@ export default async function PricingPage() {
       </header>
 
       <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-12 md:px-8 md:py-16">
-        <PricingClient initialCurrency={initialCurrency} />
+        <PricingClient
+          initialCurrency={initialCurrency}
+          aiConfigured={aiConfigured}
+          transcriptConfigured={transcriptConfigured}
+        />
       </main>
     </div>
   );

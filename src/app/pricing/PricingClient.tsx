@@ -42,7 +42,15 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCode }) {
+export function PricingClient({
+  initialCurrency,
+  aiConfigured = true,
+  transcriptConfigured = true,
+}: {
+  initialCurrency: CurrencyCode;
+  aiConfigured?: boolean;
+  transcriptConfigured?: boolean;
+}) {
   const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
   const [cycle, setCycle] = useState<BillingCycle>("sprint_90d");
   const [busyTier, setBusyTier] = useState<PlanTier | null>(null);
@@ -234,7 +242,18 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
                 </div>
 
                 <ul className="m-0 list-none space-y-2.5 p-0">
-                  {plan.highlights.map((h) => (
+                  {plan.highlights
+                    .filter((h) => {
+                      const lower = h.toLowerCase();
+                      if (!aiConfigured && (lower.includes("ai ") || lower.includes("direct 1-click"))) {
+                        return false;
+                      }
+                      if (!transcriptConfigured && lower.includes("transcript")) {
+                        return false;
+                      }
+                      return true;
+                    })
+                    .map((h) => (
                     <li
                       key={h}
                       className="flex items-start gap-2 text-[13px] text-[var(--text-secondary)]"

@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { compileChoppedFreePrompt } from "@/domain/engine/chopped-free-prompt";
 import { canAccessFeature } from "@/domain/engine/entitlements";
+import { createAiProvider, type AiProvider } from "@/infrastructure/ai/provider";
 import {
   getUserEntitlement,
   refundAiQuota,
@@ -42,37 +43,26 @@ const GeneratedDrillSchema = z.object({
     .default({ time: "O(n)", space: "O(n)" }),
 });
 
-async function callGeminiStructured(
-  apiKey: string,
+async function callAiStructured(
+  provider: AiProvider,
   systemPrompt: string,
   userPrompt: string,
 ): Promise<{ ok: boolean; parsed?: z.infer<typeof GeneratedDrillSchema>; rawText?: string }> {
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    signal: AbortSignal.timeout(25_000),
-      body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.35,
-      },
-    }),
+  const res = await provider.generate({
+    systemPrompt,
+    userPrompt,
+    jsonMode: true,
+    temperature: 0.35,
+    timeoutMs: 25_000,
   });
-  if (!res.ok) return { ok: false };
-  const json = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const text = json.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  if (!res.ok || !res.text) return { ok: false };
   try {
-    const rawObj = JSON.parse(text);
+    const rawObj = JSON.parse(res.text);
     const validated = GeneratedDrillSchema.safeParse(rawObj);
-    if (validated.success) return { ok: true, parsed: validated.data, rawText: text };
-    return { ok: false, rawText: text };
+    if (validated.success) return { ok: true, parsed: validated.data, rawText: res.text };
+    return { ok: false, rawText: res.text };
   } catch {
-    return { ok: false, rawText: text };
+    return { ok: false, rawText: res.text };
   }
 }
 
@@ -148,10 +138,10 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   // BUG-07 & BUG-08: Atomic monthly quota reservation before LLM call
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const aiProvider = createAiProvider();
+  if (!aiProvider) {
     return NextResponse.json(
-      { code: "AI_NOT_CONFIGURED", error: "Direct AI generation is temporarily unavailable. Your monthly quota was not charged." },
+      { code: "AI_NOT_CONFIGURED", error: "Direct AI generation is not configured on this instance. Your monthly quota was not charged." },
       { status: 503 },
     );
   }
@@ -193,11 +183,11 @@ export async function POST(req: Request): Promise<Response> {
         ? `Given this target role / job description, design a focused 30-day technical interview sprint plan and flagship coding drill targeting "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Include 2 worked examples, key architecture trade-offs, and 2 progressive hints.`
         : `Create one self-contained ${difficultyLabel} coding drill on "${body.topicName}" (${subskillId}) in ${targetLanguage} with 2 worked examples, constraints, and 2 progressive hints.`;
 
-  let llmRes = await callGeminiStructured(apiKey, sysPrompt, userPrompt);
+  let llmRes = await callAiStructured(aiProvider, sysPrompt, userPrompt);
   // 1 automatic Zod repair retry without double-charging quota
   if (!llmRes.ok && llmRes.rawText) {
-    llmRes = await callGeminiStructured(
-      apiKey,
+    llmRes = await callAiStructured(
+      aiProvider,
       sysPrompt,
       `Repair this invalid JSON to strictly match the required schema:\n${llmRes.rawText.slice(0, 4000)}`,
     );
@@ -210,7 +200,7 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
   const drillData = llmRes.parsed;
-  const generatedVia = "gemini-2.5-flash" as const;
+  const generatedVia = `${aiProvider.name}:${aiProvider.model}`;
 
   // BUG-05: Persist generated item directly into user's workspace catalog
   let persisted = false;

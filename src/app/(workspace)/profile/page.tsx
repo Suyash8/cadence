@@ -60,11 +60,28 @@ export default function ProfileReadinessPage() {
     title: string;
     message: string;
   }>({ open: false, requiredTier: "pro", title: "", message: "" });
+  const [transcriptConfigured, setTranscriptConfigured] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ transcriptConfigured?: boolean }>("/api/capabilities")
+      .then((res) => {
+        if (!active || !res.ok) return;
+        setTranscriptConfigured(Boolean(res.data?.transcriptConfigured));
+      })
+      .catch(() => {
+        if (active) setTranscriptConfigured(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const entitlementTier = data?.entitlementTier ?? catalog?.entitlementTier ?? "starter";
   const isStarterGated = Boolean(data?.simulationGated) || entitlementTier === "starter";
 
   function handleExportTranscript() {
+    if (!transcriptConfigured) return;
     if (entitlementTier !== "elite") {
       setUpgradeModal({
         open: true,
@@ -287,10 +304,18 @@ export default function ProfileReadinessPage() {
           />
           <button
             type="button"
+            disabled={!transcriptConfigured}
+            title={
+              transcriptConfigured
+                ? entitlementTier === "elite"
+                  ? "Download your cryptographically signed Verified Skill Transcript PDF"
+                  : "Upgrade to Elite to export Verified Skill Transcript PDFs"
+                : "Transcript PDF export is not configured on this instance"
+            }
             onClick={handleExportTranscript}
-            className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer"
+            className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {entitlementTier === "elite" ? <Download size={13} /> : <Lock size={13} />}
+            {entitlementTier === "elite" && transcriptConfigured ? <Download size={13} /> : <Lock size={13} />}
             Export Transcript PDF
           </button>
         </div>
