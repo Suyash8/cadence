@@ -11833,6 +11833,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.st.basic-calculator",
+      "platform": "cadence",
+      "slug": "basic-calculator",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=st.expression_eval",
+      "title": "Evaluate a Sum and Difference Expression",
+      "subskills": ["st.expression_eval"],
+      "archetype": "stack_expression",
+      "difficulty_elo": 1550,
+      "par_minutes": 28,
+      "tags": ["stack", "parsing", "expression"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Evaluate an arithmetic expression containing non-negative integers, `+`, `-`, parentheses and spaces. Division and multiplication do not appear, so the result is an integer and there is no precedence to handle beyond the parentheses.\n\n### Examples\n- **Input:** `\"1 + 1\"` -> **Output:** `2`\n- **Input:** `\" 2-1 + 2 \"` -> **Output:** `3`\n- **Input:** `\"(1+(4+5+2)-3)+(6+8)\"` -> **Output:** `23`\n\n### Constraints\n- `1 <= s.length <= 3 * 10^5`\n- The expression is always valid, with non-negative integers and no unary operators except as implied by `-`.\n- Numbers may have several digits, so digits must be accumulated, not read one at a time.\n\n### Edge cases to handle\n- A `-` before a parenthesis negates the whole parenthesised sum, so the sign must be pushed with the current total.\n- Multi-digit numbers must be parsed completely before applying an operator.\n- Leading and internal spaces must be skipped without ending the parse.\n- A single number with no operator returns that number.",
+      "starter_code": {
+        "python": "def calculate(s: str) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int calculate(std::string s) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int calculate(String s) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc calculate(s string) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "calculate",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["1 + 1"],
+          "input": "1 + 1",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [" 2-1 + 2 "],
+          "input": " 2-1 + 2 ",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": ["(1+(4+5+2)-3)+(6+8)"],
+          "input": "(1+(4+5+2)-3)+(6+8)",
+          "expected": 23,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": ["7"],
+          "input": "7",
+          "expected": 7,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": ["1-(2-3)"],
+          "input": "1-(2-3)",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": ["10-3+2"],
+          "input": "10-3+2",
+          "expected": 9,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["((((1))))"],
+          "input": "((((1))))",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["0-0+5"],
+          "input": "0-0+5",
+          "expected": 5,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.sw.longest-no-repeat",
+      "platform": "cadence",
+      "slug": "longest-no-repeat",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=sw.variable_longest",
+      "title": "Longest Substring Without Repeating Characters",
+      "subskills": ["sw.variable_longest"],
+      "archetype": "variable_window_longest",
+      "difficulty_elo": 1450,
+      "par_minutes": 22,
+      "tags": ["sliding_window", "hash_map", "strings"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Return the length of the longest substring of `s` that contains no repeated character.\n\n### Examples\n- **Input:** `\"abcabcbb\"` -> **Output:** `3`  (`\"abc\"`)\n- **Input:** `\"bbbbb\"` -> **Output:** `1`\n- **Input:** `\"pwwkew\"` -> **Output:** `3`  (`\"wke\"`)\n\n### Constraints\n- `0 <= s.length <= 10^5`\n- `s` may contain letters, digits and symbols.\n- One pass with a last-seen index map; the left pointer only ever moves forward.\n\n### Edge cases to handle\n- An empty string returns 0.\n- When the repeated character is before the current left pointer, left must not jump backwards, so take the maximum.\n- A string of one repeated character returns 1.\n- The best window may end before the last character, so compare at every step.",
+      "starter_code": {
+        "python": "def longest_unique(s: str) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int longestUnique(std::string s) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int longestUnique(String s) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc longestUnique(s string) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "longest_unique",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["abcabcbb"],
+          "input": "abcabcbb",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": ["bbbbb"],
+          "input": "bbbbb",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": ["pwwkew"],
+          "input": "pwwkew",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [""],
+          "input": "(empty)",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [" "],
+          "input": "(single space)",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": ["dvdf"],
+          "input": "dvdf",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["abba"],
+          "input": "abba",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["abcdef"],
+          "input": "abcdef",
+          "expected": 6,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.tp.sort-colors",
+      "platform": "cadence",
+      "slug": "sort-colors",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=tp.fast_slow_partition",
+      "title": "Sort Three Values in One Pass",
+      "subskills": ["tp.fast_slow_partition"],
+      "archetype": "dutch_partition",
+      "difficulty_elo": 1400,
+      "par_minutes": 22,
+      "tags": ["two_pointers", "partition", "in_place"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "An array contains only the values 0, 1 and 2. Sort it in place in a single pass with O(1) extra space, then return it. Counting the values and rewriting the array is not allowed, because the intent is a three-way partition.\n\n### Examples\n- **Input:** `[2,0,2,1,1,0]` -> **Output:** `[0,0,1,1,2,2]`\n- **Input:** `[2,0,1]` -> **Output:** `[0,1,2]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nums.length <= 300`\n- Values are limited to 0, 1 and 2.\n\n### Edge cases to handle\n- An array of one value is already sorted.\n- After swapping with the high pointer, the element now at the current index has not been inspected, so the index must not advance.\n- All values equal means no swaps happen.\n- An empty array returns empty.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef sort_colors(nums: List[int]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> sortColors(std::vector<int> nums) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] sortColors(int[] nums) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc sortColors(nums []int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "sort_colors",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[2, 0, 2, 1, 1, 0]],
+          "input": "[2,0,2,1,1,0]",
+          "expected": [0, 0, 1, 1, 2, 2],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[2, 0, 1]],
+          "input": "[2,0,1]",
+          "expected": [0, 1, 2],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[0]],
+          "input": "[0]",
+          "expected": [0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[2, 2, 2]],
+          "input": "[2,2,2]",
+          "expected": [2, 2, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 0]],
+          "input": "[1,0]",
+          "expected": [0, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[2, 1, 0]],
+          "input": "[2,1,0]",
+          "expected": [0, 1, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, 1, 0, 2]],
+          "input": "[1,1,0,2]",
+          "expected": [0, 1, 1, 2],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
