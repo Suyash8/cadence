@@ -40,7 +40,7 @@ export function buildSinglePagePdf(title: string, lines: readonly string[]): Uin
   const maxLines = 49;
   const visible = wrapped.slice(0, maxLines);
   if (wrapped.length > maxLines) {
-    visible[maxLines - 1] = "... (truncated; download full JSON record from /settings)";
+    visible[maxLines - 1] = "... truncated. The full record is in Settings, Export JSON.";
   }
 
   const ops: string[] = [

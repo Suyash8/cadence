@@ -567,12 +567,12 @@ export default function ProfileReadinessPage() {
         <section className="cadence-card p-6 space-y-4 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="type-micro text-[var(--text-muted)]">16-WEEK CONSISTENCY</div>
+              <div className="type-micro text-[var(--text-muted)]">Last 16 weeks</div>
               <h2 className="type-h3 m-0 mt-0.5 text-[var(--text-ink)]">
-                Calm Cadence &amp; Grace Buffer
+                Consistency
               </h2>
             </div>
-            <Badge variant="neutral">Weekly cadence</Badge>
+            <Badge variant="neutral">Minutes per day</Badge>
           </div>
 
           <div className="overflow-x-auto pb-1">
@@ -580,11 +580,10 @@ export default function ProfileReadinessPage() {
               {heatmapCells.map((cell) => (
                 <div
                   key={cell.date}
-                  title={`${cell.date}: ${cell.minutes}m practiced${cell.grace ? " (Grace Buffer protected)" : ""}`}
+                  title={`${cell.date}: ${cell.minutes} min`}
                   className="h-[11px] w-[11px] rounded-[2.5px]"
                   style={{
                     backgroundColor: `var(--heat-${cell.level})`,
-                    border: cell.grace ? "1px dashed var(--brand-fill)" : undefined,
                   }}
                 />
               ))}
@@ -592,7 +591,7 @@ export default function ProfileReadinessPage() {
           </div>
 
           <div className="flex items-center justify-between text-[11.5px] text-[var(--text-muted)]">
-            <span>Missing a day never resets progress — decaying nodes gently queue first.</span>
+            <span>A missed day does not reset anything. Overdue skills go back into the queue first.</span>
             <span className="flex items-center gap-1 font-mono text-[10.5px]">
               Less
               {[0, 1, 2, 3, 4].map((lv) => (

@@ -27,7 +27,7 @@ describe("Cadence 2.0 Engine-to-UX Modules", () => {
       attempts: 3,
     });
     expect(bottle.kind).toBe("bottleneck");
-    expect(bottle.detail).toContain("+6.4% Loop Pass Odds");
+    expect(bottle.detail).toContain("+6.4% pass odds");
 
     const mastered = translateSkillTelemetry({
       pKnown: 0.88,

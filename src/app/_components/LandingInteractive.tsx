@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Kbd } from "@/components/ui/Kbd";
 import { SegmentedTabs } from "@/components/ui/Tabs";
+import { PLAN_CATALOG } from "@/domain/engine/entitlements";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { getDisplayPrice } from "@/lib/ux/pricingDisplay";
 
@@ -329,27 +330,9 @@ export function LandingInteractivePreview() {
   );
 }
 
-const STARTER_FEATURES = [
-  "Tier-0 foundations (18 nodes) + 10 preview Tier-1 nodes",
-  "Adaptive daily queue powered by FSRS-6 spaced repetition (3 drills/day)",
-  "In-browser Python WASM & PostgreSQL (PGlite WASM) sandbox (15 runs/day)",
-  "2 generic study prompts/month with zero credit card required",
-] as const;
-
-const PRO_FEATURES = [
-  "Tiers 0–4 full curriculum (90 nodes) · unlimited daily drills",
-  "Full Cognitive FSRS-6 & BKT (FSRS-6, SSP-MMC, DAS3H, FIRe)",
-  "40 Direct 1-Click AI Generations/mo + AI Mistake Autopsy Diff",
-  "Unlimited Browser WASM + 50/day remote C++/Java/Go sandbox",
-  "1,000-loop Gaussian Copula hiring readiness simulator",
-] as const;
-
-const ELITE_FEATURES = [
-  "All 120 Nodes (Tiers 0–5 Staff Systems, Concurrency & DB Internals)",
-  "150 Direct 1-Click AI Generations/mo + JD-to-DAG Company Sprint",
-  "Private custom DAG nodes + 250/day remote sandbox runs",
-  "All 5 Copula loops + Top-12 CRN sensitivity + Verified Transcript PDF",
-] as const;
+const STARTER_FEATURES = PLAN_CATALOG.starter.highlights;
+const PRO_FEATURES = PLAN_CATALOG.pro.highlights;
+const ELITE_FEATURES = PLAN_CATALOG.elite.highlights;
 
 export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
   const [currency, setCurrency] = useState<"USD" | "INR">("INR");
