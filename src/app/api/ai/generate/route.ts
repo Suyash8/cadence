@@ -133,7 +133,11 @@ export async function POST(req: Request): Promise<Response> {
 
   // Direct 1-Click AI Generation requires Pro (or Elite for JD-to-DAG Sprint)
   const requiredFeature =
-    body.mode === "jd_sprint" ? "jd_to_dag_sprint" : "direct_ai_generation";
+    body.mode === "jd_sprint"
+      ? "jd_to_dag_sprint"
+      : body.mode === "mistake_autopsy"
+        ? "ai_mistake_autopsy"
+        : "direct_ai_generation";
 
   if (!canAccessFeature(entitlement.tier, requiredFeature)) {
     // BUG-07: Never leak choppedPromptPreview for free on 402
@@ -145,7 +149,9 @@ export async function POST(req: Request): Promise<Response> {
         message:
           body.mode === "jd_sprint"
             ? "JD-to-DAG Company Sprint generation is included in Cadence Elite."
-            : "Direct 1-Click AI Generation is included in Cadence Pro (40/mo) and Elite (150/mo).",
+            : body.mode === "mistake_autopsy"
+              ? "AI Mistake Autopsy is included in Cadence Pro (40/mo) and Elite (150/mo)."
+              : "Direct 1-Click AI Generation is included in Cadence Pro (40/mo) and Elite (150/mo).",
         upgradeUrl: "/pricing",
       },
       { status: 402 },

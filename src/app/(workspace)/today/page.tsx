@@ -23,6 +23,7 @@ import { PatternPlaybookView } from "@/components/studio/PatternPlaybookView";
 import { PeakEndModal } from "@/components/studio/PeakEndModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Drawer } from "@/components/ui/Drawer";
 import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
 import { HairlineProgress } from "@/components/ui/Progress";
@@ -100,6 +101,7 @@ function TodayStudioInner() {
     skillNameMap,
     planToday,
     planLoading,
+    refreshCatalog,
     refreshPlan,
     optimisticCompletePlanItem,
     optimisticFlagItem,
@@ -167,6 +169,23 @@ function TodayStudioInner() {
   }, [planToday?.summary?.overallMasteryPct]);
   const [showFsrs, setShowFsrs] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [autopsyBusy, setAutopsyBusy] = useState(false);
+  const [autopsySaving, setAutopsySaving] = useState(false);
+  const [autopsyDrawerOpen, setAutopsyDrawerOpen] = useState(false);
+  const [autopsyResult, setAutopsyResult] = useState<{
+    bundle: {
+      bundle_version: 2;
+      prompt_id: string;
+      dsa_problems: Array<{
+        id: string;
+        title: string;
+        statement_md: string;
+        constraints: string[];
+      }>;
+    };
+    hints: string[];
+    complexityTarget: { time: string; space: string };
+  } | null>(null);
 
   // Strict Mode, Micro-Lesson & Guided Skeleton state (Deltas 01, 03, 07)
   const [strictMode, setStrictMode] = useState(false);
@@ -871,6 +890,105 @@ function TodayStudioInner() {
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
   }
+
+  const handleRunAutopsy = useCallback(async () => {
+    if (autopsyBusy) return;
+    setAutopsyBusy(true);
+    const res = await apiFetch<{
+      ok?: boolean;
+      code?: string;
+      message?: string;
+      error?: string;
+      hints?: string[];
+      complexity_target?: { time: string; space: string };
+      bundle?: {
+        bundle_version: 2;
+        prompt_id: string;
+        dsa_problems: Array<{
+          id: string;
+          title: string;
+          statement_md: string;
+          constraints: string[];
+        }>;
+      };
+    }>("/api/ai/generate", {
+      method: "POST",
+      body: {
+        mode: "mistake_autopsy",
+        topicName: primarySkillName,
+        subskillId: primarySkillId,
+        targetLanguage: editorLang === "sql" ? "python" : editorLang,
+        difficultyLabel:
+          (activeCatalogItem as { difficulty_label?: "easy" | "medium" | "hard" } | undefined)
+            ?.difficulty_label ?? "medium",
+        userCode: codeBuffer,
+      },
+    });
+    setAutopsyBusy(false);
+
+    if (res.status === 402) {
+      setDailyLimitModal({
+        open: true,
+        message:
+          res.data?.message ??
+          "AI Mistake Autopsy is included in Cadence Pro (40/mo) and Elite (150/mo).",
+      });
+      return;
+    }
+
+    if (res.status === 400 && res.data?.code === "SKILL_REQUIRED") {
+      pushToast({
+        title: "Skill required",
+        description: `Could not match "${primarySkillName}" to a DAG skill.`,
+        tone: "error",
+      });
+      return;
+    }
+
+    if (!res.ok || !res.data?.bundle?.dsa_problems?.[0]) {
+      pushToast({
+        title: "Mistake autopsy unavailable",
+        description: res.data?.message ?? res.data?.error ?? res.error ?? "Please retry.",
+        tone: "error",
+      });
+      return;
+    }
+
+    setAutopsyResult({
+      bundle: res.data.bundle,
+      hints: res.data.hints ?? [],
+      complexityTarget: res.data.complexity_target ?? { time: "O(n)", space: "O(n)" },
+    });
+    setAutopsyDrawerOpen(true);
+  }, [activeCatalogItem, autopsyBusy, codeBuffer, editorLang, primarySkillId, primarySkillName, pushToast]);
+
+  const handleAddAutopsyToPractice = useCallback(async () => {
+    if (!autopsyResult || autopsySaving) return;
+    setAutopsySaving(true);
+    const res = await apiFetch<{ ok?: boolean; errors?: string[]; message?: string }>(
+      "/api/bridge/import",
+      {
+        method: "POST",
+        body: {
+          mode: "commit",
+          payloadJson: JSON.stringify(autopsyResult.bundle),
+          clientEventId: makeClientEventId("autopsy-commit"),
+        },
+      },
+    );
+    setAutopsySaving(false);
+    if (!res.ok || res.data?.ok === false) {
+      pushToast({
+        title: "Could not add drill to Practice",
+        description: res.data?.errors?.[0] ?? res.data?.message ?? res.error ?? "Please retry.",
+        tone: "error",
+      });
+      return;
+    }
+    await refreshCatalog();
+    setAutopsyDrawerOpen(false);
+    pushToast({ title: "Added to Practice", tone: "success" });
+  }, [autopsyResult, autopsySaving, pushToast, refreshCatalog]);
 
   const handleCommitFsrs = useCallback(
     async (grade: FsrsGrade) => {
@@ -1753,18 +1871,31 @@ function TodayStudioInner() {
                     </pre>
                   )}
                   {runOutput.showFixPrompt && !showFsrs && (
-                    <div className="flex items-center justify-between gap-2 pt-1 font-sans">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-sans">
                       <span className="text-[12px] text-[var(--text-muted)]">
                         Fix the failing case and resubmit, or record this attempt as a miss.
                       </span>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void handleCommitFsrs(1)}
-                      >
-                        Log miss (Again)
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        {runOutput.judged && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            loading={autopsyBusy}
+                            disabled={autopsyBusy}
+                            onClick={() => void handleRunAutopsy()}
+                          >
+                            Run mistake autopsy
+                          </Button>
+                        )}
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleCommitFsrs(1)}
+                        >
+                          Log miss (Again)
+                        </Button>
+                      </div>
                     </div>
                   )}
                   {runOutput.status === "unavailable" && !showFsrs && (
@@ -1900,6 +2031,48 @@ function TodayStudioInner() {
         onPullBonus={() => void handlePullBonusDrill()}
         pulling={pullingBonus}
       />
+
+      {/* AI Mistake Autopsy Drawer */}
+      <Drawer
+        open={autopsyDrawerOpen}
+        onClose={() => setAutopsyDrawerOpen(false)}
+        title={autopsyResult?.bundle.dsa_problems[0]?.title ?? "Mistake Autopsy"}
+        subtitle="Targeted follow-up drill"
+        width={420}
+        modal
+        footer={
+          <Button
+            variant="primary"
+            className="w-full"
+            loading={autopsySaving}
+            disabled={!autopsyResult || autopsySaving}
+            onClick={() => void handleAddAutopsyToPractice()}
+          >
+            Add to Practice
+          </Button>
+        }
+      >
+        {autopsyResult?.bundle.dsa_problems[0] && (
+          <div className="space-y-4 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+            <SimpleMarkdown markdown={autopsyResult.bundle.dsa_problems[0].statement_md} />
+            <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-[12px] space-y-1">
+              <div className="type-micro text-[var(--text-muted)]">Complexity target</div>
+              <div>Time: {autopsyResult.complexityTarget.time}</div>
+              <div>Space: {autopsyResult.complexityTarget.space}</div>
+            </div>
+            {autopsyResult.hints.length > 0 && (
+              <div className="space-y-2">
+                <div className="type-micro text-[var(--text-muted)]">Hints</div>
+                <ol className="m-0 list-decimal space-y-1.5 pl-4">
+                  {autopsyResult.hints.map((hint, idx) => (
+                    <li key={`autopsy-hint-${idx}`}>{hint}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </div>
+        )}
+      </Drawer>
     </div>
   );
 }
