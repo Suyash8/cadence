@@ -155,6 +155,8 @@ interface WorkspaceContextValue {
   optimisticFlagItem: (itemId: string) => void;
   updateMeProfile: (patch: Partial<AuthMeResponse["profile"]>) => void;
   clearWorkspace: () => void;
+  developerMode: boolean;
+  setDeveloperMode: (enabled: boolean) => void;
   openCommandPalette: () => void;
   openShortcuts: () => void;
 }
@@ -191,6 +193,24 @@ export function WorkspaceProvider({
   const [profileCache, setProfileCache] = useState<unknown>(null);
   const [practiceCache, setPracticeCache] = useState<unknown>(null);
   const [bridgeCache, setBridgeCache] = useState<unknown>(null);
+  const [developerMode, setDeveloperModeState] = useState(false);
+
+  useEffect(() => {
+    try {
+      setDeveloperModeState(window.localStorage.getItem("cadence-dev-mode") === "true");
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const setDeveloperMode = useCallback((enabled: boolean) => {
+    setDeveloperModeState(enabled);
+    try {
+      window.localStorage.setItem("cadence-dev-mode", enabled ? "true" : "false");
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
 
   const authFailRef = useRef(onAuthFailure);
   const needsOnboardRef = useRef(onNeedsOnboarding);
@@ -349,6 +369,8 @@ export function WorkspaceProvider({
       optimisticFlagItem,
       updateMeProfile,
       clearWorkspace,
+      developerMode,
+      setDeveloperMode,
       openCommandPalette: onOpenCommandPalette,
       openShortcuts: onOpenShortcuts,
     }),
@@ -371,6 +393,8 @@ export function WorkspaceProvider({
       optimisticFlagItem,
       updateMeProfile,
       clearWorkspace,
+      developerMode,
+      setDeveloperMode,
       onOpenCommandPalette,
       onOpenShortcuts,
     ],

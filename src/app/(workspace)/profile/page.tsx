@@ -4,14 +4,14 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   CircleDashed,
   Clock,
   LayoutGrid,
   List,
   Search,
-  Sparkles,
   TrendingUp,
-  Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -160,19 +160,6 @@ function stateColor(state: string): string {
   }
 }
 
-function stateBg(state: string): string {
-  switch (state) {
-    case "CONFIRMED":
-      return "var(--confirmed-soft)";
-    case "PROVISIONAL":
-      return "var(--provisional-soft)";
-    case "DECAYING":
-      return "var(--weak-soft)";
-    default:
-      return "var(--bg-subtle)";
-  }
-}
-
 function StateIcon({ state, size = 14 }: { state: string; size?: number }) {
   const color = stateColor(state);
   switch (state) {
@@ -238,7 +225,7 @@ function ReadinessGauge({ probability }: { probability: number }) {
 function ProfileWorkspace() {
   const searchParams = useSearchParams();
   const initialSkill = searchParams.get("skill") ?? "";
-  const { authLoading, catalog, profileCache, setProfileCache } = useWorkspace();
+  const { authLoading, catalog, profileCache, setProfileCache, developerMode } = useWorkspace();
 
   const [data, setData] = useState<ProfileFullPayload | null>(
     (profileCache as ProfileFullPayload | null) ?? null,
@@ -253,7 +240,8 @@ function ProfileWorkspace() {
   const [viewMode, setViewMode] = useState<"map" | "table">("map");
   const [domainFilter, setDomainFilter] = useState<"all" | "dsa" | "sql" | "core_cs">("all");
   const [skillQuery, setSkillQuery] = useState(initialSkill);
-  const [showInspector, setShowInspector] = useState(false);
+  const [showAllSkills, setShowAllSkills] = useState(Boolean(initialSkill));
+  const [collapsedDomains, setCollapsedDomains] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let active = true;
@@ -613,73 +601,124 @@ function ProfileWorkspace() {
             </div>
 
             {viewMode === "map" ? (
-              <div className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between text-xs text-muted">
+                  <span>
+                    {showAllSkills || skillQuery.trim()
+                      ? `Showing ${filteredSkills.length} of ${data.skills.length} skills`
+                      : "Showing active & needs-review skills"}
+                  </span>
+                  {!skillQuery.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllSkills((v) => !v)}
+                      className="text-xs font-medium text-ink hover:underline bg-transparent border-0 cursor-pointer p-0"
+                    >
+                      {showAllSkills ? "Show active only" : `Show all ${data.skills.length}`}
+                    </button>
+                  )}
+                </div>
+
                 {(["dsa", "sql", "core_cs"] as const).map((dom) => {
-                  const list = groupedByDomain[dom];
-                  if (list.length === 0) return null;
-                  const mastered = list.filter((s) => s.verification_state === "CONFIRMED").length;
+                  const fullList = groupedByDomain[dom];
+                  if (fullList.length === 0) return null;
+                  const activeList = fullList.filter((s) => s.verification_state !== "UNVERIFIED");
+                  const list =
+                    showAllSkills || skillQuery.trim()
+                      ? fullList
+                      : activeList.length > 0
+                        ? activeList
+                        : fullList.slice(0, 3);
+                  const mastered = fullList.filter(
+                    (s) => s.verification_state === "CONFIRMED",
+                  ).length;
+                  const domPct = Math.round((mastered / fullList.length) * 100);
+                  const isCollapsed = Boolean(collapsedDomains[dom]);
+
                   return (
-                    <div key={dom} className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold m-0">{formatDomainLabel(dom)}</h3>
-                        <span
-                          className="text-xs font-mono-tabular"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          {mastered}/{list.length} mastered
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {list.map((sk) => {
-                          const meta = nodeMetaMap.get(sk.id);
-                          const pct = Math.round(sk.p_mastery * 100);
-                          return (
-                            <div key={sk.id} className="cadence-card p-3.5 space-y-2">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="text-sm font-medium truncate">
-                                    {meta?.name ?? sk.id}
-                                  </div>
-                                  {showInspector && (
-                                    <div
-                                      className="text-[11px] font-mono-tabular"
-                                      style={{ color: "var(--text-muted)" }}
-                                    >
-                                      {sk.id} · σ={Math.round(sk.sigma)}
-                                    </div>
-                                  )}
-                                </div>
-                                <span
-                                  className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0"
-                                  style={{
-                                    backgroundColor: stateBg(sk.verification_state),
-                                    color: stateColor(sk.verification_state),
-                                  }}
-                                >
-                                  <StateIcon state={sk.verification_state} size={11} />
-                                  {formatVerificationState(sk.verification_state)}
-                                </span>
-                              </div>
-                              <div className="cadence-progress-track">
-                                <div
-                                  className="cadence-progress-fill"
-                                  style={{
-                                    width: `${pct}%`,
-                                    backgroundColor: stateColor(sk.verification_state),
-                                  }}
-                                />
-                              </div>
+                    <div key={dom} className="border-t border-hairline pt-4 space-y-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCollapsedDomains((prev) => ({ ...prev, [dom]: !prev[dom] }))
+                        }
+                        aria-expanded={!isCollapsed}
+                        className="w-full flex items-center justify-between gap-4 bg-transparent border-0 cursor-pointer p-0 text-left"
+                      >
+                        <div className="flex items-center gap-2">
+                          {isCollapsed ? (
+                            <ChevronRight size={15} className="text-muted" />
+                          ) : (
+                            <ChevronDown size={15} className="text-muted" />
+                          )}
+                          <h3 className="text-sm font-semibold m-0 text-ink">
+                            {formatDomainLabel(dom)}
+                          </h3>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs font-mono-tabular text-muted">
+                            {mastered}/{fullList.length} mastered
+                          </span>
+                          <div className="w-20 cadence-progress-track">
+                            <div
+                              className="cadence-progress-fill"
+                              style={{
+                                width: `${domPct}%`,
+                                backgroundColor:
+                                  domPct >= 80 ? "var(--status-confirmed)" : "var(--brand-fill)",
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </button>
+
+                      {!isCollapsed && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                          {list.map((sk) => {
+                            const meta = nodeMetaMap.get(sk.id);
+                            const pct = Math.round(sk.p_mastery * 100);
+                            return (
                               <div
-                                className="flex items-center justify-between text-xs font-mono-tabular"
-                                style={{ color: "var(--text-muted)" }}
+                                key={sk.id}
+                                className="border border-hairline rounded-md bg-elevated p-3 space-y-2"
                               >
-                                <span>{pct}% mastery</span>
-                                <span>Elo {Math.round(sk.elo)}</span>
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="text-sm font-medium truncate text-ink">
+                                      {meta?.name ?? sk.id}
+                                    </div>
+                                    {developerMode && (
+                                      <div className="text-[11px] font-mono-tabular text-muted">
+                                        {sk.id} · σ={Math.round(sk.sigma)}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <span className="inline-flex items-center gap-1.5 text-[11px] text-muted shrink-0">
+                                    <span
+                                      className="cadence-dot"
+                                      style={{ backgroundColor: stateColor(sk.verification_state) }}
+                                    />
+                                    {formatVerificationState(sk.verification_state)}
+                                  </span>
+                                </div>
+                                <div className="cadence-progress-track">
+                                  <div
+                                    className="cadence-progress-fill"
+                                    style={{
+                                      width: `${pct}%`,
+                                      backgroundColor: stateColor(sk.verification_state),
+                                    }}
+                                  />
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] font-mono-tabular text-muted">
+                                  <span>{pct}%</span>
+                                  <span>Elo {Math.round(sk.elo)}</span>
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -693,7 +732,7 @@ function ProfileWorkspace() {
               >
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr style={{ color: "var(--text-muted)" }}>
+                    <tr className="text-muted">
                       <th scope="col" className="py-2.5 px-3 font-medium">
                         Skill
                       </th>
@@ -709,7 +748,7 @@ function ProfileWorkspace() {
                       <th scope="col" className="py-2.5 px-3 font-medium text-right">
                         Elo
                       </th>
-                      {showInspector && (
+                      {developerMode && (
                         <th scope="col" className="py-2.5 px-3 font-medium text-right">
                           Uncertainty (σ)
                         </th>
@@ -720,20 +759,13 @@ function ProfileWorkspace() {
                     {filteredSkills.map((sk) => {
                       const meta = nodeMetaMap.get(sk.id);
                       return (
-                        <tr
-                          key={sk.id}
-                          className="border-t"
-                          style={{ borderColor: "var(--border-subtle)" }}
-                        >
-                          <td className="py-2 px-3 font-medium">{meta?.name ?? sk.id}</td>
-                          <td className="py-2 px-3" style={{ color: "var(--text-muted)" }}>
+                        <tr key={sk.id} className="border-t border-hairline">
+                          <td className="py-2 px-3 font-medium text-ink">{meta?.name ?? sk.id}</td>
+                          <td className="py-2 px-3 text-muted">
                             {formatDomainShort(meta?.domain ?? "dsa")}
                           </td>
                           <td className="py-2 px-3">
-                            <span
-                              className="inline-flex items-center gap-1"
-                              style={{ color: stateColor(sk.verification_state) }}
-                            >
+                            <span className="inline-flex items-center gap-1.5 text-muted">
                               <StateIcon state={sk.verification_state} size={12} />
                               {formatVerificationState(sk.verification_state)}
                             </span>
@@ -744,11 +776,8 @@ function ProfileWorkspace() {
                           <td className="py-2 px-3 text-right font-mono-tabular">
                             {Math.round(sk.elo)}
                           </td>
-                          {showInspector && (
-                            <td
-                              className="py-2 px-3 text-right font-mono-tabular"
-                              style={{ color: "var(--text-muted)" }}
-                            >
+                          {developerMode && (
+                            <td className="py-2 px-3 text-right font-mono-tabular text-muted">
                               {Math.round(sk.sigma)}
                             </td>
                           )}
@@ -761,46 +790,28 @@ function ProfileWorkspace() {
             )}
           </section>
 
-          {/* Optional Engine Inspector (tucks sigma + raw decision JSON trace) */}
-          <div className="pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-            <button
-              type="button"
-              onClick={() => setShowInspector((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-xs bg-transparent border-0 cursor-pointer p-0"
-              style={{ color: "var(--text-muted)" }}
-            >
-              <Wrench size={12} strokeWidth={1.75} />
-              {showInspector ? "Hide engine inspector" : "Show engine inspector & decision log"}
-            </button>
-            {showInspector && (
-              <div className="mt-3 cadence-card p-4 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-semibold">
-                  <Sparkles size={13} style={{ color: "var(--accent-text)" }} />
-                  Recent Engine Decisions ({data.decisions.length})
-                </div>
-                <ul className="space-y-2 list-none m-0 p-0 text-xs max-h-96 overflow-y-auto">
-                  {data.decisions.slice(0, 30).map((d, idx) => (
-                    <li
-                      key={`${d.timestamp}-${d.rule_name}-${idx}`}
-                      className="p-2.5 rounded-lg border space-y-1"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <div className="flex flex-wrap justify-between gap-2 font-mono-tabular">
-                        <strong>{d.rule_name}</strong>
-                        <span style={{ color: "var(--text-muted)" }}>v{d.engine_version}</span>
-                      </div>
-                      <p className="m-0" style={{ color: "var(--text-muted)" }}>
-                        {d.explanation}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+          {/* Engine Decision Log — visible only when Developer Mode is enabled in Settings */}
+          {developerMode && (
+            <div className="pt-4 border-t border-hairline space-y-3">
+              <div className="text-xs font-semibold text-ink">
+                Engine Decision Log ({data.decisions.length})
               </div>
-            )}
-          </div>
+              <ul className="space-y-2 list-none m-0 p-0 text-xs max-h-80 overflow-y-auto">
+                {data.decisions.slice(0, 30).map((d, idx) => (
+                  <li
+                    key={`${d.timestamp}-${d.rule_name}-${idx}`}
+                    className="p-2.5 rounded-md border border-hairline bg-surface space-y-1"
+                  >
+                    <div className="flex flex-wrap justify-between gap-2 font-mono-tabular">
+                      <strong>{d.rule_name}</strong>
+                      <span className="text-muted">v{d.engine_version}</span>
+                    </div>
+                    <p className="m-0 text-muted">{d.explanation}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </>
       )}
     </div>

@@ -20,7 +20,8 @@ const LANGUAGES = ["python", "cpp", "java", "go"] as const;
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { me, authLoading, updateMeProfile, clearWorkspace } = useWorkspace();
+  const { me, authLoading, updateMeProfile, clearWorkspace, developerMode, setDeveloperMode } =
+    useWorkspace();
   const { pushToast } = useToast();
 
   const [targetLanguage, setTargetLanguage] = useState<"python" | "cpp" | "java" | "go">("python");
@@ -323,6 +324,33 @@ export default function SettingsPage() {
           </button>
         </div>
       </form>
+
+      {/* Developer Mode */}
+      <section className="border-t border-hairline pt-6 flex items-center justify-between gap-4">
+        <div className="space-y-0.5">
+          <h2 className="text-sm font-semibold m-0">Developer Mode</h2>
+          <p className="text-xs text-muted m-0">
+            Show internal item IDs, uncertainty values, and the engine decision log across views.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={developerMode}
+          onClick={() => {
+            const next = !developerMode;
+            setDeveloperMode(next);
+            pushToast({
+              title: next ? "Developer mode enabled" : "Developer mode hidden",
+              tone: "info",
+            });
+          }}
+          className="cadence-pill text-xs px-3 py-1.5 shrink-0"
+          aria-pressed={developerMode}
+        >
+          {developerMode ? "On" : "Off"}
+        </button>
+      </section>
 
       {/* Account & Data */}
       <section className="cadence-card p-6 space-y-4">

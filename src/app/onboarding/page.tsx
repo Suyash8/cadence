@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, makeClientEventId, setCsrfToken } from "../_components/api-client";
 import type { AuthMeResponse } from "../_components/AppShell";
+import { CadenceMark } from "../_components/CadenceMark";
 import { CodeEditor } from "../_components/CodeEditor";
 import { PhaseTimer, type TimerSessionDto } from "../_components/PhaseTimer";
 import { ThemeToggle } from "../_components/ThemeToggle";
+import { formatDomainShort } from "../_components/ui-labels";
 
 type Domain = "dsa" | "sql" | "core_cs";
 
@@ -262,28 +264,73 @@ export default function OnboardingPage() {
     router.replace("/login");
   }
 
+  // Keyboard-first MCQ answering: 1-4 selects option, Enter submits
+  useEffect(() => {
+    if (step?.stepType !== "mcq") return;
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toUpperCase() ?? "";
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.closest?.(".cm-editor")
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
+        e.preventDefault();
+        setSelectedIdx((Number(e.key) - 1) as 0 | 1 | 2 | 3);
+      } else if (e.key === "Enter" && selectedIdx !== null && !busy) {
+        e.preventDefault();
+        void handleSubmitMcq();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  const mcqAnswered =
+    step?.stepType === "mcq"
+      ? step.domainProgress.dsa.answered +
+        step.domainProgress.sql.answered +
+        step.domainProgress.core_cs.answered
+      : 0;
+  const mcqCap =
+    step?.stepType === "mcq"
+      ? step.domainProgress.dsa.cap + step.domainProgress.sql.cap + step.domainProgress.core_cs.cap
+      : 1;
+  const topProgressPct =
+    step?.stepType === "mcq"
+      ? Math.min(100, Math.round((mcqAnswered / Math.max(1, mcqCap)) * 100))
+      : step?.stepType === "coding_probe"
+        ? 85
+        : step?.stepType === "ready_to_synthesize"
+          ? 100
+          : 0;
+
   return (
-    <div className="min-h-screen flex flex-col">
-      <header
-        className="border-b px-4 py-2.5 flex items-center justify-between"
-        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-      >
-        <div className="flex items-center gap-3">
-          <span className="font-semibold text-sm tracking-tight">CADENCE</span>
-          <span
-            className="text-xs px-2 py-0.5 rounded border"
-            style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
-          >
-            ONBOARDING DIAGNOSTIC
-          </span>
+    <div className="min-h-screen flex flex-col bg-canvas text-ink">
+      {/* Full-bleed 3px progress line across viewport */}
+      <div className="h-[3px] w-full bg-subtle fixed top-0 inset-x-0 z-30">
+        <div
+          className="h-full transition-[width] duration-300"
+          style={{ width: `${topProgressPct}%`, backgroundColor: "var(--brand-fill)" }}
+        />
+      </div>
+
+      <header className="border-b border-hairline px-4 md:px-8 h-14 flex items-center justify-between bg-surface">
+        <div className="flex items-center gap-2 font-semibold text-sm tracking-tight text-ink">
+          <CadenceMark size={16} />
+          <span>Cadence</span>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <button
             type="button"
             onClick={handleSignOut}
-            className="px-2.5 py-1 text-xs rounded border cursor-pointer"
-            style={{ borderColor: "var(--border-subtle)", color: "var(--text-ink)" }}
+            className="cadence-btn-secondary px-2.5 py-1 text-xs"
           >
             Sign Out
           </button>
@@ -362,7 +409,15 @@ export default function OnboardingPage() {
         )}
 
         {mcqFeedback && (
-          <div className="cadence-card p-3 text-xs space-y-1" aria-live="polite">
+          <div
+            className="border-l-2 pl-3.5 py-1 text-xs space-y-0.5"
+            aria-live="polite"
+            style={{
+              borderColor: mcqFeedback.correct
+                ? "var(--status-confirmed)"
+                : "var(--status-provisional)",
+            }}
+          >
             <div
               className="font-semibold"
               style={{
@@ -371,57 +426,35 @@ export default function OnboardingPage() {
                   : "var(--status-provisional)",
               }}
             >
-              Last MCQ: {mcqFeedback.correct ? "CORRECT" : "INCORRECT"} · theta ={" "}
-              <span className="font-mono-tabular">{mcqFeedback.theta.toFixed(2)}</span> (SE{" "}
-              <span className="font-mono-tabular">{mcqFeedback.se.toFixed(2)}</span>)
+              {mcqFeedback.correct ? "✓ Correct" : "Not quite"}
             </div>
-            <p className="m-0" style={{ color: "var(--text-muted)" }}>
-              {mcqFeedback.rationale}
-            </p>
+            <p className="m-0 text-muted">{mcqFeedback.rationale}</p>
           </div>
         )}
 
         {probeFeedback && (
-          <div className="cadence-card p-3 text-xs font-mono-tabular" aria-live="polite">
+          <div
+            className="border-l-2 border-hairline-strong pl-3.5 py-1 text-xs text-muted"
+            aria-live="polite"
+          >
             {probeFeedback}
           </div>
         )}
 
         {!step ? (
-          <div className="cadence-card p-6 text-sm" style={{ color: "var(--text-muted)" }}>
-            Loading diagnostic session...
-          </div>
+          <div className="cadence-card p-6 text-sm text-muted">Loading...</div>
         ) : step.stepType === "mcq" ? (
-          <section className="cadence-card p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs">
-                <span
-                  className="px-2 py-0.5 rounded border font-mono-tabular uppercase"
-                  style={{ borderColor: "var(--border-subtle)" }}
-                >
-                  Session A · {step.item.domain}
-                </span>
-                <span className="font-mono-tabular" style={{ color: "var(--text-muted)" }}>
-                  {step.item.subskill_id} · 90s cap
-                </span>
-              </div>
-              <div
-                className="flex items-center gap-2 text-xs font-mono-tabular"
-                style={{ color: "var(--text-muted)" }}
-              >
-                <span>
-                  DSA {step.domainProgress.dsa.answered}/{step.domainProgress.dsa.cap}
-                </span>
-                <span>
-                  SQL {step.domainProgress.sql.answered}/{step.domainProgress.sql.cap}
-                </span>
-                <span>
-                  CS {step.domainProgress.core_cs.answered}/{step.domainProgress.core_cs.cap}
-                </span>
-              </div>
+          <section className="border border-hairline rounded-lg bg-elevated p-6 space-y-5">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted">
+              <span className="font-medium text-ink">
+                Question {mcqAnswered + 1} · {formatDomainShort(step.item.domain)}
+              </span>
+              <span className="font-mono-tabular">~90s pace · keys 1–4</span>
             </div>
 
-            <h2 className="text-base font-medium m-0">{step.item.question}</h2>
+            <h2 className="text-base font-medium m-0 leading-relaxed text-ink">
+              {step.item.question}
+            </h2>
 
             <div className="space-y-2" role="radiogroup" aria-label="Answer options">
               {step.item.options.map((opt, idx) => {
@@ -430,53 +463,59 @@ export default function OnboardingPage() {
                 return (
                   <label
                     key={optionIdx}
-                    className="flex items-start gap-2.5 p-3 rounded border cursor-pointer text-sm"
-                    style={{
-                      borderColor: checked ? "var(--accent-text)" : "var(--border-subtle)",
-                      backgroundColor: checked ? "var(--bg-canvas)" : "var(--bg-surface)",
-                    }}
+                    className={`flex items-center gap-3 p-3 rounded-md border cursor-pointer text-sm transition-colors ${
+                      checked
+                        ? "border-accent bg-surface text-ink font-medium"
+                        : "border-hairline hover:bg-surface text-ink"
+                    }`}
                   >
                     <input
                       type="radio"
                       name="mcq-option"
                       checked={checked}
                       onChange={() => setSelectedIdx(optionIdx)}
-                      className="mt-0.5"
+                      className="sr-only"
                     />
+                    <kbd
+                      className="w-6 h-6 rounded border text-xs font-mono-tabular inline-flex items-center justify-center shrink-0"
+                      style={{
+                        borderColor: checked ? "var(--accent-text)" : "var(--border-strong)",
+                        color: checked ? "var(--accent-text)" : "var(--text-muted)",
+                      }}
+                    >
+                      {idx + 1}
+                    </kbd>
                     <span>{opt}</span>
                   </label>
                 );
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => handleSkipDomain(step.item.domain)}
-                  className="px-3 py-1.5 text-xs rounded border cursor-pointer"
-                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-ink)" }}
+                  className="cadence-btn-secondary px-3 py-1.5 text-xs"
                 >
-                  Skip {step.item.domain.toUpperCase()} Domain
+                  Skip {formatDomainShort(step.item.domain)}
                 </button>
                 <button
                   type="button"
                   onClick={handleSynthesizePlan}
                   disabled={busy}
-                  className="px-3 py-1.5 text-xs rounded border cursor-pointer"
-                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
+                  className="text-xs text-muted hover:text-ink bg-transparent border-0 cursor-pointer px-2"
                 >
-                  Skip Remaining Diagnostic & Build Plan
+                  Skip rest &amp; build plan
                 </button>
               </div>
               <button
                 type="button"
                 disabled={busy || selectedIdx === null}
                 onClick={handleSubmitMcq}
-                className="px-4 py-1.5 text-xs font-semibold rounded cursor-pointer"
-                style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
+                className="cadence-btn-primary px-4 py-1.5 text-xs"
               >
-                {busy ? "Submitting..." : "Submit Answer"}
+                {busy ? "Checking..." : "Next (Enter)"}
               </button>
             </div>
           </section>
@@ -597,34 +636,37 @@ export default function OnboardingPage() {
             </div>
           </section>
         ) : (
-          <section className="cadence-card p-6 space-y-5">
+          <section className="border border-hairline rounded-lg bg-elevated p-6 space-y-6">
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold m-0">Estimated Starting Readiness</h2>
-              <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-                Skipped topics start gently so you build momentum fast.
+              <h2 className="text-lg font-semibold m-0 text-ink">Starting Readiness Summary</h2>
+              <p className="text-sm text-muted m-0">
+                Skipped domains start gently so you build momentum on Day 1.
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-4">
               {(["dsa", "sql", "core_cs"] as const).map((dom) => {
                 const est = step.domainEstimates[dom];
                 const label =
-                  dom === "dsa" ? "Algorithms & DS" : dom === "sql" ? "SQL & Databases" : "Core CS";
-                const elo = est ? Math.round(1500 + 200 * est.theta) : null;
+                  dom === "dsa"
+                    ? "Algorithms & Data Structures"
+                    : dom === "sql"
+                      ? "SQL & Databases"
+                      : "Core CS";
                 const pct = est
-                  ? Math.max(8, Math.min(98, Math.round(((est.theta + 3) / 6) * 100)))
+                  ? Math.max(10, Math.min(98, Math.round(((est.theta + 3) / 6) * 100)))
                   : 0;
+                const tierLabel = !est
+                  ? "Starting fresh"
+                  : pct >= 70
+                    ? "Strong"
+                    : pct >= 42
+                      ? "Interview-Ready"
+                      : "Foundation";
                 return (
-                  <div
-                    key={dom}
-                    className="p-4 rounded-lg border space-y-2"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                  >
-                    <div className="text-xs font-semibold">{label}</div>
-                    <div className="text-2xl font-bold font-mono-tabular">
-                      {elo !== null ? `Elo ${elo}` : "Fresh start"}
+                  <div key={dom} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium text-ink">{label}</span>
+                      <span className="text-xs font-medium text-muted">{tierLabel}</span>
                     </div>
                     <div className="cadence-progress-track">
                       <div
@@ -632,16 +674,13 @@ export default function OnboardingPage() {
                         style={{
                           width: `${pct}%`,
                           backgroundColor:
-                            pct >= 65
+                            pct >= 70
                               ? "var(--status-confirmed)"
-                              : pct >= 35
-                                ? "var(--status-provisional)"
+                              : pct >= 42
+                                ? "var(--brand-fill)"
                                 : "var(--text-muted)",
                         }}
                       />
-                    </div>
-                    <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-                      {est ? `Based on ${est.count} answers` : "Skipped — will ramp up gently"}
                     </div>
                   </div>
                 );
