@@ -710,12 +710,12 @@ function RoadmapDagInner() {
                   height: NODE_H,
                   opacity: dimmed ? 0.28 : p.planLocked ? 0.45 : p.locked ? 0.6 : 1,
                 }}
-                className={`absolute flex flex-col justify-between overflow-hidden border-0 border-t px-2 py-1.5 text-left cursor-pointer transition-colors duration-120 ${
+                className={`absolute flex flex-col justify-between gap-1 overflow-hidden rounded-sm border px-2.5 py-2 text-left cursor-pointer shadow-lift-1 transition-colors ${
                   p.status.kind === "bottleneck" || isSelected
-                    ? "border-t-action bg-action-soft"
+                    ? "border-action-deep bg-action-soft"
                     : p.status.kind === "uncalibrated"
-                      ? "border-t border-dashed border-t-line-strong bg-transparent"
-                      : "border-t-line bg-ground hover:bg-sunk"
+                      ? "border-dashed border-line-strong bg-card"
+                      : "border-line bg-card hover:bg-sunk"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5">
