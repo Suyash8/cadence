@@ -1,0 +1,409 @@
+// src/infrastructure/billing/entitlement-service.ts
+// Server-side entitlement resolution, timing-safe HMAC-SHA256 webhook verification,
+// idempotent payment activation, prepaid stacking, 72h grace period, and AI quota accounting.
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { desc, eq, sql } from "drizzle-orm";
+import {
+  type BillingCycle,
+  type BillingRail,
+  computeGstBreakdown,
+  computePrepaidStackedPeriodEnd,
+  type CurrencyCode,
+  type EntitlementStatus,
+  GRACE_PERIOD_MS,
+  isLocalOwnerEliteBypassAllowed,
+  PLAN_CATALOG,
+  type PlanTier,
+  resolveEffectiveTier,
+} from "@/domain/engine/entitlements";
+import type { DrizzleDb } from "../db/client";
+import { billingInvoices, paymentWebhookEvents, userEntitlements } from "../db/schema";
+
+export interface ResolvedEntitlement {
+  userId: string;
+  tier: PlanTier;
+  storedTier: PlanTier;
+  status: EntitlementStatus;
+  billingRail: BillingRail;
+  billingCycle: BillingCycle | "none";
+  currency: CurrencyCode;
+  currentPeriodStart: number | null;
+  currentPeriodEnd: number | null;
+  gracePeriodEndsAt: number | null;
+  aiGenerationsUsed: number;
+  aiGenerationsLimit: number;
+  choppedPromptsUsed: number;
+  choppedPromptsLimit: number;
+  remoteRunsToday: number;
+  remoteRunsLimit: number;
+  localOwnerBypass: boolean;
+}
+
+export function sha256Hex(rawBody: string): string {
+  return createHash("sha256").update(rawBody, "utf8").digest("hex");
+}
+
+/**
+ * Constant-time Razorpay HMAC-SHA256 webhook signature verifier.
+ * Operates strictly on raw request bytes (never JSON.stringify).
+ */
+export function verifyRazorpaySignature(
+  rawBody: string,
+  signatureHeader: string | null,
+  webhookSecret: string,
+): boolean {
+  if (!signatureHeader || !webhookSecret) return false;
+  const expectedHex = createHmac("sha256", webhookSecret).update(rawBody, "utf8").digest("hex");
+  const expectedBuf = Buffer.from(expectedHex, "utf8");
+  const actualBuf = Buffer.from(signatureHeader.trim(), "utf8");
+  if (expectedBuf.length !== actualBuf.length) return false;
+  return timingSafeEqual(expectedBuf, actualBuf);
+}
+
+/**
+ * Constant-time Stripe webhook signature verifier (`Stripe-Signature: t=...,v1=...`).
+ */
+export function verifyStripeSignature(
+  rawBody: string,
+  signatureHeader: string | null,
+  webhookSecret: string,
+  nowSec = Math.floor(Date.now() / 1000),
+  toleranceSec = 300,
+): boolean {
+  if (!signatureHeader || !webhookSecret) return false;
+  const parts = signatureHeader.split(",");
+  let timestamp = "";
+  const signatures: string[] = [];
+  for (const part of parts) {
+    const [k, v] = part.trim().split("=");
+    if (k === "t" && v) timestamp = v;
+    if (k === "v1" && v) signatures.push(v);
+  }
+  const tsNum = Number(timestamp);
+  if (!timestamp || !Number.isFinite(tsNum) || signatures.length === 0) return false;
+  if (Math.abs(nowSec - tsNum) > toleranceSec) return false;
+
+  const signedPayload = `${timestamp}.${rawBody}`;
+  const expectedHex = createHmac("sha256", webhookSecret)
+    .update(signedPayload, "utf8")
+    .digest("hex");
+  const expectedBuf = Buffer.from(expectedHex, "utf8");
+
+  return signatures.some((sig) => {
+    const actualBuf = Buffer.from(sig, "utf8");
+    return expectedBuf.length === actualBuf.length && timingSafeEqual(expectedBuf, actualBuf);
+  });
+}
+
+export async function getUserEntitlement(
+  orm: DrizzleDb,
+  userId: string,
+  nowMs = Date.now(),
+): Promise<ResolvedEntitlement> {
+  if (
+    isLocalOwnerEliteBypassAllowed(process.env.NODE_ENV, process.env.LOCAL_OWNER_ELITE_BYPASS)
+  ) {
+    const elitePlan = PLAN_CATALOG.elite;
+    return {
+      userId,
+      tier: "elite",
+      storedTier: "elite",
+      status: "active",
+      billingRail: "none",
+      billingCycle: "yearly",
+      currency: "INR",
+      currentPeriodStart: nowMs,
+      currentPeriodEnd: null,
+      gracePeriodEndsAt: null,
+      aiGenerationsUsed: 0,
+      aiGenerationsLimit: elitePlan.directAiMonthlyLimit,
+      choppedPromptsUsed: 0,
+      choppedPromptsLimit: elitePlan.choppedPromptsMonthlyLimit,
+      remoteRunsToday: 0,
+      remoteRunsLimit: elitePlan.remoteSandboxDailyLimit,
+      localOwnerBypass: true,
+    };
+  }
+
+  let row: typeof userEntitlements.$inferSelect | undefined;
+  try {
+    const rows = await orm
+      .select()
+      .from(userEntitlements)
+      .where(eq(userEntitlements.userId, userId))
+      .limit(1);
+    row = rows[0];
+  } catch {
+    row = undefined;
+  }
+
+  if (!row) {
+    const starter = PLAN_CATALOG.starter;
+    return {
+      userId,
+      tier: "starter",
+      storedTier: "starter",
+      status: "active",
+      billingRail: "none",
+      billingCycle: "none",
+      currency: "INR",
+      currentPeriodStart: null,
+      currentPeriodEnd: null,
+      gracePeriodEndsAt: null,
+      aiGenerationsUsed: 0,
+      aiGenerationsLimit: starter.directAiMonthlyLimit,
+      choppedPromptsUsed: 0,
+      choppedPromptsLimit: starter.choppedPromptsMonthlyLimit,
+      remoteRunsToday: 0,
+      remoteRunsLimit: starter.remoteSandboxDailyLimit,
+      localOwnerBypass: false,
+    };
+  }
+
+  const storedTier = (
+    row.tier === "pro" || row.tier === "elite" ? row.tier : "starter"
+  ) as PlanTier;
+  const status = (
+    row.status === "past_due" || row.status === "grace_period" || row.status === "canceled"
+      ? row.status
+      : "active"
+  ) as EntitlementStatus;
+  const effectiveTier = resolveEffectiveTier(
+    storedTier,
+    status,
+    row.currentPeriodEnd ?? null,
+    row.gracePeriodEndsAt ?? null,
+    nowMs,
+  );
+  const plan = PLAN_CATALOG[effectiveTier];
+
+  return {
+    userId,
+    tier: effectiveTier,
+    storedTier,
+    status,
+    billingRail: (row.billingRail as BillingRail) ?? "none",
+    billingCycle: (row.billingCycle as BillingCycle | "none") ?? "none",
+    currency: row.currency === "USD" ? "USD" : "INR",
+    currentPeriodStart: row.currentPeriodStart ?? null,
+    currentPeriodEnd: row.currentPeriodEnd ?? null,
+    gracePeriodEndsAt: row.gracePeriodEndsAt ?? null,
+    aiGenerationsUsed: row.aiGenerationsUsed,
+    aiGenerationsLimit: plan.directAiMonthlyLimit,
+    choppedPromptsUsed: row.choppedPromptsUsed,
+    choppedPromptsLimit: plan.choppedPromptsMonthlyLimit,
+    remoteRunsToday: row.remoteRunsToday,
+    remoteRunsLimit: plan.remoteSandboxDailyLimit,
+    localOwnerBypass: false,
+  };
+}
+
+export async function listUserInvoices(orm: DrizzleDb, userId: string) {
+  try {
+    return await orm
+      .select()
+      .from(billingInvoices)
+      .where(eq(billingInvoices.userId, userId))
+      .orderBy(desc(billingInvoices.issuedAt))
+      .limit(24);
+  } catch {
+    return [];
+  }
+}
+
+export async function recordWebhookEventIfNew(
+  orm: DrizzleDb,
+  params: {
+    eventId: string;
+    provider: "razorpay" | "stripe";
+    eventType: string;
+    payloadSha256: string;
+    userId?: string | null;
+    nowMs?: number;
+  },
+): Promise<{ isNew: boolean }> {
+  const nowMs = params.nowMs ?? Date.now();
+  const inserted = await orm
+    .insert(paymentWebhookEvents)
+    .values({
+      eventId: params.eventId,
+      provider: params.provider,
+      eventType: params.eventType,
+      payloadSha256: params.payloadSha256,
+      userId: params.userId ?? null,
+      processedAt: nowMs,
+    })
+    .onConflictDoNothing({ target: paymentWebhookEvents.eventId })
+    .returning();
+  return { isNew: inserted.length > 0 };
+}
+
+export async function activatePaidEntitlement(
+  orm: DrizzleDb,
+  params: {
+    userId: string;
+    tier: "pro" | "elite";
+    billingRail: Exclude<BillingRail, "none">;
+    billingCycle: BillingCycle;
+    currency: CurrencyCode;
+    amountMinor: number;
+    provider: "razorpay" | "stripe";
+    providerPaymentId: string;
+    providerCustomerId?: string | null;
+    providerSubscriptionId?: string | null;
+    buyerGstin?: string | null;
+    nowMs?: number;
+  },
+): Promise<void> {
+  const nowMs = params.nowMs ?? Date.now();
+  const [existing] = await orm
+    .select()
+    .from(userEntitlements)
+    .where(eq(userEntitlements.userId, params.userId))
+    .limit(1);
+
+  const periodEnd = computePrepaidStackedPeriodEnd(
+    existing?.currentPeriodEnd ?? null,
+    nowMs,
+    params.billingCycle,
+  );
+  const plan = PLAN_CATALOG[params.tier];
+
+  await orm
+    .insert(userEntitlements)
+    .values({
+      userId: params.userId,
+      tier: params.tier,
+      status: "active",
+      billingRail: params.billingRail,
+      billingCycle: params.billingCycle,
+      currency: params.currency,
+      providerCustomerId: params.providerCustomerId ?? null,
+      providerSubscriptionId: params.providerSubscriptionId ?? null,
+      currentPeriodStart: nowMs,
+      currentPeriodEnd: periodEnd,
+      gracePeriodEndsAt: null,
+      aiGenerationsUsed: 0,
+      aiGenerationsLimit: plan.directAiMonthlyLimit,
+      choppedPromptsUsed: 0,
+      remoteRunsToday: 0,
+      remoteRunsResetDate: "",
+      updatedAt: nowMs,
+    })
+    .onConflictDoUpdate({
+      target: userEntitlements.userId,
+      set: {
+        tier: params.tier,
+        status: "active",
+        billingRail: params.billingRail,
+        billingCycle: params.billingCycle,
+        currency: params.currency,
+        providerCustomerId: params.providerCustomerId ?? existing?.providerCustomerId ?? null,
+        providerSubscriptionId:
+          params.providerSubscriptionId ?? existing?.providerSubscriptionId ?? null,
+        currentPeriodStart: existing?.currentPeriodStart ?? nowMs,
+        currentPeriodEnd: periodEnd,
+        gracePeriodEndsAt: null,
+        aiGenerationsUsed: 0,
+        aiGenerationsLimit: plan.directAiMonthlyLimit,
+        updatedAt: nowMs,
+      },
+    });
+
+  const gst = computeGstBreakdown(params.amountMinor, params.currency);
+  const invoiceId = `INV-${params.provider.toUpperCase().slice(0, 3)}-${params.providerPaymentId.slice(-10)}-${nowMs}`;
+
+  await orm
+    .insert(billingInvoices)
+    .values({
+      invoiceId,
+      userId: params.userId,
+      provider: params.provider,
+      providerPaymentId: params.providerPaymentId,
+      tier: params.tier,
+      billingCycle: params.billingCycle,
+      currency: params.currency,
+      subtotalMinor: gst.subtotalMinor,
+      gstMinor: gst.gstMinor,
+      totalMinor: gst.totalMinor,
+      sacCode: gst.sacCode,
+      buyerGstin: params.buyerGstin ?? null,
+      status: "paid",
+      issuedAt: nowMs,
+    })
+    .onConflictDoNothing({ target: billingInvoices.invoiceId });
+}
+
+export async function markEntitlementGracePeriod(
+  orm: DrizzleDb,
+  userId: string,
+  nowMs = Date.now(),
+): Promise<void> {
+  await orm
+    .update(userEntitlements)
+    .set({
+      status: "grace_period",
+      gracePeriodEndsAt: nowMs + GRACE_PERIOD_MS,
+      updatedAt: nowMs,
+    })
+    .where(eq(userEntitlements.userId, userId));
+}
+
+export async function markEntitlementCanceled(
+  orm: DrizzleDb,
+  userId: string,
+  nowMs = Date.now(),
+): Promise<void> {
+  await orm
+    .update(userEntitlements)
+    .set({
+      status: "canceled",
+      updatedAt: nowMs,
+    })
+    .where(eq(userEntitlements.userId, userId));
+}
+
+export async function incrementAiUsage(
+  orm: DrizzleDb,
+  userId: string,
+  kind: "direct" | "chopped",
+  nowMs = Date.now(),
+): Promise<void> {
+  try {
+    if (kind === "direct") {
+      await orm
+        .update(userEntitlements)
+        .set({
+          aiGenerationsUsed: sql`${userEntitlements.aiGenerationsUsed} + 1`,
+          updatedAt: nowMs,
+        })
+        .where(eq(userEntitlements.userId, userId));
+    } else {
+      await orm
+        .insert(userEntitlements)
+        .values({
+          userId,
+          tier: "starter",
+          status: "active",
+          billingRail: "none",
+          billingCycle: "none",
+          currency: "INR",
+          aiGenerationsUsed: 0,
+          aiGenerationsLimit: 0,
+          choppedPromptsUsed: 1,
+          remoteRunsToday: 0,
+          remoteRunsResetDate: "",
+          updatedAt: nowMs,
+        })
+        .onConflictDoUpdate({
+          target: userEntitlements.userId,
+          set: {
+            choppedPromptsUsed: sql`${userEntitlements.choppedPromptsUsed} + 1`,
+            updatedAt: nowMs,
+          },
+        });
+    }
+  } catch {
+    // Non-blocking if 0005 migration hasn't run on an older DB
+  }
+}
