@@ -70,7 +70,8 @@ function main(): void {
     }
   }
 
-  const totalLoc = byLayer.domain + byLayer.application + byLayer.infrastructure + byLayer.app + otherLoc;
+  const totalLoc =
+    byLayer.domain + byLayer.application + byLayer.infrastructure + byLayer.app + otherLoc;
   const nonUiLoc = byLayer.domain + byLayer.application + byLayer.infrastructure;
   const domainTotalPct = totalLoc > 0 ? (byLayer.domain / totalLoc) * 100 : 0;
   const domainNonUiPct = nonUiLoc > 0 ? (byLayer.domain / nonUiLoc) * 100 : 0;
@@ -79,13 +80,17 @@ function main(): void {
   console.log("Cadence non-test source LOC (excluding blanks and comment-only lines):");
   for (const layer of LAYERS) {
     const pct = totalLoc > 0 ? (byLayer[layer] / totalLoc) * 100 : 0;
-    console.log(`  src/${layer.padEnd(14)} ${String(byLayer[layer]).padStart(6)} LOC  (${pct.toFixed(2)}%)`);
+    console.log(
+      `  src/${layer.padEnd(14)} ${String(byLayer[layer]).padStart(6)} LOC  (${pct.toFixed(2)}%)`,
+    );
   }
   if (otherLoc > 0) {
     console.log(`  src/(other)        ${String(otherLoc).padStart(6)} LOC`);
   }
   console.log(`  TOTAL              ${String(totalLoc).padStart(6)} LOC`);
-  console.log(`  domain / non-UI    ${domainNonUiPct.toFixed(2)}% (${byLayer.domain} / ${nonUiLoc} LOC)`);
+  console.log(
+    `  domain / non-UI    ${domainNonUiPct.toFixed(2)}% (${byLayer.domain} / ${nonUiLoc} LOC)`,
+  );
   console.log(`  domain / total     ${domainTotalPct.toFixed(2)}% [${targetStatus}]`);
 }
 
