@@ -18,7 +18,7 @@ export function Drawer({
   open: boolean;
   onClose: () => void;
   title: string;
-  subtitle?: string;
+  subtitle?: string | undefined;
   width?: 340 | 420;
   modal?: boolean;
   footer?: React.ReactNode;

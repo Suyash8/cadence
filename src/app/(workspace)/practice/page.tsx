@@ -1,837 +1,533 @@
 "use client";
 
-import {
-  AlertCircle,
-  BookOpen,
-  CheckCircle2,
-  ClipboardList,
-  Database,
-  Layers,
-  RotateCcw,
-  Search,
-} from "lucide-react";
+import { ArrowRight, Database, Filter, Search, Target, Zap } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
-import { apiFetch, makeClientEventId } from "../../_components/api-client";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Kbd } from "@/components/ui/Kbd";
+import { CardProgressBar } from "@/components/ui/Progress";
+import { apiFetch } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { SqlDrillRunner, warmBrowserPglite } from "../../_components/SqlDrillRunner";
 import { useToast } from "../../_components/ToastProvider";
-import { formatFailureTag } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
 
-interface PracticeMistakeDto {
-  event_id: string;
-  item_id: string;
-  item_title: string;
-  domain: "dsa" | "sql" | "core_cs";
-  url: string | null;
-  subskills: string[];
-  archetype: string;
-  difficulty_elo: number;
-  par_minutes: number;
-  tier: string;
-  solved: boolean;
-  hints_used: number;
-  elapsed_minutes: number;
-  timed: boolean;
-  failure_tags: string[];
-  pattern_correct: boolean | null;
-  occurred_at: number;
+type HubMode = "drills" | "speedrun" | "sql";
+
+const SPEEDRUN_PROMPTS = [
+  {
+    constraint: "Find the longest subarray with at most K distinct integers in O(N) time.",
+    options: ["Variable Sliding Window", "Binary Search on Answer", "Union-Find (DSU)", "Interval DP"],
+    answer: 0,
+  },
+  {
+    constraint: "Return a valid course completion order given directed prerequisite pairs [a, b].",
+    options: ["Monotonic Stack", "Topological Sort (Kahn)", "Two Heaps Median", "Trie Prefix Search"],
+    answer: 1,
+  },
+  {
+    constraint: "Compute the top 3 unique salaries per department without skipping ranks on ties.",
+    options: ["ROW_NUMBER() OVER", "RANK() OVER", "DENSE_RANK() OVER", "LAG() OVER"],
+    answer: 2,
+  },
+  {
+    constraint: "Find the minimum eating speed K so Koko finishes all banana piles within H hours.",
+    options: ["Prefix Sums", "Binary Search on Answer", "Floyd-Warshall", "Monotonic Deque"],
+    answer: 1,
+  },
+  {
+    constraint: "Maintain the running median of an unbounded integer stream in O(log N) per insert.",
+    options: ["Two Heaps (Min + Max)", "Segment Tree", "Sliding Window", "Topological Sort"],
+    answer: 0,
+  },
+  {
+    constraint: "Merge overlapping calendar intervals and return the minimal non-overlapping set.",
+    options: ["Bitmask DP", "Sort by Start + Sweep", "Dijkstra Shortest Path", "KMP Rolling Hash"],
+    answer: 1,
+  },
+] as const;
+
+interface ProfileSkillRow {
+  subskill_id: string;
+  bkt_p_known: number;
+  evidence_count: number;
 }
 
-interface PracticeCardEntryDto {
-  item_id: string;
-  item_title: string;
-  domain: "dsa" | "sql" | "core_cs";
-  subskills: string[];
-  url: string | null;
-  verified_at: string | null;
-  difficulty_elo: number;
-  par_minutes: number;
-  prompt: string | null;
-  answer: string | null;
-  key_points: string[];
-  reps: number;
-  lapses: number;
-  stability: number;
-  difficulty: number;
-  state: string;
-  last_review_ms: number | null;
-  due_ms: number;
-  retrievability: number;
-  urgency: number;
-}
-
-interface PracticeApiPayload {
-  mistakes: PracticeMistakeDto[];
-  dueRecallItems: PracticeCardEntryDto[];
-  reviewedCards: PracticeCardEntryDto[];
-  stats: {
-    totalAttempts: number;
-    mistakeCount: number;
-    dueCount: number;
-    reviewedCount: number;
-  };
-}
-
-type PracticeTabId = "sql" | "recall" | "mistakes" | "corecs" | "machine";
-
-const TAB_LIST: Array<{ id: PracticeTabId; label: string; icon: typeof Database }> = [
-  { id: "sql", label: "SQL Sandbox", icon: Database },
-  { id: "recall", label: "Memory Review", icon: RotateCcw },
-  { id: "mistakes", label: "Mistake Log", icon: AlertCircle },
-  { id: "corecs", label: "Core CS Cards", icon: BookOpen },
-  { id: "machine", label: "Design Checklists", icon: ClipboardList },
-];
-
-function PracticeLabWorkspace() {
+function PracticeHubInner() {
   const searchParams = useSearchParams();
-  const initialTab = searchParams.get("tab") as PracticeTabId | null;
-  const {
-    me,
-    authLoading,
-    catalog,
-    skillNameMap,
-    practiceCache,
-    setPracticeCache,
-    refreshCatalog,
-  } = useWorkspace();
+  const initialTab = searchParams.get("tab");
+  const { authLoading, catalog, profileCache, setProfileCache } = useWorkspace();
   const { pushToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<PracticeTabId>(
-    initialTab && TAB_LIST.some((t) => t.id === initialTab) ? initialTab : "sql",
-  );
-  const [practice, setPractice] = useState<PracticeApiPayload | null>(
-    (practiceCache as PracticeApiPayload | null) ?? null,
-  );
-  const [sqlEngineState, setSqlEngineState] = useState<"warming" | "ready">("warming");
-  const tabRefs = useRef<Partial<Record<PracticeTabId, HTMLButtonElement | null>>>({});
-
-  // SQL state
-  const [sqlSearch, setSqlSearch] = useState("");
+  const [mode, setMode] = useState<HubMode>(initialTab === "sql" ? "sql" : "drills");
+  const [domainFilter, setDomainFilter] = useState<"all" | "dsa" | "sql" | "core_cs">("all");
+  const [search, setSearch] = useState("");
   const [selectedSqlId, setSelectedSqlId] = useState("");
+  const [skills, setSkills] = useState<ProfileSkillRow[]>(
+    ((profileCache as { skills?: ProfileSkillRow[] } | null)?.skills ?? []),
+  );
 
-  // Memory review state
-  const [selectedRecallId, setSelectedRecallId] = useState("");
-  const [revealRecall, setRevealRecall] = useState(false);
+  // 60-second Pattern Speedrun state
+  const [speedrunActive, setSpeedrunActive] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(60);
+  const [srIndex, setSrIndex] = useState(0);
+  const [srCorrect, setSrCorrect] = useState(0);
+  const [srTotal, setSrTotal] = useState(0);
+  const [srFlash, setSrFlash] = useState<{ idx: number; ok: boolean } | null>(null);
 
-  // Mistake log state
-  const [mistakeSearch, setMistakeSearch] = useState("");
-  const [mistakeDomain, setMistakeDomain] = useState<"all" | "dsa" | "sql" | "core_cs">("all");
+  useEffect(() => {
+    if (mode === "sql") void warmBrowserPglite();
+  }, [mode]);
 
-  // Core CS state
-  const [csSearch, setCsSearch] = useState("");
-  const [selectedCsId, setSelectedCsId] = useState("");
-  const [csRevealed, setCsRevealed] = useState(false);
-
-  // Machine coding state
-  const [selectedMachineId, setSelectedMachineId] = useState("");
-  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
-
-  // Background preload PGlite WASM engine on mount
   useEffect(() => {
     let active = true;
-    void warmBrowserPglite().then(() => {
-      if (active) setSqlEngineState("ready");
-    });
+    (async () => {
+      const res = await apiFetch<{ skills?: ProfileSkillRow[] }>("/api/profile");
+      if (!active || !res.ok || !res.data) return;
+      setSkills(res.data.skills ?? []);
+      setProfileCache(res.data);
+    })();
     return () => {
       active = false;
     };
-  }, []);
-
-  const refreshPractice = useCallback(async () => {
-    const res = await apiFetch<PracticeApiPayload>("/api/practice");
-    if (res.ok && res.data) {
-      setPractice(res.data);
-      setPracticeCache(res.data);
-    }
-  }, [setPracticeCache]);
+  }, [setProfileCache]);
 
   useEffect(() => {
-    void refreshPractice();
-  }, [refreshPractice]);
-
-  useEffect(() => {
-    if (!catalog) return;
-    if (!selectedSqlId && catalog.sqlDrills[0]) {
+    if (!selectedSqlId && catalog?.sqlDrills[0]) {
       setSelectedSqlId(catalog.sqlDrills[0].id);
     }
-    if (!selectedCsId && catalog.coreCsCards[0]) {
-      setSelectedCsId(catalog.coreCsCards[0].id);
-    }
-    if (!selectedMachineId && catalog.machineCodingSpecs[0]) {
-      setSelectedMachineId(catalog.machineCodingSpecs[0].id);
-    }
-  }, [catalog, selectedSqlId, selectedCsId, selectedMachineId]);
+  }, [catalog?.sqlDrills, selectedSqlId]);
 
+  // Speedrun countdown
   useEffect(() => {
-    if (practice?.dueRecallItems[0] && !selectedRecallId) {
-      setSelectedRecallId(practice.dueRecallItems[0].item_id);
+    if (!speedrunActive) return;
+    if (secondsLeft <= 0) {
+      setSpeedrunActive(false);
+      return;
     }
-  }, [practice, selectedRecallId]);
+    const id = window.setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [secondsLeft, speedrunActive]);
 
-  const filteredSqlDrills = useMemo(() => {
-    const list = catalog?.sqlDrills ?? [];
-    const q = sqlSearch.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (d) =>
-        d.title.toLowerCase().includes(q) ||
-        d.prompt.toLowerCase().includes(q) ||
-        d.subskills.some((s) => (skillNameMap.get(s) ?? s).toLowerCase().includes(q)),
-    );
-  }, [catalog, skillNameMap, sqlSearch]);
-
-  const activeSqlDrill = useMemo(
-    () => filteredSqlDrills.find((d) => d.id === selectedSqlId) ?? filteredSqlDrills[0] ?? null,
-    [filteredSqlDrills, selectedSqlId],
-  );
-
-  const dueRecallList = useMemo(() => practice?.dueRecallItems ?? [], [practice]);
-  const activeRecall = useMemo(
-    () => dueRecallList.find((c) => c.item_id === selectedRecallId) ?? dueRecallList[0] ?? null,
-    [dueRecallList, selectedRecallId],
-  );
-
-  const filteredMistakes = useMemo(() => {
-    const list = practice?.mistakes ?? [];
-    const q = mistakeSearch.trim().toLowerCase();
-    return list.filter((m) => {
-      if (mistakeDomain !== "all" && m.domain !== mistakeDomain) return false;
-      if (!q) return true;
-      return (
-        m.item_title.toLowerCase().includes(q) ||
-        m.failure_tags.some((t) => formatFailureTag(t).toLowerCase().includes(q))
-      );
-    });
-  }, [mistakeDomain, mistakeSearch, practice]);
-
-  const filteredCsCards = useMemo(() => {
-    const list = catalog?.coreCsCards ?? [];
-    const userLang = me?.profile.target_language ?? "python";
-    const q = csSearch.trim().toLowerCase();
-    return list.filter((c) => {
-      if (c.language !== "any" && c.language !== userLang) return false;
-      if (!q) return true;
-      return (
-        c.prompt.toLowerCase().includes(q) ||
-        (skillNameMap.get(c.subskill_id) ?? "").toLowerCase().includes(q)
-      );
-    });
-  }, [catalog, csSearch, me?.profile.target_language, skillNameMap]);
-
-  const activeCsCard = useMemo(
-    () => filteredCsCards.find((c) => c.id === selectedCsId) ?? filteredCsCards[0] ?? null,
-    [filteredCsCards, selectedCsId],
-  );
-
-  const activeMachine = useMemo(
-    () =>
-      catalog?.machineCodingSpecs.find((s) => s.id === selectedMachineId) ??
-      catalog?.machineCodingSpecs[0] ??
-      null,
-    [catalog, selectedMachineId],
-  );
-
-  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, idx: number): void {
-    let nextIdx = idx;
-    if (e.key === "ArrowRight") nextIdx = (idx + 1) % TAB_LIST.length;
-    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + TAB_LIST.length) % TAB_LIST.length;
-    else return;
-    e.preventDefault();
-    const target = TAB_LIST[nextIdx];
-    if (target) {
-      setActiveTab(target.id);
-      tabRefs.current[target.id]?.focus();
-    }
-  }
-
-  const gradeRecallCard = useCallback(
-    async (card: PracticeCardEntryDto, grade: "again" | "good" | "easy") => {
-      const solved = grade !== "again";
-      const hintsUsed = grade === "again" ? 2 : 0;
-
-      setPractice((prev) =>
-        prev
-          ? {
-              ...prev,
-              dueRecallItems: prev.dueRecallItems.filter((c) => c.item_id !== card.item_id),
-              stats: { ...prev.stats, dueCount: Math.max(0, prev.stats.dueCount - 1) },
-            }
-          : prev,
-      );
-      setRevealRecall(false);
-      pushToast({
-        title: grade === "again" ? "Queued to review again soon" : "Memory refreshed",
-        description: card.item_title,
-        tone: grade === "again" ? "info" : "success",
-      });
-
-      const res = await apiFetch("/api/attempts", {
-        method: "POST",
-        body: {
-          clientEventId: makeClientEventId(`recall-${card.item_id}`),
-          itemId: card.item_id,
-          tier: "T3",
-          solved,
-          hintsUsed,
-          elapsedMinutes: 5,
-          timed: false,
-          failureTags: solved ? [] : ["concept_gap"],
-        },
-      });
-      if (!res.ok) {
-        pushToast({ title: res.error ?? "Could not save review", tone: "error" });
-      }
-      void refreshPractice();
-    },
-    [pushToast, refreshPractice],
-  );
-
-  const gradeCoreCsCard = useCallback(
-    async (grade: "again" | "good" | "easy") => {
-      if (!activeCsCard) return;
-      const solved = grade !== "again";
-      const idx = filteredCsCards.findIndex((c) => c.id === activeCsCard.id);
-      const nextCard = filteredCsCards[(idx + 1) % Math.max(1, filteredCsCards.length)];
-      if (nextCard) setSelectedCsId(nextCard.id);
-      setCsRevealed(false);
-
-      pushToast({
-        title: solved ? "Card reviewed" : "We'll bring this card back soon",
-        tone: solved ? "success" : "info",
-      });
-
-      const res = await apiFetch("/api/attempts", {
-        method: "POST",
-        body: {
-          clientEventId: makeClientEventId(`cs-${activeCsCard.id}`),
-          itemId: activeCsCard.id,
-          tier: "T3",
-          solved,
-          hintsUsed: solved ? 0 : 2,
-          elapsedMinutes: 3,
-          timed: false,
-          failureTags: solved ? [] : ["concept_gap"],
-        },
-      });
-      if (!res.ok) {
-        pushToast({ title: res.error ?? "Could not save card review", tone: "error" });
-      }
-      void refreshPractice();
-    },
-    [activeCsCard, filteredCsCards, pushToast, refreshPractice],
-  );
-
-  // Tactile flashcard keyboard shortcuts: Space to reveal, R/G/E to grade
+  // Speedrun keyboard 1-4
   useEffect(() => {
-    if (activeTab !== "recall" && activeTab !== "corecs") return;
-    function onKey(e: globalThis.KeyboardEvent) {
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toUpperCase() ?? "";
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-
-      if (activeTab === "recall" && activeRecall) {
-        if (e.key === " " && !revealRecall) {
-          e.preventDefault();
-          setRevealRecall(true);
-        } else if (revealRecall) {
-          if (e.key.toLowerCase() === "a") {
-            e.preventDefault();
-            void gradeRecallCard(activeRecall, "again");
-          } else if (e.key.toLowerCase() === "g") {
-            e.preventDefault();
-            void gradeRecallCard(activeRecall, "good");
-          } else if (e.key.toLowerCase() === "e") {
-            e.preventDefault();
-            void gradeRecallCard(activeRecall, "easy");
-          }
-        }
-      } else if (activeTab === "corecs" && activeCsCard) {
-        if (e.key === " " && !csRevealed) {
-          e.preventDefault();
-          setCsRevealed(true);
-        } else if (csRevealed) {
-          if (e.key.toLowerCase() === "a") {
-            e.preventDefault();
-            void gradeCoreCsCard("again");
-          } else if (e.key.toLowerCase() === "g") {
-            e.preventDefault();
-            void gradeCoreCsCard("good");
-          } else if (e.key.toLowerCase() === "e") {
-            e.preventDefault();
-            void gradeCoreCsCard("easy");
-          }
-        }
+    if (mode !== "speedrun" || !speedrunActive) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("input,textarea")) return;
+      if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
+        e.preventDefault();
+        const choice = Number(e.key) - 1;
+        const q = SPEEDRUN_PROMPTS[srIndex % SPEEDRUN_PROMPTS.length]!;
+        const ok = choice === q.answer;
+        setSrFlash({ idx: choice, ok });
+        setSrTotal((t) => t + 1);
+        if (ok) setSrCorrect((c) => c + 1);
+        setTimeout(() => {
+          setSrFlash(null);
+          setSrIndex((i) => i + 1);
+        }, 180);
       }
-    }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [
-    activeTab,
-    activeRecall,
-    revealRecall,
-    activeCsCard,
-    csRevealed,
-    gradeRecallCard,
-    gradeCoreCsCard,
-  ]);
+  }, [mode, speedrunActive, srIndex]);
+
+  const skillMap = useMemo(() => new Map(skills.map((s) => [s.subskill_id, s])), [skills]);
+
+  const rows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (catalog?.dagNodes ?? [])
+      .map((node) => {
+        const s = skillMap.get(node.id);
+        const pKnown = s?.bkt_p_known ?? 0;
+        const attempts = s?.evidence_count ?? 0;
+        const roiPct = Number(((1 - pKnown) * 5.2).toFixed(1));
+        return {
+          node,
+          pKnown,
+          attempts,
+          roiPct,
+          nextReview: attempts === 0 ? "Uncalibrated" : pKnown >= 0.8 ? "In 6d" : "Due today",
+        };
+      })
+      .filter((r) => {
+        if (domainFilter !== "all" && r.node.domain !== domainFilter) return false;
+        if (q && !r.node.name.toLowerCase().includes(q) && !r.node.category.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.roiPct - a.roiPct);
+  }, [catalog?.dagNodes, domainFilter, search, skillMap]);
 
   if (authLoading || !catalog) {
-    return <WorkspaceSkeleton />;
+    return <WorkspaceSkeleton label="Loading Practice Hub..." />;
   }
+
+  const activeSql =
+    catalog.sqlDrills.find((d) => d.id === selectedSqlId) ?? catalog.sqlDrills[0] ?? null;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight m-0 text-ink">Practice Lab</h1>
-          <p className="text-sm text-muted m-0">
-            In-browser PostgreSQL sandbox, FSRS spaced-repetition reviews, mistake log, and Core CS
-            decks.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span
-            className={`cadence-badge ${
-              sqlEngineState === "ready" ? "cadence-badge-confirmed" : "cadence-badge-neutral"
-            }`}
-          >
-            <Database size={12} strokeWidth={1.75} />
-            {sqlEngineState === "ready" ? "PostgreSQL ready" : "Warming SQL engine..."}
-          </span>
-          {practice && (
-            <span className="cadence-badge cadence-badge-neutral font-mono-tabular">
-              {practice.stats.dueCount} due · {practice.stats.mistakeCount} mistakes
-            </span>
-          )}
-        </div>
+      <div className="space-y-1">
+        <div className="type-micro text-[var(--brand-text)]">SELF-DIRECTED PRACTICE</div>
+        <h1 className="type-h1 m-0 text-[var(--text-ink)]">Practice Hub &amp; Pattern Speedrun</h1>
+        <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+          Sorted by descending Marginal Pass Odds ROI — zero generic Easy/Medium/Hard noise.
+        </p>
       </div>
 
-      {/* Accessible Tabs */}
-      <div role="tablist" aria-label="Practice Lab sections" className="cadence-tablist">
-        {TAB_LIST.map((tab, idx) => {
-          const Icon = tab.icon;
-          const selected = activeTab === tab.id;
+      {/* 3-Card Mode Selector Strip */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {[
+          {
+            id: "drills" as const,
+            title: "Targeted Skill Drills",
+            desc: "Filter all 72 DAG skills sorted by highest loop pass-odds ROI.",
+            icon: Target,
+          },
+          {
+            id: "speedrun" as const,
+            title: "60s Pattern Speedrun",
+            desc: "Rapid-fire constraint-to-pattern recognition using keys 1–4.",
+            icon: Zap,
+          },
+          {
+            id: "sql" as const,
+            title: "Standalone SQL Lab",
+            desc: "Jump directly into 36 local PGlite PostgreSQL 16 drills.",
+            icon: Database,
+          },
+        ].map((card) => {
+          const Icon = card.icon;
+          const active = mode === card.id;
           return (
             <button
-              key={tab.id}
-              ref={(el) => {
-                tabRefs.current[tab.id] = el;
-              }}
-              id={`tab-${tab.id}`}
+              key={card.id}
               type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-controls={`panel-${tab.id}`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => setActiveTab(tab.id)}
-              onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className="cadence-tab"
+              onClick={() => setMode(card.id)}
+              className={`flex flex-col gap-2 rounded-[8px] border p-4 text-left cursor-pointer transition-colors ${
+                active
+                  ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
+                  : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]"
+              }`}
             >
-              <Icon size={15} strokeWidth={1.75} />
-              {tab.label}
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[14px] font-semibold text-[var(--text-ink)]">
+                  <Icon
+                    size={16}
+                    className={active ? "text-[var(--brand-text)]" : "text-[var(--text-muted)]"}
+                  />
+                  {card.title}
+                </span>
+                {active && <Badge variant="bottleneck">Active</Badge>}
+              </div>
+              <p className="m-0 text-[12.5px] leading-[1.45] text-[var(--text-secondary)]">
+                {card.desc}
+              </p>
             </button>
           );
         })}
       </div>
 
-      {/* Tab 1: SQL Sandbox */}
-      <div id="panel-sql" role="tabpanel" aria-labelledby="tab-sql" hidden={activeTab !== "sql"}>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-4 space-y-3">
+      {/* MODE 1: Targeted Skill Drills Table */}
+      {mode === "drills" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: "All (72)" },
+                  { id: "dsa", label: "DSA" },
+                  { id: "sql", label: "SQL" },
+                  { id: "core_cs", label: "Core CS" },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={domainFilter === f.id}
+                  onClick={() => setDomainFilter(f.id)}
+                  className="cadence-pill"
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
             <div className="relative">
               <Search
-                size={13}
-                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted"
+                size={14}
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               />
               <input
-                type="search"
                 data-cadence-search="true"
-                value={sqlSearch}
-                onChange={(e) => setSqlSearch(e.target.value)}
-                placeholder="Search SQL drills (/)"
-                className="cadence-input pl-8 py-1.5 text-xs"
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter skills (/)..."
+                aria-label="Filter skills"
+                className="h-9 w-[220px] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-8 pr-3 text-[13px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
               />
             </div>
-            <div className="space-y-1.5 max-h-[32rem] overflow-y-auto pr-1">
-              {filteredSqlDrills.map((d) => {
-                const selected = activeSqlDrill?.id === d.id;
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => setSelectedSqlId(d.id)}
-                    className={`w-full text-left p-3 rounded-lg border cursor-pointer transition-colors ${
-                      selected
-                        ? "bg-brand-soft border-brand text-ink"
-                        : "bg-surface border-hairline text-ink hover:border-hairline-strong"
-                    }`}
-                  >
-                    <div className="text-sm font-medium">{d.title}</div>
-                    <div className="text-xs text-muted mt-0.5">
-                      {d.subskills.map((s) => skillNameMap.get(s) ?? s).join(", ")} ·{" "}
-                      {d.par_minutes}m
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
-          <div className="lg:col-span-8">
-            {activeSqlDrill ? (
-              <SqlDrillRunner
-                drill={activeSqlDrill}
-                onAttemptLogged={() => {
-                  pushToast({ title: "SQL drill logged", tone: "success" });
-                  void refreshPractice();
-                }}
-                onFlagged={() => {
-                  pushToast({ title: "Removed drill from your bank", tone: "info" });
-                  void refreshCatalog();
-                }}
-              />
-            ) : (
-              <div className="cadence-card p-8 text-center text-sm text-muted">
-                No SQL drills match your search.
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Tab 2: Memory Review */}
-      <div
-        id="panel-recall"
-        role="tabpanel"
-        aria-labelledby="tab-recall"
-        hidden={activeTab !== "recall"}
-      >
-        {dueRecallList.length === 0 ? (
-          <div className="cadence-card p-10 text-center space-y-3 max-w-xl mx-auto">
-            <CheckCircle2 size={32} strokeWidth={1.5} className="mx-auto text-confirmed" />
-            <div className="text-base font-semibold text-ink">All caught up on memory reviews</div>
-            <p className="text-sm text-muted m-0 max-w-md mx-auto">
-              Nothing is fading right now. Solve a problem on Today or practice Core CS cards to
-              keep your spaced-repetition queue active.
-            </p>
-            <button
-              type="button"
-              onClick={() => setActiveTab("corecs")}
-              className="cadence-btn-primary px-4 py-2 text-xs"
-            >
-              Review Core CS Cards
-            </button>
-          </div>
-        ) : activeRecall ? (
-          <div className="cadence-card p-6 space-y-5 max-w-2xl mx-auto">
-            <div className="flex items-center justify-between text-xs text-muted">
-              <span className="cadence-badge cadence-badge-brand font-mono-tabular">
-                {dueRecallList.length} due now
-              </span>
-              <span className="font-mono-tabular">
-                Recall probability: {Math.round(activeRecall.retrievability * 100)}%
-              </span>
-            </div>
-
-            <h2 className="text-xl font-semibold m-0 text-ink leading-snug">
-              {activeRecall.item_title}
-            </h2>
-            {activeRecall.prompt && (
-              <p className="text-sm text-muted m-0 leading-relaxed">{activeRecall.prompt}</p>
-            )}
-
-            {!revealRecall ? (
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => setRevealRecall(true)}
-                  className="cadence-btn-primary px-4 py-2 text-xs inline-flex items-center gap-2"
+          {rows.length === 0 ? (
+            <EmptyState
+              icon={<Filter size={18} />}
+              title={`No skills match "${search || domainFilter}"`}
+              description="Clear filters to see all 72 mapped nodes sorted by Pass Odds ROI."
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSearch("");
+                    setDomainFilter("all");
+                  }}
                 >
-                  Reveal Answer
-                  <kbd className="cadence-kbd bg-white/15 border-white/25 text-white">Space</kbd>
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {activeRecall.answer && (
-                  <div className="cadence-surface-panel p-4 text-sm text-ink leading-relaxed">
-                    {activeRecall.answer}
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => void gradeRecallCard(activeRecall, "again")}
-                    className="cadence-pill cadence-pill-weak px-3.5 py-2 text-xs"
-                    data-active="true"
-                  >
-                    <kbd className="cadence-kbd">A</kbd>
-                    Again · Soon
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void gradeRecallCard(activeRecall, "good")}
-                    className="cadence-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
-                  >
-                    <kbd className="cadence-kbd bg-white/15 border-white/25 text-white">G</kbd>
-                    Good · ~{Math.max(2, Math.round(activeRecall.stability || 3))}d
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void gradeRecallCard(activeRecall, "easy")}
-                    className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-                  >
-                    <kbd className="cadence-kbd">E</kbd>
-                    Easy
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : null}
-      </div>
-
-      {/* Tab 3: Mistake Log */}
-      <div
-        id="panel-mistakes"
-        role="tabpanel"
-        aria-labelledby="tab-mistakes"
-        hidden={activeTab !== "mistakes"}
-        className="space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            {(["all", "dsa", "sql", "core_cs"] as const).map((dom) => (
-              <button
-                key={dom}
-                type="button"
-                aria-pressed={mistakeDomain === dom}
-                onClick={() => setMistakeDomain(dom)}
-                className="cadence-pill text-xs py-1.5 px-3"
-              >
-                {dom === "all"
-                  ? "All"
-                  : dom === "dsa"
-                    ? "Algorithms"
-                    : dom === "sql"
-                      ? "SQL"
-                      : "Core CS"}
-              </button>
-            ))}
-          </div>
-          <input
-            type="search"
-            value={mistakeSearch}
-            onChange={(e) => setMistakeSearch(e.target.value)}
-            placeholder="Search mistakes..."
-            className="cadence-input py-1.5 text-xs w-52"
-          />
-        </div>
-
-        {filteredMistakes.length === 0 ? (
-          <div className="cadence-card p-10 text-center space-y-2">
-            <Layers size={28} strokeWidth={1.5} className="mx-auto text-muted" />
-            <div className="text-sm font-semibold text-ink">No mistakes logged yet</div>
-            <p className="text-xs text-muted m-0">
-              Whenever you tag a tough attempt, it appears here so you can spot patterns fast.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {filteredMistakes.map((m) => (
-              <div
-                key={m.event_id}
-                className="cadence-card p-4 flex flex-wrap items-center justify-between gap-3"
-              >
-                <div className="space-y-1.5">
-                  <div className="text-sm font-semibold text-ink">{m.item_title}</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {m.failure_tags.map((t) => (
-                      <span key={t} className="cadence-badge cadence-badge-weak">
-                        {formatFailureTag(t)}
-                      </span>
+                  Reset filters
+                </Button>
+              }
+            />
+          ) : (
+            <div className="overflow-hidden rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+                    <tr className="h-9">
+                      <th className="px-4 type-micro text-[var(--text-muted)]">Skill</th>
+                      <th className="px-3 type-micro text-[var(--text-muted)]">Domain</th>
+                      <th className="px-3 type-micro text-[var(--text-muted)]">Mastery</th>
+                      <th className="px-3 type-micro text-[var(--text-muted)] hidden sm:table-cell">
+                        Next Review
+                      </th>
+                      <th className="px-3 type-micro text-[var(--text-muted)]">ROI Impact</th>
+                      <th className="px-4 text-right type-micro text-[var(--text-muted)]">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {rows.map((r) => (
+                      <tr
+                        key={r.node.id}
+                        className="h-11 hover:bg-[var(--bg-surface)] transition-colors"
+                      >
+                        <td className="px-4">
+                          <div className="text-[13px] font-medium text-[var(--text-ink)]">
+                            {r.node.name}
+                          </div>
+                          <div className="text-[11px] text-[var(--text-muted)]">
+                            {r.node.category}
+                          </div>
+                        </td>
+                        <td className="px-3">
+                          <Badge variant={r.node.domain === "core_cs" ? "info" : "neutral"}>
+                            {r.node.domain === "core_cs" ? "Core CS" : r.node.domain.toUpperCase()}
+                          </Badge>
+                        </td>
+                        <td className="px-3 w-36">
+                          <div className="flex items-center gap-2">
+                            <CardProgressBar
+                              valuePct={r.pKnown * 100}
+                              tone={r.pKnown >= 0.8 ? "confirmed" : r.pKnown >= 0.5 ? "provisional" : "brand"}
+                              label={`${r.node.name} mastery`}
+                            />
+                            <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)] w-8 text-right">
+                              {Math.round(r.pKnown * 100)}%
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 font-mono text-[11.5px] text-[var(--text-muted)] hidden sm:table-cell">
+                          {r.nextReview}
+                        </td>
+                        <td className="px-3 font-mono text-[12px] font-semibold tabular-nums text-[var(--brand-text)]">
+                          +{r.roiPct.toFixed(1)}%
+                        </td>
+                        <td className="px-4 text-right">
+                          <Link
+                            href={`/today?skill=${encodeURIComponent(r.node.id)}`}
+                            className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--text-ink)] hover:text-[var(--brand-text)] no-underline"
+                          >
+                            Drill
+                            <ArrowRight size={12} />
+                          </Link>
+                        </td>
+                      </tr>
                     ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* MODE 2: 60s Pattern Speedrun */}
+      {mode === "speedrun" && (
+        <div className="mx-auto max-w-[680px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <div className="type-micro text-[var(--brand-text)]">60-SECOND PATTERN SPEEDRUN</div>
+              <h2 className="type-h2 m-0 text-[var(--text-ink)]">
+                Match the constraint to the optimal pattern
+              </h2>
+            </div>
+            <div className="font-mono text-[22px] font-bold tabular-nums text-[var(--text-ink)]">
+              00:{String(secondsLeft).padStart(2, "0")}
+            </div>
+          </div>
+
+          {!speedrunActive && srTotal === 0 ? (
+            <div className="space-y-4 border-t border-[var(--border-hairline)] pt-4">
+              <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+                Press keys <Kbd hideOnTouch={false}>1</Kbd>–<Kbd hideOnTouch={false}>4</Kbd> to map
+                interview constraints to their canonical pattern in under 3 seconds.
+              </p>
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => {
+                  setSecondsLeft(60);
+                  setSrCorrect(0);
+                  setSrTotal(0);
+                  setSrIndex(0);
+                  setSpeedrunActive(true);
+                }}
+              >
+                Start 60s speedrun
+                <Zap size={14} />
+              </Button>
+            </div>
+          ) : !speedrunActive && srTotal > 0 ? (
+            <div className="space-y-4 border-t border-[var(--border-hairline)] pt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+                  <div className="type-micro text-[var(--text-muted)]">ACCURACY</div>
+                  <div className="mt-1 type-kpi text-[var(--text-ink)]">
+                    {Math.round((srCorrect / srTotal) * 100)}%
                   </div>
                 </div>
-                <span className="text-xs font-mono-tabular text-muted">
-                  {new Date(m.occurred_at).toLocaleDateString()}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Tab 4: Core CS Cards */}
-      <div
-        id="panel-corecs"
-        role="tabpanel"
-        aria-labelledby="tab-corecs"
-        hidden={activeTab !== "corecs"}
-        className="space-y-4"
-      >
-        <div className="relative max-w-sm mx-auto">
-          <Search
-            size={13}
-            className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted"
-          />
-          <input
-            type="search"
-            value={csSearch}
-            onChange={(e) => setCsSearch(e.target.value)}
-            placeholder="Filter Core CS topics..."
-            className="cadence-input pl-8 py-1.5 text-xs"
-          />
-        </div>
-
-        {activeCsCard ? (
-          <div className="cadence-card p-6 space-y-5 max-w-2xl mx-auto">
-            <div className="flex items-center justify-between text-xs text-muted">
-              <span className="cadence-badge cadence-badge-neutral">
-                {skillNameMap.get(activeCsCard.subskill_id) ?? activeCsCard.subskill_id}
-              </span>
-              <span className="font-mono-tabular">{filteredCsCards.length} cards in deck</span>
-            </div>
-
-            <h2 className="text-lg font-semibold leading-snug m-0 text-ink">
-              {activeCsCard.prompt}
-            </h2>
-
-            {!csRevealed ? (
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCsRevealed(true)}
-                  className="cadence-btn-primary px-4 py-2 text-xs inline-flex items-center gap-2"
-                >
-                  Reveal Answer
-                  <kbd className="cadence-kbd bg-white/15 border-white/25 text-white">Space</kbd>
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="cadence-surface-panel p-4 text-sm space-y-2.5">
-                  <p className="m-0 text-ink leading-relaxed">{activeCsCard.answer}</p>
-                  {activeCsCard.key_points.length > 0 && (
-                    <ul className="m-0 pl-4 text-xs text-muted space-y-1">
-                      {activeCsCard.key_points.map((kp, i) => (
-                        <li key={i}>{kp}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void gradeCoreCsCard("again")}
-                    className="cadence-pill cadence-pill-weak px-3.5 py-2 text-xs"
-                    data-active="true"
-                  >
-                    <kbd className="cadence-kbd">A</kbd>
-                    Need Review
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void gradeCoreCsCard("good")}
-                    className="cadence-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
-                  >
-                    <kbd className="cadence-kbd bg-white/15 border-white/25 text-white">G</kbd>
-                    Got It
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void gradeCoreCsCard("easy")}
-                    className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-                  >
-                    <kbd className="cadence-kbd">E</kbd>
-                    Too Easy
-                  </button>
+                <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+                  <div className="type-micro text-[var(--text-muted)]">CLASSIFIED</div>
+                  <div className="mt-1 type-kpi text-[var(--text-ink)]">
+                    {srCorrect} / {srTotal}
+                  </div>
                 </div>
               </div>
-            )}
-          </div>
-        ) : (
-          <div className="cadence-card p-8 text-center text-sm text-muted max-w-2xl mx-auto">
-            No flashcards match your filter.
-          </div>
-        )}
-      </div>
-
-      {/* Tab 5: Machine Coding Checklists */}
-      <div
-        id="panel-machine"
-        role="tabpanel"
-        aria-labelledby="tab-machine"
-        hidden={activeTab !== "machine"}
-        className="space-y-4"
-      >
-        <div className="flex flex-wrap gap-2">
-          {catalog.machineCodingSpecs.map((spec) => (
-            <button
-              key={spec.id}
-              type="button"
-              aria-pressed={activeMachine?.id === spec.id}
-              onClick={() => setSelectedMachineId(spec.id)}
-              className="cadence-pill text-xs py-1.5 px-3"
-            >
-              {spec.title}
-            </button>
-          ))}
-        </div>
-
-        {activeMachine && (
-          <div className="cadence-card p-6 space-y-4 max-w-3xl">
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold m-0 text-ink">{activeMachine.title}</h2>
-              <p className="text-sm text-muted m-0">{activeMachine.summary}</p>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setSecondsLeft(60);
+                  setSrCorrect(0);
+                  setSrTotal(0);
+                  setSrIndex(0);
+                  setSpeedrunActive(true);
+                }}
+              >
+                Run another 60s round
+              </Button>
             </div>
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold m-0 text-ink">Design Checklist</h3>
-              {activeMachine.design_checklist.map((item, idx) => {
-                const key = `${activeMachine.id}-${idx}`;
-                return (
-                  <label
-                    key={key}
-                    className="flex items-start gap-2.5 text-sm p-3 rounded-lg border border-hairline hover:bg-surface cursor-pointer transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(checkedItems[key])}
-                      onChange={(e) =>
-                        setCheckedItems((prev) => ({ ...prev, [key]: e.target.checked }))
-                      }
-                      className="mt-0.5"
-                    />
-                    <span className={checkedItems[key] ? "line-through text-muted" : "text-ink"}>
-                      {item}
+          ) : (
+            (() => {
+              const q = SPEEDRUN_PROMPTS[srIndex % SPEEDRUN_PROMPTS.length]!;
+              return (
+                <div className="space-y-4 border-t border-[var(--border-hairline)] pt-4">
+                  <p className="m-0 text-[15px] font-medium leading-[1.5] text-[var(--text-ink)]">
+                    {q.constraint}
+                  </p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {q.options.map((opt, idx) => {
+                      const flash = srFlash?.idx === idx;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => {
+                            const ok = idx === q.answer;
+                            setSrFlash({ idx, ok });
+                            setSrTotal((t) => t + 1);
+                            if (ok) setSrCorrect((c) => c + 1);
+                            setTimeout(() => {
+                              setSrFlash(null);
+                              setSrIndex((i) => i + 1);
+                            }, 180);
+                          }}
+                          className={`flex min-h-[48px] items-center gap-2.5 rounded-[6px] border px-3 text-left text-[13px] font-medium cursor-pointer transition-colors ${
+                            flash
+                              ? srFlash.ok
+                                ? "border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] text-[var(--status-confirmed)]"
+                                : "border-[var(--status-weak)] bg-[var(--status-weak-soft)] text-[var(--status-weak)]"
+                              : "border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-ink)] hover:bg-[var(--bg-surface)]"
+                          }`}
+                        >
+                          <Kbd hideOnTouch={false}>{idx + 1}</Kbd>
+                          <span>{opt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-center justify-between font-mono text-[11.5px] text-[var(--text-muted)]">
+                    <span>
+                      Score: {srCorrect} / {srTotal}
                     </span>
-                  </label>
-                );
-              })}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => setSpeedrunActive(false)}
+                      className="text-[var(--text-muted)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer"
+                    >
+                      End round
+                    </button>
+                  </div>
+                </div>
+              );
+            })()
+          )}
+        </div>
+      )}
+
+      {/* MODE 3: Standalone PGlite SQL Lab */}
+      {mode === "sql" && activeSql && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <select
+              aria-label="Select SQL drill"
+              value={activeSql.id}
+              onChange={(e) => setSelectedSqlId(e.target.value)}
+              className="h-9 max-w-md rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-[13px] font-medium text-[var(--text-ink)]"
+            >
+              {catalog.sqlDrills.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.title}
+                </option>
+              ))}
+            </select>
+            <span className="font-mono text-[11.5px] text-[var(--text-muted)]">
+              {catalog.sqlDrills.length} PostgreSQL 16 drills loaded locally
+            </span>
           </div>
-        )}
-      </div>
+
+          <div className="min-h-[540px] overflow-hidden rounded-[8px] border border-[var(--border-hairline)]">
+            <SqlDrillRunner
+              drill={activeSql}
+              onAttemptLogged={() =>
+                pushToast({ title: "SQL drill attempt logged", tone: "success" })
+              }
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-export default function PracticeLabPage() {
+export default function PracticePage() {
   return (
-    <Suspense fallback={<WorkspaceSkeleton />}>
-      <PracticeLabWorkspace />
+    <Suspense fallback={<WorkspaceSkeleton label="Loading Practice Hub..." />}>
+      <PracticeHubInner />
     </Suspense>
   );
 }
