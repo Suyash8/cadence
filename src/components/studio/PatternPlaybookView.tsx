@@ -12,7 +12,7 @@ export function PatternPlaybookView({
 }) {
   if (strictMode) {
     return (
-      <div className="rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-[13px] text-[var(--text-secondary)]">
+      <div className="border-t border-[var(--rule-ink)] pt-4 text-left text-[12.5px] text-[var(--text-secondary)]">
         The playbook is off in strict mode. Work out the invariant yourself, as you would in the
         room.
       </div>
@@ -33,7 +33,7 @@ export function PatternPlaybookView({
       </div>
 
       {/* Monochrome Declarative SVG Invariant Diagram */}
-      <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
+      <div className="field p-3.5">
         <div className="mb-2 type-micro text-[var(--text-muted)]">How the invariant holds</div>
         <svg
           viewBox="0 0 360 72"
@@ -94,8 +94,8 @@ export function PatternPlaybookView({
 
       {/* Max 3 Common Traps (Miller's Law) */}
       <div className="space-y-2">
-        <div className="type-micro text-[var(--text-muted)]">Common mistakes</div>
-        <div className="divide-y divide-[var(--border-hairline)] rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+        <div className="type-micro">Common mistakes</div>
+        <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--rule-ink)]">
           {playbook.traps.slice(0, 3).map((trap) => (
             <div key={trap} className="flex items-start gap-2.5 px-3 py-2.5 text-[13px]">
               <AlertTriangle
@@ -111,8 +111,8 @@ export function PatternPlaybookView({
 
       {/* Skeleton Reference */}
       <div className="space-y-1.5">
-        <div className="type-micro text-[var(--text-muted)]">Smallest correct shape</div>
-        <pre className="m-0 overflow-x-auto rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)]">
+        <div className="type-micro">Smallest correct shape</div>
+        <pre className="field m-0 overflow-x-auto p-3 font-mono text-[12px] leading-[1.6] text-[var(--text-ink)]">
           <code>{playbook.template}</code>
         </pre>
       </div>

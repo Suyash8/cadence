@@ -26,14 +26,14 @@ export function HintLadder({
 
   if (strictMode) {
     return (
-      <div className="rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-[13px] text-[var(--text-secondary)]">
+      <div className="border-t border-[var(--rule-ink)] pt-4 text-left text-[12.5px] text-[var(--text-secondary)]">
         Hints are off in strict mode. Submit, or leave strict mode to see them.
       </div>
     );
   }
 
   return (
-    <div className="divide-y divide-[var(--border-hairline)] rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+    <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--rule-ink)]">
       {hints.map((h) => {
         const canUnlock = h.tier === 1 || maxUnlocked >= h.tier - 1;
         const isUnlocked = maxUnlocked >= h.tier;

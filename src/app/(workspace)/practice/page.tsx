@@ -1,14 +1,13 @@
 "use client";
 
-import { ArrowRight, Database, Filter, Search, Target, Zap } from "lucide-react";
+import { ArrowRight, Filter, Search, Zap } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Kbd } from "@/components/ui/Kbd";
-import { CardProgressBar } from "@/components/ui/Progress";
 import { apiFetch } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { SqlDrillRunner, warmBrowserPglite } from "../../_components/SqlDrillRunner";
@@ -67,6 +66,7 @@ function PracticeHubInner() {
   const [mode, setMode] = useState<HubMode>(initialTab === "sql" ? "sql" : "drills");
   const [domainFilter, setDomainFilter] = useState<"all" | "dsa" | "sql" | "core_cs">("all");
   const [search, setSearch] = useState("");
+  const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
   const [selectedSqlId, setSelectedSqlId] = useState("");
   const [skills, setSkills] = useState<ProfileSkillRow[]>(
     ((profileCache as { skills?: ProfileSkillRow[] } | null)?.skills ?? []),
@@ -193,52 +193,52 @@ function PracticeHubInner() {
         </p>
       </div>
 
-      {/* 3-Card Mode Selector Strip */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      {/* 3-Position Ruled Mode Selector */}
+      <div className="grid grid-cols-1 md:grid-cols-3 border-t border-[var(--rule-ink-strong)]">
         {[
           {
             id: "drills" as const,
+            idx: "01",
             title: "Drills",
             desc: "All 120 skills, sorted by how much each would move your pass odds.",
-            icon: Target,
           },
           {
             id: "speedrun" as const,
+            idx: "02",
             title: "60-second speedrun",
             desc: "Read a constraint, pick the pattern. Keys 1 to 4.",
-            icon: Zap,
           },
           {
             id: "sql" as const,
+            idx: "03",
             title: "SQL lab",
             desc: `${catalog.sqlDrills.length} PostgreSQL drills that run in your browser.`,
-            icon: Database,
           },
-        ].map((card) => {
-          const Icon = card.icon;
+        ].map((card, i) => {
           const active = mode === card.id;
           return (
             <button
               key={card.id}
               type="button"
+              aria-pressed={active}
               onClick={() => setMode(card.id)}
-              className={`flex flex-col gap-2 rounded-[8px] border p-4 text-left cursor-pointer transition-colors ${
-                active
-                  ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
-                  : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]"
-              }`}
+              className={`relative flex flex-col gap-1 border-0 border-b md:border-b-0 ${
+                i > 0 ? "md:border-l" : ""
+              } border-[var(--rule-ink)] bg-transparent px-0 md:px-4 py-3 text-left cursor-pointer transition-colors hover:bg-[var(--bg-surface)]`}
             >
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-[14px] font-semibold text-[var(--text-ink)]">
-                  <Icon
-                    size={16}
-                    className={active ? "text-[var(--brand-text)]" : "text-[var(--text-muted)]"}
-                  />
-                  {card.title}
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-[2px] bg-[var(--text-ink)]"
+                />
+              )}
+              <span className="flex items-baseline gap-2 text-[13px] font-semibold text-[var(--text-ink)]">
+                <span className="font-mono-tabular text-[10.5px] font-normal text-[var(--text-muted)]">
+                  {card.idx}
                 </span>
-                {active && <Badge variant="bottleneck">Active</Badge>}
-              </div>
-              <p className="m-0 text-[12.5px] leading-[1.45] text-[var(--text-secondary)]">
+                <span>{card.title}</span>
+              </span>
+              <p className="m-0 pl-6 text-[12px] leading-[1.45] text-[var(--text-muted)]">
                 {card.desc}
               </p>
             </button>
@@ -341,80 +341,85 @@ function PracticeHubInner() {
               }
             />
           ) : (
-            <div className="overflow-hidden rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[540px] border-collapse text-left">
-                  <thead className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                    <tr className="h-9">
-                      <th className="px-4 type-micro text-[var(--text-muted)]">Skill</th>
-                      <th className="px-3 type-micro text-[var(--text-muted)]">Domain</th>
-                      <th className="px-3 type-micro text-[var(--text-muted)]">Mastery</th>
-                      <th className="px-3 type-micro text-[var(--text-muted)] hidden sm:table-cell">
-                        Next review
-                      </th>
-                      <th className="px-3 type-micro text-[var(--text-muted)]">Gap</th>
-                      <th className="px-4 text-right type-micro text-[var(--text-muted)]">
-                        Action
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {rows.map((r) => (
-                      <tr
-                        key={r.node.id}
-                        className="h-11 hover:bg-[var(--bg-surface)] transition-colors"
-                      >
-                        <td className="px-4">
-                          <div className="text-[13px] font-medium text-[var(--text-ink)]">
-                            {r.node.name}
-                          </div>
-                          <div className="text-[11px] text-[var(--text-muted)]">
-                            {r.node.category}
-                          </div>
-                        </td>
-                        <td className="px-3">
-                          <Badge variant={r.node.domain === "core_cs" ? "info" : "neutral"}>
-                            {r.node.domain === "core_cs" ? "Core CS" : r.node.domain.toUpperCase()}
-                          </Badge>
-                        </td>
-                        <td className="px-3 w-36">
-                          {r.attempts === 0 ? (
-                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                              Not assessed
-                            </span>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <CardProgressBar
-                                valuePct={r.pKnown * 100}
-                                tone={r.pKnown >= 0.8 ? "confirmed" : r.pKnown >= 0.5 ? "provisional" : "brand"}
-                                label={`${r.node.name} assessed mastery`}
-                              />
-                              <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)] whitespace-nowrap text-right">
-                                {Math.round(r.pKnown * 100)}% assessed
-                              </span>
+            <div className="cadence-table-wrap border-t border-[var(--rule-ink)]">
+              <table className="min-w-[540px]">
+                <thead>
+                  <tr>
+                    <th scope="col">Skill</th>
+                    <th scope="col">Domain</th>
+                    <th scope="col">Mastery</th>
+                    <th scope="col" className="hidden sm:table-cell">
+                      Next review
+                    </th>
+                    <th scope="col" className="num">Gap</th>
+                    <th scope="col" className="num">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const expanded = expandedSkillId === r.node.id;
+                    return (
+                      <Fragment key={r.node.id}>
+                        <tr
+                          onClick={() => setExpandedSkillId(expanded ? null : r.node.id)}
+                          className="h-[30px] cursor-pointer"
+                        >
+                          <td>
+                            <div className="text-[12.5px] font-medium text-[var(--text-ink)]">
+                              {r.node.name}
                             </div>
-                          )}
-                        </td>
-                        <td className="px-3 font-mono text-[11.5px] text-[var(--text-muted)] hidden sm:table-cell">
-                          {r.nextReview}
-                        </td>
-                        <td className="px-3 font-mono text-[12px] font-semibold tabular-nums text-[var(--text-secondary)]">
-                          {r.attempts === 0 ? "No attempts" : `${r.gapPct}% gap`}
-                        </td>
-                        <td className="px-4 text-right">
-                          <Link
-                            href={`/today?skill=${encodeURIComponent(r.node.id)}`}
-                            className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--text-ink)] hover:text-[var(--brand-text)] no-underline"
-                          >
-                            Practice
-                            <ArrowRight size={12} />
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                          </td>
+                          <td className="font-mono-tabular text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                            {r.node.domain === "core_cs" ? "Core CS" : r.node.domain.toUpperCase()}
+                          </td>
+                          <td className="w-36 font-mono-tabular text-[11.5px] text-[var(--text-secondary)]">
+                            {r.attempts === 0 ? "Not assessed" : `${Math.round(r.pKnown * 100)}%`}
+                          </td>
+                          <td className="font-mono-tabular text-[11.5px] text-[var(--text-muted)] hidden sm:table-cell">
+                            {r.nextReview}
+                          </td>
+                          <td className="num font-mono-tabular text-[11.5px] text-[var(--text-secondary)]">
+                            {r.attempts === 0 ? "No attempts" : `${r.gapPct}% gap`}
+                          </td>
+                          <td className="num" onClick={(e) => e.stopPropagation()}>
+                            <Link
+                              href={`/today?skill=${encodeURIComponent(r.node.id)}`}
+                              className="inline-flex items-center gap-1 font-mono-tabular text-[11.5px] text-[var(--text-ink)] hover:underline no-underline"
+                            >
+                              Practice →
+                            </Link>
+                          </td>
+                        </tr>
+                        {expanded && (
+                          <tr className="bg-[var(--bg-surface)]">
+                            <td colSpan={6} className="border-b border-[var(--rule-ink)] px-3 py-2.5">
+                              <div className="flex flex-wrap items-center justify-between gap-3 text-[12px]">
+                                <div className="space-y-0.5">
+                                  <div className="font-mono-tabular text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                                    {r.node.category}
+                                  </div>
+                                  <div className="text-[var(--text-secondary)]">
+                                    {r.attempts > 0
+                                      ? `${r.attempts} solves · ${Math.round(r.pKnown * 100)}% assessed · ${r.nextReview}`
+                                      : "No attempts yet."}
+                                  </div>
+                                </div>
+                                <Link
+                                  href={`/today?skill=${encodeURIComponent(r.node.id)}`}
+                                  className="cadence-btn-primary inline-flex h-7 items-center gap-1.5 px-2.5 text-[12px] no-underline"
+                                >
+                                  Practice
+                                  <ArrowRight size={12} />
+                                </Link>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

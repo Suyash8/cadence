@@ -544,10 +544,10 @@ export default function BridgePage() {
       />
 
       {/* 50/50 Split Workbench */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 border-t border-[var(--rule-ink)] lg:grid-cols-2">
         {/* LEFT PANE: 6-Template Prompt Compiler + Learner Context Preview */}
         <section
-          className={`cadence-card flex flex-col gap-4 p-5 ${
+          className={`flex flex-col gap-4 py-5 lg:pr-6 ${
             mobilePane === "validate" ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -735,7 +735,7 @@ export default function BridgePage() {
               </pre>
             </div>
           ) : (
-            <div className="rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-[12.5px] text-[var(--text-muted)]">
+            <div className="border-t border-[var(--rule-ink)] pt-4 text-[12.5px] text-[var(--text-muted)]">
               Pick a template, then build the prompt. It lists the skill IDs the model is allowed to
               use.
             </div>
@@ -744,7 +744,7 @@ export default function BridgePage() {
 
         {/* RIGHT PANE: 4-Stage Auto-Sanitizer, PGlite Dry-Run, 1-Click Repair & Visual Preview */}
         <section
-          className={`cadence-card flex flex-col gap-4 p-5 ${
+          className={`flex flex-col gap-4 border-t border-[var(--rule-ink)] py-5 lg:border-t-0 lg:border-l lg:pl-6 ${
             mobilePane === "compile" ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -782,13 +782,13 @@ export default function BridgePage() {
             />
           ) : (
             parsedBundle && (
-              <div className="space-y-3 max-h-[300px] overflow-y-auto rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
+              <div className="space-y-2 max-h-[300px] overflow-y-auto border-t border-[var(--rule-ink)] pt-3">
                 {parsedBundle.micro_lessons.map((l) => (
                   <div
                     key={l.id}
-                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-1"
+                    className="field p-3 space-y-1"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {l.title}
                       </span>
@@ -800,9 +800,9 @@ export default function BridgePage() {
                 {parsedBundle.dsa_problems.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-1"
+                    className="field p-3 space-y-1"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {p.title}
                       </span>
@@ -813,9 +813,9 @@ export default function BridgePage() {
                 {parsedBundle.sql_drills.map((s) => (
                   <div
                     key={s.id}
-                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-1"
+                    className="field p-3 space-y-1"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {s.title}
                       </span>
@@ -826,9 +826,9 @@ export default function BridgePage() {
                 {parsedBundle.core_cs_cards.map((c) => (
                   <div
                     key={c.id}
-                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-1"
+                    className="field p-3 space-y-1"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {c.title}
                       </span>

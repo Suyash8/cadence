@@ -1288,8 +1288,8 @@ function TodayStudioInner() {
   return (
     <div className="flex h-[calc(100vh-48px)] md:h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)] overflow-hidden">
       {/* 48px Top Studio Bar + 2px Progress Hairline */}
-      <header className="shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] z-[var(--z-sticky)]">
-        <div className="flex h-12 items-center justify-between gap-3 px-4">
+      <header className="shrink-0 bg-[var(--bg-canvas)] border-b border-[var(--rule-ink)] z-[var(--z-sticky)]">
+        <div className="flex h-10 items-center justify-between gap-3 px-4">
           {/* Left: Queue Switcher + Skill Link */}
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="relative" ref={queueMenuRef}>
@@ -1664,11 +1664,14 @@ function TodayStudioInner() {
                 {(leftTab === "problem" || (strictMode && (leftTab === "playbook" || leftTab === "hints"))) && (
                   <div className="space-y-4">
                     {activeCatalogItem?.locked ? (
-                      <div className="rounded-[8px] border border-[var(--brand-border)] bg-[var(--brand-soft)] p-5 space-y-3">
+                      <div className="border-l-2 border-[var(--brand-fill)] pl-4 py-1 space-y-2.5">
                         <div className="flex items-center gap-2">
-                          <Lock size={14} className="text-[var(--brand-text)]" />
+                          <Lock size={13} className="text-[var(--brand-text)]" />
                           <span className="type-micro text-[var(--brand-text)]">
-                            Needs {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"}
+                            Needs {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} ·{" "}
+                            {activeCatalogItem.requiredTier === "elite"
+                              ? "tier_5_staff_curriculum"
+                              : "tier_1_to_4_curriculum"}
                           </span>
                         </div>
                         <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-ink)]">
@@ -1678,13 +1681,13 @@ function TodayStudioInner() {
                         </p>
                         <Link
                           href={`/pricing?plan=${activeCatalogItem.requiredTier ?? "pro"}`}
-                          className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] no-underline"
+                          className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12px] no-underline"
                         >
                           See plans
                         </Link>
                       </div>
                     ) : (
-                      <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+                      <div className="plate pt-4 space-y-3 text-[13.5px] leading-[1.62] text-[var(--text-secondary)]">
                         {activeCatalogItem?.statement_md ? (
                           <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
                         ) : (
@@ -1694,9 +1697,9 @@ function TodayStudioInner() {
                           </p>
                         )}
                         {activeCatalogItem?.judge_spec?.entry_fn && (
-                          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[12px] text-[var(--text-ink)]">
+                          <div className="field px-3 py-1.5 font-mono text-[12px] text-[var(--text-ink)]">
                             Function to implement:{" "}
-                            <span className="text-[var(--brand-text)]">
+                            <span className="text-[var(--text-ink)] font-semibold">
                               {activeCatalogItem.judge_spec.entry_fn}
                             </span>
                           </div>
