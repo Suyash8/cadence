@@ -1,14 +1,49 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 
+/* The Tailwind colour namespace, pointed at the design tokens. Nothing here
+ * holds a value: every entry is an alias onto tokens.css, so a utility class
+ * and a component class can never drift apart.
+ *
+ * The names above the divider are the v3 system. The names below it are the
+ * instrument-era utilities route code still renders; they resolve to the same
+ * tokens and are removed as phase 2 migrates each route.
+ */
 @theme inline {
+  /* v3 system */
+  --color-ground: var(--ground);
+  --color-card: var(--surface);
+  --color-sunk: var(--surface-sunk);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-action: var(--action);
+  --color-action-deep: var(--action-deep);
+  --color-action-soft: var(--action-soft);
+  --color-action-text: var(--action-text);
+  --color-on-action: var(--on-action);
+  --color-reward: var(--reward);
+  --color-reward-deep: var(--reward-deep);
+  --color-reward-text: var(--reward-text);
+  --color-reward-soft: var(--reward-soft);
+  --color-info-fill: var(--info);
+  --color-info-text: var(--info-text);
+  --color-info-soft: var(--info-soft);
+  --color-danger: var(--danger);
+  --color-danger-deep: var(--danger-deep);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-focus: var(--focus);
+
+  /* instrument-era aliases */
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-elevated: var(--bg-elevated);
   --color-subtle: var(--bg-subtle);
   --color-hover: var(--bg-hover);
   --color-active: var(--bg-active);
-  --color-ink: var(--text-ink);
   --color-secondary: var(--text-secondary);
   --color-muted: var(--text-muted);
   --color-disabled: var(--text-disabled);
@@ -27,7 +62,6 @@
   --color-weak: var(--status-weak);
   --color-weak-soft: var(--status-weak-soft);
   --color-info: var(--status-info);
-  --color-info-soft: var(--status-info-soft);
 }
 
 @layer base {
@@ -43,54 +77,28 @@
   body {
     margin: 0;
     padding: 0;
-    background-color: var(--bg-canvas);
-    color: var(--text-ink);
-    font-family: var(--type-ui);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    font-size: 13.5px;
-    line-height: 1.5;
+    background-color: var(--ground);
+    color: var(--ink);
+    font: var(--t-body);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
-  /* Printed paper: a barely-there fibre, no colour, no gradient wash. */
-  body {
-    background-image:
-      repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 23px,
-        rgba(20, 18, 14, 0.016) 23px,
-        rgba(20, 18, 14, 0.016) 24px
-      );
-    background-attachment: fixed;
-  }
-
-  :root[data-theme="dark"] body,
-  [data-theme="dark"] body {
-    background-image:
-      repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 23px,
-        rgba(242, 237, 224, 0.014) 23px,
-        rgba(242, 237, 224, 0.014) 24px
-      );
-  }
-
+  /* Sentence case everywhere: headings balance, nothing is letterspaced. */
   h1,
   h2,
   h3,
   h4,
   h5,
   h6 {
-    font-weight: 550;
-    letter-spacing: -0.012em;
+    font-weight: 800;
+    letter-spacing: normal;
+    text-wrap: balance;
   }
 
   ::selection {
     background-color: var(--selection-bg);
-    color: var(--text-ink);
+    color: var(--ink);
   }
 
   /* Autofill parity */
@@ -99,457 +107,233 @@
   input:-webkit-autofill:focus,
   textarea:-webkit-autofill,
   select:-webkit-autofill {
-    -webkit-box-shadow: 0 0 0 1000px var(--bg-elevated) inset;
-    -webkit-text-fill-color: var(--text-ink);
-    caret-color: var(--text-ink);
+    -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+    -webkit-text-fill-color: var(--ink);
+    caret-color: var(--ink);
     transition: background-color 9999s ease-in-out 0s;
   }
 }
 
-/* iOS Safari input auto-zoom prevention (<768px) */
+/* iOS Safari input auto-zoom prevention (<768px). */
 @media (max-width: 767px) {
   input,
   textarea,
   select {
-    font-size: 16px;
+    font-size: var(--t-input-mobile);
   }
 }
 
 /* ---------------------------------------------------------------- numerals
- * Every number, score, count, date and id is set in the mono face with
- * tabular figures. A number is a reading, not a word.
+ * Numbers are set in the interface face with tabular figures so a column of
+ * readings lines up. Mono is for code only.
  */
-.font-mono-tabular,
-.num {
-  font-family: var(--type-num);
+.num,
+.font-mono-tabular {
+  font-family: var(--font-stack);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
 
-.num {
-  letter-spacing: -0.01em;
-}
-
 /* --------------------------------------------------------------- type scale
- * A fixed set of sizes, tight leading, quiet weights. The hero is the only
- * place a larger size is allowed, and only one statement per page uses it.
+ * One step per role, straight from tokens.css. `.t-*` is the v3 name; the
+ * `.type-*` names are what the current routes render.
  */
+.t-display,
 .type-hero {
-  font-size: clamp(1.875rem, 3.1vw, 2.5rem);
-  line-height: 1.1;
-  font-weight: 550;
-  letter-spacing: -0.028em;
+  font: var(--t-display);
+  color: var(--ink);
+  text-wrap: balance;
 }
 
+.t-h1,
 .type-h1 {
-  font-size: clamp(1.25rem, 1.8vw, 1.4375rem);
-  line-height: 1.2;
-  font-weight: 550;
-  letter-spacing: -0.02em;
+  font: var(--t-h1);
+  color: var(--ink);
+  text-wrap: balance;
 }
 
+.t-h2,
 .type-h2 {
-  font-size: 1.0625rem;
-  line-height: 1.3;
-  font-weight: 550;
-  letter-spacing: -0.014em;
+  font: var(--t-h2);
+  color: var(--ink);
+  text-wrap: balance;
 }
 
+.t-h3,
 .type-h3 {
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  font-weight: 550;
-  letter-spacing: -0.008em;
+  font: var(--t-h3);
+  color: var(--ink);
 }
 
-/* Microtype: 10.5px, uppercase, wide track, 60% ink. Labels only. */
+.t-body {
+  font: var(--t-body);
+  color: var(--ink-soft);
+}
+
+.t-body-lg {
+  font: var(--t-body-lg);
+  color: var(--ink-soft);
+}
+
+.t-caption {
+  font: var(--t-caption);
+  color: var(--ink-muted);
+}
+
+.t-micro,
 .type-micro,
 .micro {
-  font-family: var(--type-num);
-  font-size: var(--micro-size);
-  line-height: 1.2;
-  font-weight: 500;
+  font: var(--t-micro);
+  color: var(--ink-muted);
+  text-transform: none;
   letter-spacing: var(--micro-track);
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
 }
 
-/* The big reading on a page. Regular weight: printed numbers are not bold. */
+.t-num {
+  font: var(--t-num);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.t-num-lg {
+  font: var(--t-num-lg);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .type-kpi-xl {
-  font-family: var(--type-num);
-  font-size: clamp(2rem, 3.4vw, 2.75rem);
-  line-height: 1;
-  font-weight: 400;
-  letter-spacing: -0.035em;
+  font: var(--t-num-lg);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .type-kpi {
-  font-family: var(--type-num);
-  font-size: clamp(1.375rem, 2vw, 1.625rem);
-  line-height: 1.05;
-  font-weight: 400;
-  letter-spacing: -0.03em;
+  font: var(--t-num);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 /* ------------------------------------------------------------------ rules
- * The primary separator. A hairline spans the full measure; a stronger one
- * closes a section.
+ * A 1px line is the separator. Nothing else divides two facts.
  */
 .rule {
   border: 0;
-  border-top: 1px solid var(--rule-ink);
+  border-top: 1px solid var(--line);
   height: 0;
   margin: 0;
 }
 
 .rule-strong {
   border: 0;
-  border-top: 1px solid var(--rule-ink-strong);
+  border-top: 1px solid var(--line-strong);
   height: 0;
   margin: 0;
 }
 
 .rule-v {
   border: 0;
-  border-left: 1px solid var(--rule-ink);
+  border-left: 1px solid var(--line);
   align-self: stretch;
 }
 
 /* ---------------------------------------------------------------- surfaces
- * A plate is a sheet of paper with a rule above it. It does not float, it
- * does not cast, and its corners are square.
+ * Two surfaces, no nesting: the page is the ground, a card is a surface.
+ * Separation is a 1px border plus a fill change, never a blurred shadow.
  */
+.plate,
 .cadence-card,
 .cadence-card-elevated,
-.cadence-surface-panel,
-.plate {
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
+.cadence-surface-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
   box-shadow: none;
 }
 
-/* A plate with only a top rule: the default way to group facts. */
-.plate {
-  border: 0;
-  border-top: 1px solid var(--rule-ink);
-  border-radius: 0;
-  background-color: transparent;
-}
-
 .plate-strong {
-  border-top-color: var(--rule-ink-strong);
+  border-color: var(--line-strong);
 }
 
-/* A recessed field, for code, tables and readouts that sit inside the page. */
+/* An inset panel, for code, tables and readouts that sit inside a card. */
 .field {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  background-color: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
 }
 
-/* The one thing on a page that is in the red. */
+/* Attention, in the one colour that carries it. */
 .stamp {
-  border: 1px solid var(--brand-border);
-  border-radius: var(--radius-sm);
-  color: var(--brand-text);
-  background-color: var(--brand-soft);
+  border: 1px solid var(--danger);
+  border-radius: var(--r-pill);
+  color: var(--danger-text);
+  background-color: var(--danger-soft);
 }
 
-/* Tactile keycap: square, hairline, no shadow. */
-.cadence-kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 4px;
-  font-family: var(--type-num);
-  font-size: 10.5px;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--text-secondary);
-  background-color: transparent;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .cadence-kbd-desktop {
-    display: none !important;
-  }
-}
-
-/* --------------------------------------------------------------- badges
- * A badge is a printed mark: hairline box, microtype, no fill except the
- * status tints.
- */
-.cadence-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 18px;
-  padding: 0 5px;
-  font-family: var(--type-num);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  white-space: nowrap;
-}
-
-.cadence-badge-neutral {
-  background-color: transparent;
-  color: var(--text-secondary);
-  border-color: var(--border-hairline);
-}
-
-.cadence-badge-brand {
-  background-color: transparent;
-  color: var(--brand-text);
-  border-color: var(--brand-border);
-}
-
-.cadence-badge-confirmed {
-  background-color: transparent;
-  color: var(--text-ink);
-  border-color: var(--border-strong);
-}
-
-.cadence-badge-provisional {
-  background-color: transparent;
-  color: var(--text-secondary);
-  border-color: var(--border-hairline);
-}
-
-.cadence-badge-weak {
-  background-color: transparent;
-  color: var(--brand-text);
-  border-color: var(--brand-border);
-}
-
-.cadence-badge-info {
-  background-color: transparent;
-  color: var(--text-secondary);
-  border-color: var(--border-hairline);
-}
-
-.cadence-dot {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  border-radius: 9999px;
-  flex-shrink: 0;
-  background-color: currentColor;
-}
-
-/* -------------------------------------------------------------- buttons
- * Primary is the one filled control on a page: solid ink, not the accent.
- * The accent is reserved for readings, so a button never competes with it.
- */
-.cadence-btn-primary {
-  background-color: var(--text-ink);
-  color: var(--bg-canvas);
-  border: 1px solid var(--text-ink);
-  border-radius: var(--radius-md);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 120ms var(--ease-out),
-    opacity 120ms var(--ease-out);
-}
-
-.cadence-btn-primary:hover:not(:disabled) {
-  background-color: var(--text-secondary);
-  border-color: var(--text-secondary);
-}
-
-.cadence-btn-primary:active:not(:disabled) {
-  background-color: var(--text-ink);
-  opacity: 0.9;
-}
-
-.cadence-btn-primary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.cadence-btn-secondary {
-  background-color: transparent;
-  color: var(--text-ink);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 120ms var(--ease-out),
-    border-color 120ms var(--ease-out),
-    opacity 120ms var(--ease-out);
-}
-
-.cadence-btn-secondary:hover:not(:disabled) {
-  background-color: var(--bg-hover);
-  border-color: var(--text-muted);
-}
-
-.cadence-btn-secondary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Filter pills: square-ish, hairline, ink when active. */
-.cadence-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 9px;
-  font-size: 12px;
-  font-weight: 500;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-hairline);
-  background-color: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition:
-    background-color 120ms var(--ease-out),
-    border-color 120ms var(--ease-out),
-    color 120ms var(--ease-out);
-}
-
-.cadence-pill:hover:not(:disabled) {
-  background-color: var(--bg-hover);
-  color: var(--text-ink);
-  border-color: var(--border-strong);
-}
-
-.cadence-pill[aria-pressed="true"],
-.cadence-pill[data-active="true"] {
-  background-color: var(--text-ink);
-  border-color: var(--text-ink);
-  color: var(--bg-canvas);
-  font-weight: 500;
-}
-
-.cadence-pill-confirmed[aria-pressed="true"],
-.cadence-pill-confirmed[data-active="true"] {
-  background-color: var(--text-ink);
-  border-color: var(--text-ink);
-  color: var(--bg-canvas);
-}
-
-.cadence-pill-weak[aria-pressed="true"],
-.cadence-pill-weak[data-active="true"] {
-  background-color: transparent;
-  border-color: var(--brand-border);
-  color: var(--brand-text);
-}
-
-/* --------------------------------------------------------------- inputs
- * A field is a ruled line on paper, not a box with a glow.
- */
-.cadence-input {
-  width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  font-size: 13.5px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong);
-  background-color: var(--bg-elevated);
-  color: var(--text-ink);
-  transition:
-    border-color 120ms var(--ease-out),
-    background-color 120ms var(--ease-out);
-}
-
-.cadence-input::placeholder {
-  color: var(--text-muted);
-}
-
-.cadence-input:hover:not(:disabled) {
-  border-color: var(--text-muted);
-}
-
-.cadence-input:focus {
-  outline: none;
-  border-color: var(--text-ink);
-  background-color: var(--bg-canvas);
-}
-
-.cadence-input[aria-invalid="true"] {
-  border-color: var(--brand-fill);
-}
-
-/* ----------------------------------------------------------- navigation
- * Rail links are text and a rule. The current page gets an ink bar at the
- * gutter, nothing else.
- */
+/* ----------------------------------------------------------- layout chrome */
 .cadence-nav-link {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 32px;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
-  font-size: 12.5px;
-  font-weight: 450;
-  color: var(--text-secondary);
+  gap: var(--s-3);
+  height: var(--h-md);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  font: var(--t-body);
+  font-weight: 700;
+  color: var(--ink-soft);
   text-decoration: none;
   transition:
-    background-color 120ms var(--ease-out),
-    color 120ms var(--ease-out);
+    background-color var(--d-1) var(--e-out),
+    color var(--d-1) var(--e-out);
 }
 
 .cadence-nav-link:hover {
-  background-color: var(--bg-hover);
-  color: var(--text-ink);
+  background-color: var(--surface-sunk);
+  color: var(--ink);
 }
 
 .cadence-nav-link[aria-current="page"] {
-  background-color: transparent;
-  color: var(--text-ink);
-  font-weight: 550;
+  background-color: var(--surface-sunk);
+  color: var(--ink);
 }
 
 .cadence-nav-link[aria-current="page"]::before {
   content: "";
   position: absolute;
-  left: -9px;
-  top: 7px;
-  bottom: 7px;
-  width: 2px;
-  border-radius: 0;
-  background-color: var(--text-ink);
+  left: var(--s-1);
+  top: 30%;
+  bottom: 30%;
+  width: 3px;
+  border-radius: var(--r-pill);
+  background-color: var(--action);
 }
 
-/* --------------------------------------------------------------- states
- * Loading is a printed blank, not a shimmer.
- */
-.cadence-skeleton {
-  background-color: var(--bg-subtle);
-  border-radius: var(--radius-sm);
-  animation: cadence-pulse 1.6s ease-in-out infinite;
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  padding: var(--s-2) var(--s-4);
+  background-color: var(--action);
+  color: var(--on-action);
+  font: var(--t-caption);
+  font-weight: 800;
+  border-radius: var(--r-pill);
+  z-index: 100;
+  text-decoration: none;
 }
 
-@keyframes cadence-pulse {
-  0%,
-  100% {
-    background-color: var(--bg-subtle);
-  }
-  50% {
-    background-color: var(--bg-hover);
-  }
+.skip-link:focus {
+  position: fixed;
+  left: var(--s-3);
+  top: var(--s-3);
 }
 
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Feedback states that are not a colour change alone. */
 @keyframes cadence-shake {
   0%,
   100% {
@@ -570,200 +354,28 @@
 }
 
 .cadence-shake {
-  animation: cadence-shake 240ms var(--ease-out);
-}
-
-.skip-link {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  padding: 8px 14px;
-  background-color: var(--text-ink);
-  color: var(--bg-canvas);
-  font-weight: 500;
-  z-index: 100;
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-}
-
-.skip-link:focus {
-  position: fixed;
-  left: 12px;
-  top: 12px;
-}
-
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-/* --------------------------------------------------------------- tables
- * Real tables: hairline rows, aligned numeric columns, a header in
- * microtype. One row carries several facts.
- */
-.cadence-table-wrap {
-  overflow: auto;
-  max-inline-size: 100%;
-  container-type: inline-size;
-}
-
-.cadence-table-wrap table {
-  border-collapse: collapse;
-  width: 100%;
-}
-
-.cadence-table-wrap thead th {
-  position: sticky;
-  inset-block-start: 0;
-  background-color: var(--bg-canvas);
-  z-index: 1;
-  text-align: left;
-  font-family: var(--type-num);
-  font-size: var(--micro-size);
-  font-weight: 500;
-  letter-spacing: var(--micro-track);
-  text-transform: uppercase;
-  color: var(--text-muted);
-  padding: 0 10px 6px;
-  border-bottom: 1px solid var(--rule-ink);
-  white-space: nowrap;
-}
-
-.cadence-table-wrap tbody td {
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 12.5px;
-  color: var(--text-ink);
-  vertical-align: baseline;
-}
-
-.cadence-table-wrap tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.cadence-table-wrap tbody tr:hover td {
-  background-color: var(--bg-surface);
-}
-
-.cadence-table-wrap td.num,
-.cadence-table-wrap th.num {
-  text-align: right;
-  font-family: var(--type-num);
-  font-variant-numeric: tabular-nums;
-}
-
-dialog:modal {
-  overscroll-behavior: contain;
-  background-color: var(--bg-elevated);
-  color: var(--text-ink);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: none;
-  padding: 0;
-  max-width: min(32rem, calc(100vw - 2rem));
-  width: 100%;
-  margin: auto;
-}
-
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background: var(--bg-scrim);
-}
-
-/* Underline tabs: a rule under the row, ink under the selected tab. */
-.cadence-tablist {
-  display: flex;
-  overflow-x: auto;
-  gap: 18px;
-  border-bottom: 1px solid var(--rule-ink);
-}
-
-.cadence-tab {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 1px;
-  font-size: 12.5px;
-  font-weight: 450;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--text-muted);
-  transition: color 120ms var(--ease-out);
-}
-
-.cadence-tab:hover:not([aria-disabled="true"]) {
-  color: var(--text-ink);
-}
-
-.cadence-tab[aria-selected="true"] {
-  color: var(--text-ink);
-  font-weight: 550;
-}
-
-.cadence-tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 1px;
-  background-color: var(--text-ink);
-}
-
-.cadence-tab[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: not-allowed;
+  animation: cadence-shake var(--d-3) var(--e-out);
 }
 
 .cadence-copy-status {
   opacity: 0;
-  transition: opacity 150ms var(--ease-out);
+  transition: opacity var(--d-1) var(--e-out);
 }
 
 .cadence-copy-status[data-visible="true"] {
   opacity: 1;
 }
 
-/* ------------------------------------------------------------- progress
- * A gauge: a 2px track and an ink needle. Full reads as ink, not green.
- */
-.cadence-progress-track {
-  width: 100%;
-  height: 2px;
-  border-radius: 0;
-  background-color: var(--border-hairline);
-  overflow: hidden;
-}
-
-.cadence-progress-fill {
-  height: 100%;
-  border-radius: 0;
-  transform-origin: left;
-  transition:
-    transform 260ms var(--ease-out),
-    width 260ms var(--ease-out);
-}
-
-/* Dot-matrix field for the skill graph. */
+/* The skill graph's dot field: a paper grid under the nodes. */
 .cadence-dag-grid {
-  background-color: var(--bg-canvas);
+  background-color: var(--ground);
   background-image: radial-gradient(circle, var(--dag-grid-dot) 1px, transparent 1px);
-  background-size: 14px 14px;
+  background-size: 16px 16px;
 }
 
-/* Continuous-feed stock: the printer-paper reference, used only on the
- * landing hero panel and empty states, never behind body text. */
+/* Continuous-feed stock is retired with the instrument direction; the class
+ * stays until the landing route is migrated, as a plain sunk panel. */
 .feed-stock {
-  background-color: var(--bg-elevated);
-  background-image:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent 19px,
-      var(--border-subtle) 19px,
-      var(--border-subtle) 20px
-    );
+  background-color: var(--surface-sunk);
+  border-radius: var(--r-md);
 }

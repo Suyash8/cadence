@@ -28,8 +28,10 @@ describe("WCAG 2.1 AA contrast ratios & keyboard shortcuts", () => {
           ).toBeGreaterThanOrEqual(4.5);
         }
       }
-      const brandBtnRatio = contrastRatio("#FFFFFF", theme.tokens.brandFill);
-      expect(brandBtnRatio, `${theme.name} white on brandFill`).toBeGreaterThanOrEqual(4.5);
+      // The primary button's label is --on-action, not white: white on the
+      // system's green measures 2.2:1 and the label would fail the floor.
+      const brandBtnRatio = contrastRatio(theme.tokens.onAction, theme.tokens.brandFill);
+      expect(brandBtnRatio, `${theme.name} onAction on brandFill`).toBeGreaterThanOrEqual(4.5);
     }
   });
 

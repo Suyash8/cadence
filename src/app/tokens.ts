@@ -1,3 +1,10 @@
+// src/app/tokens.ts — the design system's colour values, in TypeScript
+//
+// tokens.css is the runtime source of truth. This module mirrors the same
+// values for the contrast gate in tests/, which measures every pair the
+// system actually draws: text on ground, text on card, and the label on an
+// action fill. Keep the two files in step; the hexes are the same ones.
+
 export interface ThemeTokens {
   canvas: string;
   surface: string;
@@ -8,6 +15,8 @@ export interface ThemeTokens {
   border: string;
   accentText: string;
   brandFill: string;
+  /** Label colour on a brand fill. Ink, not white: white on #22c55e is 2.2:1. */
+  onAction: string;
   confirmed: string;
   provisional: string;
   weak: string;
@@ -15,34 +24,36 @@ export interface ThemeTokens {
 }
 
 export const LIGHT_TOKENS: ThemeTokens = {
-  canvas: "#FFFFFF",
-  surface: "#FAFAFA",
+  canvas: "#FFFDF7",
+  surface: "#FFFFFF",
   elevated: "#FFFFFF",
-  ink: "#09090B",
-  secondary: "#3F3F46",
-  muted: "#52525B",
-  border: "#E4E4E7",
-  accentText: "#C2410C",
-  brandFill: "#C2410C",
+  ink: "#1B1B1F",
+  secondary: "#4A4A52",
+  muted: "#6B6B72",
+  border: "#E8E3D8",
+  accentText: "#15803D",
+  brandFill: "#22C55E",
+  onAction: "#1B1B1F",
   confirmed: "#15803D",
-  provisional: "#B45309",
-  weak: "#B91C1C",
+  provisional: "#7A5200",
+  weak: "#C92F2F",
   info: "#0369A1",
 };
 
 export const DARK_TOKENS: ThemeTokens = {
-  canvas: "#09090B",
-  surface: "#111114",
-  elevated: "#18181B",
-  ink: "#FAFAFA",
-  secondary: "#A1A1AA",
-  muted: "#8E8E98",
-  border: "#27272A",
-  accentText: "#FB923C",
-  brandFill: "#C2410C",
-  confirmed: "#22C55E",
-  provisional: "#F59E0B",
-  weak: "#EF4444",
+  canvas: "#16151A",
+  surface: "#1E1D24",
+  elevated: "#1E1D24",
+  ink: "#F4F1EA",
+  secondary: "#D6D2CA",
+  muted: "#B9B9C4",
+  border: "#3A3944",
+  accentText: "#34D399",
+  brandFill: "#34D399",
+  onAction: "#16151A",
+  confirmed: "#34D399",
+  provisional: "#FBBF24",
+  weak: "#F87171",
   info: "#38BDF8",
 };
 
