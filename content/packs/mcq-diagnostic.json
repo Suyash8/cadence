@@ -3689,6 +3689,1384 @@
       "median_response_time_ms": 45000,
       "verified_at": "2026-12-22T21:00:00Z",
       "source": "cadence-original"
+    },
+    {
+      "id": "mcq.gr.dsu2.01",
+      "domain": "dsa",
+      "subskill_id": "gr.union_find",
+      "question": "Why does union by size keep the tree shallow?",
+      "options": [
+        "The smaller tree always attaches under the larger, so height grows logarithmically",
+        "It sorts the nodes",
+        "It compresses every path",
+        "It balances by value"
+      ],
+      "correct_index": 0,
+      "rationale": "Attaching the smaller set under the larger means a node's depth only grows when its set at least doubles, which bounds height at log n.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.gr.sp2.01",
+      "domain": "dsa",
+      "subskill_id": "gr.shortest_path",
+      "question": "Why does Dijkstra fail with a negative edge weight?",
+      "options": [
+        "A settled distance can later be improved, but Dijkstra never revisits a settled node",
+        "Negative weights cause overflow",
+        "It requires a heap",
+        "The graph becomes disconnected"
+      ],
+      "correct_index": 0,
+      "rationale": "Dijkstra commits to a node on first pop, which is only safe when no later path can be cheaper.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.gr.bip2.01",
+      "domain": "dsa",
+      "subskill_id": "gr.cycle_bipartite",
+      "question": "Directed cycle detection needs three states rather than a visited flag. Why?",
+      "options": [
+        "An edge to a finished node is not a cycle, only an edge to a node on the current stack is",
+        "A visited flag uses more memory",
+        "Two states cannot be stored",
+        "Cycles only exist in undirected graphs"
+      ],
+      "correct_index": 0,
+      "rationale": "Without distinguishing on-stack from finished, a cross edge to an already completed node would look like a cycle.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dp.one2.01",
+      "domain": "dsa",
+      "subskill_id": "dp.one_d",
+      "question": "Climbing stairs with 1 or 2 steps, how many ways are there for n = 5?",
+      "options": ["8", "5", "13", "10"],
+      "correct_index": 0,
+      "rationale": "The counts follow 1, 1, 2, 3, 5, 8, so n = 5 has 8 ways.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dp.grid3.01",
+      "domain": "dsa",
+      "subskill_id": "dp.grid_2d",
+      "question": "Counting unique paths in a 3x3 grid moving only right and down gives what count?",
+      "options": ["6", "3", "9", "12"],
+      "correct_index": 0,
+      "rationale": "Every cell is the sum of the cell above and to the left, and the corner totals 6.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dp.knap2.01",
+      "domain": "dsa",
+      "subskill_id": "dp.knapsack",
+      "question": "In 0/1 knapsack with a one-dimensional dp array, why iterate capacity downward?",
+      "options": [
+        "So the value read for dp[w - item] still comes from the previous item's row",
+        "Because weights are sorted",
+        "To avoid an out-of-bounds index",
+        "Because capacity must decrease"
+      ],
+      "correct_index": 0,
+      "rationale": "Iterating down means the smaller capacity has not yet been updated for this item, so it cannot be reused.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dp.lcs2.01",
+      "domain": "dsa",
+      "subskill_id": "dp.string_lcs_edit",
+      "question": "LCS of \"abc\" and \"ac\" has length 2. Which subsequence is it?",
+      "options": ["\"ac\"", "\"ab\"", "\"bc\"", "\"a\""],
+      "correct_index": 0,
+      "rationale": "Keeping a and c in order in both strings gives the longest common subsequence of length 2.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dp.state.01",
+      "domain": "dsa",
+      "subskill_id": "dp.state_machine_interval",
+      "question": "Stock profit with a one-day cooldown: why does the buy transition read the state from two days back?",
+      "options": [
+        "The day after a sale is locked, so a new buy can only follow the free state from before it",
+        "To avoid an index error",
+        "Because prices lag by one day",
+        "Because the array is sorted"
+      ],
+      "correct_index": 0,
+      "rationale": "The cooldown inserts a mandatory idle day, which pushes the next buy to the profit value from before that day.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.9,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.gi.int2.01",
+      "domain": "dsa",
+      "subskill_id": "gi.intervals",
+      "question": "Merging intervals after sorting by start, when do two intervals merge?",
+      "options": [
+        "When the next start is at or before the current end",
+        "When they have equal lengths",
+        "When the next end is smaller",
+        "When the starts are equal"
+      ],
+      "correct_index": 0,
+      "rationale": "Overlap is decided by comparing the next start with the running end, and equality means they touch.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.gi.greedy2.01",
+      "domain": "dsa",
+      "subskill_id": "gi.greedy_choice",
+      "question": "Activity selection picks the earliest finishing activity. What property makes that choice safe?",
+      "options": [
+        "It leaves the most room for the remaining activities, and any optimum can be exchanged to start with it",
+        "It has the largest value",
+        "It starts earliest",
+        "It has the longest duration"
+      ],
+      "correct_index": 0,
+      "rationale": "An exchange argument shows swapping the first activity of an optimal solution for the earliest-ending one never reduces the count.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tb.trie2.01",
+      "domain": "dsa",
+      "subskill_id": "tb.trie",
+      "question": "A trie stores 10^5 words of length 8. Why is a lookup still fast?",
+      "options": [
+        "Each lookup walks 8 edges regardless of how many words are stored",
+        "It hashes every word",
+        "It keeps words sorted",
+        "It stores only prefixes"
+      ],
+      "correct_index": 0,
+      "rationale": "Lookup cost is the key length, not the number of keys, which is the trie's central property.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tb.bits2.01",
+      "domain": "dsa",
+      "subskill_id": "tb.bit_ops",
+      "question": "What does `n & -n` isolate?",
+      "options": [
+        "The lowest set bit",
+        "The highest set bit",
+        "The number of set bits",
+        "The complement"
+      ],
+      "correct_index": 0,
+      "rationale": "Two's complement negates by flipping bits and adding one, so the AND keeps exactly the lowest set bit.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.sf2.01",
+      "domain": "sql",
+      "subskill_id": "sql.select_filter",
+      "question": "A query filters on `price > 10` and sorts by `price`. Which index helps both parts?",
+      "options": [
+        "A btree index on price",
+        "An index on the primary key",
+        "No index helps",
+        "An index on the row count"
+      ],
+      "correct_index": 0,
+      "rationale": "A btree on price supports the range filter and provides the sorted order, avoiding a separate sort.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sql.joins2.01",
+      "domain": "sql",
+      "subskill_id": "sql.joins",
+      "question": "Joining orders to a line-items table on a non-unique key multiplies rows. What does that do to SUM(amount)?",
+      "options": [
+        "It double counts, because each order appears once per line item",
+        "It stays correct",
+        "It returns NULL",
+        "It halves the total"
+      ],
+      "correct_index": 0,
+      "rationale": "The fan-out duplicates the order row, so any aggregate over it counts the same value several times.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.os.pt2.01",
+      "domain": "core_cs",
+      "subskill_id": "os.processes_threads",
+      "question": "A process has four threads. How many copies of a global variable does it have?",
+      "options": [
+        "One, shared by all threads",
+        "Four, one per thread",
+        "Two, one per pair",
+        "It depends on the stack size"
+      ],
+      "correct_index": 0,
+      "rationale": "Threads share the address space, so globals are single instances and need synchronization.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.os.sched2.01",
+      "domain": "core_cs",
+      "subskill_id": "os.scheduling",
+      "question": "A CPU-bound and an I/O-bound thread share one core with round-robin scheduling. What happens?",
+      "options": [
+        "The I/O thread blocks often, so the CPU-bound thread gets most of the core",
+        "Both get exactly half",
+        "The CPU-bound thread starves",
+        "The I/O thread starves"
+      ],
+      "correct_index": 0,
+      "rationale": "A blocking thread leaves the run queue, so the CPU-bound thread fills the gap and receives a larger share.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.os.vm2.01",
+      "domain": "core_cs",
+      "subskill_id": "os.memory_virtual",
+      "question": "A process touches 1 byte on every 4 KB page of a 1 GB malloc. What is its RSS?",
+      "options": [
+        "About 1 GB, because every page is faulted in",
+        "About 0, since malloc does not allocate",
+        "About 4 KB",
+        "About 1 GB only after free"
+      ],
+      "correct_index": 0,
+      "rationale": "Touching one byte per page brings all 262144 pages resident, so RSS tracks the full size.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.os.sync2.01",
+      "domain": "core_cs",
+      "subskill_id": "os.sync_deadlocks",
+      "question": "Two threads each hold one of two locks and wait for the other. Which condition of deadlock is being exploited?",
+      "options": [
+        "Circular wait, combined with hold-and-wait",
+        "Starvation only",
+        "Priority inversion",
+        "Preemption"
+      ],
+      "correct_index": 0,
+      "rationale": "Each thread holds one resource while waiting for the other, which forms the cycle; a global lock order breaks it.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.os.io2.01",
+      "domain": "core_cs",
+      "subskill_id": "os.io_filesystems",
+      "question": "A benchmark reads the same 100 MB file twice. Why is the second read far faster?",
+      "options": [
+        "The file is in the page cache, so no disk read happens",
+        "The disk spins faster",
+        "The file is compressed",
+        "The second read skips validation"
+      ],
+      "correct_index": 0,
+      "rationale": "The kernel keeps recently read blocks in memory, so a repeat read is served without device I/O.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dbms.norm2.01",
+      "domain": "core_cs",
+      "subskill_id": "dbms.relational_normalization",
+      "question": "orders(order_id, product_id, product_name, qty) has a composite key. Which normal form does product_name break?",
+      "options": [
+        "2NF, because it depends on only part of the key",
+        "1NF, because it is not atomic",
+        "3NF, because it depends on a non-key column",
+        "None"
+      ],
+      "correct_index": 0,
+      "rationale": "product_name is determined by product_id alone, a partial dependency, so it breaks 2NF.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dbms.acid2.01",
+      "domain": "core_cs",
+      "subskill_id": "dbms.transactions_acid",
+      "question": "Where must a committed transaction's changes be for durability?",
+      "options": [
+        "In the write-ahead log on durable storage",
+        "In the heap pages",
+        "In the buffer pool",
+        "In the page cache only"
+      ],
+      "correct_index": 0,
+      "rationale": "The log flush at commit is what survives a crash; heap pages can lag and be rebuilt by replay.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dbms.idx2.01",
+      "domain": "core_cs",
+      "subskill_id": "dbms.indexing_storage",
+      "question": "Why does an LSM-tree usually beat a B+tree on write-heavy ingestion?",
+      "options": [
+        "Writes append to memory and sorted runs instead of updating pages in place",
+        "It keeps every key in memory",
+        "It skips the write-ahead log",
+        "Its pages are larger"
+      ],
+      "correct_index": 0,
+      "rationale": "Appending avoids random page updates, deferring the merge work to compaction.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dbms.cc2.01",
+      "domain": "core_cs",
+      "subskill_id": "dbms.concurrency_control",
+      "question": "Two doctors each check that the other is on call, then both go off call. Which anomaly is this?",
+      "options": [
+        "Write skew, allowed under repeatable read",
+        "Dirty read",
+        "Phantom read",
+        "Lost update"
+      ],
+      "correct_index": 0,
+      "rationale": "Each transaction read a valid snapshot and wrote a different row, so the invariant breaks with no row written twice.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dbms.qe2.01",
+      "domain": "core_cs",
+      "subskill_id": "dbms.query_execution",
+      "question": "A nested loop is chosen for a 10-row outer side and an indexed inner. Why is that right?",
+      "options": [
+        "The index probe makes each of the 10 iterations cheap",
+        "It scans the inner table fully",
+        "It sorts both sides",
+        "It uses less memory than any hash join"
+      ],
+      "correct_index": 0,
+      "rationale": "Ten index probes beat building a hash table over a large inner side, which is why the planner prices it that way.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cn.layers2.01",
+      "domain": "core_cs",
+      "subskill_id": "cn.layers_tcp_ip",
+      "question": "What changes at every hop along a routed path?",
+      "options": [
+        "The link-layer MAC addresses and the TTL",
+        "The source and destination IP addresses",
+        "The TCP ports",
+        "The payload"
+      ],
+      "correct_index": 0,
+      "rationale": "Each router rewrites the link header for the next hop and decrements the TTL, while the IP addresses carry end to end.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cn.tcp2.01",
+      "domain": "core_cs",
+      "subskill_id": "cn.tcp_mechanics",
+      "question": "Three duplicate ACKs trigger what?",
+      "options": [
+        "A fast retransmit of the missing segment",
+        "A connection reset",
+        "Slow start",
+        "A window increase"
+      ],
+      "correct_index": 0,
+      "rationale": "Duplicates signal that later segments arrived, so the sender retransmits without waiting for the retransmission timer.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cn.http2.01",
+      "domain": "core_cs",
+      "subskill_id": "cn.http_tls_dns",
+      "question": "For a cold HTTPS request, which step happens first?",
+      "options": ["DNS resolution", "The TLS handshake", "The HTTP GET", "The TCP handshake"],
+      "correct_index": 0,
+      "rationale": "The address must be known before a socket opens, so name resolution precedes the TCP and TLS handshakes.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.cn.sock2.01",
+      "domain": "core_cs",
+      "subskill_id": "cn.sockets_io",
+      "question": "A non-blocking write accepts 1000 of 4096 bytes. What must the code do?",
+      "options": [
+        "Queue the remaining bytes and resume when writable",
+        "Retry the same buffer immediately",
+        "Close the socket",
+        "Ignore the short count"
+      ],
+      "correct_index": 0,
+      "rationale": "A short count means the kernel buffer filled, so the tail is kept and retried on the next writable event.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.conc.lock2.01",
+      "domain": "core_cs",
+      "subskill_id": "conc.threads_locks",
+      "question": "Why must a condition-variable wait sit inside a while loop?",
+      "options": [
+        "The predicate can be false on wake because of spurious wakeups or another waiter",
+        "The mutex is released during wait",
+        "wait can return an error",
+        "The compiler may reorder the check"
+      ],
+      "correct_index": 0,
+      "rationale": "Waking only means the predicate might now hold, so the loop re-tests before proceeding.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.conc.atom2.01",
+      "domain": "core_cs",
+      "subskill_id": "conc.atomics_memory_model",
+      "question": "A producer writes data then sets a flag with relaxed ordering. What can the consumer see?",
+      "options": [
+        "The flag set while the data is still stale",
+        "Nothing until a fence runs",
+        "The data first, always",
+        "A guaranteed crash"
+      ],
+      "correct_index": 0,
+      "rationale": "Relaxed ordering permits the flag store to become visible before the data writes.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.conc.pc2.01",
+      "domain": "core_cs",
+      "subskill_id": "conc.producer_consumer",
+      "question": "An unbounded producer-consumer queue under sustained overload does what?",
+      "options": [
+        "Grows until memory is exhausted",
+        "Blocks the producer",
+        "Drops the oldest items",
+        "Shrinks the producer's window"
+      ],
+      "correct_index": 0,
+      "rationale": "With no capacity limit the producer is never slowed, so the backlog accumulates in memory.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.conc.pool2.01",
+      "domain": "core_cs",
+      "subskill_id": "conc.thread_pools",
+      "question": "8 cores, tasks that block 90% of the time. Which pool size keeps the cores busy?",
+      "options": [
+        "About 80 threads",
+        "Exactly 8",
+        "About 8, since blocking frees the core",
+        "Unbounded"
+      ],
+      "correct_index": 0,
+      "rationale": "Each task works about a tenth of the time, so roughly ten threads per core keep all cores occupied.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.lang.mem2.01",
+      "domain": "core_cs",
+      "subskill_id": "lang.memory_model",
+      "question": "A Go function returns a pointer to a local struct. What does escape analysis do?",
+      "options": [
+        "Allocates the struct on the heap so it outlives the frame",
+        "Copies the struct to the caller",
+        "Rejects the code",
+        "Keeps it on the stack and dangles"
+      ],
+      "correct_index": 0,
+      "rationale": "A value whose address escapes its frame cannot live on the stack, so the compiler moves it to the heap.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.lang.obj2.01",
+      "domain": "core_cs",
+      "subskill_id": "lang.object_model",
+      "question": "Java erases generics. What follows from that?",
+      "options": [
+        "You cannot create a generic array, and boxed types appear at runtime",
+        "Generics are compiled per type",
+        "Type parameters exist at runtime",
+        "Boxing is avoided"
+      ],
+      "correct_index": 0,
+      "rationale": "Erasure replaces type parameters with their bounds, which is why runtime type information is unavailable and wrappers are used.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.lang.gc2.01",
+      "domain": "core_cs",
+      "subskill_id": "lang.runtime_gc",
+      "question": "Which objects does a mark-sweep collector reclaim?",
+      "options": [
+        "Those unreachable from any root",
+        "Those allocated longest ago",
+        "Those larger than a threshold",
+        "Those in a full page"
+      ],
+      "correct_index": 0,
+      "rationale": "Reachability from the roots defines liveness; everything else is garbage regardless of age or size.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.lang.std2.01",
+      "domain": "core_cs",
+      "subskill_id": "lang.stdlib_containers",
+      "question": "C++ std::map versus std::unordered_map: which statement is right?",
+      "options": [
+        "map keeps keys ordered at O(log n); unordered_map is hashed with unspecified order",
+        "Both are ordered",
+        "unordered_map is ordered by insertion",
+        "map is O(1) for lookup"
+      ],
+      "correct_index": 0,
+      "rationale": "map is a red-black tree with ordered iteration; unordered_map is a hash table whose iteration order is unspecified.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.shed2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.load_shedding_circuit",
+      "question": "What does a circuit breaker do while it is open?",
+      "options": [
+        "Fails requests immediately without calling the dependency",
+        "Retries every request",
+        "Queues requests until recovery",
+        "Scales capacity up"
+      ],
+      "correct_index": 0,
+      "rationale": "Open means short-circuiting the call, which gives the dependency room to recover and bounds caller latency.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.shed2.02",
+      "domain": "core_cs",
+      "subskill_id": "staff.load_shedding_circuit",
+      "question": "Why do retries need jitter?",
+      "options": [
+        "Synchronised retries re-arrive together and reproduce the overload",
+        "It makes the retry faster",
+        "It avoids a DNS lookup",
+        "It removes the need for backoff"
+      ],
+      "correct_index": 0,
+      "rationale": "Randomised exponential backoff spreads retries out so the wave decays instead of repeating the failure.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.multi2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.multi_region_active",
+      "question": "What does active-active require that active-passive does not?",
+      "options": [
+        "A conflict resolution rule for concurrent writes",
+        "A single elected leader",
+        "Synchronous replication only",
+        "One shared database"
+      ],
+      "correct_index": 0,
+      "rationale": "Two regions accepting writes can diverge, so a merge rule must exist before the first conflict.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.multi2.02",
+      "domain": "core_cs",
+      "subskill_id": "staff.multi_region_active",
+      "question": "Why is fencing required during failover?",
+      "options": [
+        "A partitioned old primary may still accept writes, creating two histories",
+        "It speeds up replication",
+        "It reduces storage cost",
+        "It avoids a DNS change"
+      ],
+      "correct_index": 0,
+      "rationale": "A monotonically increasing token enforced by storage makes a deposed primary's writes fail.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.lsm2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.lsm_b_tree_internals",
+      "question": "A point lookup on an LSM-tree checks the memtable and then each run. What reduces the number of runs consulted?",
+      "options": [
+        "A bloom filter per file, which rules out files that cannot hold the key",
+        "A larger memtable only",
+        "Sorting the runs",
+        "Caching the query"
+      ],
+      "correct_index": 0,
+      "rationale": "A bloom filter answers 'definitely not here' cheaply, so most files are skipped without a read.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.wal2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.wal_crash_recovery",
+      "question": "What does a fuzzy checkpoint record in ARIES?",
+      "options": [
+        "The active transactions and the dirty page table with each page's recLSN",
+        "A full copy of the database",
+        "Only the last committed LSN",
+        "The index definitions"
+      ],
+      "correct_index": 0,
+      "rationale": "Those two tables let redo start at the earliest change that might not be on disk, without stopping normal work.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.9,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.raft2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.raft_consensus",
+      "question": "Why does a Raft candidate need an up-to-date log to win?",
+      "options": [
+        "Otherwise a node missing a committed entry could win and overwrite it",
+        "To make elections faster",
+        "To reduce network traffic",
+        "Because terms must be equal"
+      ],
+      "correct_index": 0,
+      "rationale": "Voters compare last term and length, which prevents a stale node from becoming leader and discarding committed data.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.paxos2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.paxos_linearizability",
+      "question": "What does a stable leader give Multi-Paxos?",
+      "options": [
+        "One prepare per leadership term instead of per value",
+        "Faster disks",
+        "Fewer replicas",
+        "Stronger consistency than Paxos"
+      ],
+      "correct_index": 0,
+      "rationale": "With a stable leader each entry needs only the accept phase, which is where the throughput comes from.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.2pc2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.distributed_tx_2pc",
+      "question": "What does the outbox pattern guarantee?",
+      "options": [
+        "The event exists exactly when the database change does, because both are in one local transaction",
+        "That the event is delivered twice",
+        "That consumers are ordered",
+        "That no retries are needed"
+      ],
+      "correct_index": 0,
+      "rationale": "Writing the event row with the data and publishing later decouples the two systems without losing either.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ch2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.consistent_hashing",
+      "question": "Why do virtual nodes improve balance on a hash ring?",
+      "options": [
+        "Many points per host average out the arcs so each host owns a similar share",
+        "They reduce the number of keys",
+        "They make the hash faster",
+        "They remove the need for replication"
+      ],
+      "correct_index": 0,
+      "rationale": "One point per host leaves uneven arcs, while many points spread each host around the ring.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.crdt2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.crdt_eventual",
+      "question": "What three properties must a CRDT merge have?",
+      "options": [
+        "Commutative, associative and idempotent",
+        "Atomic, consistent and durable",
+        "Sorted, deduplicated and compressed",
+        "Linear and invertible"
+      ],
+      "correct_index": 0,
+      "rationale": "Those three guarantee convergence regardless of arrival order or duplicates.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ring2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.lock_free_ring_buffer",
+      "question": "Why does false sharing matter between the head and tail indices?",
+      "options": [
+        "They sit on one cache line, so writes from two cores invalidate each other",
+        "It causes a deadlock",
+        "It breaks the ordering guarantee",
+        "It doubles the memory used"
+      ],
+      "correct_index": 0,
+      "rationale": "Padding each index onto its own line removes the ping-pong, which can cost more than the algorithm saves.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.epoll2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.epoll_io_uring",
+      "question": "Why is epoll cheaper than select with thousands of descriptors?",
+      "options": [
+        "epoll returns only the ready descriptors, so cost follows ready events, not the registered set",
+        "It uses more threads",
+        "It avoids system calls",
+        "It compresses the descriptor set"
+      ],
+      "correct_index": 0,
+      "rationale": "select scans every descriptor each call, while epoll's kernel-side set only reports the ready ones.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.quic2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.tcp_congestion_quic",
+      "question": "Why does loss-based congestion control underperform on a long fat network?",
+      "options": [
+        "Throughput follows the loss rate, so a tiny random loss caps the window far below the available bandwidth",
+        "It cannot detect loss",
+        "It uses too much memory",
+        "It requires more round trips"
+      ],
+      "correct_index": 0,
+      "rationale": "A long fat pipe needs a large window, and loss-based control keeps cutting it for losses that are not congestion.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tls2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.tls_mtls_zero_trust",
+      "question": "How many round trips does a TLS 1.3 handshake take before application data?",
+      "options": ["One", "Two", "Three", "Zero"],
+      "correct_index": 0,
+      "rationale": "The client sends a key share in its first flight, so both sides derive keys after a single round trip.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.oauth2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.oauth_oidc_pkce",
+      "question": "Where should tokens be stored in a browser app?",
+      "options": [
+        "In an HttpOnly, Secure cookie set by the server",
+        "In localStorage",
+        "In a global variable",
+        "In the URL fragment"
+      ],
+      "correct_index": 0,
+      "rationale": "An HttpOnly cookie is unreadable by page scripts, so an XSS cannot exfiltrate the token.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pgmvcc2.01",
+      "domain": "sql",
+      "subskill_id": "staff.postgres_mvcc_vacuum",
+      "question": "What does VACUUM actually do to dead tuples?",
+      "options": [
+        "Marks their space reusable for new row versions",
+        "Returns the space to the operating system",
+        "Deletes the table",
+        "Rebuilds every index"
+      ],
+      "correct_index": 0,
+      "rationale": "Space becomes reusable inside the table; returning it to the OS needs a rewrite such as VACUUM FULL.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pgplan2.01",
+      "domain": "sql",
+      "subskill_id": "staff.postgres_query_planner",
+      "question": "Two correlated columns make the planner underestimate rows. What fixes it?",
+      "options": [
+        "Extended statistics on the column pair",
+        "A larger work_mem",
+        "More connections",
+        "A lower random_page_cost"
+      ],
+      "correct_index": 0,
+      "rationale": "Extended statistics record the joint distribution, so selectivity reflects the correlation.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pgpart2.01",
+      "domain": "sql",
+      "subskill_id": "staff.postgres_partitioning",
+      "question": "Partitioning by month and then querying by customer_id does what?",
+      "options": [
+        "Scans every child, adding planning overhead and pruning nothing",
+        "Prunes to one child",
+        "Speeds up the query",
+        "Automatically adds an index"
+      ],
+      "correct_index": 0,
+      "rationale": "Pruning needs a predicate on the partition key, so a filter on another column touches every child.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pgrepl2.01",
+      "domain": "sql",
+      "subskill_id": "staff.postgres_replication",
+      "question": "Pointing read traffic at a replica without checking lag causes what?",
+      "options": [
+        "Stale reads that look like a caching bug",
+        "Write failures",
+        "A replication stop",
+        "Index corruption"
+      ],
+      "correct_index": 0,
+      "rationale": "A replica seconds behind serves older data, so the symptom appears as inconsistent reads rather than an error.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.rl2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.rate_limiter_design",
+      "question": "How do you make a distributed rate limiter correct under concurrency?",
+      "options": [
+        "Make the check and the decrement atomic, in one script or conditional update",
+        "Use two Redis calls",
+        "Read then write with a sleep",
+        "Cache the count locally"
+      ],
+      "correct_index": 0,
+      "rationale": "Read-then-write lets concurrent requests both see the old count, so the check and decrement must be one operation.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pay2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.idempotent_payments",
+      "question": "What does the server store with an idempotency key?",
+      "options": [
+        "The key, the request fingerprint and the response, written with the effect",
+        "Only the key",
+        "Only the response body",
+        "Nothing, the client remembers"
+      ],
+      "correct_index": 0,
+      "rationale": "Storing the response lets a replay return the original result, and the fingerprint rejects a different body under the same key.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.kafka2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.kafka_log_architecture",
+      "question": "Why must a consumer be idempotent?",
+      "options": [
+        "It commits offsets after processing, so a crash in between replays messages",
+        "Because the broker reorders messages",
+        "Because partitions are unordered",
+        "Because retention is unlimited"
+      ],
+      "correct_index": 0,
+      "rationale": "A replay after a crash applies the effect again, so consumers must tolerate duplicates.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.stampede2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.cache_stampede_mitigation",
+      "question": "Why does a refresh lock need a timeout?",
+      "options": [
+        "A crashed holder would otherwise block every request for that key forever",
+        "To make the refresh faster",
+        "To reduce the TTL",
+        "To avoid a cache miss"
+      ],
+      "correct_index": 0,
+      "rationale": "A short lock expiry bounds the stall and lets another caller take over.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.invidx2.01",
+      "domain": "dsa",
+      "subskill_id": "staff.search_inverted_index",
+      "question": "A boolean AND of two postings lists sorted by document id costs what?",
+      "options": ["O(m + n), walking both lists once", "O(m log n)", "O(m * n)", "O(log(m + n))"],
+      "correct_index": 0,
+      "rationale": "Intersecting two sorted lists is a linear merge over their total length.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.bloom2.01",
+      "domain": "dsa",
+      "subskill_id": "staff.bloom_hyperloglog",
+      "question": "Why can a Bloom filter not support deletion?",
+      "options": [
+        "Clearing bits would remove evidence for other keys that share them",
+        "Deletion is too slow",
+        "The bitset is immutable",
+        "Hashes cannot be recomputed"
+      ],
+      "correct_index": 0,
+      "rationale": "Bits are shared between keys, so clearing them for one key can make another report absent.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.seg2.01",
+      "domain": "dsa",
+      "subskill_id": "staff.segment_tree_lazy",
+      "question": "A range add on [l, r] tags the covering nodes. When is the tag pushed?",
+      "options": [
+        "On descent, before reading or updating a child",
+        "Immediately at update time",
+        "Never, the tag is read at leaves",
+        "At the end of the query"
+      ],
+      "correct_index": 0,
+      "rationale": "Deferring the push keeps the update O(log n), and pushing on descent keeps children correct when they are read.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.kmp2.01",
+      "domain": "dsa",
+      "subskill_id": "staff.suffix_automaton_kmp",
+      "question": "After a full match in KMP, why continue from the failure link instead of the next index?",
+      "options": [
+        "Overlapping occurrences start before the end of the match",
+        "The text pointer must advance",
+        "The pattern is exhausted",
+        "The failure table is invalid"
+      ],
+      "correct_index": 0,
+      "rationale": "Resuming at the failure link finds overlapping matches, which a jump to the next index would miss.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
     }
   ]
 }
