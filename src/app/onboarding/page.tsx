@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Kbd } from "@/components/ui/Kbd";
 import { HairlineProgress } from "@/components/ui/Progress";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import { computeDiagnosticPriorRange } from "@/lib/ux/passOdds";
 import { apiFetch, makeClientEventId, setCsrfToken } from "../_components/api-client";
 import type { AuthMeResponse } from "../_components/WorkspaceContext";
 import { CadenceMark } from "../_components/CadenceMark";
@@ -407,14 +408,10 @@ export default function OnboardingPage() {
 
   const stepIndex = phase === "track" || phase === "floor" ? 1 : phase === "calibrate" ? 2 : 3;
 
-  // Initial estimated pass odds from domain estimates (human-readable)
-  const estimatedOdds = (() => {
-    if (step?.stepType !== "ready_to_synthesize") return 58.4;
-    const vals = Object.values(step.domainEstimates).filter(Boolean) as Array<{ theta: number }>;
-    if (vals.length === 0) return 56.0;
-    const avgTheta = vals.reduce((acc, v) => acc + v.theta, 0) / vals.length;
-    return Number(Math.min(88, Math.max(38, 60 + avgTheta * 14)).toFixed(1));
-  })();
+  // Shared prior range (never a bare percentage that contradicts /profile)
+  const diagnosticPrior = computeDiagnosticPriorRange(
+    step?.stepType === "ready_to_synthesize" ? step.domainEstimates : {},
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
@@ -866,10 +863,14 @@ export default function OnboardingPage() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
-                <div className="type-micro text-[var(--text-muted)]">INITIAL 4-ROUND PASS ODDS</div>
-                <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">{estimatedOdds}%</div>
+                <div className="type-micro text-[var(--text-muted)]">INITIAL PRIOR RANGE</div>
+                <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">
+                  {diagnosticPrior.priorRangePct
+                    ? `${diagnosticPrior.priorRangePct[0]}–${diagnosticPrior.priorRangePct[1]}%`
+                    : "Pending"}
+                </div>
                 <div className="mt-1 text-[12px] text-[var(--text-muted)]">
-                  Calibrated across 1,000 simulated hiring loops
+                  {diagnosticPrior.progressText}. Exact pass odds unlock after calibration.
                 </div>
               </div>
 

@@ -15,6 +15,7 @@ export interface RawSkillTelemetry {
   isTopBottleneck: boolean;
   marginalOddsGainPct: number; // From 1,000-loop Monte Carlo sensitivity
   attempts: number;
+  hasEvidence?: boolean; // True when probed by diagnostic or any attempt
 }
 
 function safeFinite(value: number, fallback = 0): number {
@@ -28,11 +29,12 @@ export function translateSkillTelemetry(raw: RawSkillTelemetry): HumanSkillStatu
   const hoursUntilBelow80 = Math.max(0, safeFinite(raw.hoursUntilBelow80, 0));
   const marginalOddsGainPct = Math.max(0, safeFinite(raw.marginalOddsGainPct, 0));
 
-  if (attempts === 0) {
+  const hasEvidence = raw.hasEvidence ?? attempts > 0;
+  if (!hasEvidence) {
     return {
       kind: "uncalibrated",
-      label: "Uncalibrated",
-      detail: "Solve 1 calibration drill to place this node on your curve.",
+      label: "Untouched",
+      detail: "Not yet probed in diagnostic or drills.",
       token: "--text-muted",
     };
   }

@@ -33,6 +33,8 @@ interface ProfileSkillDto {
   elo: number;
   p_mastery: number;
   counted_solves: number;
+  assisted_solves?: number;
+  last_evidence_at?: number | null;
   verification_state?: string;
 }
 
@@ -109,8 +111,14 @@ function computeTopologicalLayout(
       const s = skillMap.get(node.id);
       const pKnown = s ? s.p_mastery : 0;
       const attempts = s ? s.counted_solves : 0;
+      const hasEvidence = Boolean(
+        s &&
+          ((s.last_evidence_at !== null && s.last_evidence_at !== undefined) ||
+            s.counted_solves > 0 ||
+            (s.assisted_solves ?? 0) > 0),
+      );
       const roiPct = leverMap.get(node.id) ?? (pKnown < 0.7 ? Number(((1 - pKnown) * 4.2).toFixed(1)) : 0.8);
-      const isTopBottleneck = node.id === topBottleneckId || (roiPct >= 4.5 && attempts > 0);
+      const isTopBottleneck = node.id === topBottleneckId || (roiPct >= 4.5 && hasEvidence);
       const planLocked = Boolean(node.locked);
       const locked =
         planLocked ||
@@ -119,11 +127,12 @@ function computeTopologicalLayout(
 
       const status = translateSkillTelemetry({
         pKnown,
-        stabilityDays: attempts > 0 ? Math.max(1, pKnown * 12) : 0,
+        stabilityDays: hasEvidence ? Math.max(1, pKnown * 12) : 0,
         hoursUntilBelow80: pKnown >= 0.8 ? 144 : pKnown >= 0.55 ? 24 : 4,
         isTopBottleneck,
         marginalOddsGainPct: roiPct,
         attempts,
+        hasEvidence,
       });
 
       positioned.push({

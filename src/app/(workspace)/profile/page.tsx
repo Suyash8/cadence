@@ -26,10 +26,17 @@ import { useWorkspace } from "../../_components/WorkspaceContext";
 interface ProfileFullPayload {
   entitlementTier?: "starter" | "pro" | "elite";
   simulationGated?: boolean;
+  calibratedSkillCount?: number;
+  evidenceThreshold?: number;
+  evidenceStatus?: "insufficient_signal" | "calibrated";
+  evidenceProgressText?: string;
+  priorRangePct?: [number, number] | null;
   skills: Array<{
     id: string;
     p_mastery: number;
     counted_solves: number;
+    assisted_solves?: number;
+    last_evidence_at?: number | null;
     verification_state: string;
   }>;
   cognitiveProfile?: {
@@ -43,9 +50,10 @@ interface ProfileFullPayload {
     failure_tag_counts?: Record<string, number>;
   };
   simulation?: {
+    overall_pass_probability?: number;
     passProbability?: number;
     topLevers?: Array<{ subskillId: string; deltaPassProb: number }>;
-  };
+  } | null;
 }
 
 export default function ProfileReadinessPage() {
@@ -333,57 +341,95 @@ export default function ProfileReadinessPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Hero Readiness Card (5 cols) */}
         <section className="cadence-card flex flex-col justify-between gap-5 p-6 lg:col-span-5">
-          <div className="flex items-center justify-between">
-            <span className="type-micro text-[var(--text-muted)]">SIMULATED OFFER ODDS</span>
-            <Badge variant="confirmed">±{sim.confidenceMarginPct}% CI</Badge>
-          </div>
-
-          <div className="flex items-center gap-6">
-            <MasteryRing
-              valuePct={sim.passOddsPct}
-              size={140}
-              strokeWidth={8}
-              color="var(--brand-fill)"
-              label={`Simulated hiring loop pass odds: ${sim.passOddsPct}%`}
-            >
-              <span className="type-kpi-xl text-[var(--text-ink)]">{sim.passOddsPct}%</span>
-              <span className="font-mono text-[10.5px] text-[var(--text-muted)]">Pass Odds</span>
-            </MasteryRing>
-
-            <div className="space-y-2.5">
-              <div className="text-[13px] text-[var(--text-secondary)] leading-[1.5]">
-                Passing threshold:{" "}
-                <strong className="text-[var(--text-ink)]">
-                  {activeTemplate.passThreshold} / {activeTemplate.rounds.length} rounds
-                </strong>
-                .
+          {data?.evidenceStatus !== "calibrated" || !data?.simulation ? (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="type-micro text-[var(--text-muted)]">HIRING READINESS SIGNAL</span>
+                <Badge variant="neutral">
+                  {data?.calibratedSkillCount ?? 0} / {data?.evidenceThreshold ?? 16} calibrated
+                </Badge>
               </div>
-              <Link
-                href="/today"
-                data-cta="primary"
-                className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px] no-underline"
-              >
-                Drill #1 bottleneck
-                <ArrowRight size={14} />
-              </Link>
-              {copulaDiagnostic.topFrontierIds.length > 0 && (
-                <div className="pt-1 space-y-1">
-                  <div className="type-micro text-[var(--text-muted)]">HIGHEST-ROI NEXT SKILLS</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {copulaDiagnostic.topFrontierIds.map((skillId) => (
-                      <Link
-                        key={skillId}
-                        href={`/roadmap?skill=${encodeURIComponent(skillId)}`}
-                        className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] hover:border-[var(--brand-fill)] hover:text-[var(--brand-text)] no-underline"
-                      >
-                        {skillNameMap.get(skillId) ?? skillId}
-                      </Link>
-                    ))}
-                  </div>
+              <div className="space-y-3">
+                <div className="text-[18px] font-semibold tracking-tight text-[var(--text-ink)]">
+                  {data?.evidenceProgressText ??
+                    `Not enough signal yet — ${data?.calibratedSkillCount ?? 0} of ${data?.evidenceThreshold ?? 16} skills calibrated`}
                 </div>
-              )}
-            </div>
-          </div>
+                {data?.priorRangePct && (
+                  <div className="text-[13px] text-[var(--text-secondary)]">
+                    Initial prior range:{" "}
+                    <strong className="font-mono text-[var(--text-ink)]">
+                      {data.priorRangePct[0]}–{data.priorRangePct[1]}%
+                    </strong>{" "}
+                    (uncalibrated prior; complete more drills to lock a verified estimate).
+                  </div>
+                )}
+                <Link
+                  href="/today"
+                  data-cta="primary"
+                  className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px] no-underline"
+                >
+                  Continue calibrating
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="type-micro text-[var(--text-muted)]">SIMULATED OFFER ODDS</span>
+                <Badge variant="confirmed">±{sim.confidenceMarginPct}% CI</Badge>
+              </div>
+
+              <div className="flex items-center gap-6">
+                <MasteryRing
+                  valuePct={Math.round((data.simulation.overall_pass_probability ?? 0) * 100)}
+                  size={140}
+                  strokeWidth={8}
+                  color="var(--brand-fill)"
+                  label={`Simulated hiring loop pass odds: ${Math.round((data.simulation.overall_pass_probability ?? 0) * 100)}%`}
+                >
+                  <span className="type-kpi-xl text-[var(--text-ink)]">
+                    {Math.round((data.simulation.overall_pass_probability ?? 0) * 100)}%
+                  </span>
+                  <span className="font-mono text-[10.5px] text-[var(--text-muted)]">Pass Odds</span>
+                </MasteryRing>
+
+                <div className="space-y-2.5">
+                  <div className="text-[13px] text-[var(--text-secondary)] leading-[1.5]">
+                    Passing threshold:{" "}
+                    <strong className="text-[var(--text-ink)]">
+                      {activeTemplate.passThreshold} / {activeTemplate.rounds.length} rounds
+                    </strong>
+                    .
+                  </div>
+                  <Link
+                    href="/today"
+                    data-cta="primary"
+                    className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px] no-underline"
+                  >
+                    Drill #1 bottleneck
+                    <ArrowRight size={14} />
+                  </Link>
+                  {copulaDiagnostic.topFrontierIds.length > 0 && (
+                    <div className="pt-1 space-y-1">
+                      <div className="type-micro text-[var(--text-muted)]">HIGHEST-ROI NEXT SKILLS</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {copulaDiagnostic.topFrontierIds.map((skillId) => (
+                          <Link
+                            key={skillId}
+                            href={`/roadmap?skill=${encodeURIComponent(skillId)}`}
+                            className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] hover:border-[var(--brand-fill)] hover:text-[var(--brand-text)] no-underline"
+                          >
+                            {skillNameMap.get(skillId) ?? skillId}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </section>
 
         {/* Monte Carlo Histogram & Domain Mastery (7 cols) */}
