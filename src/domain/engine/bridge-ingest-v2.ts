@@ -16,6 +16,46 @@ export function assertSafePlainMarkdown(text: string): boolean {
 }
 
 /**
+ * Removes commas that trail a JSON object/array, skipping anything inside a string literal.
+ * A plain /,\s*([}\]])/ regex also rewrites string values ("nums = [1, 2, ] is invalid"),
+ * which silently corrupts pasted content.
+ */
+function stripTrailingCommas(text: string): { text: string; removed: boolean } {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  let removed = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]!;
+    if (inString) {
+      out += ch;
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+      continue;
+    }
+    if (ch === ",") {
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j]!)) j += 1;
+      const next = text[j];
+      if (next === "}" || next === "]") {
+        removed = true;
+        continue;
+      }
+    }
+    out += ch;
+  }
+
+  return { text: out, removed };
+}
+
+/**
  * Stage 1: Extract outermost JSON object, strip markdown code fences,
  * normalize typographic smart quotes, and remove illegal trailing commas.
  */
@@ -73,10 +113,10 @@ export function extractAndHealJson(rawInput: string): ExtractJsonResult {
     autoFixes.push("Normalized typographic smart quotes to ASCII.");
   }
 
-  // 4. Remove illegal trailing commas before } or ]
-  const withoutTrailingCommas = text.replace(/,\s*([}\]])/g, "$1");
-  if (withoutTrailingCommas !== text) {
-    text = withoutTrailingCommas;
+  // 4. Remove illegal trailing commas before } or ] (outside string literals only)
+  const withoutTrailingCommas = stripTrailingCommas(text);
+  if (withoutTrailingCommas.removed) {
+    text = withoutTrailingCommas.text;
     autoFixes.push("Removed illegal trailing commas.");
   }
 
