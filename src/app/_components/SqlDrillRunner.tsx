@@ -243,7 +243,7 @@ export function SqlDrillRunner({
         hintsUsed,
         elapsedMinutes: Math.max(1, Math.round(elapsedSeconds / 60)),
         timed: true,
-        failureTags: solved ? [] : ["sql_join_logic"],
+        failureTags: solved ? [] : [cellDiff?.columnMismatch ? "off_by_one" : "sql_join_logic"],
       },
     });
     setLogging(false);
@@ -393,7 +393,7 @@ export function SqlDrillRunner({
               mobilePane === "diff" ? "hidden lg:block" : "block"
             }`}
           >
-            <CodeEditor value={sqlText} onChange={setSqlText} language="sql" />
+            <CodeEditor value={sqlText} onChange={setSqlText} language="sql" showToolbar={false} onRun={() => void handleRunSql(false)} />
           </div>
 
           {/* Output Tabs & Cell Diff Grid */}
@@ -488,13 +488,26 @@ export function SqlDrillRunner({
               </div>
             )}
 
-            {/* Live FSRS Rating Bar once query has been run */}
-            {outcome?.ok && (
+            {/* Live FSRS Rating Bar once query has been verified */}
+            {outcome?.ok && cellDiff?.passed && (
               <FsrsBar
                 options={fsrsOptions}
                 disabled={logging}
                 onRate={(g) => void handleCommitFsrs(g)}
               />
+            )}
+            {outcome?.ok && cellDiff && !cellDiff.passed && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-[12px] text-[var(--text-secondary)]">
+                <span>Output does not match expected rows yet. Fix your query or log this attempt as a miss.</span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={logging}
+                  onClick={() => void handleCommitFsrs(1)}
+                >
+                  Log miss (Again)
+                </Button>
+              </div>
             )}
           </div>
         </div>

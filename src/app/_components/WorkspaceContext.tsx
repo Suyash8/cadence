@@ -92,6 +92,14 @@ export interface CatalogItemDto {
   requiredTier?: "pro" | "elite" | null;
   statement_md?: string;
   starter_code?: Record<string, string>;
+  judge_spec?: { entry_fn: string; comparator?: "exact" | "unordered_list" | "unordered_nested" | "float_1e5" };
+  test_cases?: Array<{
+    name: string;
+    args?: unknown[];
+    input?: string;
+    expected: unknown;
+    visibility?: "public" | "hidden";
+  }>;
 }
 
 export interface DagNodeDto {
@@ -318,8 +326,8 @@ export function WorkspaceProvider({
       let loadedFromCache = false;
       if (boot.catalogVersion) {
         try {
-          const cachedVer = window.localStorage.getItem("cadence-catalog-ver");
-          const cachedRaw = window.localStorage.getItem("cadence-catalog-json");
+          const cachedVer = window.localStorage.getItem(`cadence-catalog-ver:${boot.userId}`);
+          const cachedRaw = window.localStorage.getItem(`cadence-catalog-json:${boot.userId}`);
           if (cachedVer === boot.catalogVersion && cachedRaw) {
             setCatalog(JSON.parse(cachedRaw) as CatalogPayload);
             loadedFromCache = true;
@@ -335,8 +343,8 @@ export function WorkspaceProvider({
           refreshCatalog().then((fresh) => {
             if (fresh && boot.catalogVersion) {
               try {
-                window.localStorage.setItem("cadence-catalog-ver", boot.catalogVersion);
-                window.localStorage.setItem("cadence-catalog-json", JSON.stringify(fresh));
+                window.localStorage.setItem(`cadence-catalog-ver:${boot.userId}`, boot.catalogVersion);
+                window.localStorage.setItem(`cadence-catalog-json:${boot.userId}`, JSON.stringify(fresh));
               } catch {
                 // Ignore localStorage quota errors
               }
@@ -410,6 +418,14 @@ export function WorkspaceProvider({
     setProfileCache(null);
     setPracticeCache(null);
     setBridgeCache(null);
+    try {
+      for (let i = window.localStorage.length - 1; i >= 0; i--) {
+        const k = window.localStorage.key(i);
+        if (k && (k.startsWith("cadence-catalog-") || k.startsWith("cadence-bandit-"))) {
+          window.localStorage.removeItem(k);
+        }
+      }
+    } catch { /* ignore */ }
   }, []);
 
   const catalogItemMap = useMemo(() => {

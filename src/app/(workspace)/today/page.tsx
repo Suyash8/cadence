@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/Button";
 import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
 import { HairlineProgress } from "@/components/ui/Progress";
+import { SimpleMarkdown } from "@/components/ui/SimpleMarkdown";
 import { SegmentedTabs, UnderlineTabs } from "@/components/ui/Tabs";
 import {
   createPedagogyBanditArms,
@@ -39,6 +40,8 @@ import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import {
   consumeStarterWasmRunIfLimited,
   runPythonInWasm,
+  runPythonJudgeInWasm,
+  type WasmJudgeResponse,
 } from "@/lib/sandbox/wasm-client";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
@@ -116,7 +119,16 @@ function TodayStudioInner() {
     status: "idle" | "passed" | "needs_review";
     message: string;
     latencyMs: number;
-  }>({ status: "idle", message: "", latencyMs: 0 });
+    judgeResult?: WasmJudgeResponse | null;
+    isSubmitRun?: boolean;
+  }>({ status: "idle", message: "", latencyMs: 0, judgeResult: null, isSubmitRun: false });
+  const [selectedCaseIdx, setSelectedCaseIdx] = useState(0);
+  const sessionStartMasteryRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (sessionStartMasteryRef.current === null && typeof planToday?.summary?.overallMasteryPct === "number") {
+      sessionStartMasteryRef.current = planToday.summary.overallMasteryPct;
+    }
+  }, [planToday?.summary?.overallMasteryPct]);
   const [showFsrs, setShowFsrs] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -191,10 +203,15 @@ function TodayStudioInner() {
     runOutput.status,
   ]);
 
+  const activeMasteryNorm = Math.min(1, Math.max(0, (planToday?.summary?.overallMasteryPct ?? 50) / 100));
+  const activeDiffNorm = Math.min(
+    1,
+    Math.max(0, (((selectedItemId ? catalogItemMap.get(selectedItemId)?.difficulty_elo : undefined) ?? 1300) - 900) / 1100),
+  );
   const pedagogySelection = useMemo(() => {
     const fatigue = Math.min(1, elapsedSec / 2700);
-    return selectPedagogyArm(banditArmsRef.current, [1, 0.45, 0.7, fatigue], 0.65);
-  }, [elapsedSec]);
+    return selectPedagogyArm(banditArmsRef.current, [1, activeMasteryNorm, activeDiffNorm, fatigue], 0.65);
+  }, [activeDiffNorm, activeMasteryNorm, elapsedSec]);
 
   const queueMenuRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
@@ -377,7 +394,7 @@ function TodayStudioInner() {
   }, [queueMenuOpen]);
 
   // DSA Cmd+Enter Run & Cmd+Shift+Enter Submit (BUG-13 Pyodide WASM + BUG-14 /api/execute)
-  const handleRunLocalCheck = useCallback(async () => {
+  const handleRunLocalCheck = useCallback(async (): Promise<boolean> => {
     setHasRunOnce(true);
     setMobilePane("output");
     const nonEmptyLines = codeBuffer
@@ -391,20 +408,66 @@ function TodayStudioInner() {
         message: "Buffer is still at starter template. Write your core invariant before running.",
         latencyMs: 12,
       });
-      return;
+      return false;
     }
 
     const tier = catalog?.entitlementTier ?? "starter";
     if (editorLang === "python") {
-      if (!consumeStarterWasmRunIfLimited(tier)) {
+      if (!consumeStarterWasmRunIfLimited(tier).allowed) {
         setDailyLimitModal({
           open: true,
           message:
             "Starter accounts include 15 browser WASM Python runs/day. Upgrade to Pro for unlimited browser runs.",
         });
-        return;
+        return false;
       }
-      setRunOutput({ status: "idle", message: "Running Python in browser WASM (3.0s limit)...", latencyMs: 0 });
+      const publicCases = (activeCatalogItem?.test_cases ?? []).filter(
+        (tc) => Array.isArray(tc.args),
+      );
+      if (activeCatalogItem?.judge_spec && publicCases.length > 0) {
+        setRunOutput({
+          status: "idle",
+          message: `Running ${publicCases.length} public test cases in Python WASM...`,
+          latencyMs: 0,
+          judgeResult: null,
+          isSubmitRun: false,
+        });
+        const jRes = await runPythonJudgeInWasm(
+          codeBuffer,
+          activeCatalogItem.judge_spec,
+          publicCases.map((tc) => ({
+            id: tc.name,
+            args: tc.args ?? [],
+            expected: tc.expected,
+            visibility: tc.visibility ?? "public",
+          })),
+          3000,
+        );
+        const firstFailIdx = jRes.cases.findIndex((c) => !c.passed);
+        setSelectedCaseIdx(firstFailIdx >= 0 ? firstFailIdx : 0);
+        if (jRes.verdict === "PASS") {
+          setConsecutiveMisses(0);
+          setRunOutput({
+            status: "passed",
+            message: `Passed ${jRes.passedCount}/${jRes.totalCount} public test cases. Press Submit (⌘⇧↵) to run full hidden test suite.`,
+            latencyMs: jRes.elapsedMs,
+            judgeResult: jRes,
+            isSubmitRun: false,
+          });
+        } else {
+          setConsecutiveMisses((c) => c + 1);
+          setRunOutput({
+            status: "needs_review",
+            message: `${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} public test cases passed.`,
+            latencyMs: jRes.elapsedMs,
+            judgeResult: jRes,
+            isSubmitRun: false,
+          });
+        }
+        return jRes.verdict === "PASS";
+      }
+
+      setRunOutput({ status: "idle", message: "Running Python in browser WASM (3.0s limit)...", latencyMs: 0, judgeResult: null, isSubmitRun: false });
       const wasmRes = await runPythonInWasm(codeBuffer, 3000);
       if (wasmRes.ok) {
         setConsecutiveMisses(0);
@@ -414,6 +477,8 @@ function TodayStudioInner() {
             ? `WASM stdout:\n${wasmRes.stdout}`
             : `Python WASM executed cleanly (${nonEmptyLines} lines). Press Submit (⌘⇧↵) to grade recall.`,
           latencyMs: wasmRes.elapsedMs,
+          judgeResult: null,
+          isSubmitRun: false,
         });
       } else {
         setConsecutiveMisses((c) => c + 1);
@@ -421,12 +486,14 @@ function TodayStudioInner() {
           status: "needs_review",
           message: wasmRes.stderr || "Python execution error.",
           latencyMs: wasmRes.elapsedMs,
+          judgeResult: null,
+          isSubmitRun: false,
         });
       }
-      return;
+      return wasmRes.ok;
     }
 
-    // Remote C++20 / Java 21 / Go 1.23 execution via /api/execute
+    // Remote C++ / Java / Go execution via /api/execute
     const t0 = performance.now();
     setRunOutput({
       status: "idle",
@@ -455,7 +522,7 @@ function TodayStudioInner() {
         message: "Remote compiled-language sandbox requires Cadence Pro or Elite.",
         latencyMs: elapsedMs,
       });
-      return;
+      return false;
     }
     if (execRes.ok && execRes.data?.ok) {
       setConsecutiveMisses(0);
@@ -464,6 +531,7 @@ function TodayStudioInner() {
         message: execRes.data.stdout || `${editorLang.toUpperCase()} executed cleanly.`,
         latencyMs: elapsedMs,
       });
+      return true;
     } else {
       setConsecutiveMisses((c) => c + 1);
       setRunOutput({
@@ -471,19 +539,116 @@ function TodayStudioInner() {
         message: execRes.data?.stderr ?? execRes.error ?? "Sandbox execution failed.",
         latencyMs: elapsedMs,
       });
+      return false;
     }
-  }, [catalog?.entitlementTier, codeBuffer, editorLang]);
+  }, [activeCatalogItem, catalog?.entitlementTier, codeBuffer, editorLang]);
 
-  const handleSubmitDsa = useCallback(() => {
+  const handleSubmitDsa = useCallback(async () => {
     setHasRunOnce(true);
-    setShowFsrs(true);
     setMobilePane("output");
-    setRunOutput({
-      status: "passed",
-      message: "Ready for FSRS-4.5 self-grade. Press 1–4 to lock your next review interval.",
-      latencyMs: 24,
-    });
-  }, []);
+    const nonEmptyLines = codeBuffer
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#") && !l.startsWith("//")).length;
+    if (nonEmptyLines < 2) {
+      setShowFsrs(false);
+      setConsecutiveMisses((c) => c + 1);
+      setRunOutput({
+        status: "needs_review",
+        message: "Write your solution before submitting.",
+        latencyMs: 0,
+        judgeResult: null,
+        isSubmitRun: true,
+      });
+      return;
+    }
+
+    if (editorLang === "python" && activeCatalogItem?.judge_spec && selectedItemId) {
+      setShowFsrs(false);
+      setRunOutput({
+        status: "idle",
+        message: "Running full verification suite (public + hidden test cases)...",
+        latencyMs: 0,
+        judgeResult: null,
+        isSubmitRun: true,
+      });
+      const suiteRes = await apiFetch<{
+        judge_spec?: typeof activeCatalogItem.judge_spec;
+        test_cases?: typeof activeCatalogItem.test_cases;
+        message?: string;
+        error?: string;
+      }>("/api/judge", {
+        method: "POST",
+        body: { itemId: selectedItemId },
+      });
+      const fullCases = (suiteRes.data?.test_cases ?? []).filter((tc) => Array.isArray(tc.args));
+      const spec = suiteRes.data?.judge_spec ?? activeCatalogItem.judge_spec;
+      if (!suiteRes.ok || fullCases.length === 0) {
+        if (suiteRes.status === 402) {
+          setDailyLimitModal({
+            open: true,
+            message:
+              suiteRes.data?.message ??
+              "Upgrade to unlock full automated judging for this tier.",
+          });
+        }
+        setShowFsrs(false);
+        setRunOutput({
+          status: "needs_review",
+          message:
+            suiteRes.data?.message ??
+            suiteRes.data?.error ??
+            suiteRes.error ??
+            "Could not load the full hidden verification suite. Please retry.",
+          latencyMs: 0,
+          judgeResult: null,
+          isSubmitRun: true,
+        });
+        return;
+      }
+
+      const jRes = await runPythonJudgeInWasm(
+        codeBuffer,
+        spec,
+        fullCases.map((tc) => ({
+          id: tc.name,
+          args: tc.args ?? [],
+          expected: tc.expected,
+          visibility: tc.visibility ?? "public",
+        })),
+        3500,
+      );
+      const firstFailIdx = jRes.cases.findIndex((c) => !c.passed);
+      setSelectedCaseIdx(firstFailIdx >= 0 ? firstFailIdx : 0);
+
+      if (jRes.verdict === "PASS") {
+        setConsecutiveMisses(0);
+        setShowFsrs(true);
+        setRunOutput({
+          status: "passed",
+          message: `All ${jRes.passedCount}/${jRes.totalCount} test cases passed. Grade your recall (1–4) to lock your next FSRS-6 interval.`,
+          latencyMs: jRes.elapsedMs,
+          judgeResult: jRes,
+          isSubmitRun: true,
+        });
+      } else {
+        setConsecutiveMisses((c) => c + 1);
+        setShowFsrs(false);
+        setRunOutput({
+          status: "needs_review",
+          message: `${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} test cases passed. Fix failing cases or log this attempt as a miss.`,
+          latencyMs: jRes.elapsedMs,
+          judgeResult: jRes,
+          isSubmitRun: true,
+        });
+      }
+      return;
+    }
+
+    // Non-Python languages: run remote compile/exec check and unlock FSRS only if it passes
+    const remoteOk = await handleRunLocalCheck();
+    setShowFsrs(remoteOk);
+  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, selectedItemId]);
 
   useEffect(() => {
     if (activeSqlDrill || activeCoreCsCard) return;
@@ -565,7 +730,7 @@ function TodayStudioInner() {
       const arm = banditArmsRef.current[pedagogySelection.armIndex];
       if (arm) {
         const fatigue = Math.min(1, elapsedSec / 2700);
-        updateLinUcbArm(arm, [1, 0.45, 0.7, fatigue], reward);
+        updateLinUcbArm(arm, [1, activeMasteryNorm, activeDiffNorm, fatigue], reward);
         try {
           window.localStorage.setItem(
             "cadence-bandit-arms-v1",
@@ -663,8 +828,8 @@ function TodayStudioInner() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[12px] font-semibold tabular-nums text-[var(--text-ink)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
                 <span>
-                  Queue · {Math.min(activeIdx + 1, Math.max(1, totalCount))} of{" "}
-                  {Math.max(1, totalCount)}
+                  Queue · {totalCount === 0 ? 0 : Math.min(activeIdx + 1, totalCount)} of{" "}
+                  {totalCount}
                 </span>
                 <ChevronDown size={13} className="text-[var(--text-muted)]" />
               </button>
@@ -761,7 +926,7 @@ function TodayStudioInner() {
                 struggleAssessment.state === "FRUSTRATION_RISK") && (
                 <Badge
                   variant="provisional"
-                  title={`Micro-ML P(wheel-spin)=${Math.round(struggleAssessment.probWheelSpin * 100)}% · LinUCB Arm ${pedagogySelection.armIndex}`}
+                  title="Adaptive pacing suggestion based on recent attempts"
                 >
                   {struggleAssessment.intervention === "INJECT_PREREQ_BRIDGE"
                     ? "Switch to Micro-Lesson"
@@ -931,12 +1096,16 @@ function TodayStudioInner() {
 
                 {(leftTab === "problem" || (strictMode && (leftTab === "playbook" || leftTab === "hints"))) && (
                   <div className="space-y-4">
-                    <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-2.5 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
-                      <p className="m-0">
-                        Implement an optimal solution for{" "}
-                        <strong className="text-[var(--text-ink)]">{displayTitle}</strong>. Focus on
-                        state invariants, boundary inputs, and clean complexity before coding.
-                      </p>
+                    <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+                      {activeCatalogItem?.statement_md ? (
+                        <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
+                      ) : (
+                        <p className="m-0">
+                          Implement an optimal solution for{" "}
+                          <strong className="text-[var(--text-ink)]">{displayTitle}</strong>. Focus
+                          on state invariants, boundary inputs, and clean complexity before coding.
+                        </p>
+                      )}
                       <div className="flex flex-wrap gap-2 pt-1">
                         <Badge variant="neutral">
                           Par: {activeCatalogItem?.par_minutes ?? 20} min
@@ -1007,8 +1176,8 @@ function TodayStudioInner() {
                     className="h-7 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[12px] font-medium text-[var(--text-ink)] cursor-pointer"
                   >
                     <option value="python">Python 3</option>
-                    <option value="cpp">C++20</option>
-                    <option value="java">Java 21</option>
+                    <option value="cpp">C++</option>
+                    <option value="java">Java</option>
                     <option value="go">Go</option>
                   </select>
                   {!strictMode && activeMicroLesson.guided_skeleton_python && editorLang === "python" && (
@@ -1067,6 +1236,8 @@ function TodayStudioInner() {
                     setCodeBuffer(next);
                     setSavedIndicator(false);
                   }}
+                  onRun={() => void handleRunLocalCheck()}
+                  onSubmit={() => void handleSubmitDsa()}
                   language={editorLang}
                   showToolbar={false}
                   minHeight={320}
@@ -1083,20 +1254,142 @@ function TodayStudioInner() {
                   <span className="type-micro text-[var(--text-muted)]">TEST CONSOLE</span>
                   {runOutput.status !== "idle" && (
                     <Badge variant={runOutput.status === "passed" ? "confirmed" : "provisional"}>
-                      {runOutput.status === "passed" ? "Ready" : "Check buffer"} ·{" "}
-                      {runOutput.latencyMs}ms
+                      {runOutput.judgeResult
+                        ? `${runOutput.judgeResult.verdict} · ${runOutput.judgeResult.passedCount}/${runOutput.judgeResult.totalCount}`
+                        : runOutput.status === "passed"
+                          ? "Passed"
+                          : "Needs fix"}{" "}
+                      · {runOutput.latencyMs}ms
                     </Badge>
                   )}
                 </div>
                 <div
                   role="status"
                   aria-live="polite"
-                  className="px-4 py-3 font-mono text-[12px] text-[var(--text-secondary)] space-y-2"
+                  className="px-4 py-3 font-mono text-[12px] text-[var(--text-secondary)] space-y-2.5 max-h-[260px] overflow-y-auto"
                 >
                   <div>
                     {runOutput.message ||
-                      "Press ⌘↵ to run local checks or ⌘⇧↵ to submit and grade your FSRS recall."}
+                      "Press ⌘↵ to run public test cases or ⌘⇧↵ to submit against the full test suite."}
                   </div>
+                  {runOutput.judgeResult && runOutput.judgeResult.cases.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {runOutput.judgeResult.cases.map((tc, idx) => (
+                          <button
+                            key={tc.id}
+                            type="button"
+                            onClick={() => setSelectedCaseIdx(idx)}
+                            className={`inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
+                              idx === selectedCaseIdx
+                                ? "border-[var(--brand-fill)] bg-[var(--bg-elevated)] text-[var(--text-ink)]"
+                                : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-1.5 w-1.5 rounded-full ${
+                                tc.passed ? "bg-[var(--status-confirmed)]" : "bg-[var(--status-weak)]"
+                              }`}
+                            />
+                            {tc.id.startsWith("hidden_") ? `Hidden #${idx + 1}` : `Case ${idx + 1}`}
+                          </button>
+                        ))}
+                      </div>
+                      {(() => {
+                        const activeCase =
+                          runOutput.judgeResult?.cases[selectedCaseIdx] ??
+                          runOutput.judgeResult?.cases[0];
+                        if (!activeCase) return null;
+                        return (
+                          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5 space-y-1.5 text-[11.5px]">
+                            <div className="flex items-center justify-between text-[var(--text-muted)]">
+                              <span>
+                                {activeCase.id.startsWith("hidden_")
+                                  ? "Hidden test case"
+                                  : activeCase.id}
+                              </span>
+                              <span
+                                className={
+                                  activeCase.passed
+                                    ? "text-[var(--status-confirmed)] font-semibold"
+                                    : "text-[var(--status-weak)] font-semibold"
+                                }
+                              >
+                                {activeCase.passed ? "PASS" : activeCase.error ? "ERROR" : "WRONG ANSWER"} ·{" "}
+                                {activeCase.ms}ms
+                              </span>
+                            </div>
+                            {!activeCase.id.startsWith("hidden_") ? (
+                              <>
+                                <div>
+                                  <span className="text-[var(--text-muted)]">Input: </span>
+                                  <span className="text-[var(--text-ink)]">
+                                    {JSON.stringify(activeCase.args)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="text-[var(--text-muted)]">Expected: </span>
+                                  <span className="text-[var(--status-confirmed)]">
+                                    {JSON.stringify(activeCase.expected)}
+                                  </span>
+                                </div>
+                                {!activeCase.error && (
+                                  <div>
+                                    <span className="text-[var(--text-muted)]">Actual: </span>
+                                    <span
+                                      className={
+                                        activeCase.passed
+                                          ? "text-[var(--text-ink)]"
+                                          : "text-[var(--status-weak)]"
+                                      }
+                                    >
+                                      {JSON.stringify(activeCase.actual)}
+                                    </span>
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <div className="text-[var(--text-muted)]">
+                                {activeCase.passed
+                                  ? "Hidden edge case passed."
+                                  : "Hidden edge case failed — check boundary conditions, duplicates, and negative/empty inputs."}
+                              </div>
+                            )}
+                            {activeCase.error && (
+                              <pre className="m-0 whitespace-pre-wrap text-[var(--status-weak)]">
+                                {activeCase.error}
+                              </pre>
+                            )}
+                            {activeCase.stdout && (
+                              <pre className="m-0 whitespace-pre-wrap text-[var(--text-muted)]">
+                                stdout: {activeCase.stdout}
+                              </pre>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
+                  {runOutput.judgeResult?.error && (
+                    <pre className="m-0 whitespace-pre-wrap rounded-[6px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] p-2.5 text-[11.5px] text-[var(--status-weak)]">
+                      {runOutput.judgeResult.error}
+                    </pre>
+                  )}
+                  {runOutput.isSubmitRun && runOutput.status === "needs_review" && !showFsrs && (
+                    <div className="flex items-center justify-between gap-2 pt-1 font-sans">
+                      <span className="text-[12px] text-[var(--text-muted)]">
+                        Fix the failing case and resubmit, or record this attempt as a miss.
+                      </span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void handleCommitFsrs(1)}
+                      >
+                        Log miss (Again)
+                      </Button>
+                    </div>
+                  )}
                   {consecutiveMisses >= 2 && plateauReading && !strictMode && (
                     <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 font-sans text-[12px] text-[var(--text-secondary)]">
                       <span>
@@ -1194,8 +1487,8 @@ function TodayStudioInner() {
       <PeakEndModal
         open={peakEndOpen}
         onClose={() => setPeakEndOpen(false)}
-        oddsBefore={Math.max(42, (planToday?.summary?.overallMasteryPct ?? 64) - 2.4)}
-        oddsAfter={planToday?.summary?.overallMasteryPct ?? 66.4}
+        oddsBefore={sessionStartMasteryRef.current ?? planToday?.summary?.overallMasteryPct ?? 0}
+        oddsAfter={planToday?.summary?.overallMasteryPct ?? 0}
         reinforcedCount={Math.max(1, completedCount)}
         onPullBonus={() => void handlePullBonusDrill()}
         pulling={pullingBonus}

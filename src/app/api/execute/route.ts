@@ -1,10 +1,11 @@
-// src/app/api/execute/route.ts — BUG-14: Remote C++20 / Java 21 / Go 1.23 Execution Proxy
+// src/app/api/execute/route.ts — Remote C++ / Java / Go Execution Proxy (Piston v2)
 // Starter returns HTTP 402 (use browser WASM Python/SQL); Pro = 50/day, Elite = 250/day.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { canAccessFeature } from "@/domain/engine/entitlements";
 import {
   getUserEntitlement,
+  refundRemoteRun,
   tryConsumeRemoteRun,
 } from "@/infrastructure/billing/entitlement-service";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
@@ -19,9 +20,9 @@ const ExecuteBodySchema = z
   .strict();
 
 const PISTON_RUNTIMES: Record<"cpp" | "java" | "go", { language: string; version: string; filename: string }> = {
-  cpp: { language: "c++", version: "10.2.0", filename: "main.cpp" },
-  java: { language: "java", version: "15.0.2", filename: "Main.java" },
-  go: { language: "go", version: "1.16.2", filename: "main.go" },
+  cpp: { language: "c++", version: process.env.PISTON_CPP_VERSION ?? "10.2.0", filename: "main.cpp" },
+  java: { language: "java", version: process.env.PISTON_JAVA_VERSION ?? "15.0.2", filename: "Main.java" },
+  go: { language: "go", version: process.env.PISTON_GO_VERSION ?? "1.16.2", filename: "main.go" },
 };
 
 export async function POST(req: Request): Promise<Response> {
@@ -40,7 +41,7 @@ export async function POST(req: Request): Promise<Response> {
         requiredTier: "pro",
         feature: "remote_code_sandbox",
         message:
-          "Remote C++20, Java, and Go execution is included in Cadence Pro (50/day) and Elite (250/day). Starter includes browser WASM Python & SQL.",
+          "Remote C++, Java, and Go execution is included in Cadence Pro (50/day) and Elite (250/day). Starter includes browser WASM Python & SQL.",
         upgradeUrl: "/pricing",
       },
       { status: 402 },
@@ -80,9 +81,11 @@ export async function POST(req: Request): Promise<Response> {
         compile_timeout: 5000,
         run_memory_limit: 268_435_456,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {
+      await refundRemoteRun(ctx.db.orm, auth.session.userId);
       return NextResponse.json(
         { error: "Remote sandbox runner unavailable.", status: res.status },
         { status: 502 },
@@ -108,10 +111,11 @@ export async function POST(req: Request): Promise<Response> {
       limitToday: entitlement.remoteRunsLimit,
     });
   } catch {
+    await refundRemoteRun(ctx.db.orm, auth.session.userId);
     return NextResponse.json(
       {
         error: "Remote sandbox host unreachable. Ensure PISTON_URL is running.",
-        usedToday: quota.usedAfter,
+        usedToday: Math.max(0, quota.usedAfter - 1),
         limitToday: entitlement.remoteRunsLimit,
       },
       { status: 503 },

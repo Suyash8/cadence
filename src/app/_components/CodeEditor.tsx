@@ -23,8 +23,8 @@ export type EditorLanguage = "python" | "cpp" | "java" | "go" | "sql";
 
 const LANGUAGE_LABELS: Record<EditorLanguage, string> = {
   python: "Python 3",
-  cpp: "C++20",
-  java: "Java 21",
+  cpp: "C++",
+  java: "Java",
   go: "Go",
   sql: "PostgreSQL",
 };
@@ -112,6 +112,8 @@ export function CodeEditor({
   onChange,
   onLanguageChange,
   onReset,
+  onRun,
+  onSubmit,
   ariaLabel = "Code editor",
   minHeight = 220,
   showToolbar = true,
@@ -121,6 +123,8 @@ export function CodeEditor({
   onChange: (nextValue: string) => void;
   onLanguageChange?: (nextLang: EditorLanguage) => void;
   onReset?: () => void;
+  onRun?: () => void;
+  onSubmit?: () => void;
   ariaLabel?: string;
   minHeight?: number;
   showToolbar?: boolean;
@@ -131,6 +135,8 @@ export function CodeEditor({
   const ariaCompartmentRef = useRef(new Compartment());
   const themeCompartmentRef = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
+  const onRunRef = useRef(onRun);
+  const onSubmitRef = useRef(onSubmit);
   const valueRef = useRef(value);
   const ariaLabelRef = useRef(ariaLabel);
   const minHeightRef = useRef(minHeight);
@@ -139,6 +145,14 @@ export function CodeEditor({
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
+
+  useEffect(() => {
+    onRunRef.current = onRun;
+  }, [onRun]);
+
+  useEffect(() => {
+    onSubmitRef.current = onSubmit;
+  }, [onSubmit]);
 
   useEffect(() => {
     valueRef.current = value;
@@ -157,7 +171,31 @@ export function CodeEditor({
         bracketMatching(),
         indentOnInput(),
         history(),
-        keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
+        keymap.of([
+          {
+            key: "Mod-Enter",
+            run: () => {
+              if (onRunRef.current) {
+                onRunRef.current();
+                return true;
+              }
+              return false;
+            },
+          },
+          {
+            key: "Mod-Shift-Enter",
+            run: () => {
+              if (onSubmitRef.current) {
+                onSubmitRef.current();
+                return true;
+              }
+              return false;
+            },
+          },
+          indentWithTab,
+          ...defaultKeymap,
+          ...historyKeymap,
+        ]),
         syntaxHighlighting(cadenceHighlightStyle),
         langCompartmentRef.current.of([]),
         themeCompartmentRef.current.of(makeEditorTheme(13, minHeightRef.current)),
