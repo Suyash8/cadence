@@ -40,6 +40,7 @@ export default function SettingsPage() {
   >([]);
   const [busy, setBusy] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
 
   useEffect(() => {
     if (!me) return;
@@ -122,14 +123,22 @@ export default function SettingsPage() {
   }
 
   async function handleConfirmDelete(): Promise<void> {
+    if (!deletePassword) {
+      pushToast({ title: "Enter your password to confirm deletion", tone: "error" });
+      return;
+    }
     setBusy(true);
-    const res = await apiFetch("/api/account", { method: "DELETE" });
+    const res = await apiFetch("/api/account", {
+      method: "DELETE",
+      body: { password: deletePassword },
+    });
     setBusy(false);
-    setDeleteDialogOpen(false);
     if (!res.ok) {
       pushToast({ title: res.error ?? "Could not delete account", tone: "error" });
       return;
     }
+    setDeleteDialogOpen(false);
+    setDeletePassword("");
     setCsrfToken(null);
     clearWorkspace();
     router.replace("/login");
@@ -238,7 +247,7 @@ export default function SettingsPage() {
               id="set-sprint-min"
               type="number"
               min={30}
-              max={360}
+              max={480}
               value={sprintDailyMinutes}
               onChange={(e) => setSprintDailyMinutes(Number(e.target.value))}
               className="cadence-input font-mono-tabular"
@@ -252,7 +261,7 @@ export default function SettingsPage() {
               id="set-maint-min"
               type="number"
               min={15}
-              max={240}
+              max={360}
               value={maintenanceDailyMinutes}
               onChange={(e) => setMaintenanceDailyMinutes(Number(e.target.value))}
               className="cadence-input font-mono-tabular"
@@ -291,7 +300,7 @@ export default function SettingsPage() {
               id="set-roll"
               type="number"
               min={0}
-              max={12}
+              max={23}
               value={rolloverHour}
               onChange={(e) => setRolloverHour(Number(e.target.value))}
               className="cadence-input font-mono-tabular"
@@ -346,7 +355,6 @@ export default function SettingsPage() {
             });
           }}
           className="cadence-pill text-xs px-3 py-1.5 shrink-0"
-          aria-pressed={developerMode}
         >
           {developerMode ? "On" : "Off"}
         </button>
@@ -406,13 +414,32 @@ export default function SettingsPage() {
       <ConfirmDialog
         open={deleteDialogOpen}
         title="Delete your Cadence account?"
-        description="This permanently erases your skill model, practice history, sessions, and custom imported content. This cannot be undone."
+        description="This permanently erases your skill model, practice history, sessions, and custom imported content. Enter your password to confirm."
         confirmLabel="Delete Account"
         destructive
         busy={busy}
+        confirmDisabled={!deletePassword}
         onConfirm={() => void handleConfirmDelete()}
-        onCancel={() => setDeleteDialogOpen(false)}
-      />
+        onCancel={() => {
+          setDeleteDialogOpen(false);
+          setDeletePassword("");
+        }}
+      >
+        <div className="space-y-1.5">
+          <label htmlFor="delete-confirm-password" className="block text-xs font-medium">
+            Confirm password
+          </label>
+          <input
+            id="delete-confirm-password"
+            type="password"
+            autoComplete="current-password"
+            value={deletePassword}
+            onChange={(e) => setDeletePassword(e.target.value)}
+            placeholder="Enter your password"
+            className="cadence-input"
+          />
+        </div>
+      </ConfirmDialog>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Domain } from "@/domain/engine";
-import { jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
+import { authedJsonResponse, enforceApiRateLimit, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const DomainEnum = z.enum(["dsa", "sql", "core_cs"]);
@@ -57,7 +58,7 @@ export async function GET(req: Request): Promise<Response> {
     skippedDomains,
     skipCoding,
   });
-  return jsonResponse(nextStep);
+  return authedJsonResponse(auth, nextStep);
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -78,10 +79,17 @@ export async function POST(req: Request): Promise<Response> {
         responseTimeMs: body.responseTimeMs,
         clientEventId: body.clientEventId,
       });
-      return jsonResponse(result);
+      return authedJsonResponse(auth, result);
     }
 
     if (body.action === "submit_probe") {
+      const limited = await enforceApiRateLimit(
+        ctx,
+        buildApiRateLimitKey("diagnostic_probe", auth.session.userId),
+        20,
+      );
+      if (limited) return limited;
+
       const result = await ctx.runDiagnosticStep.submitCodingProbe({
         userId: auth.session.userId,
         probeId: body.probeId,
@@ -91,7 +99,7 @@ export async function POST(req: Request): Promise<Response> {
         ...(body.elapsedMinutes !== undefined ? { elapsedMinutes: body.elapsedMinutes } : {}),
         ...(body.manualSolved !== undefined ? { manualSolved: body.manualSolved } : {}),
       });
-      return jsonResponse(result);
+      return authedJsonResponse(auth, result);
     }
 
     const result = await ctx.runDiagnosticStep.completeDiagnostic({
@@ -100,11 +108,18 @@ export async function POST(req: Request): Promise<Response> {
       ...(body.skippedDomains !== undefined ? { skippedDomains: body.skippedDomains } : {}),
       ...(body.skipCoding !== undefined ? { skipCoding: body.skipCoding } : {}),
     });
-    return jsonResponse(result);
+    return authedJsonResponse(auth, result);
   } catch (err) {
-    return jsonResponse(
-      { error: err instanceof Error ? err.message : "Diagnostic request failed." },
-      400,
-    );
+    const msg = err instanceof Error ? err.message : "";
+    const isClientError =
+      msg.includes("Unknown") ||
+      msg.includes("cooldown") ||
+      msg.includes("Invalid") ||
+      msg.includes("already");
+    if (isClientError) {
+      return authedJsonResponse(auth, { error: msg }, 400);
+    }
+    console.error("diagnostic POST failed:", err);
+    return authedJsonResponse(auth, { error: "Internal server error." }, 500);
   }
 }

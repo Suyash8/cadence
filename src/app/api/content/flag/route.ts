@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { jsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const FlagItemBodySchema = z
@@ -22,5 +22,5 @@ export async function POST(req: Request): Promise<Response> {
     parsed.data.itemId,
     parsed.data.reason,
   );
-  return jsonResponse({ ok: true, itemId: parsed.data.itemId });
+  return authedJsonResponse(auth, { ok: true, itemId: parsed.data.itemId });
 }

@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, lt, lte, sql } from "drizzle-orm";
 import type { CadenceDb } from "../db/client";
 import { rateLimitCounters } from "../db/schema";
 
@@ -24,6 +24,10 @@ export function buildLoginEmailRateLimitKey(email: string): string {
 
 export function buildSignupRateLimitKey(ip: string): string {
   return `signup:${ip.trim()}`;
+}
+
+export function buildApiRateLimitKey(scope: string, userId: string): string {
+  return `api:${scope}:${userId}`;
 }
 
 export class PostgresRateLimiter {
@@ -88,6 +92,7 @@ export class PostgresRateLimiter {
         set: {
           failures: sql`CASE WHEN ${rateLimitCounters.windowStartMs} <= ${windowCutoff} THEN 1 ELSE ${rateLimitCounters.failures} + 1 END`,
           windowStartMs: sql`CASE WHEN ${rateLimitCounters.windowStartMs} <= ${windowCutoff} THEN ${nowMs} ELSE ${rateLimitCounters.windowStartMs} END`,
+          blockedUntilMs: sql`CASE WHEN ${rateLimitCounters.windowStartMs} <= ${windowCutoff} THEN 0 ELSE ${rateLimitCounters.blockedUntilMs} END`,
           updatedAt: nowMs,
         },
       })
@@ -125,5 +130,14 @@ export class PostgresRateLimiter {
 
   async reset(key: string): Promise<void> {
     await this.db.orm.delete(rateLimitCounters).where(eq(rateLimitCounters.key, key));
+  }
+
+  async pruneExpired(nowMs: number): Promise<void> {
+    const cutoff = nowMs - RATE_LIMIT_WINDOW_MS * 2;
+    await this.db.orm
+      .delete(rateLimitCounters)
+      .where(
+        and(lt(rateLimitCounters.updatedAt, cutoff), lte(rateLimitCounters.blockedUntilMs, nowMs)),
+      );
   }
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { reconstructTimerSessionFromEvents } from "@/application";
-import { jsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const TimerPhasePostSchema = z
@@ -26,7 +26,7 @@ export async function GET(req: Request): Promise<Response> {
     if (sessionId) {
       const [session, events] = await Promise.all([
         repos.timer.getSession(auth.session.userId, sessionId),
-        repos.telemetry.listEvents(auth.session.userId),
+        repos.telemetry.listEventsByType(auth.session.userId, "timer_phase"),
       ]);
       const reconstructed = reconstructTimerSessionFromEvents(
         auth.session.userId,
@@ -34,13 +34,13 @@ export async function GET(req: Request): Promise<Response> {
         events,
       );
       if (!session && !reconstructed) {
-        return jsonResponse({ error: "Timer session not found." }, 404);
+        return authedJsonResponse(auth, { error: "Timer session not found." }, 404);
       }
-      return jsonResponse({ session: session ?? reconstructed, reconstructed });
+      return authedJsonResponse(auth, { session: session ?? reconstructed, reconstructed });
     }
 
     const active = await repos.timer.listActiveSessions(auth.session.userId);
-    return jsonResponse({ sessions: active });
+    return authedJsonResponse(auth, { sessions: active });
   });
 }
 
@@ -63,5 +63,5 @@ export async function POST(req: Request): Promise<Response> {
     ...(b.clientTimestampMs !== undefined ? { clientTimestampMs: b.clientTimestampMs } : {}),
   });
 
-  return jsonResponse(result);
+  return authedJsonResponse(auth, result);
 }

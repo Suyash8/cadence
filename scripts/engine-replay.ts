@@ -24,7 +24,13 @@ async function main(): Promise<void> {
 
   const dagPath = path.join(process.cwd(), "content", "skill-dag.json");
   const dag = JSON.parse(fs.readFileSync(dagPath, "utf8")) as SkillDag;
-  const db = createPostgresDb(databaseUrl);
+  const rejectRaw = process.env["DATABASE_SSL_REJECT_UNAUTHORIZED"];
+  const sslRejectUnauthorized =
+    rejectRaw === "true" ? true : rejectRaw === "false" ? false : undefined;
+  const db = createPostgresDb(databaseUrl, {
+    sslCa: process.env["DATABASE_SSL_CA"] ?? "",
+    ...(sslRejectUnauthorized !== undefined ? { sslRejectUnauthorized } : {}),
+  });
 
   try {
     const proj = await replayUserFromEvents(db, userId, dag);

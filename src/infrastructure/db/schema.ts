@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   doublePrecision,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -42,27 +43,38 @@ export const users = pgTable("users", {
   updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
 
-export const sessions = pgTable("sessions", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  tokenHash: text("token_hash").notNull().unique(),
-  csrfToken: text("csrf_token").notNull(),
-  createdAt: bigint("created_at", { mode: "number" }).notNull(),
-  lastSeenAt: bigint("last_seen_at", { mode: "number" }).notNull(),
-  expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
-  absoluteExpiresAt: bigint("absolute_expires_at", { mode: "number" }).notNull(),
-  revokedAt: bigint("revoked_at", { mode: "number" }),
-});
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    csrfToken: text("csrf_token").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    lastSeenAt: bigint("last_seen_at", { mode: "number" }).notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    absoluteExpiresAt: bigint("absolute_expires_at", { mode: "number" }).notNull(),
+    revokedAt: bigint("revoked_at", { mode: "number" }),
+  },
+  (t) => [
+    index("sessions_user_id_idx").on(t.userId),
+    index("sessions_expires_at_idx").on(t.expiresAt),
+  ],
+);
 
-export const rateLimitCounters = pgTable("rate_limit_counters", {
-  key: text("key").primaryKey(),
-  failures: integer("failures").notNull().default(0),
-  windowStartMs: bigint("window_start_ms", { mode: "number" }).notNull(),
-  blockedUntilMs: bigint("blocked_until_ms", { mode: "number" }).notNull().default(0),
-  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
-});
+export const rateLimitCounters = pgTable(
+  "rate_limit_counters",
+  {
+    key: text("key").primaryKey(),
+    failures: integer("failures").notNull().default(0),
+    windowStartMs: bigint("window_start_ms", { mode: "number" }).notNull(),
+    blockedUntilMs: bigint("blocked_until_ms", { mode: "number" }).notNull().default(0),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("rate_limit_counters_updated_at_idx").on(t.updatedAt)],
+);
 
 export const telemetryEvents = pgTable(
   "telemetry_events",
@@ -82,6 +94,7 @@ export const telemetryEvents = pgTable(
   (t) => [
     uniqueIndex("telemetry_user_seq_idx").on(t.userId, t.eventSeq),
     uniqueIndex("telemetry_user_client_id_idx").on(t.userId, t.clientEventId),
+    index("telemetry_user_type_idx").on(t.userId, t.eventType),
   ],
 );
 
@@ -128,7 +141,10 @@ export const itemState = pgTable(
     lastReviewMs: bigint("last_review_ms", { mode: "number" }),
     dueMs: bigint("due_ms", { mode: "number" }).notNull(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.itemId] })],
+  (t) => [
+    primaryKey({ columns: [t.userId, t.itemId] }),
+    index("item_state_user_due_idx").on(t.userId, t.dueMs),
+  ],
 );
 
 export const planDays = pgTable(
@@ -195,18 +211,22 @@ export const engineDecisions = pgTable(
   (t) => [uniqueIndex("engine_decisions_user_seq_uidx").on(t.userId, t.seq)],
 );
 
-export const bridgeRequests = pgTable("bridge_requests", {
-  promptId: text("prompt_id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  trigger: text("trigger").notNull(),
-  scope: text("scope").notNull(),
-  status: text("status").$type<"open" | "imported" | "dismissed">().notNull(),
-  createdAt: bigint("created_at", { mode: "number" }).notNull(),
-  expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
-  dismissedAt: bigint("dismissed_at", { mode: "number" }),
-});
+export const bridgeRequests = pgTable(
+  "bridge_requests",
+  {
+    promptId: text("prompt_id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    trigger: text("trigger").notNull(),
+    scope: text("scope").notNull(),
+    status: text("status").$type<"open" | "imported" | "dismissed">().notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    dismissedAt: bigint("dismissed_at", { mode: "number" }),
+  },
+  (t) => [index("bridge_requests_user_idx").on(t.userId)],
+);
 
 export const userContentNodes = pgTable(
   "user_content_nodes",
@@ -287,19 +307,26 @@ export const flaggedItems = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.itemId] })],
 );
 
-export const timerSessions = pgTable("timer_sessions", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  itemId: text("item_id").notNull(),
-  currentPhase: text("current_phase").$type<"think" | "code" | "debug" | "done">().notNull(),
-  phaseStartedAt: bigint("phase_started_at", { mode: "number" }).notNull(),
-  pausedAt: bigint("paused_at", { mode: "number" }),
-  accumulatedThinkMs: integer("accumulated_think_ms").notNull().default(0),
-  accumulatedCodeMs: integer("accumulated_code_ms").notNull().default(0),
-  accumulatedDebugMs: integer("accumulated_debug_ms").notNull().default(0),
-  lastActivityAt: bigint("last_activity_at", { mode: "number" }).notNull(),
-  idleGapCount: integer("idle_gap_count").notNull().default(0),
-  completedAt: bigint("completed_at", { mode: "number" }),
-});
+export const timerSessions = pgTable(
+  "timer_sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    currentPhase: text("current_phase").$type<"think" | "code" | "debug" | "done">().notNull(),
+    phaseStartedAt: bigint("phase_started_at", { mode: "number" }).notNull(),
+    pausedAt: bigint("paused_at", { mode: "number" }),
+    accumulatedThinkMs: integer("accumulated_think_ms").notNull().default(0),
+    accumulatedCodeMs: integer("accumulated_code_ms").notNull().default(0),
+    accumulatedDebugMs: integer("accumulated_debug_ms").notNull().default(0),
+    lastActivityAt: bigint("last_activity_at", { mode: "number" }).notNull(),
+    idleGapCount: integer("idle_gap_count").notNull().default(0),
+    completedAt: bigint("completed_at", { mode: "number" }),
+  },
+  (t) => [
+    index("timer_sessions_user_id_idx").on(t.userId, t.id),
+    index("timer_sessions_user_item_idx").on(t.userId, t.itemId),
+  ],
+);

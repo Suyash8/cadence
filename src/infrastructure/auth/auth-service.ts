@@ -6,7 +6,7 @@ import type { CadenceDb } from "../db/client";
 import { users } from "../db/schema";
 import { createPostgresRepositories } from "../repositories/postgres-repositories";
 import { constantTimeEqual } from "./csrf";
-import { hashPassword, verifyDummyPassword, verifyPassword } from "./password";
+import { MAX_PASSWORD_LENGTH, hashPassword, verifyDummyPassword, verifyPassword } from "./password";
 import {
   RATE_LIMIT_EMAIL_MAX_FAILURES,
   RATE_LIMIT_SIGNUP_MAX_ATTEMPTS,
@@ -89,7 +89,9 @@ export async function signupUser(
   }
 
   const normalizedEmail = input.email.trim().toLowerCase();
-  if (!normalizedEmail.includes("@") || input.password.length < 8) {
+  const emailValid =
+    normalizedEmail.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+  if (!emailValid || input.password.length < 8 || input.password.length > MAX_PASSWORD_LENGTH) {
     return { ok: false, status: 400, error: "Invalid signup details." };
   }
 
@@ -115,49 +117,61 @@ export async function signupUser(
   const initialState = createInitialEngineState(dag, config, { nowMs: () => nowMs });
   const repos = createPostgresRepositories(db);
 
-  const createdSession = await db.withTransaction(async (tx) => {
-    await tx.insert(users).values({
-      id: userId,
-      email: normalizedEmail,
-      passwordHash,
-      targetLanguage: config.target_language,
-      trackId: config.track_id,
-      loopProfileId: "standard-swe-loop",
-      sprintDays: config.sprint_days,
-      sprintDailyMinutes: config.sprint_daily_minutes,
-      maintenanceDailyMinutes: config.maintenance_daily_minutes,
-      timezone: config.timezone,
-      rolloverHour: config.rollover_hour,
-      leetcodeUsername: null,
-      onboardingCompleted: false,
-      createdAt: nowMs,
-      updatedAt: nowMs,
-    });
-
-    await repos.skills.upsertSkills(userId, Object.values(initialState.skills), tx);
-    await repos.snapshot.upsertSnapshot(
-      userId,
-      {
-        userId,
-        stateVersion: initialState.state_version,
-        engineVersion: initialState.engine_version,
-        consecutiveSlips: initialState.consecutive_slips,
-        throttlePercent: initialState.throttle_percent,
-        sprintDayCounter: initialState.sprint_day_counter,
-        lastActiveLocalDate: initialState.last_active_local_date,
-        carryOver: initialState.carry_over_items,
-        probeQueue: initialState.probe_queue,
-        pairProbeTimestamps: initialState.pair_probe_timestamps,
-        subskillProbeTimestamps: initialState.subskill_probe_timestamps,
-        dailyProbeCounts: initialState.daily_probe_counts,
-        planHints: initialState.plan_hints,
+  let createdSession: CreatedSession;
+  try {
+    createdSession = await db.withTransaction(async (tx) => {
+      await tx.insert(users).values({
+        id: userId,
+        email: normalizedEmail,
+        passwordHash,
+        targetLanguage: config.target_language,
+        trackId: config.track_id,
+        loopProfileId: "standard-swe-loop",
+        sprintDays: config.sprint_days,
+        sprintDailyMinutes: config.sprint_daily_minutes,
+        maintenanceDailyMinutes: config.maintenance_daily_minutes,
+        timezone: config.timezone,
+        rolloverHour: config.rollover_hour,
+        leetcodeUsername: null,
+        onboardingCompleted: false,
+        createdAt: nowMs,
         updatedAt: nowMs,
-      },
-      tx,
-    );
+      });
 
-    return createSession(db, userId, normalizedEmail, nowMs, tx);
-  });
+      await repos.skills.upsertSkills(userId, Object.values(initialState.skills), tx);
+      await repos.snapshot.upsertSnapshot(
+        userId,
+        {
+          userId,
+          stateVersion: initialState.state_version,
+          engineVersion: initialState.engine_version,
+          consecutiveSlips: initialState.consecutive_slips,
+          throttlePercent: initialState.throttle_percent,
+          sprintDayCounter: initialState.sprint_day_counter,
+          lastActiveLocalDate: initialState.last_active_local_date,
+          carryOver: initialState.carry_over_items,
+          probeQueue: initialState.probe_queue,
+          pairProbeTimestamps: initialState.pair_probe_timestamps,
+          subskillProbeTimestamps: initialState.subskill_probe_timestamps,
+          dailyProbeCounts: initialState.daily_probe_counts,
+          planHints: initialState.plan_hints,
+          updatedAt: nowMs,
+        },
+        tx,
+      );
+
+      return createSession(db, userId, normalizedEmail, nowMs, tx);
+    });
+  } catch (err) {
+    const pgErr = err as { code?: string; cause?: { code?: string } };
+    if (pgErr?.code === "23505" || pgErr?.cause?.code === "23505") {
+      if (signupKey) {
+        await rateLimiter.recordFailure(signupKey, nowMs, RATE_LIMIT_SIGNUP_MAX_ATTEMPTS);
+      }
+      return { ok: false, status: 409, error: "Unable to create account with provided details." };
+    }
+    throw err;
+  }
 
   if (signupKey) {
     await rateLimiter.recordFailure(signupKey, nowMs, RATE_LIMIT_SIGNUP_MAX_ATTEMPTS);
@@ -186,6 +200,14 @@ export async function loginUser(
       error: "Too many login attempts. Please wait and try again.",
       retryAfterSeconds: Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds),
     };
+  }
+
+  if (input.password.length > MAX_PASSWORD_LENGTH) {
+    await Promise.all([
+      rateLimiter.recordFailure(ipEmailKey, nowMs),
+      rateLimiter.recordFailure(emailOnlyKey, nowMs, RATE_LIMIT_EMAIL_MAX_FAILURES),
+    ]);
+    return { ok: false, status: 401, error: "Invalid email or password." };
   }
 
   const rows = await db.orm.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);

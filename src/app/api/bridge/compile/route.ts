@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { jsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
+import {
+  authedJsonResponse,
+  enforceApiRateLimit,
+  parseJsonBody,
+  requireAuth,
+} from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const CompileBridgeBodySchema = z
@@ -23,6 +29,13 @@ export async function POST(req: Request): Promise<Response> {
   const auth = await requireAuth(req, ctx, { mutate: true });
   if (!auth.ok) return auth.response;
 
+  const limited = await enforceApiRateLimit(
+    ctx,
+    buildApiRateLimitKey("bridge_compile", auth.session.userId),
+    30,
+  );
+  if (limited) return limited;
+
   const parsed = await parseJsonBody(req, CompileBridgeBodySchema);
   if (!parsed.ok) return parsed.response;
 
@@ -34,11 +47,15 @@ export async function POST(req: Request): Promise<Response> {
       ...(b.scope !== undefined ? { scope: b.scope } : {}),
       ...(b.topicQuery !== undefined ? { topicQuery: b.topicQuery } : {}),
     });
-    return jsonResponse(compiled);
+    return authedJsonResponse(auth, compiled);
   } catch (err) {
-    return jsonResponse(
-      { error: err instanceof Error ? err.message : "Failed to compile bridge prompt." },
-      400,
-    );
+    const msg = err instanceof Error ? err.message : "";
+    const isClientError =
+      msg.includes("Unknown") || msg.includes("Invalid") || msg.includes("required");
+    if (isClientError) {
+      return authedJsonResponse(auth, { error: msg }, 400);
+    }
+    console.error("bridge/compile failed:", err);
+    return authedJsonResponse(auth, { error: "Internal server error." }, 500);
   }
 }

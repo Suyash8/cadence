@@ -174,6 +174,10 @@ export interface TxRepositories {
       input: AppendTelemetryInput,
     ): Promise<{ event: TelemetryEventRecord; duplicate: boolean }>;
     listEvents(userId: string): Promise<TelemetryEventRecord[]>;
+    listEventsByType(
+      userId: string,
+      eventType: TelemetryEventType,
+    ): Promise<TelemetryEventRecord[]>;
     getEventByClientId(userId: string, clientEventId: string): Promise<TelemetryEventRecord | null>;
   };
   skills: {

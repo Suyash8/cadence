@@ -279,6 +279,19 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
       return rows.map(mapTelemetryRow);
     },
 
+    async listEventsByType(
+      userId: string,
+      eventType: TelemetryEventType,
+      tx?: DrizzleDb,
+    ): Promise<TelemetryEventRecord[]> {
+      const rows = await executor(tx)
+        .select()
+        .from(telemetryEvents)
+        .where(and(eq(telemetryEvents.userId, userId), eq(telemetryEvents.eventType, eventType)))
+        .orderBy(asc(telemetryEvents.eventSeq));
+      return rows.map(mapTelemetryRow);
+    },
+
     async getEventByClientId(
       userId: string,
       clientEventId: string,
@@ -489,8 +502,26 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
     ): Promise<void> {
       const exec = executor(tx);
       await exec.delete(planDays).where(eq(planDays.userId, userId));
-      for (const p of list) {
-        await plans.upsertPlanDay(userId, p, exec);
+      const BATCH_SIZE = 500;
+      for (let i = 0; i < list.length; i += BATCH_SIZE) {
+        const chunk = list.slice(i, i + BATCH_SIZE).map((plan) => ({
+          userId,
+          localDate: plan.local_date,
+          dayNumber: plan.day_number,
+          phase: plan.phase,
+          plannedMinutes: plan.planned_minutes,
+          completedMinutes: plan.completed_minutes,
+          throttlePercent: plan.throttle_percent,
+          isRecoveryDay: plan.is_recovery_day,
+          blocksJson: plan.blocks,
+          itemsJson: plan.items,
+          closed: plan.closed,
+          slipped: plan.slipped,
+          pullForwardCount: plan.pull_forward_count,
+        }));
+        if (chunk.length > 0) {
+          await exec.insert(planDays).values(chunk);
+        }
       }
     },
   };
@@ -562,9 +593,9 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
         .from(engineDecisions)
         .where(eq(engineDecisions.userId, userId));
       let seq = Number(maxRes[0]?.maxSeq ?? 0);
-      for (const d of list) {
+      const rows = list.map((d) => {
         seq += 1;
-        await exec.insert(engineDecisions).values({
+        return {
           id: crypto.randomUUID(),
           userId,
           seq,
@@ -575,7 +606,14 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
           actionTaken: d.action_taken,
           explanation: d.explanation,
           engineVersion: d.engine_version,
-        });
+        };
+      });
+      const BATCH_SIZE = 500;
+      for (let i = 0; i < rows.length; i += BATCH_SIZE) {
+        const chunk = rows.slice(i, i + BATCH_SIZE);
+        if (chunk.length > 0) {
+          await exec.insert(engineDecisions).values(chunk);
+        }
       }
     },
 
@@ -725,63 +763,76 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
       tx?: DrizzleDb,
     ): Promise<void> {
       const exec = executor(tx);
-      for (const n of bundle.nodes) {
-        await exec
-          .insert(userContentNodes)
-          .values({
-            userId,
-            nodeId: n.id,
-            name: n.name,
-            domain: n.domain,
-            category: n.category,
-            prerequisites: n.prerequisites,
-            aliases: n.aliases,
-            createdAt: nowMs,
-          })
-          .onConflictDoNothing();
+      const BATCH_SIZE = 500;
+      if (bundle.nodes.length > 0) {
+        const nodeRows = bundle.nodes.map((n) => ({
+          userId,
+          nodeId: n.id,
+          name: n.name,
+          domain: n.domain,
+          category: n.category,
+          prerequisites: n.prerequisites,
+          aliases: n.aliases,
+          createdAt: nowMs,
+        }));
+        for (let i = 0; i < nodeRows.length; i += BATCH_SIZE) {
+          await exec
+            .insert(userContentNodes)
+            .values(nodeRows.slice(i, i + BATCH_SIZE))
+            .onConflictDoNothing();
+        }
       }
-      for (const e of bundle.edges) {
-        await exec
-          .insert(userContentEdges)
-          .values({
-            userId,
-            fromPrereqId: e.from_prereq_id,
-            toNodeId: e.to_node_id,
-            createdAt: nowMs,
-          })
-          .onConflictDoNothing();
+      if (bundle.edges.length > 0) {
+        const edgeRows = bundle.edges.map((e) => ({
+          userId,
+          fromPrereqId: e.from_prereq_id,
+          toNodeId: e.to_node_id,
+          createdAt: nowMs,
+        }));
+        for (let i = 0; i < edgeRows.length; i += BATCH_SIZE) {
+          await exec
+            .insert(userContentEdges)
+            .values(edgeRows.slice(i, i + BATCH_SIZE))
+            .onConflictDoNothing();
+        }
       }
-      for (const it of bundle.items) {
-        await exec
-          .insert(userContentItems)
-          .values({
-            userId,
-            itemId: it.id,
-            domain: it.domain,
-            title: it.title,
-            url: it.url ?? null,
-            subskills: it.subskills,
-            archetype: it.archetype,
-            difficultyElo: it.difficulty_elo,
-            parMinutes: it.par_minutes,
-            tags: it.tags,
-            notes: it.notes ?? null,
-            createdAt: nowMs,
-          })
-          .onConflictDoNothing();
+      if (bundle.items.length > 0) {
+        const itemRows = bundle.items.map((it) => ({
+          userId,
+          itemId: it.id,
+          domain: it.domain,
+          title: it.title,
+          url: it.url ?? null,
+          subskills: it.subskills,
+          archetype: it.archetype,
+          difficultyElo: it.difficulty_elo,
+          parMinutes: it.par_minutes,
+          tags: it.tags,
+          notes: it.notes ?? null,
+          createdAt: nowMs,
+        }));
+        for (let i = 0; i < itemRows.length; i += BATCH_SIZE) {
+          await exec
+            .insert(userContentItems)
+            .values(itemRows.slice(i, i + BATCH_SIZE))
+            .onConflictDoNothing();
+        }
       }
-      for (const c of bundle.cards) {
-        await exec
-          .insert(userContentCards)
-          .values({
-            userId,
-            cardId: c.id,
-            subskillId: c.subskill_id,
-            prompt: c.prompt,
-            answer: c.answer,
-            createdAt: nowMs,
-          })
-          .onConflictDoNothing();
+      if (bundle.cards.length > 0) {
+        const cardRows = bundle.cards.map((c) => ({
+          userId,
+          cardId: c.id,
+          subskillId: c.subskill_id,
+          prompt: c.prompt,
+          answer: c.answer,
+          createdAt: nowMs,
+        }));
+        for (let i = 0; i < cardRows.length; i += BATCH_SIZE) {
+          await exec
+            .insert(userContentCards)
+            .values(cardRows.slice(i, i + BATCH_SIZE))
+            .onConflictDoNothing();
+        }
       }
       const claimed = await exec
         .update(bridgeRequests)

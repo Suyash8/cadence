@@ -34,7 +34,19 @@ const EnvSchema = z
     JUDGE0_URL: z
       .string()
       .default("")
-      .transform((s) => s.trim()),
+      .transform((s) => s.trim())
+      .refine(
+        (s) => {
+          if (s === "") return true;
+          try {
+            const parsed = new URL(s);
+            return parsed.protocol === "http:" || parsed.protocol === "https:";
+          } catch {
+            return false;
+          }
+        },
+        { message: "JUDGE0_URL must be an empty string or a valid http(s) URL." },
+      ),
     BRIDGE_ALLOWED_HOSTS: z
       .string()
       .default("leetcode.com,neetcode.io,postgresql.org,en.cppreference.com,docs.python.org,go.dev")
@@ -44,14 +56,6 @@ const EnvSchema = z
           .map((s) => s.trim().toLowerCase())
           .filter((s) => s.length > 0),
       ),
-    SMTP_HOST: z.string().default(""),
-    SMTP_PORT: z.preprocess(
-      (v) => (v === "" ? undefined : v),
-      z.coerce.number().int().positive().max(65535).default(587),
-    ),
-    SMTP_USER: z.string().default(""),
-    SMTP_PASS: z.string().default(""),
-    SMTP_FROM: z.string().default(""),
   })
   .superRefine((env, ctx) => {
     const isHttpsApp = env.APP_URL.startsWith("https://");

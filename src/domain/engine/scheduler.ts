@@ -156,6 +156,10 @@ export function buildDailyPlan(
   const autoRecovery = gapDays >= SCHEDULER_CONSTANTS.GAP_RECOVERY_IDLE_DAYS + 1;
   const isRecoveryDay = options.is_recovery_day ?? autoRecovery;
   const recoveryFactor = isRecoveryDay ? SCHEDULER_CONSTANTS.RECOVERY_LOAD_FACTOR : 1.0;
+  const mandatoryBlockSet =
+    options.mandatory_blocks && options.mandatory_blocks.length > 0
+      ? new Set<PlanBlockType>(options.mandatory_blocks)
+      : null;
 
   const totalBudget = Math.max(15, Math.floor(baseMinutes * throttleFactor * recoveryFactor));
   const blockBudgets: Record<PlanBlockType, number> = {
@@ -418,6 +422,16 @@ export function buildDailyPlan(
     }
   }
 
+  const finalItems = mandatoryBlockSet
+    ? placedItems.map((it) => (mandatoryBlockSet.has(it.block) ? { ...it, mandatory: true } : it))
+    : placedItems;
+  if (mandatoryBlockSet) {
+    finalItems.sort(
+      (a, b) =>
+        Number(mandatoryBlockSet.has(b.block)) - Number(mandatoryBlockSet.has(a.block)) || 0,
+    );
+  }
+
   const plan: PlanDay = {
     local_date: localDate,
     day_number: dayNumber,
@@ -427,7 +441,7 @@ export function buildDailyPlan(
     throttle_percent: next.throttle_percent,
     is_recovery_day: isRecoveryDay,
     blocks: blockBudgets,
-    items: placedItems,
+    items: finalItems,
     closed: false,
     slipped: false,
     pull_forward_count: 0,

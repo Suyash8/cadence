@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, lte, or } from "drizzle-orm";
 import crypto from "node:crypto";
 import type { CadenceDb, DrizzleDb } from "../db/client";
 import { sessions, users } from "../db/schema";
@@ -92,6 +92,8 @@ export async function createSession(
   };
 }
 
+export const SESSION_SLIDE_THROTTLE_MS = 5 * 60 * 1000;
+
 export async function validateAndSlideSession(
   db: CadenceDb,
   rawToken: string,
@@ -118,6 +120,19 @@ export async function validateAndSlideSession(
     return null;
   }
 
+  if (nowMs - s.lastSeenAt < SESSION_SLIDE_THROTTLE_MS) {
+    return {
+      id: s.id,
+      userId: s.userId,
+      email: row.email,
+      csrfToken: s.csrfToken,
+      createdAt: s.createdAt,
+      lastSeenAt: s.lastSeenAt,
+      expiresAt: s.expiresAt,
+      absoluteExpiresAt: s.absoluteExpiresAt,
+    };
+  }
+
   const nextExpiresAt = Math.min(nowMs + SESSION_SLIDING_TTL_MS, s.absoluteExpiresAt);
   await db.orm
     .update(sessions)
@@ -137,6 +152,12 @@ export async function validateAndSlideSession(
     expiresAt: nextExpiresAt,
     absoluteExpiresAt: s.absoluteExpiresAt,
   };
+}
+
+export async function pruneExpiredSessions(db: CadenceDb, nowMs: number): Promise<void> {
+  await db.orm
+    .delete(sessions)
+    .where(or(lte(sessions.expiresAt, nowMs), lte(sessions.absoluteExpiresAt, nowMs)));
 }
 
 export async function revokeSession(

@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { revokeAllUserSessions, revokeSession } from "@/infrastructure/auth/session";
-import {
-  buildExpiredSessionCookie,
-  jsonResponse,
-  parseJsonBody,
-  requireAuth,
-} from "../../_lib/http";
+import { buildExpiredSessionCookie, jsonResponse, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const LogoutBodySchema = z
@@ -20,10 +15,24 @@ export async function POST(req: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
 
   let revokeAll = false;
-  const contentLength = req.headers.get("content-length");
-  if (contentLength !== "0" && req.body !== null) {
-    const parsed = await parseJsonBody(req, LogoutBodySchema);
-    if (!parsed.ok) return parsed.response;
+  const rawText = await req.text();
+  if (rawText.trim().length > 0) {
+    let rawJson: unknown;
+    try {
+      rawJson = JSON.parse(rawText);
+    } catch {
+      return jsonResponse({ error: "Invalid JSON request body." }, 400);
+    }
+    const parsed = LogoutBodySchema.safeParse(rawJson);
+    if (!parsed.success) {
+      return jsonResponse(
+        {
+          error: "Validation failed.",
+          issues: parsed.error.issues.map((i) => `${i.path.join(".") || "$"}: ${i.message}`),
+        },
+        400,
+      );
+    }
     revokeAll = Boolean(parsed.data.revokeAll);
   }
 

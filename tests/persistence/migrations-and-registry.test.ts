@@ -125,19 +125,28 @@ describe("PGlite migrations, persistence across restart & userId registry enforc
     },
   );
 
-  it("parses empty SMTP_PORT safely and enforces COOKIE_SECURE defaults on HTTPS production", () => {
+  it("validates JUDGE0_URL, numeric env defaults, and enforces COOKIE_SECURE on HTTPS production", () => {
     const parsedHttps = parseEnv({
       NODE_ENV: "production",
       DATABASE_URL: "postgres://u:p@localhost:5432/db",
       APP_URL: "https://cadence.example.com",
-      SMTP_PORT: "",
       PG_POOL_MAX: "",
       TRUSTED_PROXY_HOPS: "",
+      JUDGE0_URL: "https://judge0.example.com",
     });
-    expect(parsedHttps.SMTP_PORT).toBe(587);
+    expect(parsedHttps.JUDGE0_URL).toBe("https://judge0.example.com");
     expect(parsedHttps.PG_POOL_MAX).toBe(10);
     expect(parsedHttps.TRUSTED_PROXY_HOPS).toBe(0);
     expect(parsedHttps.COOKIE_SECURE).toBe(true);
+
+    expect(() =>
+      parseEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgres://u:p@localhost:5432/db",
+        APP_URL: "https://cadence.example.com",
+        JUDGE0_URL: "javascript:alert(1)",
+      }),
+    ).toThrow(/JUDGE0_URL/);
 
     expect(() =>
       parseEnv({

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { applyBundleImportToState, markPlanItemCompleted } from "@/application/state-helpers";
 import {
   applyAttempt,
@@ -202,6 +203,7 @@ export function applyTelemetryEventToState(
           p.attempt.item_id,
           p.local_date,
           p.attempt.is_probe_attempt,
+          p.attempt.subskills,
         );
       }
       return next;
@@ -266,6 +268,7 @@ export async function replayUserFromEvents(
   const repos = createPostgresRepositories(db);
 
   return db.withTransaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`);
     const profile = await repos.userData.getProfile(userId, tx);
     if (!profile) {
       throw new Error(`User "${userId}" not found.`);
