@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from "@/infrastructure/auth/password";
 import { z } from "zod";
 import { signupUser } from "@/infrastructure/auth/auth-service";
 import { formatSessionCookie } from "@/infrastructure/auth/session";
@@ -16,7 +17,7 @@ function isValidTimeZone(tz: string): boolean {
 const SignupBodySchema = z
   .object({
     email: z.string().email(),
-    password: z.string().min(8).max(200),
+    password: z.string().min(MIN_PASSWORD_LENGTH).max(200),
     inviteCode: z.string().min(1).optional(),
     timezone: z
       .string()

@@ -657,6 +657,8 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   }, [router]);
 
   const handleNeedsOnboarding = useCallback(() => {
+    // Export, delete and billing stay reachable before onboarding is finished.
+    if (window.location.pathname.startsWith("/settings")) return;
     router.replace("/onboarding");
   }, [router]);
 

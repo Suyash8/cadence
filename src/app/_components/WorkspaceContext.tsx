@@ -16,7 +16,7 @@ import {
   reportCatalogCacheMiss,
   writeCatalogCache,
 } from "@/lib/ux/catalog-cache";
-import { apiFetch, setCsrfToken } from "./api-client";
+import { apiFetch, setCsrfToken, SESSION_EXPIRED_EVENT } from "./api-client";
 import type { SqlDrillSpec } from "./sql-runner-utils";
 
 export interface AuthMeResponse {
@@ -207,6 +207,25 @@ export interface BootstrapResponse extends AuthMeResponse {
   catalogVersion?: string;
 }
 
+const DRAFT_PREFIXES = ["cadence-code:", "cadence-notes:"];
+const DRAFT_OWNER_KEY = "cadence-draft-owner";
+
+/** Drafts are kept per browser, so they are dropped when a different account signs in. */
+function purgeOtherUsersDrafts(userId: string): void {
+  try {
+    const owner = window.localStorage.getItem(DRAFT_OWNER_KEY);
+    if (owner && owner !== userId) {
+      for (let i = window.localStorage.length - 1; i >= 0; i--) {
+        const k = window.localStorage.key(i);
+        if (k && DRAFT_PREFIXES.some((p) => k.startsWith(p))) window.localStorage.removeItem(k);
+      }
+    }
+    window.localStorage.setItem(DRAFT_OWNER_KEY, userId);
+  } catch {
+    // Storage is optional.
+  }
+}
+
 interface WorkspaceContextValue {
   me: AuthMeResponse | null;
   bootstrapMeta: Pick<
@@ -268,6 +287,13 @@ export function WorkspaceProvider({
   const [me, setMe] = useState<AuthMeResponse | null>(null);
   const [bootstrapMeta, setBootstrapMeta] = useState<WorkspaceContextValue["bootstrapMeta"]>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onExpired = () => authFailRef.current();
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
   const [catalog, setCatalog] = useState<CatalogPayload | null>(null);
   const [planToday, setPlanToday] = useState<PlanTodayResponse | null>(null);
   const [planLoading, setPlanLoading] = useState(false);
@@ -304,6 +330,12 @@ export function WorkspaceProvider({
   const refreshMe = useCallback(async (): Promise<BootstrapResponse | null> => {
     // Single-roundtrip CQRS bootstrap hydration (< 35ms P95) replacing legacy /api/auth/me waterfall
     const res = await apiFetch<BootstrapResponse>("/api/bootstrap");
+    // Only a 401 means signed out. A server error or a dropped connection must not look like one.
+    if (!res.ok && res.status !== 401) {
+      setLoadError(res.error ?? "Couldn't load your workspace.");
+      setAuthLoading(false);
+      return null;
+    }
     if (!res.ok || !res.data || !res.data.profile) {
       setMe(null);
       setBootstrapMeta(null);
@@ -311,6 +343,8 @@ export function WorkspaceProvider({
       authFailRef.current();
       return null;
     }
+    setLoadError(null);
+    purgeOtherUsersDrafts(res.data.userId);
     setCsrfToken(res.data.csrfToken);
     setBootstrapMeta({
       ...(res.data.stateVersion !== undefined ? { stateVersion: res.data.stateVersion } : {}),
@@ -513,7 +547,7 @@ export function WorkspaceProvider({
     try {
       for (let i = window.localStorage.length - 1; i >= 0; i--) {
         const k = window.localStorage.key(i);
-        if (k && k.startsWith("cadence-bandit-")) {
+        if (k && (k.startsWith("cadence-bandit-") || DRAFT_PREFIXES.some((p) => k.startsWith(p)))) {
           window.localStorage.removeItem(k);
         }
       }
@@ -604,5 +638,27 @@ export function WorkspaceProvider({
     ],
   );
 
-  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+  return (
+    <WorkspaceContext.Provider value={value}>
+      {loadError && !me ? (
+        <div role="alert" className="mx-auto max-w-105 space-y-3 px-4 py-16 text-center">
+          <p className="m-0 text-body text-ink">{loadError}</p>
+          <button
+            type="button"
+            className="min-h-11 rounded-sm border border-line-strong px-4 text-caption text-ink"
+            onClick={() => {
+              setLoadError(null);
+              setAuthLoading(true);
+              void refreshMe();
+              void refreshCatalog();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        children
+      )}
+    </WorkspaceContext.Provider>
+  );
 }

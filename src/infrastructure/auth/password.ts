@@ -12,6 +12,7 @@ export const ARGON2_OPTIONS: Options = {
 };
 
 export const MAX_PASSWORD_LENGTH = 256;
+export const MIN_PASSWORD_LENGTH = 8;
 
 // Static precomputed Argon2id hash (no cold-start hashing timing skew on unknown/duplicate email paths).
 const STATIC_DUMMY_HASH =
