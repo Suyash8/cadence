@@ -142,14 +142,14 @@ function PracticeHubInner() {
     return (catalog?.dagNodes ?? [])
       .map((node) => {
         const s = skillMap.get(node.id);
-        const pKnown = s?.p_mastery ?? 0;
+        const pKnown = s?.p_mastery ?? 0.1;
         const attempts = s?.counted_solves ?? 0;
-        const roiPct = Number(((1 - pKnown) * 5.2).toFixed(1));
+        const gapPct = Math.round((1 - pKnown) * 100);
         return {
           node,
           pKnown,
           attempts,
-          roiPct,
+          gapPct,
           nextReview: attempts === 0 ? "Not started" : pKnown >= 0.8 ? "Scheduled" : "Due for review",
         };
       })
@@ -160,7 +160,7 @@ function PracticeHubInner() {
         }
         return true;
       })
-      .sort((a, b) => b.roiPct - a.roiPct);
+      .sort((a, b) => b.gapPct - a.gapPct || a.node.name.localeCompare(b.node.name));
   }, [catalog?.dagNodes, domainFilter, search, skillMap]);
 
   if (authLoading || !catalog) {
@@ -295,7 +295,7 @@ function PracticeHubInner() {
           ) : (
             <div className="overflow-hidden rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left">
+                <table className="w-full min-w-[540px] border-collapse text-left">
                   <thead className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                     <tr className="h-9">
                       <th className="px-4 type-micro text-[var(--text-muted)]">Skill</th>
@@ -304,7 +304,7 @@ function PracticeHubInner() {
                       <th className="px-3 type-micro text-[var(--text-muted)] hidden sm:table-cell">
                         Next Review
                       </th>
-                      <th className="px-3 type-micro text-[var(--text-muted)]">ROI Impact</th>
+                      <th className="px-3 type-micro text-[var(--text-muted)]">Skill Gap</th>
                       <th className="px-4 text-right type-micro text-[var(--text-muted)]">
                         Action
                       </th>
@@ -344,8 +344,8 @@ function PracticeHubInner() {
                         <td className="px-3 font-mono text-[11.5px] text-[var(--text-muted)] hidden sm:table-cell">
                           {r.nextReview}
                         </td>
-                        <td className="px-3 font-mono text-[12px] font-semibold tabular-nums text-[var(--brand-text)]">
-                          +{r.roiPct.toFixed(1)}%
+                        <td className="px-3 font-mono text-[12px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                          {r.attempts === 0 ? "Unassessed" : `${r.gapPct}% gap`}
                         </td>
                         <td className="px-4 text-right">
                           <Link

@@ -28,6 +28,7 @@ COPY --from=builder --chown=node:node /app/next.config.ts ./next.config.ts
 COPY --from=builder --chown=node:node /app/tsconfig.json ./tsconfig.json
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/.next ./.next
+COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/content ./content
 COPY --from=builder --chown=node:node /app/drizzle ./drizzle
 COPY --from=builder --chown=node:node /app/scripts ./scripts
@@ -35,4 +36,4 @@ COPY --from=builder --chown=node:node /app/src ./src
 
 USER node
 EXPOSE 3000
-CMD ["sh", "-c", "npm run db:migrate && exec npm run start"]
+CMD ["sh", "-c", "npm run db:migrate && npm run db:verify-migrations && exec npm run start"]

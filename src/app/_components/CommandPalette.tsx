@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Kbd, KeyChord } from "@/components/ui/Kbd";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { toggleResolvedTheme } from "@/lib/theme/themeControl";
 import { useToast } from "./ToastProvider";
 import { useWorkspace } from "./WorkspaceContext";
@@ -36,18 +37,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const prevFocusRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap(open, dialogRef, onClose, { trapFocus: true, autoFocusRef: inputRef });
 
   useEffect(() => {
     if (!open) return;
-    prevFocusRef.current = document.activeElement as HTMLElement | null;
     setQuery("");
     setActiveIndex(0);
-    const frame = requestAnimationFrame(() => inputRef.current?.focus());
-    return () => {
-      cancelAnimationFrame(frame);
-      prevFocusRef.current?.focus();
-    };
   }, [open]);
 
   const entries = useMemo<CommandEntry[]>(() => {
@@ -207,6 +204,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"

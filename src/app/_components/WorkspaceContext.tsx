@@ -66,10 +66,21 @@ export interface PlanTodaySummary {
   totalSkills: number;
 }
 
+export interface PlanFsrsCardDto {
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+  due_ms: number;
+  scheduled_days: number;
+  state: string;
+}
+
 export interface PlanTodayResponse {
   localDate: string;
   plan: PlanDayDto | null;
   plans: PlanDayDto[];
+  cards?: Record<string, PlanFsrsCardDto>;
   carryOver: PlanItemDto[];
   probeQueue: Array<{ id: string; target_subskill_id: string; reason: string }>;
   bridgeRequests: Array<{ prompt_id: string; trigger: string; scope: string }>;

@@ -2,7 +2,7 @@
 // Zero node:* imports, zero Date.now(), zero Math.random() (strict domain purity).
 
 export type PlanTier = "starter" | "pro" | "elite";
-export type EntitlementStatus = "active" | "past_due" | "grace_period" | "canceled";
+export type EntitlementStatus = "active" | "past_due" | "grace_period" | "canceled" | "refunded";
 export type BillingCycle = "monthly" | "sprint_90d" | "yearly";
 export type BillingRail =
   | "none"
@@ -200,10 +200,13 @@ export function resolveEffectiveTier(
   nowMs: number,
 ): PlanTier {
   if (storedTier === "starter") return "starter";
-  if (status === "active") {
+  if (status === "active" || status === "canceled") {
     if (currentPeriodEndMs === null || currentPeriodEndMs >= nowMs) {
       return storedTier;
     }
+    return "starter";
+  }
+  if (status === "refunded") {
     return "starter";
   }
   if (status === "grace_period" || status === "past_due") {

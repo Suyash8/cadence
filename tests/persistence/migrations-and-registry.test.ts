@@ -136,7 +136,7 @@ describe("PGlite migrations, persistence across restart & userId registry enforc
     });
     expect(parsedHttps.JUDGE0_URL).toBe("https://judge0.example.com");
     expect(parsedHttps.PG_POOL_MAX).toBe(10);
-    expect(parsedHttps.TRUSTED_PROXY_HOPS).toBe(0);
+    expect(parsedHttps.TRUSTED_PROXY_HOPS).toBe(1);
     expect(parsedHttps.COOKIE_SECURE).toBe(true);
 
     expect(() =>

@@ -4,6 +4,7 @@ export interface ApiResult<T> {
   data: T | null;
   error: string | null;
   errors: string[];
+  requestId?: string | null;
 }
 
 let inMemoryCsrfToken: string | null = null;
@@ -72,11 +73,19 @@ export async function apiFetch<T>(
           if (typeof item === "string") errors.push(item);
         }
       }
-      const errMsg =
+      const requestId =
+        (typeof parsed?.requestId === "string" && parsed.requestId.length > 0
+          ? parsed.requestId
+          : null) ?? res.headers.get("x-request-id");
+      const baseMsg =
         (typeof parsed?.message === "string" ? parsed.message : null) ??
         (typeof parsed?.error === "string" ? parsed.error : null) ??
         (errors.length > 0 ? errors.join("; ") : null) ??
         `Request failed (HTTP ${res.status})`;
+      const errMsg =
+        res.status >= 500 && requestId && !baseMsg.includes(requestId)
+          ? `${baseMsg} (ref: ${requestId})`
+          : baseMsg;
       // Preserve parsed error payload (e.g. HTTP 402 requiredTier, code, resetsAtIso) for UpgradeModal
       return {
         ok: false,
@@ -84,6 +93,7 @@ export async function apiFetch<T>(
         data: (parsed as T | null) ?? null,
         error: errMsg,
         errors,
+        requestId,
       };
     }
 

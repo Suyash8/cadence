@@ -106,6 +106,14 @@ export function reconstructEngineStateFromRepos(input: {
   const seenItemIds: string[] = [];
   const seenSet = new Set<string>();
 
+  // Seed seenItemIds from materialized FSRS cards so bounded event tail never forgets older seen items
+  for (const c of input.cards) {
+    if (!seenSet.has(c.item_id)) {
+      seenSet.add(c.item_id);
+      seenItemIds.push(c.item_id);
+    }
+  }
+
   for (const ev of input.events) {
     if (ev.eventType === "attempt" || ev.eventType === "leetcode_sync_ac") {
       const payload = ev.payloadJson as { attempt?: AttemptEvent };
@@ -164,9 +172,9 @@ export async function loadUserEngineStateTx(
     repos.items.getAllCards(userId),
     repos.plans.listPlanDays(userId),
     repos.snapshot.getSnapshot(userId),
-    repos.decisions.listDecisions(userId, 50_000),
+    repos.decisions.listDecisions(userId, 200),
     repos.bridge.listRequests(userId),
-    repos.telemetry.listEvents(userId),
+    repos.telemetry.listRecentEvents(userId, 200),
   ]);
 
   const state = reconstructEngineStateFromRepos({

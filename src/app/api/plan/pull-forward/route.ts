@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth, serverErrorResponse } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const PullForwardBodySchema = z
@@ -21,13 +21,20 @@ export async function POST(req: Request): Promise<Response> {
   const parsed = await parseJsonBody(req, PullForwardBodySchema);
   if (!parsed.ok) return parsed.response;
 
-  const b = parsed.data;
-  const result = await ctx.pullForward.execute({
-    userId: auth.session.userId,
-    ...(b.localDate !== undefined ? { localDate: b.localDate } : {}),
-    ...(b.sessionId !== undefined ? { sessionId: b.sessionId } : {}),
-    ...(b.clientEventId !== undefined ? { clientEventId: b.clientEventId } : {}),
-  });
+  try {
+    const b = parsed.data;
+    const result = await ctx.pullForward.execute({
+      userId: auth.session.userId,
+      ...(b.localDate !== undefined ? { localDate: b.localDate } : {}),
+      ...(b.sessionId !== undefined ? { sessionId: b.sessionId } : {}),
+      ...(b.clientEventId !== undefined ? { clientEventId: b.clientEventId } : {}),
+    });
 
-  return authedJsonResponse(auth, result);
+    return authedJsonResponse(auth, result);
+  } catch (err) {
+    return serverErrorResponse(req, err, {
+      code: "PLAN_PULL_FORWARD_ERROR",
+      publicMessage: "Failed to pull a bonus drill into today's plan.",
+    });
+  }
 }

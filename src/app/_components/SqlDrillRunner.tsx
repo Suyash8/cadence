@@ -79,10 +79,12 @@ function parseDdlTables(ddl: string): ParsedSchemaTable[] {
 
 export function SqlDrillRunner({
   drill,
+  fsrsCard,
   onAttemptLogged,
   onFlagged,
 }: {
   drill: SqlDrillSpec;
+  fsrsCard?: { stability: number; difficulty: number; reps: number; lapses: number } | null;
   onAttemptLogged: () => void;
   onFlagged?: (itemId: string) => void;
 }) {
@@ -104,8 +106,14 @@ export function SqlDrillRunner({
 
   const parsedTables = useMemo(() => parseDdlTables(drill.schema_sql), [drill.schema_sql]);
   const fsrsOptions = useMemo(
-    () => computeFsrsPreviews({ stability: 2.2, difficulty: 5.0, reps: 1, lapses: 0 }),
-    [],
+    () =>
+      computeFsrsPreviews({
+        stability: fsrsCard && fsrsCard.stability > 0 ? fsrsCard.stability : 0.5,
+        difficulty: fsrsCard && fsrsCard.difficulty > 0 ? fsrsCard.difficulty : 5.0,
+        reps: fsrsCard?.reps ?? 0,
+        lapses: fsrsCard?.lapses ?? 0,
+      }),
+    [fsrsCard],
   );
 
   useEffect(() => {
@@ -486,9 +494,16 @@ export function SqlDrillRunner({
             )}
 
             {outputTab === "reference" && (
-              <pre className="m-0 max-h-[220px] overflow-auto bg-[var(--bg-canvas)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)]">
-                {drill.reference_query}
-              </pre>
+              drill.reference_query ? (
+                <pre className="m-0 max-h-[220px] overflow-auto bg-[var(--bg-canvas)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)]">
+                  {drill.reference_query}
+                </pre>
+              ) : (
+                <div className="bg-[var(--bg-canvas)] p-4 text-[12.5px] text-[var(--text-secondary)]">
+                  Reference SQL solutions for this tier are included in Cadence Pro. You can still
+                  read the full schema, run queries, and inspect cell diffs here.
+                </div>
+              )
             )}
 
             {feedback && (

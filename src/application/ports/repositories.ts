@@ -174,6 +174,7 @@ export interface TxRepositories {
       input: AppendTelemetryInput,
     ): Promise<{ event: TelemetryEventRecord; duplicate: boolean }>;
     listEvents(userId: string): Promise<TelemetryEventRecord[]>;
+    listRecentEvents(userId: string, limit: number): Promise<TelemetryEventRecord[]>;
     listEventsByType(
       userId: string,
       eventType: TelemetryEventType,

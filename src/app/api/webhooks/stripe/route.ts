@@ -1,7 +1,5 @@
 // src/app/api/webhooks/stripe/route.ts
-// Raw-body timing-safe HMAC-SHA256 Stripe global webhook handler (bypasses CSRF, idempotent via payment_webhook_events).
-// BUG-04: Resolves userId on invoice.paid renewals via subscription_details/lines metadata OR providerCustomerId lookup
-// and enforces exact paidMinor >= getPlanPriceMinor() validation.
+// Raw-body timing-safe HMAC-SHA256 Stripe global webhook handler (bypasses CSRF, atomic idempotency).
 import { NextResponse } from "next/server";
 import {
   type BillingCycle,
@@ -11,11 +9,12 @@ import {
 import {
   activatePaidEntitlement,
   findEntitlementByCustomerId,
+  hasInvoiceForPayment,
   markEntitlementCanceled,
   markEntitlementGracePeriod,
-  hasInvoiceForPayment,
+  markEntitlementRefunded,
   markInvoiceRefunded,
-  recordWebhookEventIfNew,
+  processWebhookAtomically,
   sha256Hex,
   verifyStripeSignature,
 } from "@/infrastructure/billing/entitlement-service";
@@ -40,6 +39,7 @@ interface StripeWebhookEvent {
       lines?: {
         data?: Array<{
           metadata?: Record<string, string>;
+          period?: { end?: number };
         }>;
       };
     };
@@ -75,7 +75,6 @@ export async function POST(req: Request): Promise<Response> {
   let fallbackTier: "pro" | "elite" | null = null;
   let fallbackCycle: BillingCycle | null = null;
 
-  // BUG-04: Fallback customer lookup when Stripe renewal invoice omits metadata/client_reference_id
   if (!userId && obj?.customer) {
     const existing = await findEntitlementByCustomerId(ctx.db.orm, obj.customer);
     if (existing) {
@@ -109,42 +108,53 @@ export async function POST(req: Request): Promise<Response> {
     }
   }
 
+  const linePeriodEnd = obj?.lines?.data?.[0]?.period?.end;
+  const providerPeriodEndMs =
+    typeof linePeriodEnd === "number" && linePeriodEnd > 0 ? linePeriodEnd * 1000 : null;
+
   const eventId = event.id ?? `stripe_${sha256Hex(rawBody).slice(0, 32)}`;
-  const { isNew } = await recordWebhookEventIfNew(ctx.db.orm, {
-    eventId,
-    provider: "stripe",
-    eventType,
-    payloadSha256: sha256Hex(rawBody),
-    userId,
-  });
+  const { isNew } = await processWebhookAtomically(
+    ctx.db.orm,
+    {
+      eventId,
+      provider: "stripe",
+      eventType,
+      payloadSha256: sha256Hex(rawBody),
+      userId,
+    },
+    async (tx) => {
+      if (!userId) return;
+      if (eventType === "checkout.session.completed" || eventType === "invoice.paid") {
+        const paymentId = obj?.id ?? eventId;
+        const alreadyCredited = await hasInvoiceForPayment(tx, "stripe", paymentId);
+        if (!alreadyCredited) {
+          await activatePaidEntitlement(tx, {
+            userId,
+            tier,
+            billingRail: "stripe_global",
+            billingCycle,
+            currency,
+            amountMinor: paidMinor,
+            provider: "stripe",
+            providerPaymentId: paymentId,
+            providerCustomerId: obj?.customer ?? null,
+            providerSubscriptionId: obj?.subscription ?? null,
+            providerPeriodEndMs,
+          });
+        }
+      } else if (eventType === "invoice.payment_failed") {
+        await markEntitlementGracePeriod(tx, userId);
+      } else if (eventType === "customer.subscription.deleted") {
+        await markEntitlementCanceled(tx, userId);
+      } else if (eventType === "charge.refunded" || eventType === "charge.dispute.created") {
+        if (obj?.id) await markInvoiceRefunded(tx, "stripe", obj.id);
+        await markEntitlementRefunded(tx, userId);
+      }
+    },
+  );
 
   if (!isNew) {
     return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
-  }
-
-  if (userId) {
-    if (eventType === "checkout.session.completed" || eventType === "invoice.paid") {
-      const alreadyCredited = await hasInvoiceForPayment(ctx.db.orm, "stripe", obj?.id ?? eventId);
-      if (!alreadyCredited) {
-        await activatePaidEntitlement(ctx.db.orm, {
-        userId,
-        tier,
-        billingRail: "stripe_global",
-        billingCycle,
-        currency,
-        amountMinor: paidMinor,
-        provider: "stripe",
-        providerPaymentId: obj?.id ?? eventId,
-        providerCustomerId: obj?.customer ?? null,
-        providerSubscriptionId: obj?.subscription ?? null,
-      });
-      }
-    } else if (eventType === "invoice.payment_failed") {
-      await markEntitlementGracePeriod(ctx.db.orm, userId);
-    } else if (eventType === "customer.subscription.deleted" || eventType === "charge.refunded" || eventType === "charge.dispute.created") {
-      if (obj?.id) await markInvoiceRefunded(ctx.db.orm, "stripe", obj.id);
-      await markEntitlementCanceled(ctx.db.orm, userId);
-    }
   }
 
   return NextResponse.json({ ok: true, eventType }, { status: 200 });

@@ -9,7 +9,11 @@ import {
   refundRemoteRun,
   tryConsumeRemoteRun,
 } from "@/infrastructure/billing/entitlement-service";
-import { authedJsonResponse, jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import {
+  probeJudgeBackend,
+  resolveJudgeBackend,
+} from "@/infrastructure/sandbox/server-judge";
+import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const ExecuteBodySchema = z
@@ -31,43 +35,33 @@ const PISTON_RUNTIMES: Record<
 };
 
 export function getConfiguredPistonUrl(): string {
-  return (process.env.PISTON_URL ?? process.env.PISTON_API_URL ?? "").trim();
+  const { backend, url } = resolveJudgeBackend();
+  return backend === "disabled" ? "" : url;
 }
+
+let cachedProbe: { value: Awaited<ReturnType<typeof probeJudgeBackend>>; expiresAt: number } | null =
+  null;
 
 export async function checkPistonAvailability(
-  pistonBase: string = getConfiguredPistonUrl(),
+  _pistonBase?: string,
   timeoutMs = 2000,
-): Promise<{ configured: boolean; reachable: boolean; availableLanguages: Array<"python" | "cpp" | "java" | "go"> }> {
-  if (!pistonBase) {
-    return { configured: false, reachable: false, availableLanguages: ["python"] };
+) {
+  const now = Date.now();
+  if (cachedProbe && cachedProbe.expiresAt > now) {
+    return cachedProbe.value;
   }
-  try {
-    const res = await fetch(`${pistonBase.replace(/\/$/, "")}/api/v2/runtimes`, {
-      method: "GET",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) {
-      return { configured: true, reachable: false, availableLanguages: ["python"] };
-    }
-    const runtimes = (await res.json()) as Array<{ language?: string; aliases?: string[] }>;
-    const names = new Set<string>();
-    for (const r of Array.isArray(runtimes) ? runtimes : []) {
-      if (r.language) names.add(r.language.toLowerCase());
-      for (const a of r.aliases ?? []) names.add(a.toLowerCase());
-    }
-    const langs: Array<"python" | "cpp" | "java" | "go"> = ["python"];
-    if (names.has("c++") || names.has("cpp") || names.has("gcc") || names.has("g++")) langs.push("cpp");
-    if (names.has("java")) langs.push("java");
-    if (names.has("go") || names.has("golang")) langs.push("go");
-    return { configured: true, reachable: true, availableLanguages: langs };
-  } catch {
-    return { configured: true, reachable: false, availableLanguages: ["python"] };
-  }
+  const value = await probeJudgeBackend(process.env, timeoutMs);
+  cachedProbe = { value, expiresAt: now + 30_000 };
+  return value;
 }
 
-export async function GET(): Promise<Response> {
+export async function GET(req: Request): Promise<Response> {
+  const ctx = await resolveAppContext(req);
+  const auth = await requireAuth(req, ctx, { mutate: false });
+  if (!auth.ok) return auth.response;
+
   const status = await checkPistonAvailability();
-  return jsonResponse(status);
+  return authedJsonResponse(auth, status);
 }
 
 export async function POST(req: Request): Promise<Response> {

@@ -63,18 +63,24 @@ type DiagnosticStepPayload =
 const TRACK_CARDS = [
   {
     id: "general_swe",
+    trackId: "general-sde",
+    loopProfileId: "standard-swe-loop",
     title: "General SWE",
     body: "Balanced DSA, SQL, and Core CS across 120 nodes.",
     sprintDays: 30,
   },
   {
     id: "systems_backend",
+    trackId: "systems-backend",
+    loopProfileId: "systems-backend-loop",
     title: "Systems & Backend",
     body: "Heavy concurrency, DB internals, graphs, and SQL.",
     sprintDays: 45,
   },
   {
     id: "fast_track_startup",
+    trackId: "general-sde",
+    loopProfileId: "fast-track-startup-loop",
     title: "Fast-Track Startup",
     body: "High-ROI patterns, practical SQL, 14-day sprint.",
     sprintDays: 14,
@@ -188,6 +194,12 @@ export default function OnboardingPage() {
       setCsrfToken(authRes.data.csrfToken);
       setMe(authRes.data);
       setLeetcodeUsername(authRes.data.profile.leetcode_username ?? "");
+      const matchingCard = TRACK_CARDS.find(
+        (c) => c.trackId === authRes.data?.profile.track_id,
+      );
+      if (matchingCard) {
+        setSelectedTrack(matchingCard.id);
+      }
 
       const diagRes = await apiFetch<DiagnosticStepPayload>("/api/diagnostic");
       if (!active) return;
@@ -209,11 +221,15 @@ export default function OnboardingPage() {
   }, [router]);
 
   async function handleContinueTrack() {
-    const track = TRACK_CARDS.find((t) => t.id === selectedTrack);
-    const derivedDays = computeSprintDaysFromDate(targetDate) ?? track?.sprintDays ?? 15;
+    const track = TRACK_CARDS.find((t) => t.id === selectedTrack) ?? TRACK_CARDS[0];
+    const derivedDays = computeSprintDaysFromDate(targetDate) ?? track.sprintDays;
     await apiFetch("/api/settings", {
       method: "PATCH",
-      body: { sprint_days: Math.min(30, Math.max(7, derivedDays)) },
+      body: {
+        track_id: track.trackId,
+        loop_profile_id: track.loopProfileId,
+        sprint_days: Math.min(90, Math.max(7, derivedDays)),
+      },
     });
     try {
       window.localStorage.setItem("cadence-target-role", targetRole);
@@ -422,10 +438,47 @@ export default function OnboardingPage() {
 
   const stepIndex = phase === "track" || phase === "floor" ? 1 : phase === "calibrate" ? 2 : 3;
 
-  // Shared prior range (never a bare percentage that contradicts /profile)
+  const [serverEvidence, setServerEvidence] = useState<{
+    calibratedSkillCount: number;
+    evidenceThreshold: number;
+    evidenceProgressText: string;
+    priorRangePct: [number, number] | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (phase !== "baseline") return;
+    let active = true;
+    apiFetch<{
+      calibratedSkillCount?: number;
+      evidenceThreshold?: number;
+      evidenceProgressText?: string;
+      priorRangePct?: [number, number] | null;
+    }>("/api/profile")
+      .then((res) => {
+        if (!active || !res.ok || !res.data) return;
+        setServerEvidence({
+          calibratedSkillCount: res.data.calibratedSkillCount ?? 0,
+          evidenceThreshold: res.data.evidenceThreshold ?? 16,
+          evidenceProgressText:
+            res.data.evidenceProgressText ??
+            `Not enough signal yet — ${res.data.calibratedSkillCount ?? 0} of ${res.data.evidenceThreshold ?? 16} skills calibrated`,
+          priorRangePct: res.data.priorRangePct ?? null,
+        });
+      })
+      .catch(() => {
+        // fallback to diagnosticPrior
+      });
+    return () => {
+      active = false;
+    };
+  }, [phase]);
+
+  // Shared prior range (server /api/profile is authoritative once available so onboarding & /profile match)
   const diagnosticPrior = computeDiagnosticPriorRange(
     step?.stepType === "ready_to_synthesize" ? step.domainEstimates : {},
   );
+  const baselinePriorRange = serverEvidence?.priorRangePct ?? diagnosticPrior.priorRangePct;
+  const baselineProgressText = serverEvidence?.evidenceProgressText ?? diagnosticPrior.progressText;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
@@ -894,12 +947,12 @@ export default function OnboardingPage() {
               <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
                 <div className="type-micro text-[var(--text-muted)]">INITIAL PRIOR RANGE</div>
                 <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">
-                  {diagnosticPrior.priorRangePct
-                    ? `${diagnosticPrior.priorRangePct[0]}–${diagnosticPrior.priorRangePct[1]}%`
+                  {baselinePriorRange
+                    ? `${baselinePriorRange[0]}–${baselinePriorRange[1]}%`
                     : "Pending"}
                 </div>
                 <div className="mt-1 text-[12px] text-[var(--text-muted)]">
-                  {diagnosticPrior.progressText}. Exact pass odds unlock after calibration.
+                  {baselineProgressText}. Exact pass odds unlock after calibration.
                 </div>
               </div>
 

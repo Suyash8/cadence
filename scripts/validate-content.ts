@@ -229,6 +229,26 @@ for (const m of machineCoding) {
   if (!m.verified_at) errors.push(`machine-coding.json: ${m.id} missing verified_at`);
 }
 
+// 4. Every DAG node (all 120) must have at least one DSA item, SQL drill, Core CS card, or coding probe
+const coveredNodeIds = new Set<string>();
+for (const p of dsaRaw.items) {
+  for (const s of p.subskills) coveredNodeIds.add(s);
+}
+for (const d of sqlDrills as Array<{ subskills?: string[] }>) {
+  for (const s of d.subskills ?? []) coveredNodeIds.add(s);
+}
+for (const c of coreCsCards as Array<{ subskill_id?: string }>) {
+  if (c.subskill_id) coveredNodeIds.add(c.subskill_id);
+}
+for (const pr of codingProbes as Array<{ subskills?: string[] }>) {
+  for (const s of pr.subskills ?? []) coveredNodeIds.add(s);
+}
+for (const n of dagRaw.nodes) {
+  if (!coveredNodeIds.has(n.id)) {
+    errors.push(`DAG node "${n.id}" (tier ${n.tier}, ${n.domain}) has no DSA item, SQL drill, Core CS card, or coding probe`);
+  }
+}
+
 if (errors.length > 0) {
   console.error("Content validation FAILED:");
   for (const err of errors.slice(0, 30)) {

@@ -10,7 +10,7 @@ const SettingsPatchSchema = z
     target_language: z.enum(["python", "cpp", "java", "go"]).optional(),
     track_id: z.string().min(1).max(80).optional(),
     loop_profile_id: z.string().min(1).max(80).optional(),
-    sprint_days: z.number().int().min(7).max(30).optional(),
+    sprint_days: z.number().int().min(7).max(90).optional(),
     sprint_daily_minutes: z.number().int().min(30).max(480).optional(),
     maintenance_daily_minutes: z.number().int().min(15).max(360).optional(),
     timezone: z.string().min(1).max(80).optional(),

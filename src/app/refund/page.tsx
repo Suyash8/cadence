@@ -35,7 +35,9 @@ export default function RefundPolicyPage() {
           <h2 className="type-h3 mb-2 text-[var(--text-ink)]">3. Processing Timeline</h2>
           <p>
             Approved refunds are issued back to the original payment method (UPI/card) within 5–7
-            business days. To request a refund, email billing@cadencelabs.in with your invoice ID.
+            business days. Once a refund is processed, paid access ends immediately at the refund
+            timestamp while your solved history and notes remain readable on Starter. To request a
+            refund, email billing@cadencelabs.in with your receipt or invoice ID.
           </p>
         </section>
       </div>

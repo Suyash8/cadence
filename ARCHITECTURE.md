@@ -40,12 +40,12 @@ The ESLint rule `cadence/domain-determinism` rejects non-deterministic globals a
 - **Auth & sessions:** Passwords use `argon2id` (`@node-rs/argon2`). Sessions store only SHA-256 hashes of 32-byte random tokens in Postgres; cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` with `__Host-` prefix when `COOKIE_SECURE=true`.
 - **CSRF & rate limiting:** All mutating requests enforce `Origin`/`Host` validation and a per-session `x-csrf-token` header. Login attempts are rate-limited in Postgres (5 attempts per 15 minutes per `(ip, email)`).
 - **Safe SQL & code execution:**
-  - User code is **never** executed inside the Next.js process. `Judge0Adapter` delegates to an external privileged sandbox (`JUDGE0_URL`); when unset, `NullAdapter` drops coding probes into manual mode (`T3` evidence, never `CONFIRMED`).
-  - SQL drills execute completely client-side inside a lazy-loaded `@electric-sql/pglite` WASM instance using an isolated per-run `cadence_drill` schema.
+  - User code is **never** executed inside the Next.js process (no host `python3` child process fallback). Server-side judging (`src/infrastructure/sandbox/server-judge.ts`) is env-driven via `JUDGE_BACKEND`: `"piston"` (self-hosted Piston v2 container via `PISTON_URL`), `"remote_http"` (hosted judge via `REMOTE_JUDGE_URL`), or `"disabled"` (when no sandbox host is configured, `/api/judge/submit` returns `503 SANDBOX_NOT_CONFIGURED` and the UI disables Submit with an honest explanation).
+  - SQL drills execute in `@electric-sql/pglite` (in-browser WASM for local practice and ephemeral server-side PGlite in `/api/judge/submit` for T1 verification).
 
-## 5. Prompt-Bridge (Zero Backend LLM Calls)
+## 5. Direct AI Generation & Prompt-Bridge
 
-Cadence makes zero backend calls to external LLM APIs. When deterministic triggers fire (`LOW_INVENTORY`, `MATERIAL_EXHAUSTED`, `LEVEL_BELOW_FLOOR`, `ANOMALOUS_PROFILE`, `UNCOVERED_TOPIC`), `CompileBridgePromptUseCase` emits a copyable, PII-free prompt containing a one-time `prompt_id` nonce and a JSON Schema generated directly from Zod (`zod-to-json-schema`). Imported bundles pass strict Zod validation, `prompt_id` nonce checking, `global ∪ user` DAG acyclicity checks, HTTPS host allowlisting (`BRIDGE_ALLOWED_HOSTS`), size caps, and a plain-text dry-run diff preview before atomic commit.
+Direct 1-Click AI generation (`/api/ai/generate`) uses a switchable `AiProvider` interface (`src/infrastructure/ai/provider.ts`) supporting OpenAI-compatible endpoints (e.g. Z.ai `glm-5.3-flash`) and Gemini, configured strictly via environment variables (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`). Prompt-Bridge (`CompileBridgePromptUseCase`) also remains available for manual JSON bundle imports with strict Zod validation, `prompt_id` nonce checks, DAG acyclicity checks, HTTPS host allowlisting (`BRIDGE_ALLOWED_HOSTS`), and dry-run previews.
 
 ## 6. Content Packs
 

@@ -6138,12 +6138,12 @@
           ],
           "input": "k=3",
           "expected": [
-            1.0,
-            -1.0,
-            -1.0,
-            3.0,
-            5.0,
-            6.0
+            1,
+            -1,
+            -1,
+            3,
+            5,
+            6
           ],
           "visibility": "public"
         },
@@ -6176,7 +6176,7 @@
           ],
           "input": "single",
           "expected": [
-            5.0
+            5
           ],
           "visibility": "public"
         },
@@ -6216,11 +6216,11 @@
           ],
           "input": "k=6",
           "expected": [
-            8.0,
-            6.0,
-            8.0,
-            8.0,
-            5.0
+            8,
+            6,
+            8,
+            8,
+            5
           ],
           "visibility": "hidden"
         },
@@ -6237,8 +6237,8 @@
           ],
           "input": "negatives",
           "expected": [
-            -2.0,
-            -3.0
+            -2,
+            -3
           ],
           "visibility": "hidden"
         },
@@ -6255,9 +6255,9 @@
           ],
           "input": "all equal",
           "expected": [
-            2.0,
-            2.0,
-            2.0
+            2,
+            2,
+            2
           ],
           "visibility": "hidden"
         },
@@ -6273,9 +6273,9 @@
           ],
           "input": "k=1",
           "expected": [
-            10.0,
-            20.0,
-            30.0
+            10,
+            20,
+            30
           ],
           "visibility": "hidden"
         }
@@ -7179,7 +7179,7 @@
             1
           ],
           "input": "single",
-          "expected": 5.0,
+          "expected": 5,
           "visibility": "public"
         },
         {
@@ -7210,7 +7210,7 @@
             1
           ],
           "input": "k=1",
-          "expected": 4.0,
+          "expected": 4,
           "visibility": "hidden"
         },
         {
@@ -7226,7 +7226,7 @@
             2
           ],
           "input": "k=2",
-          "expected": 3.0,
+          "expected": 3,
           "visibility": "hidden"
         },
         {
@@ -7247,7 +7247,7 @@
             7
           ],
           "input": "k=7",
-          "expected": 7.0,
+          "expected": 7,
           "visibility": "hidden"
         },
         {
@@ -7261,7 +7261,7 @@
             3
           ],
           "input": "k=n negative",
-          "expected": -5.0,
+          "expected": -5,
           "visibility": "hidden"
         },
         {
@@ -7276,7 +7276,7 @@
             4
           ],
           "input": "k=n positive",
-          "expected": 25.0,
+          "expected": 25,
           "visibility": "hidden"
         }
       ]
@@ -8745,7 +8745,7 @@
       "testcases_ref": null,
       "verified_at": "2026-12-20T14:50:43Z",
       "source": "curated-blind75",
-      "statement_md": "Given a binary tree in heap-style level-order array (`level_order`, children of `i` at `2*i+1` and `2*i+2`), return the **diameter** of the tree \u2014 the length (number of edges) of the longest path between any two nodes.\n\n### Examples\n- **Input:** `level_order = [1, 2, 3, 4, 5]` -> **Output:** `3` (`4 -> 2 -> 1 -> 3`)\n- **Input:** `level_order = [1, 2]` -> **Output:** `1`\n\n### Constraints\n- Longest path does not necessarily pass through the root; compute in $O(n)$ postorder DFS.",
+      "statement_md": "Given a binary tree in heap-style level-order array (`level_order`, children of `i` at `2*i+1` and `2*i+2`), return the **diameter** of the tree — the length (number of edges) of the longest path between any two nodes.\n\n### Examples\n- **Input:** `level_order = [1, 2, 3, 4, 5]` -> **Output:** `3` (`4 -> 2 -> 1 -> 3`)\n- **Input:** `level_order = [1, 2]` -> **Output:** `1`\n\n### Constraints\n- Longest path does not necessarily pass through the root; compute in $O(n)$ postorder DFS.",
       "starter_code": {
         "python": "def diameter_of_binary_tree(level_order: list[int | None]) -> int:\n    pass\n",
         "cpp": "#include <vector>\n#include <optional>\nusing namespace std;\nclass Solution {\npublic:\n    int diameterOfBinaryTree(const vector<optional<int>>& levelOrder) { return 0; }\n};\n",
@@ -9660,6 +9660,3603 @@
             ]
           ],
           "input": "double V 4",
+          "expected": 4,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.dominant-growth-term",
+      "platform": "cadence",
+      "slug": "dominant-growth-term",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.big_o_complexity",
+      "title": "Dominant Growth Term Evaluator",
+      "subskills": [
+        "found.big_o_complexity"
+      ],
+      "archetype": "asymptotic_analysis",
+      "difficulty_elo": 950,
+      "par_minutes": 10,
+      "tags": [
+        "big_o",
+        "complexity",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given an integer `n >= 1` and a list of candidate term labels from `[\"1\", \"logn\", \"n\", \"nlogn\", \"n2\", \"2n\"]`, return the asymptotically dominant (fastest-growing) term label.\n\n### Examples\n- `[\"1\", \"n\", \"logn\"]` -> `\"n\"`\n- `[\"nlogn\", \"n2\", \"n\"]` -> `\"n2\"`",
+      "starter_code": {
+        "python": "def dominant_term(terms: list[str]) -> str:\n    pass\n",
+        "cpp": "#include <vector>\n#include <string>\nusing namespace std;\nstring dominant_term(const vector<string>& terms) {\n    return \"\";\n}\n",
+        "java": "class Solution {\n    public String dominant_term(String[] terms) {\n        return \"\";\n    }\n}\n",
+        "go": "package main\nfunc dominant_term(terms []string) string {\n\treturn \"\"\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "dominant_term",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              "1",
+              "n",
+              "logn"
+            ]
+          ],
+          "input": "[[\"1\",\"n\",\"logn\"]]",
+          "expected": "n",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              "nlogn",
+              "n2",
+              "n"
+            ]
+          ],
+          "input": "[[\"nlogn\",\"n2\",\"n\"]]",
+          "expected": "n2",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              "1",
+              "logn"
+            ]
+          ],
+          "input": "[[\"1\",\"logn\"]]",
+          "expected": "logn",
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              "2n",
+              "n2",
+              "nlogn"
+            ]
+          ],
+          "input": "[[\"2n\",\"n2\",\"nlogn\"]]",
+          "expected": "2n",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              "n",
+              "n"
+            ]
+          ],
+          "input": "[[\"n\",\"n\"]]",
+          "expected": "n",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              "1"
+            ]
+          ],
+          "input": "[[\"1\"]]",
+          "expected": "1",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              "logn",
+              "nlogn",
+              "n"
+            ]
+          ],
+          "input": "[[\"logn\",\"nlogn\",\"n\"]]",
+          "expected": "nlogn",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              "1",
+              "logn",
+              "n",
+              "nlogn",
+              "n2",
+              "2n"
+            ]
+          ],
+          "input": "[[\"1\",\"logn\",\"n\",\"nlogn\",\"n2\",\"2n\"]]",
+          "expected": "2n",
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.rotate-array-k",
+      "platform": "cadence",
+      "slug": "rotate-array-k",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.arrays_memory",
+      "title": "In-Place Right Rotation by K",
+      "subskills": [
+        "found.arrays_memory"
+      ],
+      "archetype": "contiguous_indexing",
+      "difficulty_elo": 1000,
+      "par_minutes": 12,
+      "tags": [
+        "array",
+        "indexing",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given an integer array `nums` and a non-negative integer `k`, return the array rotated to the right by `k` steps using $O(n)$ time.\n\n### Examples\n- `nums = [1, 2, 3, 4, 5], k = 2` -> `[4, 5, 1, 2, 3]`",
+      "starter_code": {
+        "python": "def rotate_right(nums: list[int], k: int) -> list[int]:\n    pass\n",
+        "cpp": "#include <vector>\nusing namespace std;\nvector<int> rotate_right(vector<int>& nums, int k) {\n    return {};\n}\n",
+        "java": "class Solution {\n    public int[] rotate_right(int[] nums, int k) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\nfunc rotate_right(nums []int, k int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "rotate_right",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            2
+          ],
+          "input": "[[1,2,3,4,5],2]",
+          "expected": [
+            4,
+            5,
+            1,
+            2,
+            3
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              1,
+              2,
+              3
+            ],
+            0
+          ],
+          "input": "[[1,2,3],0]",
+          "expected": [
+            1,
+            2,
+            3
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          "input": "[[1,2,3],3]",
+          "expected": [
+            1,
+            2,
+            3
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              1,
+              2,
+              3
+            ],
+            7
+          ],
+          "input": "[[1,2,3],7]",
+          "expected": [
+            3,
+            1,
+            2
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              42
+            ],
+            10
+          ],
+          "input": "[[42],10]",
+          "expected": [
+            42
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [],
+            5
+          ],
+          "input": "[[],5]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              -1,
+              -2,
+              -3,
+              -4
+            ],
+            1
+          ],
+          "input": "[[-1,-2,-3,-4],1]",
+          "expected": [
+            -4,
+            -1,
+            -2,
+            -3
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              9,
+              8,
+              7,
+              6,
+              5,
+              4
+            ],
+            4
+          ],
+          "input": "[[9,8,7,6,5,4],4]",
+          "expected": [
+            7,
+            6,
+            5,
+            4,
+            9,
+            8
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.run-length-encode",
+      "platform": "cadence",
+      "slug": "run-length-encode",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.strings_utf8",
+      "title": "ASCII Run-Length Encoding",
+      "subskills": [
+        "found.strings_utf8"
+      ],
+      "archetype": "string_builder",
+      "difficulty_elo": 1000,
+      "par_minutes": 12,
+      "tags": [
+        "string",
+        "immutability",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Encode a non-empty ASCII string by replacing consecutive repeated characters with `<char><count>` (e.g., `\"aaabbc\"` -> `\"a3b2c1\"`). Avoid quadratic string concatenation.\n\n### Examples\n- `\"aaabbc\"` -> `\"a3b2c1\"`\n- `\"\"` -> `\"\"`",
+      "starter_code": {
+        "python": "def rle_encode(s: str) -> str:\n    pass\n",
+        "cpp": "#include <string>\nusing namespace std;\nstring rle_encode(const string& s) {\n    return \"\";\n}\n",
+        "java": "class Solution {\n    public String rle_encode(String s) {\n        return \"\";\n    }\n}\n",
+        "go": "package main\nfunc rle_encode(s string) string {\n\treturn \"\"\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "rle_encode",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            "aaabbc"
+          ],
+          "input": "[\"aaabbc\"]",
+          "expected": "a3b2c1",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            ""
+          ],
+          "input": "[\"\"]",
+          "expected": "",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            "a"
+          ],
+          "input": "[\"a\"]",
+          "expected": "a1",
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            "abcd"
+          ],
+          "input": "[\"abcd\"]",
+          "expected": "a1b1c1d1",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            "zzzzzz"
+          ],
+          "input": "[\"zzzzzz\"]",
+          "expected": "z6",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            "aabbaa"
+          ],
+          "input": "[\"aabbaa\"]",
+          "expected": "a2b2a2",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            "AAAaaa"
+          ],
+          "input": "[\"AAAaaa\"]",
+          "expected": "A3a3",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            "111223333"
+          ],
+          "input": "[\"111223333\"]",
+          "expected": "132234",
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.first-unique-char",
+      "platform": "cadence",
+      "slug": "first-unique-char",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.hash_basics",
+      "title": "First Non-Repeating Character Index",
+      "subskills": [
+        "found.hash_basics"
+      ],
+      "archetype": "frequency_table",
+      "difficulty_elo": 1000,
+      "par_minutes": 12,
+      "tags": [
+        "hash_table",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given a string `s`, return the 0-based index of the first character that appears exactly once, or `-1` if none exists.\n\n### Examples\n- `\"cadence\"` -> `1` (`'a'`)\n- `\"aabb\"` -> `-1`",
+      "starter_code": {
+        "python": "def first_unique_index(s: str) -> int:\n    pass\n",
+        "cpp": "#include <string>\nusing namespace std;\nint first_unique_index(const string& s) {\n    return -1;\n}\n",
+        "java": "class Solution {\n    public int first_unique_index(String s) {\n        return -1;\n    }\n}\n",
+        "go": "package main\nfunc first_unique_index(s string) int {\n\treturn -1\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "first_unique_index",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            "cadence"
+          ],
+          "input": "[\"cadence\"]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            "aabb"
+          ],
+          "input": "[\"aabb\"]",
+          "expected": -1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            ""
+          ],
+          "input": "[\"\"]",
+          "expected": -1,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            "z"
+          ],
+          "input": "[\"z\"]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            "leetcode"
+          ],
+          "input": "[\"leetcode\"]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            "loveleetcode"
+          ],
+          "input": "[\"loveleetcode\"]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            "abababx"
+          ],
+          "input": "[\"abababx\"]",
+          "expected": 6,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            "aaabccc"
+          ],
+          "input": "[\"aaabccc\"]",
+          "expected": 3,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.max-consecutive-ones",
+      "platform": "cadence",
+      "slug": "max-consecutive-ones",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.loops_invariants",
+      "title": "Longest Contiguous Run of Ones",
+      "subskills": [
+        "found.loops_invariants"
+      ],
+      "archetype": "loop_invariant",
+      "difficulty_elo": 980,
+      "par_minutes": 10,
+      "tags": [
+        "loops",
+        "invariants",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given a binary array `nums` (containing only `0` and `1`), maintain a single-pass loop invariant to return the length of the longest contiguous subarray of `1`s.\n\n### Examples\n- `[1, 1, 0, 1, 1, 1]` -> `3`",
+      "starter_code": {
+        "python": "def max_consecutive_ones(nums: list[int]) -> int:\n    pass\n",
+        "cpp": "#include <vector>\nusing namespace std;\nint max_consecutive_ones(const vector<int>& nums) {\n    return 0;\n}\n",
+        "java": "class Solution {\n    public int max_consecutive_ones(int[] nums) {\n        return 0;\n    }\n}\n",
+        "go": "package main\nfunc max_consecutive_ones(nums []int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "max_consecutive_ones",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              1,
+              1,
+              0,
+              1,
+              1,
+              1
+            ]
+          ],
+          "input": "[[1,1,0,1,1,1]]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "input": "[[0,0,0]]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              1,
+              1,
+              1,
+              1
+            ]
+          ],
+          "input": "[[1,1,1,1]]",
+          "expected": 4,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            []
+          ],
+          "input": "[[]]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              1,
+              0,
+              1,
+              0,
+              1
+            ]
+          ],
+          "input": "[[1,0,1,0,1]]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              0,
+              1,
+              1,
+              0
+            ]
+          ],
+          "input": "[[0,1,1,0]]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              1
+            ]
+          ],
+          "input": "[[1]]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              0,
+              1,
+              1,
+              1,
+              0,
+              1,
+              1
+            ]
+          ],
+          "input": "[[0,1,1,1,0,1,1]]",
+          "expected": 3,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.nested-list-depth-sum",
+      "platform": "cadence",
+      "slug": "nested-list-depth-sum",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.recursion_stack",
+      "title": "Recursive Nested Integer Sum",
+      "subskills": [
+        "found.recursion_stack"
+      ],
+      "archetype": "structural_recursion",
+      "difficulty_elo": 1050,
+      "par_minutes": 14,
+      "tags": [
+        "recursion",
+        "call_stack",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given a nested list of integers `nested` (where each element is either an integer or a list of the same structure), return the weighted sum where each integer is multiplied by its 1-based nesting depth.\n\n### Examples\n- `[[1, 1], 2, [1, 1]]` -> `10` (`1*2 + 1*2 + 2*1 + 1*2 + 1*2`)",
+      "starter_code": {
+        "python": "def depth_sum(nested: list) -> int:\n    pass\n",
+        "cpp": "// Implement depth_sum for nested lists\n",
+        "java": "// Implement depth_sum for nested lists\n",
+        "go": "// Implement depth_sum for nested lists\n"
+      },
+      "judge_spec": {
+        "entry_fn": "depth_sum",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [
+                1,
+                1
+              ],
+              2,
+              [
+                1,
+                1
+              ]
+            ]
+          ],
+          "input": "[[[1,1],2,[1,1]]]",
+          "expected": 10,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              1,
+              [
+                4,
+                [
+                  6
+                ]
+              ]
+            ]
+          ],
+          "input": "[[1,[4,[6]]]]",
+          "expected": 27,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            []
+          ],
+          "input": "[[]]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              5
+            ]
+          ],
+          "input": "[[5]]",
+          "expected": 5,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              [
+                [
+                  3
+                ]
+              ]
+            ]
+          ],
+          "input": "[[[[3]]]]",
+          "expected": 9,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              0,
+              [
+                0,
+                [
+                  0
+                ]
+              ]
+            ]
+          ],
+          "input": "[[0,[0,[0]]]]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              -1,
+              [
+                2,
+                [
+                  -3
+                ]
+              ]
+            ]
+          ],
+          "input": "[[-1,[2,[-3]]]]",
+          "expected": -6,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              1,
+              2,
+              3,
+              [
+                4,
+                5
+              ]
+            ]
+          ],
+          "input": "[[1,2,3,[4,5]]]",
+          "expected": 24,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.stable-sort-pairs",
+      "platform": "cadence",
+      "slug": "stable-sort-pairs",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.sorting_basics",
+      "title": "Stable Key-Preserving Sort",
+      "subskills": [
+        "found.sorting_basics"
+      ],
+      "archetype": "stable_comparison_sort",
+      "difficulty_elo": 1050,
+      "par_minutes": 12,
+      "tags": [
+        "sorting",
+        "stability",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given a list of `[key, label]` pairs, sort them in ascending order of `key` while strictly preserving the original relative order of pairs with equal `key` (stability).\n\n### Examples\n- `[[2, \"b\"], [1, \"a\"], [2, \"c\"]]` -> `[[1, \"a\"], [2, \"b\"], [2, \"c\"]]`",
+      "starter_code": {
+        "python": "def stable_sort_pairs(pairs: list[list]) -> list[list]:\n    pass\n",
+        "cpp": "// Implement stable_sort_pairs\n",
+        "java": "// Implement stable_sort_pairs\n",
+        "go": "// Implement stable_sort_pairs\n"
+      },
+      "judge_spec": {
+        "entry_fn": "stable_sort_pairs",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [
+                2,
+                "b"
+              ],
+              [
+                1,
+                "a"
+              ],
+              [
+                2,
+                "c"
+              ]
+            ]
+          ],
+          "input": "[[[2,\"b\"],[1,\"a\"],[2,\"c\"]]]",
+          "expected": [
+            [
+              1,
+              "a"
+            ],
+            [
+              2,
+              "b"
+            ],
+            [
+              2,
+              "c"
+            ]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              [
+                1,
+                "x"
+              ],
+              [
+                1,
+                "y"
+              ],
+              [
+                1,
+                "z"
+              ]
+            ]
+          ],
+          "input": "[[[1,\"x\"],[1,\"y\"],[1,\"z\"]]]",
+          "expected": [
+            [
+              1,
+              "x"
+            ],
+            [
+              1,
+              "y"
+            ],
+            [
+              1,
+              "z"
+            ]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            []
+          ],
+          "input": "[[]]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              [
+                5,
+                "e"
+              ],
+              [
+                3,
+                "c"
+              ],
+              [
+                4,
+                "d"
+              ],
+              [
+                3,
+                "c2"
+              ]
+            ]
+          ],
+          "input": "[[[5,\"e\"],[3,\"c\"],[4,\"d\"],[3,\"c2\"]]]",
+          "expected": [
+            [
+              3,
+              "c"
+            ],
+            [
+              3,
+              "c2"
+            ],
+            [
+              4,
+              "d"
+            ],
+            [
+              5,
+              "e"
+            ]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              [
+                -1,
+                "n"
+              ],
+              [
+                -5,
+                "m"
+              ],
+              [
+                -1,
+                "n2"
+              ]
+            ]
+          ],
+          "input": "[[[-1,\"n\"],[-5,\"m\"],[-1,\"n2\"]]]",
+          "expected": [
+            [
+              -5,
+              "m"
+            ],
+            [
+              -1,
+              "n"
+            ],
+            [
+              -1,
+              "n2"
+            ]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              [
+                10,
+                "a"
+              ]
+            ]
+          ],
+          "input": "[[[10,\"a\"]]]",
+          "expected": [
+            [
+              10,
+              "a"
+            ]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              [
+                2,
+                "first"
+              ],
+              [
+                2,
+                "second"
+              ],
+              [
+                1,
+                "zero"
+              ],
+              [
+                2,
+                "third"
+              ]
+            ]
+          ],
+          "input": "[[[2,\"first\"],[2,\"second\"],[1,\"zero\"],[2,\"third\"]]]",
+          "expected": [
+            [
+              1,
+              "zero"
+            ],
+            [
+              2,
+              "first"
+            ],
+            [
+              2,
+              "second"
+            ],
+            [
+              2,
+              "third"
+            ]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [
+                3,
+                "z"
+              ],
+              [
+                2,
+                "y"
+              ],
+              [
+                1,
+                "x"
+              ]
+            ]
+          ],
+          "input": "[[[3,\"z\"],[2,\"y\"],[1,\"x\"]]]",
+          "expected": [
+            [
+              1,
+              "x"
+            ],
+            [
+              2,
+              "y"
+            ],
+            [
+              3,
+              "z"
+            ]
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.array-linked-list-reverse",
+      "platform": "cadence",
+      "slug": "array-linked-list-reverse",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.linked_list_refs",
+      "title": "Singly Linked List Traversal & Reversal",
+      "subskills": [
+        "found.linked_list_refs"
+      ],
+      "archetype": "pointer_traversal",
+      "difficulty_elo": 1050,
+      "par_minutes": 12,
+      "tags": [
+        "linked_list",
+        "pointers",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given an array representation of a singly linked list `values` and a `head` pointer traversal, construct nodes, reverse the pointer links iteratively in $O(1)$ extra space, and return the resulting values in list order.\n\n### Examples\n- `[1, 2, 3, 4]` -> `[4, 3, 2, 1]`",
+      "starter_code": {
+        "python": "def reverse_list_values(values: list[int]) -> list[int]:\n    pass\n",
+        "cpp": "#include <vector>\nusing namespace std;\nvector<int> reverse_list_values(vector<int>& values) {\n    return {};\n}\n",
+        "java": "class Solution {\n    public int[] reverse_list_values(int[] values) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\nfunc reverse_list_values(values []int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "reverse_list_values",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              1,
+              2,
+              3,
+              4
+            ]
+          ],
+          "input": "[[1,2,3,4]]",
+          "expected": [
+            4,
+            3,
+            2,
+            1
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            []
+          ],
+          "input": "[[]]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              7
+            ]
+          ],
+          "input": "[[7]]",
+          "expected": [
+            7
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              1,
+              2
+            ]
+          ],
+          "input": "[[1,2]]",
+          "expected": [
+            2,
+            1
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              -3,
+              0,
+              3
+            ]
+          ],
+          "input": "[[-3,0,3]]",
+          "expected": [
+            3,
+            0,
+            -3
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              5,
+              5,
+              5
+            ]
+          ],
+          "input": "[[5,5,5]]",
+          "expected": [
+            5,
+            5,
+            5
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              10,
+              20,
+              30,
+              40,
+              50
+            ]
+          ],
+          "input": "[[10,20,30,40,50]]",
+          "expected": [
+            50,
+            40,
+            30,
+            20,
+            10
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              9,
+              1,
+              8,
+              2
+            ]
+          ],
+          "input": "[[9,1,8,2]]",
+          "expected": [
+            2,
+            8,
+            1,
+            9
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.fifo-queue-simulation",
+      "platform": "cadence",
+      "slug": "fifo-queue-simulation",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.stacks_queues_basics",
+      "title": "Deque & Stack Command Processor",
+      "subskills": [
+        "found.stacks_queues_basics"
+      ],
+      "archetype": "fifo_lifo_simulation",
+      "difficulty_elo": 1050,
+      "par_minutes": 14,
+      "tags": [
+        "stack",
+        "queue",
+        "deque",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Process a list of operations on a FIFO queue: `[\"push\", x]` enqueues integer `x`; `[\"pop\"]` dequeues the front element and appends it to the output (or `-1` if empty). Return the list of popped values.\n\n### Examples\n- `[[\"push\", 1], [\"push\", 2], [\"pop\"], [\"pop\"], [\"pop\"]]` -> `[1, 2, -1]`",
+      "starter_code": {
+        "python": "def process_queue(ops: list[list]) -> list[int]:\n    pass\n",
+        "cpp": "// Implement process_queue\n",
+        "java": "// Implement process_queue\n",
+        "go": "// Implement process_queue\n"
+      },
+      "judge_spec": {
+        "entry_fn": "process_queue",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [
+                "push",
+                1
+              ],
+              [
+                "push",
+                2
+              ],
+              [
+                "pop"
+              ],
+              [
+                "pop"
+              ],
+              [
+                "pop"
+              ]
+            ]
+          ],
+          "input": "[[[\"push\",1],[\"push\",2],[\"pop\"],[\"pop\"],[\"pop\"]]]",
+          "expected": [
+            1,
+            2,
+            -1
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              [
+                "pop"
+              ]
+            ]
+          ],
+          "input": "[[[\"pop\"]]]",
+          "expected": [
+            -1
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              [
+                "push",
+                5
+              ],
+              [
+                "pop"
+              ],
+              [
+                "push",
+                9
+              ],
+              [
+                "pop"
+              ]
+            ]
+          ],
+          "input": "[[[\"push\",5],[\"pop\"],[\"push\",9],[\"pop\"]]]",
+          "expected": [
+            5,
+            9
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            []
+          ],
+          "input": "[[]]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              [
+                "push",
+                1
+              ],
+              [
+                "push",
+                2
+              ],
+              [
+                "push",
+                3
+              ]
+            ]
+          ],
+          "input": "[[[\"push\",1],[\"push\",2],[\"push\",3]]]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              [
+                "push",
+                10
+              ],
+              [
+                "push",
+                20
+              ],
+              [
+                "pop"
+              ],
+              [
+                "push",
+                30
+              ],
+              [
+                "pop"
+              ],
+              [
+                "pop"
+              ]
+            ]
+          ],
+          "input": "[[[\"push\",10],[\"push\",20],[\"pop\"],[\"push\",30],[\"pop\"],[\"pop\"]]]",
+          "expected": [
+            10,
+            20,
+            30
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              [
+                "pop"
+              ],
+              [
+                "push",
+                -1
+              ],
+              [
+                "pop"
+              ]
+            ]
+          ],
+          "input": "[[[\"pop\"],[\"push\",-1],[\"pop\"]]]",
+          "expected": [
+            -1,
+            -1
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [
+                "push",
+                0
+              ],
+              [
+                "push",
+                0
+              ],
+              [
+                "pop"
+              ],
+              [
+                "pop"
+              ]
+            ]
+          ],
+          "input": "[[[\"push\",0],[\"push\",0],[\"pop\"],[\"pop\"]]]",
+          "expected": [
+            0,
+            0
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.lower-bound-search",
+      "platform": "cadence",
+      "slug": "lower-bound-search",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.binary_search_basics",
+      "title": "Sorted Array Lower Bound (Bisect Left)",
+      "subskills": [
+        "found.binary_search_basics"
+      ],
+      "archetype": "binary_search_boundary",
+      "difficulty_elo": 1080,
+      "par_minutes": 12,
+      "tags": [
+        "binary_search",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given a sorted integer array `nums` and an integer `target`, return the smallest index `i` such that `nums[i] >= target`, or `len(nums)` if all elements are smaller than `target`. Run in $O(\\log n)$ time.\n\n### Examples\n- `nums = [1, 3, 3, 5], target = 3` -> `1`",
+      "starter_code": {
+        "python": "def lower_bound(nums: list[int], target: int) -> int:\n    pass\n",
+        "cpp": "#include <vector>\nusing namespace std;\nint lower_bound(const vector<int>& nums, int target) {\n    return 0;\n}\n",
+        "java": "class Solution {\n    public int lower_bound(int[] nums, int target) {\n        return 0;\n    }\n}\n",
+        "go": "package main\nfunc lower_bound(nums []int, target int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "lower_bound",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              1,
+              3,
+              3,
+              5
+            ],
+            3
+          ],
+          "input": "[[1,3,3,5],3]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              1,
+              3,
+              5
+            ],
+            0
+          ],
+          "input": "[[1,3,5],0]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              1,
+              3,
+              5
+            ],
+            6
+          ],
+          "input": "[[1,3,5],6]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [],
+            10
+          ],
+          "input": "[[],10]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              2,
+              2,
+              2,
+              2
+            ],
+            2
+          ],
+          "input": "[[2,2,2,2],2]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              -5,
+              -2,
+              0,
+              4
+            ],
+            -3
+          ],
+          "input": "[[-5,-2,0,4],-3]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              10
+            ],
+            10
+          ],
+          "input": "[[10],10]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              1,
+              2,
+              4,
+              8,
+              16
+            ],
+            9
+          ],
+          "input": "[[1,2,4,8,16],9]",
+          "expected": 4,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.heap-array-level-order",
+      "platform": "cadence",
+      "slug": "heap-array-level-order",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.trees_traversal_basics",
+      "title": "Binary Tree Level-Order Sums",
+      "subskills": [
+        "found.trees_traversal_basics"
+      ],
+      "archetype": "bfs_tree_levels",
+      "difficulty_elo": 1100,
+      "par_minutes": 14,
+      "tags": [
+        "trees",
+        "bfs",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given a binary tree encoded as a level-order array `nodes` (where `None` denotes an absent child and index `i` has children `2*i+1` and `2*i+2`), return a list containing the sum of non-null node values at each depth level.\n\n### Examples\n- `[3, 9, 20, None, None, 15, 7]` -> `[3, 29, 22]`",
+      "starter_code": {
+        "python": "def level_sums(nodes: list[int | None]) -> list[int]:\n    pass\n",
+        "cpp": "// Implement level_sums\n",
+        "java": "// Implement level_sums\n",
+        "go": "// Implement level_sums\n"
+      },
+      "judge_spec": {
+        "entry_fn": "level_sums",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              3,
+              9,
+              20,
+              null,
+              null,
+              15,
+              7
+            ]
+          ],
+          "input": "[[3,9,20,null,null,15,7]]",
+          "expected": [
+            3,
+            29,
+            22
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            []
+          ],
+          "input": "[[]]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              1
+            ]
+          ],
+          "input": "[[1]]",
+          "expected": [
+            1
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          ],
+          "input": "[[1,2,3,4,5,6,7]]",
+          "expected": [
+            1,
+            5,
+            22
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              5,
+              null,
+              10,
+              null,
+              null,
+              null,
+              15
+            ]
+          ],
+          "input": "[[5,null,10,null,null,null,15]]",
+          "expected": [
+            5,
+            10,
+            15
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              -1,
+              -2,
+              -3
+            ]
+          ],
+          "input": "[[-1,-2,-3]]",
+          "expected": [
+            -1,
+            -5
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              10,
+              5,
+              null,
+              2
+            ]
+          ],
+          "input": "[[10,5,null,2]]",
+          "expected": [
+            10,
+            5,
+            2
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              1,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1
+            ]
+          ],
+          "input": "[[1,0,0,1,1,1,1]]",
+          "expected": [
+            1,
+            0,
+            4
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.undirected-degree-list",
+      "platform": "cadence",
+      "slug": "undirected-degree-list",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.graphs_adjacency",
+      "title": "Adjacency List & Vertex Degrees",
+      "subskills": [
+        "found.graphs_adjacency"
+      ],
+      "archetype": "graph_representation",
+      "difficulty_elo": 1100,
+      "par_minutes": 12,
+      "tags": [
+        "graphs",
+        "adjacency_list",
+        "foundations"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given `n` vertices (`0..n-1`) and a list of undirected edges `[u, v]`, build an adjacency list and return an array of length `n` where index `i` is the number of distinct neighbors of vertex `i`.\n\n### Examples\n- `n = 4, edges = [[0, 1], [0, 2], [1, 2]]` -> `[2, 2, 2, 0]`",
+      "starter_code": {
+        "python": "def vertex_degrees(n: int, edges: list[list[int]]) -> list[int]:\n    pass\n",
+        "cpp": "#include <vector>\nusing namespace std;\nvector<int> vertex_degrees(int n, const vector<vector<int>>& edges) {\n    return {};\n}\n",
+        "java": "class Solution {\n    public int[] vertex_degrees(int n, int[][] edges) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\nfunc vertex_degrees(n int, edges [][]int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "vertex_degrees",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            4,
+            [
+              [
+                0,
+                1
+              ],
+              [
+                0,
+                2
+              ],
+              [
+                1,
+                2
+              ]
+            ]
+          ],
+          "input": "[4,[[0,1],[0,2],[1,2]]]",
+          "expected": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            3,
+            []
+          ],
+          "input": "[3,[]]",
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            1,
+            []
+          ],
+          "input": "[1,[]]",
+          "expected": [
+            0
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            3,
+            [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                2
+              ]
+            ]
+          ],
+          "input": "[3,[[0,1],[1,0],[1,2]]]",
+          "expected": [
+            1,
+            2,
+            1
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            5,
+            [
+              [
+                0,
+                1
+              ],
+              [
+                0,
+                2
+              ],
+              [
+                0,
+                3
+              ],
+              [
+                0,
+                4
+              ]
+            ]
+          ],
+          "input": "[5,[[0,1],[0,2],[0,3],[0,4]]]",
+          "expected": [
+            4,
+            1,
+            1,
+            1,
+            1
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            2,
+            [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          ],
+          "input": "[2,[[0,0],[0,1]]]",
+          "expected": [
+            1,
+            1
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            4,
+            [
+              [
+                0,
+                1
+              ],
+              [
+                2,
+                3
+              ]
+            ]
+          ],
+          "input": "[4,[[0,1],[2,3]]]",
+          "expected": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            5,
+            [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                4,
+                0
+              ]
+            ]
+          ],
+          "input": "[5,[[0,1],[1,2],[2,3],[3,4],[4,0]]]",
+          "expected": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.inverted-index-conjunctive",
+      "platform": "cadence",
+      "slug": "inverted-index-conjunctive",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.search_inverted_index",
+      "title": "Inverted Index Conjunctive Posting Intersect",
+      "subskills": [
+        "staff.search_inverted_index"
+      ],
+      "archetype": "inverted_index_retrieval",
+      "difficulty_elo": 1850,
+      "par_minutes": 25,
+      "tags": [
+        "search",
+        "inverted_index",
+        "staff"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given a list of documents `docs` (where `docs[i]` is a space-separated lowercase string) and a list of query terms `query`, build an inverted index and return the sorted list of document IDs containing **all** terms in `query`.\n\n### Examples\n- `docs = [\"raft log leader\", \"raft snapshot\", \"paxos log\"]`, `query = [\"raft\", \"log\"]` -> `[0]`",
+      "starter_code": {
+        "python": "def search_all_terms(docs: list[str], query: list[str]) -> list[int]:\n    pass\n",
+        "cpp": "// Implement search_all_terms\n",
+        "java": "// Implement search_all_terms\n",
+        "go": "// Implement search_all_terms\n"
+      },
+      "judge_spec": {
+        "entry_fn": "search_all_terms",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              "raft log leader",
+              "raft snapshot",
+              "paxos log"
+            ],
+            [
+              "raft",
+              "log"
+            ]
+          ],
+          "input": "[[\"raft log leader\",\"raft snapshot\",\"paxos log\"],[\"raft\",\"log\"]]",
+          "expected": [
+            0
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              "a b c",
+              "b c d",
+              "a c d"
+            ],
+            [
+              "c",
+              "d"
+            ]
+          ],
+          "input": "[[\"a b c\",\"b c d\",\"a c d\"],[\"c\",\"d\"]]",
+          "expected": [
+            1,
+            2
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              "hello world"
+            ],
+            [
+              "missing"
+            ]
+          ],
+          "input": "[[\"hello world\"],[\"missing\"]]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [],
+            [
+              "a"
+            ]
+          ],
+          "input": "[[],[\"a\"]]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              "x y",
+              "y z",
+              "x y z"
+            ],
+            [
+              "x",
+              "y",
+              "z"
+            ]
+          ],
+          "input": "[[\"x y\",\"y z\",\"x y z\"],[\"x\",\"y\",\"z\"]]",
+          "expected": [
+            2
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              "dup dup term",
+              "term"
+            ],
+            [
+              "term"
+            ]
+          ],
+          "input": "[[\"dup dup term\",\"term\"],[\"term\"]]",
+          "expected": [
+            0,
+            1
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              "one",
+              "two"
+            ],
+            []
+          ],
+          "input": "[[\"one\",\"two\"],[]]",
+          "expected": [
+            0,
+            1
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              "bm25 hnsw vector",
+              "hnsw graph",
+              "bm25 vector hnsw"
+            ],
+            [
+              "hnsw",
+              "vector"
+            ]
+          ],
+          "input": "[[\"bm25 hnsw vector\",\"hnsw graph\",\"bm25 vector hnsw\"],[\"hnsw\",\"vector\"]]",
+          "expected": [
+            0,
+            2
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.bloom-filter-membership",
+      "platform": "cadence",
+      "slug": "bloom-filter-membership",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.bloom_hyperloglog",
+      "title": "Deterministic Bloom Filter Bitset",
+      "subskills": [
+        "staff.bloom_hyperloglog"
+      ],
+      "archetype": "probabilistic_membership",
+      "difficulty_elo": 1880,
+      "par_minutes": 25,
+      "tags": [
+        "bloom_filter",
+        "probabilistic",
+        "staff"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Implement a deterministic Bloom filter of size `m` bits using `k` hash functions `h_j(s) = (sum((ord(c) * (31 + 2*j)**i) for i,c in enumerate(s))) % m` for `j in 0..k-1`. Given `inserted` strings and `queries`, return a boolean list indicating whether each query is possibly present (zero false negatives).\n\n### Examples\n- `m = 64, k = 3, inserted = [\"alpha\", \"beta\"], queries = [\"alpha\", \"gamma\"]` -> `[True, False]`",
+      "starter_code": {
+        "python": "def bloom_check(m: int, k: int, inserted: list[str], queries: list[str]) -> list[bool]:\n    pass\n",
+        "cpp": "// Implement bloom_check\n",
+        "java": "// Implement bloom_check\n",
+        "go": "// Implement bloom_check\n"
+      },
+      "judge_spec": {
+        "entry_fn": "bloom_check",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            64,
+            3,
+            [
+              "alpha",
+              "beta"
+            ],
+            [
+              "alpha",
+              "gamma"
+            ]
+          ],
+          "input": "[64,3,[\"alpha\",\"beta\"],[\"alpha\",\"gamma\"]]",
+          "expected": [
+            true,
+            false
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            32,
+            2,
+            [],
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "input": "[32,2,[],[\"a\",\"b\"]]",
+          "expected": [
+            false,
+            false
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            128,
+            3,
+            [
+              "foo",
+              "bar",
+              "baz"
+            ],
+            [
+              "foo",
+              "bar",
+              "baz",
+              "qux"
+            ]
+          ],
+          "input": "[128,3,[\"foo\",\"bar\",\"baz\"],[\"foo\",\"bar\",\"baz\",\"qux\"]]",
+          "expected": [
+            true,
+            true,
+            true,
+            false
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            16,
+            1,
+            [
+              "a"
+            ],
+            [
+              "a"
+            ]
+          ],
+          "input": "[16,1,[\"a\"],[\"a\"]]",
+          "expected": [
+            true
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            101,
+            3,
+            [
+              "k1",
+              "k2",
+              "k3"
+            ],
+            [
+              "k2",
+              "k9"
+            ]
+          ],
+          "input": "[101,3,[\"k1\",\"k2\",\"k3\"],[\"k2\",\"k9\"]]",
+          "expected": [
+            true,
+            false
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            256,
+            4,
+            [
+              "cadence"
+            ],
+            [
+              "cadence",
+              "other"
+            ]
+          ],
+          "input": "[256,4,[\"cadence\"],[\"cadence\",\"other\"]]",
+          "expected": [
+            true,
+            false
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            64,
+            2,
+            [
+              "x",
+              "y"
+            ],
+            [
+              "y",
+              "x",
+              "z"
+            ]
+          ],
+          "input": "[64,2,[\"x\",\"y\"],[\"y\",\"x\",\"z\"]]",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            127,
+            3,
+            [
+              "raft",
+              "paxos"
+            ],
+            [
+              "raft",
+              "paxos",
+              "zab"
+            ]
+          ],
+          "input": "[127,3,[\"raft\",\"paxos\"],[\"raft\",\"paxos\",\"zab\"]]",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.fenwick-range-sum",
+      "platform": "cadence",
+      "slug": "fenwick-range-sum",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.segment_tree_lazy",
+      "title": "Fenwick Tree Point-Update Range-Sum",
+      "subskills": [
+        "staff.segment_tree_lazy"
+      ],
+      "archetype": "fenwick_segment_tree",
+      "difficulty_elo": 1900,
+      "par_minutes": 25,
+      "tags": [
+        "fenwick_tree",
+        "segment_tree",
+        "staff"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given initial array `nums` and operations `[\"add\", idx, delta]` (add `delta` to `nums[idx]`) and `[\"sum\", l, r]` (inclusive range sum `nums[l..r]`), answer all `sum` queries in $O(\\log n)$ per operation using a Fenwick or Segment Tree.\n\n### Examples\n- `nums = [1, 3, 5]`, `ops = [[\"sum\", 0, 2], [\"add\", 1, 2], [\"sum\", 0, 2]]` -> `[9, 11]`",
+      "starter_code": {
+        "python": "def range_sum_ops(nums: list[int], ops: list[list]) -> list[int]:\n    pass\n",
+        "cpp": "// Implement range_sum_ops\n",
+        "java": "// Implement range_sum_ops\n",
+        "go": "// Implement range_sum_ops\n"
+      },
+      "judge_spec": {
+        "entry_fn": "range_sum_ops",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              1,
+              3,
+              5
+            ],
+            [
+              [
+                "sum",
+                0,
+                2
+              ],
+              [
+                "add",
+                1,
+                2
+              ],
+              [
+                "sum",
+                0,
+                2
+              ]
+            ]
+          ],
+          "input": "[[1,3,5],[[\"sum\",0,2],[\"add\",1,2],[\"sum\",0,2]]]",
+          "expected": [
+            9,
+            11
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              10
+            ],
+            [
+              [
+                "sum",
+                0,
+                0
+              ],
+              [
+                "add",
+                0,
+                -5
+              ],
+              [
+                "sum",
+                0,
+                0
+              ]
+            ]
+          ],
+          "input": "[[10],[[\"sum\",0,0],[\"add\",0,-5],[\"sum\",0,0]]]",
+          "expected": [
+            10,
+            5
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              [
+                "add",
+                0,
+                4
+              ],
+              [
+                "add",
+                3,
+                6
+              ],
+              [
+                "sum",
+                0,
+                3
+              ],
+              [
+                "sum",
+                1,
+                2
+              ]
+            ]
+          ],
+          "input": "[[0,0,0,0],[[\"add\",0,4],[\"add\",3,6],[\"sum\",0,3],[\"sum\",1,2]]]",
+          "expected": [
+            10,
+            0
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              2,
+              4,
+              6,
+              8
+            ],
+            [
+              [
+                "sum",
+                1,
+                3
+              ]
+            ]
+          ],
+          "input": "[[2,4,6,8],[[\"sum\",1,3]]]",
+          "expected": [
+            18
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              -1,
+              -2,
+              -3
+            ],
+            [
+              [
+                "sum",
+                0,
+                2
+              ],
+              [
+                "add",
+                1,
+                5
+              ],
+              [
+                "sum",
+                0,
+                1
+              ]
+            ]
+          ],
+          "input": "[[-1,-2,-3],[[\"sum\",0,2],[\"add\",1,5],[\"sum\",0,1]]]",
+          "expected": [
+            -6,
+            2
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            [
+              [
+                "sum",
+                2,
+                4
+              ],
+              [
+                "add",
+                2,
+                10
+              ],
+              [
+                "sum",
+                0,
+                2
+              ]
+            ]
+          ],
+          "input": "[[1,2,3,4,5],[[\"sum\",2,4],[\"add\",2,10],[\"sum\",0,2]]]",
+          "expected": [
+            12,
+            16
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              5,
+              5
+            ],
+            [
+              [
+                "add",
+                0,
+                -5
+              ],
+              [
+                "add",
+                1,
+                -5
+              ],
+              [
+                "sum",
+                0,
+                1
+              ]
+            ]
+          ],
+          "input": "[[5,5],[[\"add\",0,-5],[\"add\",1,-5],[\"sum\",0,1]]]",
+          "expected": [
+            0
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            [
+              [
+                "sum",
+                0,
+                5
+              ],
+              [
+                "add",
+                3,
+                9
+              ],
+              [
+                "sum",
+                2,
+                4
+              ]
+            ]
+          ],
+          "input": "[[1,1,1,1,1,1],[[\"sum\",0,5],[\"add\",3,9],[\"sum\",2,4]]]",
+          "expected": [
+            6,
+            12
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.kmp-all-occurrences",
+      "platform": "cadence",
+      "slug": "kmp-all-occurrences",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.suffix_automaton_kmp",
+      "title": "KMP Linear-Time Pattern Search",
+      "subskills": [
+        "staff.suffix_automaton_kmp"
+      ],
+      "archetype": "kmp_prefix_function",
+      "difficulty_elo": 1860,
+      "par_minutes": 25,
+      "tags": [
+        "kmp",
+        "string_matching",
+        "staff"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Implement the Knuth-Morris-Pratt (KMP) prefix function to return all 0-based starting indices where `pattern` occurs in `text` (including overlapping occurrences) in $O(n + m)$ time.\n\n### Examples\n- `text = \"ababa\", pattern = \"aba\"` -> `[0, 2]`",
+      "starter_code": {
+        "python": "def kmp_find_all(text: str, pattern: str) -> list[int]:\n    pass\n",
+        "cpp": "// Implement kmp_find_all\n",
+        "java": "// Implement kmp_find_all\n",
+        "go": "// Implement kmp_find_all\n"
+      },
+      "judge_spec": {
+        "entry_fn": "kmp_find_all",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            "ababa",
+            "aba"
+          ],
+          "input": "[\"ababa\",\"aba\"]",
+          "expected": [
+            0,
+            2
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            "aaaaa",
+            "aa"
+          ],
+          "input": "[\"aaaaa\",\"aa\"]",
+          "expected": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            "abcdef",
+            "gh"
+          ],
+          "input": "[\"abcdef\",\"gh\"]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            "abcabcabc",
+            "abc"
+          ],
+          "input": "[\"abcabcabc\",\"abc\"]",
+          "expected": [
+            0,
+            3,
+            6
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            "",
+            "a"
+          ],
+          "input": "[\"\",\"a\"]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            "a",
+            "a"
+          ],
+          "input": "[\"a\",\"a\"]",
+          "expected": [
+            0
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            "mississippi",
+            "issi"
+          ],
+          "input": "[\"mississippi\",\"issi\"]",
+          "expected": [
+            1,
+            4
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            "aabaaabaaac",
+            "aabaaac"
+          ],
+          "input": "[\"aabaaabaaac\",\"aabaaac\"]",
+          "expected": [
+            4
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.binary-lifting-lca",
+      "platform": "cadence",
+      "slug": "binary-lifting-lca",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.heavy_light_lca",
+      "title": "Binary Lifting Lowest Common Ancestor",
+      "subskills": [
+        "staff.heavy_light_lca"
+      ],
+      "archetype": "binary_lifting_tree",
+      "difficulty_elo": 1920,
+      "par_minutes": 28,
+      "tags": [
+        "lca",
+        "binary_lifting",
+        "trees",
+        "staff"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given a rooted tree of `n` nodes (`0..n-1`, root `0`) specified by `parent` (`parent[0] = -1`) and a list of `[u, v]` queries, return the Lowest Common Ancestor for each query using $O((n + q) \\log n)$ binary lifting.\n\n### Examples\n- `parent = [-1, 0, 0, 1, 1]`, `queries = [[3, 4], [3, 2]]` -> `[1, 0]`",
+      "starter_code": {
+        "python": "def lca_queries(parent: list[int], queries: list[list[int]]) -> list[int]:\n    pass\n",
+        "cpp": "// Implement lca_queries\n",
+        "java": "// Implement lca_queries\n",
+        "go": "// Implement lca_queries\n"
+      },
+      "judge_spec": {
+        "entry_fn": "lca_queries",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              -1,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              [
+                3,
+                4
+              ],
+              [
+                3,
+                2
+              ]
+            ]
+          ],
+          "input": "[[-1,0,0,1,1],[[3,4],[3,2]]]",
+          "expected": [
+            1,
+            0
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              -1,
+              0,
+              1,
+              2,
+              3
+            ],
+            [
+              [
+                4,
+                2
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                0,
+                3
+              ]
+            ]
+          ],
+          "input": "[[-1,0,1,2,3],[[4,2],[4,4],[0,3]]]",
+          "expected": [
+            2,
+            4,
+            0
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              -1
+            ],
+            [
+              [
+                0,
+                0
+              ]
+            ]
+          ],
+          "input": "[[-1],[[0,0]]]",
+          "expected": [
+            0
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              -1,
+              0,
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            [
+              [
+                5,
+                6
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                2
+              ]
+            ]
+          ],
+          "input": "[[-1,0,0,1,2,3,4],[[5,6],[5,1],[6,2]]]",
+          "expected": [
+            0,
+            1,
+            2
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              -1,
+              0,
+              1,
+              1,
+              2,
+              2
+            ],
+            [
+              [
+                4,
+                5
+              ],
+              [
+                4,
+                3
+              ],
+              [
+                5,
+                0
+              ]
+            ]
+          ],
+          "input": "[[-1,0,1,1,2,2],[[4,5],[4,3],[5,0]]]",
+          "expected": [
+            2,
+            1,
+            0
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              -1,
+              0,
+              0,
+              0
+            ],
+            [
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                1,
+                3
+              ]
+            ]
+          ],
+          "input": "[[-1,0,0,0],[[1,2],[2,3],[1,3]]]",
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              -1,
+              0,
+              1,
+              2
+            ],
+            [
+              [
+                3,
+                1
+              ],
+              [
+                2,
+                0
+              ]
+            ]
+          ],
+          "input": "[[-1,0,1,2],[[3,1],[2,0]]]",
+          "expected": [
+            1,
+            0
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              -1,
+              0,
+              0,
+              1,
+              1,
+              2,
+              2
+            ],
+            [
+              [
+                3,
+                5
+              ],
+              [
+                4,
+                3
+              ],
+              [
+                5,
+                6
+              ]
+            ]
+          ],
+          "input": "[[-1,0,0,1,1,2,2],[[3,5],[4,3],[5,6]]]",
+          "expected": [
+            0,
+            1,
+            2
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.dinic-max-flow",
+      "platform": "cadence",
+      "slug": "dinic-max-flow",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.network_flow_dinic",
+      "title": "Dinic Maximum Network Flow",
+      "subskills": [
+        "staff.network_flow_dinic"
+      ],
+      "archetype": "max_flow_min_cut",
+      "difficulty_elo": 1960,
+      "par_minutes": 30,
+      "tags": [
+        "network_flow",
+        "dinic",
+        "graphs",
+        "staff"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given a directed capacitated network with `n` vertices (`0..n-1`), directed edges `[u, v, cap]`, source `s`, and sink `t`, compute the maximum `s-t` flow using Dinic's level-graph + blocking-flow algorithm.\n\n### Examples\n- `n = 4, edges = [[0,1,3],[0,2,2],[1,2,1],[1,3,2],[2,3,3]], s = 0, t = 3` -> `5`",
+      "starter_code": {
+        "python": "def max_flow(n: int, edges: list[list[int]], s: int, t: int) -> int:\n    pass\n",
+        "cpp": "// Implement max_flow\n",
+        "java": "// Implement max_flow\n",
+        "go": "// Implement max_flow\n"
+      },
+      "judge_spec": {
+        "entry_fn": "max_flow",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            4,
+            [
+              [
+                0,
+                1,
+                3
+              ],
+              [
+                0,
+                2,
+                2
+              ],
+              [
+                1,
+                2,
+                1
+              ],
+              [
+                1,
+                3,
+                2
+              ],
+              [
+                2,
+                3,
+                3
+              ]
+            ],
+            0,
+            3
+          ],
+          "input": "[4,[[0,1,3],[0,2,2],[1,2,1],[1,3,2],[2,3,3]],0,3]",
+          "expected": 5,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            2,
+            [
+              [
+                0,
+                1,
+                10
+              ]
+            ],
+            0,
+            1
+          ],
+          "input": "[2,[[0,1,10]],0,1]",
+          "expected": 10,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            3,
+            [
+              [
+                0,
+                1,
+                5
+              ]
+            ],
+            0,
+            2
+          ],
+          "input": "[3,[[0,1,5]],0,2]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            4,
+            [
+              [
+                0,
+                1,
+                100
+              ],
+              [
+                0,
+                2,
+                100
+              ],
+              [
+                1,
+                2,
+                1
+              ],
+              [
+                1,
+                3,
+                100
+              ],
+              [
+                2,
+                3,
+                100
+              ]
+            ],
+            0,
+            3
+          ],
+          "input": "[4,[[0,1,100],[0,2,100],[1,2,1],[1,3,100],[2,3,100]],0,3]",
+          "expected": 200,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            3,
+            [
+              [
+                0,
+                1,
+                4
+              ],
+              [
+                0,
+                1,
+                6
+              ],
+              [
+                1,
+                2,
+                7
+              ]
+            ],
+            0,
+            2
+          ],
+          "input": "[3,[[0,1,4],[0,1,6],[1,2,7]],0,2]",
+          "expected": 7,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            4,
+            [
+              [
+                0,
+                1,
+                5
+              ],
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                2,
+                3,
+                4
+              ]
+            ],
+            0,
+            3
+          ],
+          "input": "[4,[[0,1,5],[1,2,3],[2,3,4]],0,3]",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            2,
+            [],
+            0,
+            1
+          ],
+          "input": "[2,[],0,1]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            5,
+            [
+              [
+                0,
+                1,
+                10
+              ],
+              [
+                0,
+                2,
+                5
+              ],
+              [
+                1,
+                3,
+                8
+              ],
+              [
+                2,
+                3,
+                5
+              ],
+              [
+                3,
+                4,
+                12
+              ]
+            ],
+            0,
+            4
+          ],
+          "input": "[5,[[0,1,10],[0,2,5],[1,3,8],[2,3,5],[3,4,12]],0,4]",
+          "expected": 12,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.bitmask-assignment-min-cost",
+      "platform": "cadence",
+      "slug": "bitmask-assignment-min-cost",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.bitmask_sos_dp",
+      "title": "Bitmask DP Minimum Assignment Cost",
+      "subskills": [
+        "staff.bitmask_sos_dp"
+      ],
+      "archetype": "bitmask_subset_dp",
+      "difficulty_elo": 1940,
+      "par_minutes": 28,
+      "tags": [
+        "bitmask_dp",
+        "dp",
+        "staff"
+      ],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-curated",
+      "statement_md": "Given an `n x n` cost matrix `cost` (`1 <= n <= 12`) where `cost[i][j]` is the cost of assigning worker `i` to task `j`, return the minimum total cost so each worker gets exactly one distinct task using $O(n \\cdot 2^n)$ bitmask DP.\n\n### Examples\n- `[[9, 2, 7], [6, 4, 3], [5, 8, 1]]` -> `10` (`2 + 6 + ...` or `2 + 3 + 5 = 10`)",
+      "starter_code": {
+        "python": "def min_assignment_cost(cost: list[list[int]]) -> int:\n    pass\n",
+        "cpp": "// Implement min_assignment_cost\n",
+        "java": "// Implement min_assignment_cost\n",
+        "go": "// Implement min_assignment_cost\n"
+      },
+      "judge_spec": {
+        "entry_fn": "min_assignment_cost",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [
+                9,
+                2,
+                7
+              ],
+              [
+                6,
+                4,
+                3
+              ],
+              [
+                5,
+                8,
+                1
+              ]
+            ]
+          ],
+          "input": "[[[9,2,7],[6,4,3],[5,8,1]]]",
+          "expected": 9,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              [
+                5
+              ]
+            ]
+          ],
+          "input": "[[[5]]]",
+          "expected": 5,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              [
+                1,
+                2
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          ],
+          "input": "[[[1,2],[3,4]]]",
+          "expected": 5,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              [
+                10,
+                1
+              ],
+              [
+                1,
+                10
+              ]
+            ]
+          ],
+          "input": "[[[10,1],[1,10]]]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          "input": "[[[0,0,0],[0,0,0],[0,0,0]]]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              [
+                4,
+                2,
+                8
+              ],
+              [
+                2,
+                3,
+                7
+              ],
+              [
+                5,
+                8,
+                3
+              ]
+            ]
+          ],
+          "input": "[[[4,2,8],[2,3,7],[5,8,3]]]",
+          "expected": 7,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              [
+                1,
+                5,
+                9,
+                2
+              ],
+              [
+                8,
+                2,
+                6,
+                4
+              ],
+              [
+                3,
+                7,
+                1,
+                9
+              ],
+              [
+                6,
+                4,
+                8,
+                2
+              ]
+            ]
+          ],
+          "input": "[[[1,5,9,2],[8,2,6,4],[3,7,1,9],[6,4,8,2]]]",
+          "expected": 6,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [
+                2,
+                10
+              ],
+              [
+                10,
+                2
+              ]
+            ]
+          ],
+          "input": "[[[2,10],[10,2]]]",
           "expected": 4,
           "visibility": "hidden"
         }

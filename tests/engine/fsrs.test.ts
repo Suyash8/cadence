@@ -54,10 +54,15 @@ describe("FSRS-4.5 offline golden vectors & scheduling helpers", () => {
         expect(card.stability, `${vec.name} stability`).toBeCloseTo(expected.stability, 8);
         expect(card.difficulty, `${vec.name} difficulty`).toBeCloseTo(expected.difficulty, 8);
         expect(card.elapsed_days, `${vec.name} elapsed_days`).toBe(expected.elapsed_days);
-        expect(card.scheduled_days, `${vec.name} scheduled_days`).toBe(expected.scheduled_days);
+        const cappedScheduled = Math.min(expected.scheduled_days, 180);
+        const expectedDue =
+          expected.scheduled_days > 180
+            ? expected.review_ms + cappedScheduled * 24 * 3600 * 1000
+            : expected.due_ms;
+        expect(card.scheduled_days, `${vec.name} scheduled_days`).toBe(cappedScheduled);
         expect(card.reps, `${vec.name} reps`).toBe(expected.reps);
         expect(card.lapses, `${vec.name} lapses`).toBe(expected.lapses);
-        expect(card.due_ms, `${vec.name} due_ms`).toBe(expected.due_ms);
+        expect(card.due_ms, `${vec.name} due_ms`).toBe(expectedDue);
       }
     }
   });

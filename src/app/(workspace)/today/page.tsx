@@ -72,16 +72,17 @@ interface AttemptFeedbackPayload {
   };
 }
 
-function getStarterCode(lang: EditorLanguage, title: string): string {
+function getStarterCode(lang: EditorLanguage, title: string, entryFn?: string): string {
+  const fnName = entryFn?.trim() || "solve";
   switch (lang) {
     case "cpp":
-      return `// ${title}\n#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n    // Write your solution\n};\n`;
+      return `// ${title}\n#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n    // Implement ${fnName}\n};\n`;
     case "java":
-      return `// ${title}\nclass Solution {\n    // Write your solution\n}\n`;
+      return `// ${title}\nclass Solution {\n    // Implement ${fnName}\n}\n`;
     case "go":
-      return `// ${title}\npackage main\n\nfunc solve() {\n\t// Write your solution\n}\n`;
+      return `// ${title}\npackage main\n\nfunc ${fnName}() {\n\t// Write your solution\n}\n`;
     default:
-      return `# ${title}\ndef solve():\n    # Maintain invariant here\n    pass\n`;
+      return `# ${title}\ndef ${fnName}(*args):\n    # Write your solution\n    pass\n`;
   }
 }
 
@@ -111,17 +112,20 @@ function TodayStudioInner() {
   const [splitPct, setSplitPct] = useState<number>(42);
   const [customLang, setCustomLang] = useState<EditorLanguage | null>(null);
   const [availableLangs, setAvailableLangs] = useState<EditorLanguage[]>(["python"]);
+  const [sandboxConfigured, setSandboxConfigured] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
-    apiFetch<{ availableLanguages?: EditorLanguage[] }>("/api/execute")
+    apiFetch<{ configured?: boolean; reachable?: boolean; availableLanguages?: EditorLanguage[] }>("/api/execute")
       .then((res) => {
-        if (!active || !res.ok || !Array.isArray(res.data?.availableLanguages)) return;
-        const langs = res.data.availableLanguages;
-        if (langs.length > 0) setAvailableLangs(langs);
+        if (!active || !res.ok || !res.data) return;
+        const ready = Boolean(res.data.configured && res.data.reachable);
+        setSandboxConfigured(ready);
+        const langs = Array.isArray(res.data.availableLanguages) ? res.data.availableLanguages : [];
+        setAvailableLangs(langs.length > 0 ? langs : ["python"]);
       })
       .catch(() => {
-        // Keep python-only fallback when sandbox status is unavailable
+        if (active) setSandboxConfigured(false);
       });
     return () => {
       active = false;
@@ -357,10 +361,30 @@ function TodayStudioInner() {
     [playbook],
   );
 
+  const activeFsrsCard = selectedItemId ? planToday?.cards?.[selectedItemId] ?? null : null;
   const fsrsOptions = useMemo(
-    () => computeFsrsPreviews({ stability: 2.0, difficulty: 5.0, reps: 1, lapses: 0 }),
-    [],
+    () =>
+      computeFsrsPreviews({
+        stability: activeFsrsCard && activeFsrsCard.stability > 0 ? activeFsrsCard.stability : 0.5,
+        difficulty: activeFsrsCard && activeFsrsCard.difficulty > 0 ? activeFsrsCard.difficulty : 5.0,
+        reps: activeFsrsCard?.reps ?? 0,
+        lapses: activeFsrsCard?.lapses ?? 0,
+      }),
+    [activeFsrsCard],
   );
+
+  const earliestNextReviewIso = useMemo(() => {
+    const cards = planToday?.cards;
+    if (!cards) return null;
+    const now = Date.now();
+    let earliest: number | null = null;
+    for (const c of Object.values(cards)) {
+      if (typeof c.due_ms === "number" && c.due_ms > now) {
+        if (earliest === null || c.due_ms < earliest) earliest = c.due_ms;
+      }
+    }
+    return earliest !== null ? new Date(earliest).toISOString() : null;
+  }, [planToday?.cards]);
 
   // Load saved localStorage code & notes whenever item/lang changes
   useEffect(() => {
@@ -373,16 +397,27 @@ function TodayStudioInner() {
     setConsecutiveMisses(0);
     setElapsedSec(0);
 
+    const defaultStarter =
+      activeCatalogItem?.starter_code?.[editorLang] ??
+      getStarterCode(
+        editorLang,
+        activeCatalogItem?.title ?? "Algorithm Drill",
+        activeCatalogItem?.judge_spec?.entry_fn,
+      );
     try {
       const savedCode = window.localStorage.getItem(`cadence-code:${selectedItemId}:${editorLang}`);
-      setCodeBuffer(
-        savedCode ?? getStarterCode(editorLang, activeCatalogItem?.title ?? "Algorithm Drill"),
-      );
+      setCodeBuffer(savedCode ?? defaultStarter);
       setNotesBuffer(window.localStorage.getItem(`cadence-notes:${selectedItemId}`) ?? "");
     } catch {
-      setCodeBuffer(getStarterCode(editorLang, activeCatalogItem?.title ?? "Algorithm Drill"));
+      setCodeBuffer(defaultStarter);
     }
-  }, [activeCatalogItem?.title, editorLang, selectedItemId]);
+  }, [
+    activeCatalogItem?.judge_spec?.entry_fn,
+    activeCatalogItem?.starter_code,
+    activeCatalogItem?.title,
+    editorLang,
+    selectedItemId,
+  ]);
 
   // 400ms debounced autosave for code & notes
   useEffect(() => {
@@ -791,9 +826,9 @@ function TodayStudioInner() {
 
       if (!res.ok) {
         pushToast({
-          title: "Sync retry queued",
-          description: res.error ?? "Your attempt will retry automatically.",
-          tone: "warning",
+          title: "Attempt not saved",
+          description: res.error ?? "The server could not record your attempt. Please retry rating.",
+          tone: "error",
         });
         return;
       }
@@ -868,13 +903,6 @@ function TodayStudioInner() {
     }
   }
 
-  if (authLoading || (planLoading && !planToday)) {
-    return <StudioSkeleton />;
-  }
-
-  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
-  const ss = String(elapsedSec % 60).padStart(2, "0");
-  const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
   const plannedSubskillCount = useMemo(() => {
     const s = new Set<string>();
     for (const p of planToday?.plans ?? []) {
@@ -887,6 +915,7 @@ function TodayStudioInner() {
     }
     return s.size || Math.min(23, planToday?.summary?.totalSkills ?? 120);
   }, [planItems, planToday?.plans, planToday?.summary?.totalSkills]);
+
   const datedPlan = useMemo(
     () =>
       buildDatedPlanSummary({
@@ -905,6 +934,14 @@ function TodayStudioInner() {
       plannedSubskillCount,
     ],
   );
+
+  if (authLoading || (planLoading && !planToday)) {
+    return <StudioSkeleton />;
+  }
+
+  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+  const ss = String(elapsedSec % 60).padStart(2, "0");
+  const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
   const displayTitle = strictMode
     ? `${activeCatalogItem?.domain?.toUpperCase() ?? "DSA"} Problem (Strict Mode)`
     : (activeCatalogItem?.title ?? activeCoreCsCard?.prompt.slice(0, 64) ?? "Today's Focus Studio");
@@ -1137,6 +1174,7 @@ function TodayStudioInner() {
         <div className="flex-1 min-h-0">
           <SqlDrillRunner
             drill={activeSqlDrill}
+            fsrsCard={activeFsrsCard}
             onAttemptLogged={() => {
               optimisticCompletePlanItem(activeSqlDrill.id);
               void refreshPlan();
@@ -1239,25 +1277,55 @@ function TodayStudioInner() {
 
                 {(leftTab === "problem" || (strictMode && (leftTab === "playbook" || leftTab === "hints"))) && (
                   <div className="space-y-4">
-                    <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
-                      {activeCatalogItem?.statement_md ? (
-                        <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
-                      ) : (
-                        <p className="m-0">
-                          Implement an optimal solution for{" "}
-                          <strong className="text-[var(--text-ink)]">{displayTitle}</strong>. Focus
-                          on state invariants, boundary inputs, and clean complexity before coding.
+                    {activeCatalogItem?.locked ? (
+                      <div className="rounded-[8px] border border-[var(--brand-border)] bg-[var(--brand-soft)] p-5 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <Lock size={14} className="text-[var(--brand-text)]" />
+                          <span className="type-micro text-[var(--brand-text)]">
+                            {(activeCatalogItem.requiredTier ?? "pro").toUpperCase()} TIER REQUIRED
+                          </span>
+                        </div>
+                        <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-ink)]">
+                          <strong>{displayTitle}</strong> is part of the{" "}
+                          {activeCatalogItem.requiredTier === "elite" ? "Cadence Elite" : "Cadence Pro"}{" "}
+                          curriculum. Upgrade to unlock the full problem statement and automated judging.
                         </p>
-                      )}
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <Badge variant="neutral">
-                          Par: {activeCatalogItem?.par_minutes ?? 20} min
-                        </Badge>
-                        {!strictMode && (
-                          <Badge variant="neutral">Target: {playbook.complexity}</Badge>
-                        )}
+                        <Link
+                          href={`/pricing?plan=${activeCatalogItem.requiredTier ?? "pro"}`}
+                          className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] no-underline"
+                        >
+                          View {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} plans
+                        </Link>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+                        {activeCatalogItem?.statement_md ? (
+                          <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
+                        ) : (
+                          <p className="m-0">
+                            Implement an optimal solution for{" "}
+                            <strong className="text-[var(--text-ink)]">{displayTitle}</strong>. Focus
+                            on state invariants, boundary inputs, and clean complexity before coding.
+                          </p>
+                        )}
+                        {activeCatalogItem?.judge_spec?.entry_fn && (
+                          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[12px] text-[var(--text-ink)]">
+                            Required entry function:{" "}
+                            <span className="text-[var(--brand-text)]">
+                              {activeCatalogItem.judge_spec.entry_fn}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          <Badge variant="neutral">
+                            Target time: {activeCatalogItem?.par_minutes ?? 20} min
+                          </Badge>
+                          {!strictMode && (
+                            <Badge variant="neutral">Target: {playbook.complexity}</Badge>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1360,9 +1428,23 @@ function TodayStudioInner() {
                     Run
                     <Kbd>⌘↵</Kbd>
                   </Button>
-                  <Button variant="primary" size="sm" onClick={handleSubmitDsa}>
-                    Submit
-                    <Kbd className="bg-white/15 border-white/25 text-white">⌘⇧↵</Kbd>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={!sandboxConfigured || Boolean(activeCatalogItem?.locked)}
+                    title={
+                      activeCatalogItem?.locked
+                        ? "Upgrade to unlock this tier"
+                        : !sandboxConfigured
+                          ? "Server-side code judging is not configured on this instance yet. Use Run for browser self-check."
+                          : "Submit to server-side judge"
+                    }
+                    onClick={handleSubmitDsa}
+                  >
+                    {sandboxConfigured ? "Submit" : "Judge unavailable"}
+                    {sandboxConfigured && (
+                      <Kbd className="bg-white/15 border-white/25 text-white">⌘⇧↵</Kbd>
+                    )}
                   </Button>
                 </div>
               </div>
@@ -1553,11 +1635,16 @@ function TodayStudioInner() {
                 </div>
 
                 {showFsrs && (
-                  <FsrsBar
-                    options={fsrsOptions}
-                    disabled={busy}
-                    onRate={(g) => void handleCommitFsrs(g)}
-                  />
+                  <div className="space-y-1.5">
+                    <FsrsBar
+                      options={fsrsOptions}
+                      disabled={busy}
+                      onRate={(g) => void handleCommitFsrs(g)}
+                    />
+                    <p className="m-0 text-[11px] text-[var(--text-muted)]">
+                      Intervals are computed from this item&apos;s FSRS card (capped at 180d). A decayed skill returns to Confirmed only through a clean, timed solve.
+                    </p>
+                  </div>
                 )}
               </div>
             </section>
@@ -1630,9 +1717,10 @@ function TodayStudioInner() {
       <PeakEndModal
         open={peakEndOpen}
         onClose={() => setPeakEndOpen(false)}
-        oddsBefore={sessionStartMasteryRef.current ?? planToday?.summary?.overallMasteryPct ?? 0}
-        oddsAfter={planToday?.summary?.overallMasteryPct ?? 0}
+        masteryBefore={sessionStartMasteryRef.current ?? planToday?.summary?.overallMasteryPct ?? 0}
+        masteryAfter={planToday?.summary?.overallMasteryPct ?? 0}
         reinforcedCount={Math.max(1, completedCount)}
+        nextReviewIso={earliestNextReviewIso}
         onPullBonus={() => void handlePullBonusDrill()}
         pulling={pullingBonus}
       />

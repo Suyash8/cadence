@@ -280,7 +280,7 @@ describe("Application use cases & end-to-end replay parity", () => {
         const syncOut = await syncUc.execute({ userId, username: "cadence_tester" });
         expect(syncOut.synced).toBe(true);
         expect(syncOut.newlySynced.map((s) => `${s.slug}:${s.tier}`)).toEqual([
-          "two-sum:T2",
+          "two-sum:T4",
           "group-anagrams:T4",
         ]);
         expect(syncOut.unmatchedSlugs).toEqual(["unmapped-custom-problem-slug"]);

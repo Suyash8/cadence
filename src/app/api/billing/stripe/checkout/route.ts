@@ -81,13 +81,11 @@ export async function POST(req: Request): Promise<Response> {
     });
   }
 
-  return authedJsonResponse(auth, {
-    mode: "preview",
-    sessionId: `cs_preview_${tier}_${billingCycle}_${Date.now()}`,
-    checkoutUrl: null,
-    amountMinor,
-    currency: "USD",
-    message:
-      "Stripe secret key is not configured in this environment. Set STRIPE_SECRET_KEY to enable live USD Checkout.",
-  });
+  return NextResponse.json(
+    {
+      code: "PAYMENTS_NOT_CONFIGURED",
+      error: "Stripe card checkout is not configured on this instance yet.",
+    },
+    { status: 503 },
+  );
 }

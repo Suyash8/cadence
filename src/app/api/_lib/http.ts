@@ -1,12 +1,16 @@
+import crypto from "node:crypto";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { verifyCsrfAndOrigin } from "@/infrastructure/auth/csrf";
 import { PostgresRateLimiter } from "@/infrastructure/auth/rate-limiter";
+import { pruneExpiredSessions } from "@/infrastructure/auth/session";
 import {
   formatSessionCookie,
   getSessionCookieName,
   validateAndSlideSession,
   type SessionRecord,
 } from "@/infrastructure/auth/session";
+import { users } from "@/infrastructure/db/schema";
 import type { AppContext } from "./runtime";
 
 export function authedJsonResponse(
@@ -22,6 +26,8 @@ export function authedJsonResponse(
   return jsonResponse(body, status, headers);
 }
 
+let pruneCounter = 0;
+
 export async function enforceApiRateLimit(
   ctx: AppContext,
   key: string,
@@ -29,6 +35,14 @@ export async function enforceApiRateLimit(
 ): Promise<Response | null> {
   const nowMs = ctx.clock.nowMs();
   const limiter = new PostgresRateLimiter(ctx.db);
+  pruneCounter = (pruneCounter + 1) % 50;
+  if (pruneCounter === 0) {
+    // Opportunistically prune expired rate-limit rows and sessions so tables stay bounded
+    await Promise.allSettled([
+      limiter.pruneExpired(nowMs),
+      pruneExpiredSessions(ctx.db, nowMs),
+    ]);
+  }
   const status = await limiter.check(key, nowMs, maxRequests);
   if (!status.allowed) {
     return jsonResponse({ error: "Too many requests. Please wait and try again." }, 429, {
@@ -37,6 +51,46 @@ export async function enforceApiRateLimit(
   }
   await limiter.recordFailure(key, nowMs, maxRequests);
   return null;
+}
+
+export function serverErrorResponse(
+  req: Request,
+  err: unknown,
+  options: { code?: string; publicMessage?: string; status?: number } = {},
+): Response {
+  const requestId = req.headers.get("x-request-id")?.trim() || crypto.randomUUID();
+  const status = options.status ?? 500;
+  const code = options.code ?? "INTERNAL_SERVER_ERROR";
+  const publicMessage = options.publicMessage ?? "Internal server error.";
+  let path = "/";
+  try {
+    path = new URL(req.url).pathname;
+  } catch {
+    path = req.url;
+  }
+
+  console.error(
+    JSON.stringify({
+      level: "error",
+      requestId,
+      path,
+      method: req.method,
+      status,
+      code,
+      error: err instanceof Error ? err.message : String(err),
+      timestamp: new Date().toISOString(),
+    }),
+  );
+
+  return jsonResponse(
+    {
+      error: publicMessage,
+      code,
+      requestId,
+    },
+    status,
+    { "x-request-id": requestId },
+  );
 }
 
 export function jsonResponse(
@@ -48,12 +102,24 @@ export function jsonResponse(
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
   });
+  let finalBody = body;
+  if (status >= 500 && body !== null && typeof body === "object" && !Array.isArray(body)) {
+    const obj = body as Record<string, unknown>;
+    const requestId =
+      typeof obj.requestId === "string" && obj.requestId.length > 0
+        ? obj.requestId
+        : extraHeaders?.["x-request-id"] || crypto.randomUUID();
+    if (!obj.requestId) {
+      finalBody = { ...obj, requestId };
+    }
+    headers.set("x-request-id", requestId);
+  }
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) {
       headers.set(k, v);
     }
   }
-  return new Response(JSON.stringify(body), { status, headers });
+  return new Response(JSON.stringify(finalBody), { status, headers });
 }
 
 export async function parseJsonBody<T>(
@@ -141,6 +207,26 @@ export async function requireAuth(
   const session = await validateAndSlideSession(ctx.db, rawToken, nowMs);
   if (!session) {
     return { ok: false, response: jsonResponse({ error: "Invalid or expired session." }, 401) };
+  }
+
+  if (process.env.REQUIRE_EMAIL_VERIFICATION === "true") {
+    const [u] = await ctx.db.orm
+      .select({ emailVerifiedAt: users.emailVerifiedAt })
+      .from(users)
+      .where(eq(users.id, session.userId))
+      .limit(1);
+    if (!u || u.emailVerifiedAt === null) {
+      return {
+        ok: false,
+        response: jsonResponse(
+          {
+            code: "EMAIL_NOT_VERIFIED",
+            error: "Please verify your email address before accessing the workspace.",
+          },
+          403,
+        ),
+      };
+    }
   }
 
   if (options.mutate !== false) {

@@ -102,7 +102,7 @@ export const WORKSPACE_COPY = {
   "err.notFound":
     "Dead edge in the graph. That route doesn't exist — jump back to Today's Queue (G then T).",
   "err.crashBoundary":
-    "A rendering error occurred in this panel. Your code buffer is safe in local storage.",
+    "An unexpected rendering error interrupted this page. Reload to retry, or share the diagnostic ID below.",
   "empty.traps": "No recurring traps logged yet. Traps appear automatically after 2 similar misses.",
   "empty.notes":
     "No notes for this problem yet. Jot down the one invariant you don't want to forget.",

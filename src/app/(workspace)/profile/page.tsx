@@ -9,19 +9,31 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
 import { SegmentedTabs } from "@/components/ui/Tabs";
 import {
-  rankTopKFrontierSensitivity,
-  sampleCorrelatedNodeElos,
-} from "@/domain/engine/copula-simulator";
+  BKT_CONSTANTS,
+} from "@/domain/engine";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
-import {
-  LOOP_TEMPLATES,
-  simulateHiringOdds,
-  type SkillNodeProb,
-} from "@/lib/ux/monteCarloReadiness";
 import { apiFetch } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { formatFailureTag } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
+
+const SERVER_LOOP_PROFILES = [
+  {
+    id: "standard-swe-loop",
+    name: "Standard SWE",
+    description: "Phone screen + 3 DSA rounds + Core CS & SQL fundamentals.",
+  },
+  {
+    id: "systems-backend-loop",
+    name: "Systems & Backend",
+    description: "Algorithms, concurrency, OS/DBMS internals, and SQL query plans.",
+  },
+  {
+    id: "fast-track-startup-loop",
+    name: "Startup Practical",
+    description: "Compact 3-round loop mixing practical coding, SQL, and runtime fundamentals.",
+  },
+] as const;
 
 interface ProfileFullPayload {
   entitlementTier?: "starter" | "pro" | "elite";
@@ -50,10 +62,22 @@ interface ProfileFullPayload {
     failure_tag_counts?: Record<string, number>;
   };
   simulation?: {
-    overall_pass_probability?: number;
-    passProbability?: number;
-    topLevers?: Array<{ subskillId: string; deltaPassProb: number }>;
+    profile_id: string;
+    profile_name: string;
+    overall_pass_probability: number;
+    overall_ci95: { lower: number; upper: number };
+    rounds: Array<{
+      round_id: string;
+      name: string;
+      pass_probability: number;
+      ci95: { lower: number; upper: number };
+    }>;
   } | null;
+  sensitivity?: Array<{
+    subskill_id: string;
+    delta_pass: number;
+    delta_per_hour: number;
+  }>;
 }
 
 export default function ProfileReadinessPage() {
@@ -61,7 +85,7 @@ export default function ProfileReadinessPage() {
   const [data, setData] = useState<ProfileFullPayload | null>(
     (profileCache as ProfileFullPayload | null) ?? null,
   );
-  const [templateId, setTemplateId] = useState<string>(LOOP_TEMPLATES[0]!.id);
+  const [templateId, setTemplateId] = useState<string>(SERVER_LOOP_PROFILES[0].id);
   const [upgradeModal, setUpgradeModal] = useState<{
     open: boolean;
     requiredTier: "pro" | "elite";
@@ -106,7 +130,9 @@ export default function ProfileReadinessPage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const res = await apiFetch<ProfileFullPayload>("/api/profile");
+      const res = await apiFetch<ProfileFullPayload>(
+        `/api/profile?loopProfileId=${encodeURIComponent(templateId)}`,
+      );
       if (!active || !res.ok || !res.data) return;
       setData(res.data);
       setProfileCache(res.data);
@@ -114,126 +140,38 @@ export default function ProfileReadinessPage() {
     return () => {
       active = false;
     };
-  }, [setProfileCache]);
+  }, [setProfileCache, templateId]);
 
   const activeTemplate = useMemo(
-    () => LOOP_TEMPLATES.find((t) => t.id === templateId) ?? LOOP_TEMPLATES[0]!,
+    () => SERVER_LOOP_PROFILES.find((t) => t.id === templateId) ?? SERVER_LOOP_PROFILES[0],
     [templateId],
   );
 
   const skillNameMap = useMemo(() => new Map((catalog?.dagNodes ?? []).map((n) => [n.id, n.name])), [catalog?.dagNodes]);
 
-  const skillNodes = useMemo<SkillNodeProb[]>(() => {
+  const skillNodes = useMemo(() => {
     const byId = new Map((data?.skills ?? []).map((s) => [s.id, s]));
     return (catalog?.dagNodes ?? []).map((node) => {
       const s = byId.get(node.id);
       return {
         skillId: node.id,
-        domain: node.domain === "dsa" ? "DSA" : node.domain === "sql" ? "SQL" : "CS",
-        weight: node.domain === "dsa" ? 3.0 : node.domain === "sql" ? 3.2 : 2.8,
-        pKnown: s ? Math.min(0.98, Math.max(0.05, s.p_mastery)) : 0.25,
+        domain: node.domain === "dsa" ? ("DSA" as const) : node.domain === "sql" ? ("SQL" as const) : ("CS" as const),
+        pKnown: s ? s.p_mastery : BKT_CONSTANTS.P_INIT,
       };
     });
   }, [catalog?.dagNodes, data?.skills]);
 
-  // BUG-11: Real 1,000-loop 6-Factor Cholesky Gaussian Copula simulator + CRN Top-5 Frontier Sensitivity
-  const copulaDiagnostic = useMemo(() => {
-    const numRounds = activeTemplate.rounds.length;
-    const histogram = new Array<number>(numRounds + 1).fill(0);
-    if (skillNodes.length === 0) {
-      return {
-        passOddsPct: 0,
-        confidenceMarginPct: 0,
-        histogram,
-        correlatedMeanElo: 1200,
-        topFrontierIds: [] as string[],
-      };
-    }
-
-    let seed = 1337;
-    const nextStdNorm = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      const u1 = Math.max(1e-6, seed / 4294967296);
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      const u2 = seed / 4294967296;
-      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-    };
-    const inputs = skillNodes.map((n) => ({
-      elo: 950 + n.pKnown * 900,
-      rd: 140,
-      factorIdx: n.domain === "DSA" ? 1 : n.domain === "SQL" ? 3 : 4,
-      loading: 0.68,
-    }));
-    const outElos = new Float32Array(inputs.length);
-    const domainIndices = {
-      DSA: skillNodes.map((n, i) => (n.domain === "DSA" ? i : -1)).filter((i) => i >= 0),
-      SQL: skillNodes.map((n, i) => (n.domain === "SQL" ? i : -1)).filter((i) => i >= 0),
-      CS: skillNodes.map((n, i) => (n.domain === "CS" ? i : -1)).filter((i) => i >= 0),
-    };
-
-    const ITERATIONS = 1000;
-    let passedLoops = 0;
-    let meanEloSum = 0;
-
-    for (let iter = 0; iter < ITERATIONS; iter++) {
-      sampleCorrelatedNodeElos(inputs, nextStdNorm, outElos);
-      let iterElo = 0;
-      for (let k = 0; k < outElos.length; k++) iterElo += outElos[k]!;
-      meanEloSum += iterElo / outElos.length;
-
-      let roundsWon = 0;
-      for (const round of activeTemplate.rounds) {
-        const pool = domainIndices[round];
-        const sampledIdx =
-          pool.length > 0 ? pool[(iter + roundsWon) % pool.length]! : iter % outElos.length;
-        const elo = outElos[sampledIdx] ?? 1200;
-        const passProb = 1 / (1 + Math.exp(-(elo - 1450) / 140));
-        if (passProb >= 0.5) roundsWon++;
-      }
-      histogram[roundsWon] = (histogram[roundsWon] ?? 0) + 1;
-      if (roundsWon >= activeTemplate.passThreshold) passedLoops++;
-    }
-
-    const p = passedLoops / ITERATIONS;
-    const passOddsPct = Math.round(p * 100);
-    const confidenceMarginPct = Math.max(1, Math.round(1.96 * Math.sqrt((p * (1 - p)) / ITERATIONS) * 100));
-    const meanElo = Math.round(meanEloSum / ITERATIONS);
-
-    const ranked = rankTopKFrontierSensitivity(
-      skillNodes.map((n) => ({
-        id: n.skillId,
-        elo: 950 + n.pKnown * 900,
-        rd: 140,
-        loopWeight: n.weight,
-        prereqsMet: true,
-      })),
-      p,
-      (idx, eloDelta) => {
-        const cur = skillNodes[idx];
-        const boost = cur ? (eloDelta / 900) * 0.14 : 0;
-        return Math.min(0.99, p + boost);
-      },
-      42,
-      5,
-    );
-    return {
-      passOddsPct,
-      confidenceMarginPct,
-      histogram,
-      correlatedMeanElo: meanElo,
-      topFrontierIds: ranked.map((r) => r.id),
-    };
-  }, [activeTemplate, skillNodes]);
-
-  // Keep legacy simulator reference only as fallback structure; live UI uses 1,000-loop Copula output
-  const sim = useMemo(
-    () => ({
-      ...simulateHiringOdds(skillNodes, activeTemplate, 100, 42),
-      passOddsPct: copulaDiagnostic.passOddsPct,
-      confidenceMarginPct: copulaDiagnostic.confidenceMarginPct,
-      histogram: copulaDiagnostic.histogram,
-    }),
-    [activeTemplate, copulaDiagnostic, skillNodes],
+  const serverSim = data?.simulation ?? null;
+  const serverPassPct = serverSim ? Math.round(serverSim.overall_pass_probability * 100) : null;
+  const serverCiMarginPct = serverSim
+    ? Math.max(
+        1,
+        Math.round(((serverSim.overall_ci95.upper - serverSim.overall_ci95.lower) / 2) * 100),
+      )
+    : null;
+  const topLevers = useMemo(
+    () => (data?.sensitivity ?? []).slice(0, 5),
+    [data?.sensitivity],
   );
 
   const domainBreakdown = useMemo(() => {
@@ -265,7 +203,7 @@ export default function ProfileReadinessPage() {
     for (let i = 111; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const mins = byDate.get(key) ?? 0;
       const level: 0 | 1 | 2 | 3 | 4 =
         mins === 0 ? 0 : mins < 20 ? 1 : mins < 45 ? 2 : mins < 75 ? 3 : 4;
@@ -285,10 +223,8 @@ export default function ProfileReadinessPage() {
   }, [data?.cognitiveProfile?.failure_tag_counts]);
 
   if (authLoading || !catalog) {
-    return <WorkspaceSkeleton label="Running 1,000-loop hiring readiness simulation..." />;
+    return <WorkspaceSkeleton label="Loading hiring readiness telemetry..." />;
   }
-
-  const maxHist = Math.max(1, ...sim.histogram);
 
   return (
     <div className="space-y-6">
@@ -299,7 +235,7 @@ export default function ProfileReadinessPage() {
             {WORKSPACE_COPY["prof.odds.label"]}
           </h1>
           <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
-            {activeTemplate.description} · Recalculates 1,000 deterministic loops locally.
+            {activeTemplate.description} · Computed server-side from verified skill evidence.
           </p>
         </div>
 
@@ -308,24 +244,33 @@ export default function ProfileReadinessPage() {
             ariaLabel="Interview loop template"
             value={templateId}
             onChange={setTemplateId}
-            tabs={LOOP_TEMPLATES.map((t) => ({ id: t.id, label: t.name }))}
+            tabs={SERVER_LOOP_PROFILES.map((t) => ({ id: t.id, label: t.name }))}
           />
-          <button
-            type="button"
-            disabled={!transcriptConfigured}
-            title={
-              transcriptConfigured
-                ? entitlementTier === "elite"
+          {entitlementTier === "elite" ? (
+            <button
+              type="button"
+              disabled={!transcriptConfigured}
+              title={
+                transcriptConfigured
                   ? "Download your cryptographically signed Verified Skill Transcript PDF"
-                  : "Upgrade to Elite to export Verified Skill Transcript PDFs"
-                : "Transcript PDF export is not configured on this instance"
-            }
-            onClick={handleExportTranscript}
-            className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {entitlementTier === "elite" && transcriptConfigured ? <Download size={13} /> : <Lock size={13} />}
-            Export Transcript PDF
-          </button>
+                  : "Transcript PDF export is not configured on this instance"
+              }
+              onClick={handleExportTranscript}
+              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Download size={13} />
+              Export Transcript PDF
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleExportTranscript}
+              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12px] text-[var(--text-muted)] cursor-pointer"
+            >
+              <Lock size={12} />
+              Elite · Transcript PDF
+            </button>
+          )}
         </div>
       </div>
 
@@ -377,30 +322,30 @@ export default function ProfileReadinessPage() {
             <>
               <div className="flex items-center justify-between">
                 <span className="type-micro text-[var(--text-muted)]">SIMULATED OFFER ODDS</span>
-                <Badge variant="confirmed">±{sim.confidenceMarginPct}% CI</Badge>
+                <Badge variant="confirmed">±{serverCiMarginPct ?? 1}% CI</Badge>
               </div>
 
               <div className="flex items-center gap-6">
                 <MasteryRing
-                  valuePct={Math.round((data.simulation.overall_pass_probability ?? 0) * 100)}
+                  valuePct={serverPassPct ?? 0}
                   size={140}
                   strokeWidth={8}
                   color="var(--brand-fill)"
-                  label={`Simulated hiring loop pass odds: ${Math.round((data.simulation.overall_pass_probability ?? 0) * 100)}%`}
+                  label={`Simulated hiring loop pass odds: ${serverPassPct ?? 0}%`}
                 >
                   <span className="type-kpi-xl text-[var(--text-ink)]">
-                    {Math.round((data.simulation.overall_pass_probability ?? 0) * 100)}%
+                    {serverPassPct ?? 0}%
                   </span>
                   <span className="font-mono text-[10.5px] text-[var(--text-muted)]">Pass Odds</span>
                 </MasteryRing>
 
                 <div className="space-y-2.5">
                   <div className="text-[13px] text-[var(--text-secondary)] leading-[1.5]">
-                    Passing threshold:{" "}
+                    Loop profile:{" "}
                     <strong className="text-[var(--text-ink)]">
-                      {activeTemplate.passThreshold} / {activeTemplate.rounds.length} rounds
-                    </strong>
-                    .
+                      {serverSim?.profile_name ?? activeTemplate.name}
+                    </strong>{" "}
+                    ({serverSim?.rounds.length ?? 0} rounds).
                   </div>
                   <Link
                     href="/today"
@@ -410,17 +355,18 @@ export default function ProfileReadinessPage() {
                     Drill #1 bottleneck
                     <ArrowRight size={14} />
                   </Link>
-                  {copulaDiagnostic.topFrontierIds.length > 0 && (
+                  {topLevers.length > 0 && (
                     <div className="pt-1 space-y-1">
                       <div className="type-micro text-[var(--text-muted)]">HIGHEST-ROI NEXT SKILLS</div>
                       <div className="flex flex-wrap gap-1.5">
-                        {copulaDiagnostic.topFrontierIds.map((skillId) => (
+                        {topLevers.map((lever) => (
                           <Link
-                            key={skillId}
-                            href={`/roadmap?skill=${encodeURIComponent(skillId)}`}
+                            key={lever.subskill_id}
+                            href={`/roadmap?skill=${encodeURIComponent(lever.subskill_id)}`}
                             className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] hover:border-[var(--brand-fill)] hover:text-[var(--brand-text)] no-underline"
                           >
-                            {skillNameMap.get(skillId) ?? skillId}
+                            {skillNameMap.get(lever.subskill_id) ?? lever.subskill_id} (+
+                            {(lever.delta_pass * 100).toFixed(1)}%)
                           </Link>
                         ))}
                       </div>
@@ -465,41 +411,54 @@ export default function ProfileReadinessPage() {
           )}
           <div className="flex items-center justify-between">
             <span className="type-micro text-[var(--text-muted)]">
-              1,000-LOOP DISTRIBUTION (ROUNDS PASSED)
+              ROUND PASS PROBABILITY (SERVER MODEL)
             </span>
             <span className="font-mono text-[11px] text-[var(--text-muted)]">
-              Composite Rating · Elo {copulaDiagnostic.correlatedMeanElo}
+              {serverSim
+                ? `Overall ${serverPassPct}% (95% CI ${Math.round(serverSim.overall_ci95.lower * 100)}–${Math.round(serverSim.overall_ci95.upper * 100)}%)`
+                : "Awaiting calibration"}
             </span>
           </div>
 
-          <div
-            role="img"
-            aria-label={`Monte Carlo 1,000-loop distribution for ${activeTemplate.name}: ${sim.passOddsPct}% pass odds with plus or minus ${sim.confidenceMarginPct}% confidence interval.`}
-            className="grid grid-cols-5 items-end gap-3 h-[120px] pt-2"
-          >
-            {sim.histogram.map((count, roundsWon) => {
-              const heightPct = Math.max(6, Math.round((count / maxHist) * 100));
-              const passes = roundsWon >= activeTemplate.passThreshold;
-              return (
-                <div key={roundsWon} className="flex h-full flex-col items-center justify-end gap-1.5">
-                  <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
-                    {((count / 1000) * 100).toFixed(0)}%
-                  </span>
+          {serverSim && serverSim.rounds.length > 0 ? (
+            <div
+              role="img"
+              aria-label={`Server hiring loop pass probabilities for ${serverSim.profile_name}: ${serverPassPct}% overall.`}
+              className="grid items-end gap-3 h-[120px] pt-2"
+              style={{ gridTemplateColumns: `repeat(${serverSim.rounds.length}, minmax(0, 1fr))` }}
+            >
+              {serverSim.rounds.map((round) => {
+                const pct = Math.round(round.pass_probability * 100);
+                const heightPct = Math.max(8, pct);
+                return (
                   <div
-                    className="w-full max-w-[52px] rounded-t-[4px] transition-all duration-200"
-                    style={{
-                      height: `${heightPct}%`,
-                      backgroundColor: passes ? "var(--brand-fill)" : "var(--bg-hover)",
-                    }}
-                    title={`${count} of 1,000 loops passed ${roundsWon}/${activeTemplate.rounds.length} rounds`}
-                  />
-                  <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-                    {roundsWon}/{activeTemplate.rounds.length}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                    key={round.round_id}
+                    className="flex h-full flex-col items-center justify-end gap-1.5"
+                  >
+                    <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
+                      {pct}%
+                    </span>
+                    <div
+                      className="w-full max-w-[52px] rounded-t-[4px] transition-all duration-200"
+                      style={{
+                        height: `${heightPct}%`,
+                        backgroundColor: pct >= 70 ? "var(--brand-fill)" : "var(--bg-hover)",
+                      }}
+                      title={`${round.name}: ${pct}% pass probability (95% CI ${Math.round(round.ci95.lower * 100)}–${Math.round(round.ci95.upper * 100)}%)`}
+                    />
+                    <span className="font-mono text-[10px] truncate max-w-full text-[var(--text-secondary)]">
+                      {round.name}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex h-[120px] items-center justify-center rounded-[8px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 px-4 text-center text-[12.5px] text-[var(--text-muted)]">
+              Round-by-round probabilities unlock once {data?.evidenceThreshold ?? 16} skills are
+              calibrated with verified evidence.
+            </div>
+          )}
 
           {/* Screen-Reader Accessible Telemetry Table */}
           <table className="sr-only">

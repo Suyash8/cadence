@@ -216,8 +216,11 @@ export function reviewCard(
   let hardIvl = nextInterval(sHard, requestRetention);
   let goodIvl = nextInterval(sGood, requestRetention);
   hardIvl = Math.min(hardIvl, goodIvl);
-  goodIvl = Math.max(goodIvl, hardIvl + 1);
-  const easyIvl = Math.max(nextInterval(sEasy, requestRetention), goodIvl + 1);
+  goodIvl = Math.min(FSRS_CONSTANTS.MAX_INTERVAL_DAYS, Math.max(goodIvl, hardIvl + 1));
+  const easyIvl = Math.min(
+    FSRS_CONSTANTS.MAX_INTERVAL_DAYS,
+    Math.max(nextInterval(sEasy, requestRetention), goodIvl + 1),
+  );
 
   if (rating === 1) {
     return {

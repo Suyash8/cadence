@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
 import { POST as attemptsPostHandler } from "../../src/app/api/attempts/route";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
@@ -32,10 +32,36 @@ function extractCookiePair(setCookie: string | null): string {
 }
 
 describe("P0-1: Server-side judging and tamper-proof attempts", () => {
+  const savedBackend = process.env.JUDGE_BACKEND;
+  const savedPiston = process.env.PISTON_URL;
+
+  afterEach(() => {
+    if (savedBackend === undefined) delete process.env.JUDGE_BACKEND;
+    else process.env.JUDGE_BACKEND = savedBackend;
+    if (savedPiston === undefined) delete process.env.PISTON_URL;
+    else process.env.PISTON_URL = savedPiston;
+    vi.restoreAllMocks();
+  });
+
   it(
     "never leaks hidden expected values, rejects client-forged solved:true or missing submissions, and verifies right vs wrong solutions server-side",
     { timeout: 30_000 },
     async () => {
+      process.env.JUDGE_BACKEND = "piston";
+      process.env.PISTON_URL = "http://piston.test:2000";
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { stdin?: string };
+        const payload = JSON.parse(body.stdin ?? "{}") as { code?: string; cases?: unknown[] };
+        const total = payload.cases?.length ?? 8;
+        const isCorrect = Boolean(payload.code?.includes("target - x in seen"));
+        const result = isCorrect
+          ? { verdict: "PASS", passedCases: total, totalCases: total, runtimeMs: 12, failureSummary: null }
+          : { verdict: "WA", passedCases: 0, totalCases: total, runtimeMs: 9, failureSummary: "Wrong Answer on public test case 'public_case_1'." };
+        return new Response(
+          JSON.stringify({ run: { stdout: JSON.stringify(result), stderr: "", code: 0, signal: null } }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      });
       const db = createPgliteDb();
       await runMigrations(db);
       let nowMs = Date.UTC(2026, 6, 1, 10, 0, 0);

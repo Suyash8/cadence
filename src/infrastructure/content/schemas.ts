@@ -89,7 +89,7 @@ const HttpsUrlSchema = z
 export const DsaProblemItemSchema = z
   .object({
     id: z.string().min(1),
-    platform: z.enum(["leetcode"]),
+    platform: z.enum(["leetcode", "cadence"]),
     slug: z.string().regex(/^[a-z0-9-]+$/),
     url: HttpsUrlSchema,
     title: z.string().min(1),

@@ -47,18 +47,6 @@ describe("P0-2: Piston sandbox execution and unconfigured error handling", () =>
     delete process.env.PISTON_URL;
     delete process.env.PISTON_API_URL;
 
-    // GET /api/execute reports unconfigured + python-only fallback
-    const statusRes = await executeGetHandler();
-    expect(statusRes.status).toBe(200);
-    const statusJson = (await statusRes.json()) as {
-      configured: boolean;
-      reachable: boolean;
-      availableLanguages: string[];
-    };
-    expect(statusJson.configured).toBe(false);
-    expect(statusJson.reachable).toBe(false);
-    expect(statusJson.availableLanguages).toEqual(["python"]);
-
     const db = createPgliteDb();
     await runMigrations(db);
     const env = parseEnv({
@@ -83,6 +71,22 @@ describe("P0-2: Piston sandbox execution and unconfigured error handling", () =>
         csrfToken: string;
         userId: string;
       };
+
+      // Unauthenticated GET /api/execute is rejected (5.8)
+      const unauthStatus = await executeGetHandler(makeReq(ctx, "/api/execute"));
+      expect(unauthStatus.status).toBe(401);
+
+      // Authenticated GET /api/execute reports unconfigured
+      const statusRes = await executeGetHandler(makeReq(ctx, "/api/execute", { cookie }));
+      expect(statusRes.status).toBe(200);
+      const statusJson = (await statusRes.json()) as {
+        configured: boolean;
+        reachable: boolean;
+        availableLanguages: string[];
+      };
+      expect(statusJson.configured).toBe(false);
+      expect(statusJson.reachable).toBe(false);
+      expect(statusJson.availableLanguages).toEqual([]);
 
       // Upgrade user to Pro to test /api/execute
       await ctx.db.orm
