@@ -13,7 +13,7 @@ const EnvSchema = z
     DATABASE_SSL_REJECT_UNAUTHORIZED: BooleanString.optional(),
     PG_POOL_MAX: z.preprocess(
       (v) => (v === "" ? undefined : v),
-      z.coerce.number().int().min(1).max(50).default(10),
+      z.coerce.number().int().min(1).max(50).optional(),
     ),
     TRUSTED_PROXY_HOPS: z.preprocess(
       (v) => (v === "" ? undefined : v),
@@ -21,6 +21,8 @@ const EnvSchema = z
     ),
     APP_URL: z.string().url().default("http://localhost:3000"),
     COOKIE_SECURE: BooleanString.optional(),
+    // Set by the Vercel runtime; used to catch local settings carried into a deployment.
+    VERCEL: z.string().optional(),
     ALLOW_SIGNUP: z.enum(["true", "false", "invite"]).default("true"),
     // Signup trial (14 days of Pro, no card). Off by default: the payment rail is not live yet,
     // and a trial that ends with no way to pay is a dead end. Set to "true" to enable it.
@@ -62,6 +64,13 @@ const EnvSchema = z
   })
   .superRefine((env, ctx) => {
     const isHttpsApp = env.APP_URL.startsWith("https://");
+    if (env.NODE_ENV === "production" && env.VERCEL && !isHttpsApp) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["APP_URL"],
+        message: "APP_URL must be the public https address when deployed on Vercel.",
+      });
+    }
     if (env.NODE_ENV === "production" && isHttpsApp && env.COOKIE_SECURE === false) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

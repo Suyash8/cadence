@@ -1,11 +1,11 @@
-// src/middleware.ts — Edge Rate Limiter via Upstash Redis REST API (True Sliding Window + Zero DB Writes)
+// src/proxy.ts — Edge Rate Limiter via Upstash Redis REST API (True Sliding Window + Zero DB Writes)
 import { NextRequest, NextResponse } from "next/server";
 
 const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
 const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 const TRUSTED_PROXY_HOPS = Math.max(
   0,
-  Math.min(10, Number(process.env.TRUSTED_PROXY_HOPS ?? "1") || 1),
+  Math.min(10, Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "1", 10) || 0),
 );
 
 function extractClientIp(req: NextRequest): string {
@@ -22,6 +22,12 @@ function extractClientIp(req: NextRequest): string {
     }
   }
   return req.headers.get("x-real-ip")?.trim() || "127.0.0.1";
+}
+
+if (process.env.NODE_ENV === "production" && (!UPSTASH_URL || !UPSTASH_TOKEN)) {
+  console.warn(
+    "[cadence] UPSTASH_REDIS_REST_URL/TOKEN are not set: edge rate limiting is off. Database limits still apply to sign-in and judging.",
+  );
 }
 
 async function checkUpstashSlidingWindow(
@@ -63,7 +69,7 @@ async function checkUpstashSlidingWindow(
   }
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   if (!UPSTASH_URL || !UPSTASH_TOKEN || path.startsWith("/api/webhooks/")) {
     return NextResponse.next();
