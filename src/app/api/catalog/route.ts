@@ -26,15 +26,17 @@ export async function GET(req: Request): Promise<Response> {
     const effectiveDag = ctx.catalog.buildEffectiveDag(userNodes, userEdges);
     const verifiedMap = new Map<string, string | null>();
     const platformUrlMap = new Map<string, string>();
-    const dsaExtraMap = new Map<string, { statement_md?: string; starter_code?: Record<string, string> }>();
+    const dsaExtraMap = new Map<string, { statement_md?: string; starter_code?: Record<string, string>; judge_spec?: unknown; test_cases?: Array<Record<string, unknown>> }>();
     for (const dsa of ctx.catalog.dsaProblems) {
       verifiedMap.set(dsa.id, dsa.verified_at);
       platformUrlMap.set(dsa.id, dsa.url);
       const raw = dsa as unknown as {
         statement_md?: string;
         starter_code?: Record<string, string>;
+        judge_spec?: unknown;
+        test_cases?: Array<Record<string, unknown>>;
       };
-      if (raw.statement_md || raw.starter_code) {
+      if (raw.statement_md || raw.starter_code || raw.judge_spec || raw.test_cases) {
         dsaExtraMap.set(dsa.id, raw);
       }
     }
@@ -85,7 +87,7 @@ export async function GET(req: Request): Promise<Response> {
     const items = ctx.catalog.buildEffectiveItems(userItems, [...flaggedIds]).map((item) => {
       const primarySubskill = item.subskills[0];
       const lockInfo = primarySubskill ? nodeLockMap.get(primarySubskill) : undefined;
-      const locked = lockInfo?.locked ?? false;
+      const locked = lockInfo?.locked ?? true;
       const extra = dsaExtraMap.get(item.id);
       return {
         ...item,
@@ -99,6 +101,14 @@ export async function GET(req: Request): Promise<Response> {
           : {
               ...(extra?.statement_md ? { statement_md: extra.statement_md } : {}),
               ...(extra?.starter_code ? { starter_code: extra.starter_code } : {}),
+              ...(extra?.judge_spec ? { judge_spec: extra.judge_spec } : {}),
+              ...(extra?.test_cases
+                ? {
+                    test_cases: extra.test_cases.filter(
+                      (tc) => tc.visibility !== "hidden",
+                    ),
+                  }
+                : {}),
             }),
       };
     });
@@ -112,7 +122,10 @@ export async function GET(req: Request): Promise<Response> {
         return {
           ...d,
           prompt: "Upgrade to unlock full SQL drill prompt and hidden verification cases.",
-          reference_sql: "",
+          reference_query: "",
+            expected_rows: [],
+            schema_sql: "",
+            seed_sql: "",
           locked: true,
           requiredTier: lockInfo?.requiredTier ?? "pro",
         };

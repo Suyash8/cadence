@@ -135,7 +135,7 @@ export async function GET(req: Request): Promise<Response> {
         difficulty_elo: d.difficulty_elo,
         par_minutes: d.par_minutes,
         prompt: d.prompt,
-        answer: d.reference_query,
+        answer: null,
         key_points: [],
       });
     }

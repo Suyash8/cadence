@@ -1,5 +1,5 @@
 // src/infrastructure/billing/pdf-builder.ts
-// Minimal zero-dependency spec-compliant 1-page PDF 1.4 generator (Helvetica / Courier).
+// Minimal zero-dependency spec-compliant PDF 1.4 generator (Helvetica / Courier) with line wrapping.
 // Used for GST Tax Invoices (SAC 999293) and Elite Verified Skill Transcripts.
 
 function escapePdfText(input: string): string {
@@ -8,6 +8,7 @@ function escapePdfText(input: string): string {
       if (ch === "₹") return "INR ";
       if (ch === "·") return "-";
       if (ch === "—") return "-";
+      if (ch === "–") return "-";
       return " ";
     })
     .replace(/\\/g, "\\\\")
@@ -15,19 +16,45 @@ function escapePdfText(input: string): string {
     .replace(/\)/g, "\\)");
 }
 
+function wrapLine(line: string, maxChars = 78): string[] {
+  const normalized = line.replace(/[^\x20-\x7E₹·—–]/g, " ");
+  if (normalized.length <= maxChars) return [normalized];
+  const out: string[] = [];
+  let remaining = normalized;
+  while (remaining.length > maxChars) {
+    let splitIdx = remaining.lastIndexOf(" ", maxChars);
+    if (splitIdx < 20) splitIdx = maxChars;
+    out.push(remaining.slice(0, splitIdx).trimEnd());
+    remaining = remaining.slice(splitIdx).trimStart();
+  }
+  if (remaining) out.push(remaining);
+  return out;
+}
+
 export function buildSinglePagePdf(title: string, lines: readonly string[]): Uint8Array {
+  const wrapped: string[] = [];
+  for (const line of lines) {
+    wrapped.push(...wrapLine(line, 78));
+  }
+
+  const maxLines = 49;
+  const visible = wrapped.slice(0, maxLines);
+  if (wrapped.length > maxLines) {
+    visible[maxLines - 1] = "... (truncated; download full JSON record from /settings)";
+  }
+
   const ops: string[] = [
     "BT",
-    "/F1 16 Tf",
-    "54 760 Td",
-    `(${escapePdfText(title)}) Tj`,
-    "/F2 10 Tf",
-    "0 -26 Td",
+    "/F1 15 Tf",
+    "50 756 Td",
+    `(${escapePdfText(title.slice(0, 62))}) Tj`,
+    "/F2 9.5 Tf",
+    "0 -24 Td",
   ];
 
-  for (const line of lines.slice(0, 48)) {
+  for (const line of visible) {
     ops.push(`(${escapePdfText(line)}) Tj`);
-    ops.push("0 -14 Td");
+    ops.push("0 -13.5 Td");
   }
   ops.push("ET");
 

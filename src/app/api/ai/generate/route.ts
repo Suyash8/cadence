@@ -47,11 +47,12 @@ async function callGeminiStructured(
   systemPrompt: string,
   userPrompt: string,
 ): Promise<{ ok: boolean; parsed?: z.infer<typeof GeneratedDrillSchema>; rawText?: string }> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    signal: AbortSignal.timeout(25_000),
+      body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
       generationConfig: {
@@ -147,6 +148,14 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   // BUG-07 & BUG-08: Atomic monthly quota reservation before LLM call
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json(
+      { code: "AI_NOT_CONFIGURED", error: "Direct AI generation is temporarily unavailable. Your monthly quota was not charged." },
+      { status: 503 },
+    );
+  }
+
   const quota = await tryConsumeAiQuota(
     ctx.db.orm,
     auth.session.userId,
@@ -173,55 +182,38 @@ export async function POST(req: Request): Promise<Response> {
     .slice(0, 32);
   const itemId = `ai-${slug || "drill"}-${Date.now().toString(36)}`;
   const subskillId = body.subskillId ?? "dsa.arrays.sliding_window";
-  const eloByDifficulty = difficultyLabel === "easy" ? 1150 : difficultyLabel === "hard" ? 1750 : 1450;
 
-  let drillData: z.infer<typeof GeneratedDrillSchema>;
-  let generatedVia: "gemini-2.5-flash" | "cadence-ai-structured" = "cadence-ai-structured";
-
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (apiKey) {
-    const sysPrompt =
-      'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}}.';
-    const truncatedCode = body.userCode ? body.userCode.slice(0, 8000) : "";
-    const userPrompt =
-      body.mode === "mistake_autopsy"
-        ? `Create a mistake autopsy & targeted fix drill for topic "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Learner code:\n${truncatedCode}`
+  const sysPrompt =
+    'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}}.';
+  const truncatedCode = body.userCode ? body.userCode.slice(0, 8000) : "";
+  const userPrompt =
+    body.mode === "mistake_autopsy"
+      ? `Create a mistake autopsy & targeted fix drill for topic "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Learner code:\n${truncatedCode}`
+      : body.mode === "jd_sprint"
+        ? `Given this target role / job description, design a focused 30-day technical interview sprint plan and flagship coding drill targeting "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Include 2 worked examples, key architecture trade-offs, and 2 progressive hints.`
         : `Create one self-contained ${difficultyLabel} coding drill on "${body.topicName}" (${subskillId}) in ${targetLanguage} with 2 worked examples, constraints, and 2 progressive hints.`;
 
-    let llmRes = await callGeminiStructured(apiKey, sysPrompt, userPrompt);
-    // 1 automatic Zod repair retry without double-charging quota
-    if (!llmRes.ok && llmRes.rawText) {
-      llmRes = await callGeminiStructured(
-        apiKey,
-        sysPrompt,
-        `Repair this invalid JSON to strictly match the required schema:\n${llmRes.rawText.slice(0, 4000)}`,
-      );
-    }
-    if (!llmRes.ok || !llmRes.parsed) {
-      await refundAiQuota(ctx.db.orm, auth.session.userId, "direct");
-      return NextResponse.json(
-        { error: "AI generation upstream failed. Your monthly quota was refunded." },
-        { status: 502 },
-      );
-    }
-    drillData = llmRes.parsed;
-    generatedVia = "gemini-2.5-flash";
-  } else {
-    drillData = {
-      title: `${body.topicName} — Targeted Invariant Drill`,
-      prompt: `Implement an optimal ${targetLanguage.toUpperCase()} solution for ${body.topicName} that handles boundary inputs in O(n) or O(n log n) time without auxiliary state leaks.`,
-      hints: [
-        "Write down the loop invariant before coding the transition.",
-        "Trace an empty input, a 1-element input, and a duplicate-heavy input.",
-      ],
-      archetype: mode,
-      difficulty_elo: eloByDifficulty,
-      par_minutes: 20,
-      complexity_target: { time: "O(n)", space: "O(n)" },
-    };
+  let llmRes = await callGeminiStructured(apiKey, sysPrompt, userPrompt);
+  // 1 automatic Zod repair retry without double-charging quota
+  if (!llmRes.ok && llmRes.rawText) {
+    llmRes = await callGeminiStructured(
+      apiKey,
+      sysPrompt,
+      `Repair this invalid JSON to strictly match the required schema:\n${llmRes.rawText.slice(0, 4000)}`,
+    );
   }
+  if (!llmRes.ok || !llmRes.parsed) {
+    await refundAiQuota(ctx.db.orm, auth.session.userId, "direct");
+    return NextResponse.json(
+      { error: "AI generation upstream failed. Your monthly quota was refunded." },
+      { status: 502 },
+    );
+  }
+  const drillData = llmRes.parsed;
+  const generatedVia = "gemini-2.5-flash" as const;
 
   // BUG-05: Persist generated item directly into user's workspace catalog
+  let persisted = false;
   try {
     await ctx.db.orm
       .insert(userContentItems)
@@ -236,10 +228,11 @@ export async function POST(req: Request): Promise<Response> {
         difficultyElo: drillData.difficulty_elo,
         parMinutes: drillData.par_minutes,
         tags: [mode, difficultyLabel, "ai_generated"],
-        notes: drillData.prompt,
+        notes: `${drillData.prompt}\n\n### Complexity Target\n- Time: ${drillData.complexity_target.time}\n- Space: ${drillData.complexity_target.space}\n\n### Hints\n${drillData.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}`,
         createdAt: Date.now(),
       })
       .onConflictDoNothing();
+    persisted = true;
   } catch {
     // Non-blocking if user_content_items table is unavailable in a test stub
   }
@@ -249,7 +242,7 @@ export async function POST(req: Request): Promise<Response> {
     tier: entitlement.tier,
     usedThisMonth: quota.usedAfter,
     limitThisMonth: entitlement.aiGenerationsLimit,
-    persistedItemId: itemId,
+    persistedItemId: persisted ? itemId : null,
     bundle: {
       schema_version: "3.0" as const,
       generated_via: generatedVia,

@@ -11,6 +11,9 @@ import {
   activatePaidEntitlement,
   markEntitlementCanceled,
   markEntitlementGracePeriod,
+  findInvoiceUserByPaymentId,
+  hasInvoiceForPayment,
+  markInvoiceRefunded,
   recordWebhookEventIfNew,
   sha256Hex,
   verifyRazorpaySignature,
@@ -94,7 +97,6 @@ export async function POST(req: Request): Promise<Response> {
   if (
     resolvedUserId &&
     (eventType === "payment.captured" ||
-      eventType === "order.paid" ||
       eventType === "subscription.charged")
   ) {
     const paidMinor = payment?.amount ?? order?.amount_paid ?? 0;
@@ -120,30 +122,43 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
   }
 
-  if (resolvedUserId) {
+  if (eventType === "refund.processed" || eventType === "payment.refunded") {
+    const refundPaymentId = payment?.id ?? refund?.payment_id;
+    if (refundPaymentId) {
+      await markInvoiceRefunded(ctx.db.orm, "razorpay", refundPaymentId);
+    }
+    const refundUserId =
+      resolvedUserId ??
+      (refundPaymentId
+        ? await findInvoiceUserByPaymentId(ctx.db.orm, "razorpay", refundPaymentId)
+        : null);
+    if (refundUserId) {
+      await markEntitlementCanceled(ctx.db.orm, refundUserId);
+    }
+  } else if (resolvedUserId) {
     const paidMinor = payment?.amount ?? order?.amount_paid ?? 0;
 
     if (
       eventType === "payment.captured" ||
-      eventType === "order.paid" ||
       eventType === "subscription.charged"
     ) {
-      await activatePaidEntitlement(ctx.db.orm, {
-        userId: resolvedUserId,
-        tier,
-        billingRail:
-          eventType === "subscription.charged" ? "razorpay_upi_autopay" : "razorpay_upi_prepaid",
-        billingCycle,
-        currency,
-        amountMinor: paidMinor,
-        provider: "razorpay",
-        providerPaymentId: payment?.id ?? order?.id ?? eventId,
-        providerCustomerId: payment?.customer_id ?? subscription?.customer_id ?? null,
-        providerSubscriptionId: subscription?.id ?? null,
-        buyerGstin: activeNotes.gstin ?? null,
-      });
-    } else if (eventType === "refund.processed" || eventType === "payment.refunded") {
-      await markEntitlementCanceled(ctx.db.orm, resolvedUserId);
+      const alreadyCredited = await hasInvoiceForPayment(ctx.db.orm, "razorpay", payment?.id ?? order?.id ?? eventId);
+      if (!alreadyCredited) {
+        await activatePaidEntitlement(ctx.db.orm, {
+          userId: resolvedUserId,
+          tier,
+          billingRail:
+            eventType === "subscription.charged" ? "razorpay_upi_autopay" : "razorpay_upi_prepaid",
+          billingCycle,
+          currency,
+          amountMinor: paidMinor,
+          provider: "razorpay",
+          providerPaymentId: payment?.id ?? order?.id ?? eventId,
+          providerCustomerId: payment?.customer_id ?? subscription?.customer_id ?? null,
+          providerSubscriptionId: subscription?.id ?? null,
+          buyerGstin: activeNotes.gstin ?? null,
+        });
+      }
     } else if (eventType === "subscription.pending" || eventType === "subscription.halted") {
       await markEntitlementGracePeriod(ctx.db.orm, resolvedUserId);
     } else if (eventType === "subscription.cancelled") {

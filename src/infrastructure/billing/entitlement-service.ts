@@ -127,17 +127,12 @@ export async function getUserEntitlement(
     };
   }
 
-  let row: typeof userEntitlements.$inferSelect | undefined;
-  try {
-    const rows = await orm
-      .select()
-      .from(userEntitlements)
-      .where(eq(userEntitlements.userId, userId))
-      .limit(1);
-    row = rows[0];
-  } catch {
-    row = undefined;
-  }
+  const rows = await orm
+    .select()
+    .from(userEntitlements)
+    .where(eq(userEntitlements.userId, userId))
+    .limit(1);
+  const row = rows[0];
 
   if (!row) {
     const starter = PLAN_CATALOG.starter;
@@ -243,16 +238,12 @@ export async function findEntitlementByCustomerId(
   providerCustomerId: string,
 ): Promise<typeof userEntitlements.$inferSelect | null> {
   if (!providerCustomerId) return null;
-  try {
-    const [row] = await orm
-      .select()
-      .from(userEntitlements)
-      .where(eq(userEntitlements.providerCustomerId, providerCustomerId))
-      .limit(1);
-    return row ?? null;
-  } catch {
-    return null;
-  }
+  const [row] = await orm
+    .select()
+    .from(userEntitlements)
+    .where(eq(userEntitlements.providerCustomerId, providerCustomerId))
+    .limit(1);
+  return row ?? null;
 }
 
 export async function recordWebhookEventIfNew(
@@ -355,7 +346,7 @@ export async function activatePaidEntitlement(
     });
 
   const gst = computeGstBreakdown(params.amountMinor, params.currency);
-  const invoiceId = `INV-${params.provider.toUpperCase().slice(0, 3)}-${params.providerPaymentId.slice(-10)}-${nowMs}`;
+  const invoiceId = `INV-${params.provider.toUpperCase().slice(0, 3)}-${params.providerPaymentId.replace(/[^a-zA-Z0-9]/g, '').slice(-16).toUpperCase()}`;
 
   await orm
     .insert(billingInvoices)
@@ -469,8 +460,8 @@ export async function tryConsumeAiQuota(
       usedAfter: kind === "direct" ? updated.aiGenerationsUsed : updated.choppedPromptsUsed,
     };
   } catch {
-    // Graceful fallback if 0006 columns are not yet migrated
-    return { allowed: true, usedAfter: 1 };
+    // Fail-CLOSED on DB errors so transient outages cannot grant unlimited paid quota
+    return { allowed: false, usedAfter: limit };
   }
 }
 
@@ -554,7 +545,8 @@ export async function tryConsumeDailyDrill(
     if (rows.length === 0) return { allowed: false, usedAfter: limit, resetsAtIso };
     return { allowed: true, usedAfter: rows[0]!.drillsToday, resetsAtIso };
   } catch {
-    return { allowed: true, usedAfter: 1, resetsAtIso };
+    // Fail-CLOSED on DB errors
+    return { allowed: false, usedAfter: limit, resetsAtIso };
   }
 }
 
@@ -606,7 +598,8 @@ export async function tryConsumeRemoteRun(
     if (rows.length === 0) return { allowed: false, usedAfter: limit };
     return { allowed: true, usedAfter: rows[0]!.remoteRunsToday };
   } catch {
-    return { allowed: true, usedAfter: 1 };
+    // Fail-CLOSED on DB errors
+    return { allowed: false, usedAfter: limit };
   }
 }
 
@@ -652,5 +645,88 @@ export async function incrementAiUsage(
     }
   } catch {
     // Non-blocking if 0005 migration hasn't run on an older DB
+  }
+}
+
+
+export async function refundRemoteRun(
+  orm: DrizzleDb,
+  userId: string,
+  nowMs = Date.now(),
+): Promise<void> {
+  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  try {
+    await orm
+      .update(userEntitlements)
+      .set({
+        remoteRunsToday: sql`CASE WHEN ${userEntitlements.remoteRunsResetDate} = ${todayUtc} THEN GREATEST(0, ${userEntitlements.remoteRunsToday} - 1) ELSE ${userEntitlements.remoteRunsToday} END`,
+        updatedAt: nowMs,
+      })
+      .where(eq(userEntitlements.userId, userId));
+  } catch {
+    // Non-blocking best-effort refund
+  }
+}
+
+export async function hasInvoiceForPayment(
+  orm: DrizzleDb,
+  provider: "razorpay" | "stripe",
+  providerPaymentId: string,
+): Promise<boolean> {
+  const rows = await orm
+    .select({ invoiceId: billingInvoices.invoiceId })
+    .from(billingInvoices)
+    .where(
+      sql`${billingInvoices.provider} = ${provider} AND ${billingInvoices.providerPaymentId} = ${providerPaymentId}`,
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+export async function markInvoiceRefunded(
+  orm: DrizzleDb,
+  provider: "razorpay" | "stripe",
+  providerPaymentId: string,
+): Promise<void> {
+  await orm
+    .update(billingInvoices)
+    .set({ status: "refunded" })
+    .where(
+      sql`${billingInvoices.provider} = ${provider} AND ${billingInvoices.providerPaymentId} = ${providerPaymentId}`,
+    );
+}
+
+export async function findInvoiceUserByPaymentId(
+  orm: DrizzleDb,
+  provider: "razorpay" | "stripe",
+  providerPaymentId: string,
+): Promise<string | null> {
+  if (!providerPaymentId) return null;
+  const rows = await orm
+    .select({ userId: billingInvoices.userId })
+    .from(billingInvoices)
+    .where(
+      sql`${billingInvoices.provider} = ${provider} AND ${billingInvoices.providerPaymentId} = ${providerPaymentId}`,
+    )
+    .limit(1);
+  return rows[0]?.userId ?? null;
+}
+
+export async function refundDailyDrill(
+  orm: DrizzleDb,
+  userId: string,
+  nowMs = Date.now(),
+): Promise<void> {
+  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  try {
+    await orm
+      .update(userEntitlements)
+      .set({
+        drillsToday: sql`CASE WHEN ${userEntitlements.drillsResetDate} = ${todayUtc} THEN GREATEST(0, ${userEntitlements.drillsToday} - 1) ELSE ${userEntitlements.drillsToday} END`,
+        updatedAt: nowMs,
+      })
+      .where(eq(userEntitlements.userId, userId));
+  } catch {
+    // Best-effort refund
   }
 }
