@@ -5,7 +5,7 @@
       "id": "mc.rate-limiter",
       "title": "Thread-Safe Rate Limiter",
       "excluded_from_mastery": true,
-      "summary": "Design and implement an in-process thread-safe rate limiter supporting per-key quotas with configurable algorithms (Token Bucket / Sliding Window Log) and low lock contention.",
+      "summary": "Design and implement an in-process thread-safe rate limiter supporting per-key quotas with two O(1)-per-request algorithms (Token Bucket and Sliding Window Counter) and low lock contention.",
       "functional_requirements": [
         "Expose allowRequest(key: string, nowMs?: number): boolean with per-client isolation.",
         "Support Token Bucket (capacity + refill rate) and Sliding Window Counter strategies behind a common interface.",
@@ -13,7 +13,7 @@
       ],
       "non_functional_requirements": [
         "Thread-safe under concurrent multi-worker access without global lock serialization.",
-        "O(1) amortized check and update per request with monotonic clock usage."
+        "O(1) amortized check and update per request for both listed algorithms, with monotonic clock usage. A Sliding Window Log is deliberately out of scope: it costs O(limit) per key."
       ],
       "design_checklist": [
         "Per-key striped locking or concurrent hash map + atomic CAS refill state.",
@@ -38,7 +38,7 @@
       "functional_requirements": [
         "Register users, create expense groups, and record expenses with EXACT, EQUAL, or PERCENTAGE splits.",
         "Query net balances per user pair and per-user total owed/owing summaries.",
-        "Compute minimal settlement transactions (debt simplification) on demand without losing precision."
+        "Compute a reduced settlement plan (debt simplification, at most n-1 transfers for n participants) on demand without losing precision."
       ],
       "non_functional_requirements": [
         "Exact integer-cent (minor-unit) arithmetic everywhere to eliminate floating-point rounding drift.",
@@ -46,9 +46,9 @@
       ],
       "design_checklist": [
         "Represent money strictly in integer minor units (cents) and distribute remainder cents deterministically on EQUAL splits.",
-        "Validate split invariants upfront: EXACT sum == total, PERCENTAGE sum == 100.00%.",
+        "Validate split invariants upfront: EXACT sum == total, PERCENTAGE sum == 100.00%. Both need a deterministic remainder rule in integer minor units, since a percentage split rarely divides exactly.",
         "Separate immutable expense ledger entries from materialized net-balance projections.",
-        "Model debt simplification as greedy matching of max-creditor and max-debtor net balances.",
+        "Model debt simplification as greedy matching of max-creditor and max-debtor net balances. This yields at most n-1 transfers and is not provably the minimum number of transfers; say so rather than claiming minimality.",
         "Guard against self-splits, duplicate participants, and zero/negative expense amounts."
       ],
       "edge_cases": [
