@@ -21,6 +21,11 @@
   border-radius: var(--r-lg);
 }
 
+.cd-card--dense {
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+}
+
 .cd-card--interactive {
   cursor: pointer;
   transition:
