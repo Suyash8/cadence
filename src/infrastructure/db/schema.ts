@@ -490,3 +490,47 @@ export const judgeSubmissions = pgTable(
   },
   (t) => [index("idx_judge_submissions_user_item_created").on(t.userId, t.itemId, t.createdAt)],
 );
+
+// Quick lessons and XP (0014). Not read by the mastery engine.
+export const gameEvents = pgTable(
+  "game_events",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ref: text("ref").notNull(),
+    kind: text("kind").notNull(),
+    questionId: text("question_id"),
+    correct: boolean("correct"),
+    xp: integer("xp").notNull(),
+    dayKey: text("day_key").notNull(),
+    occurredAt: bigint("occurred_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.ref] })],
+);
+
+export const lessonSessions = pgTable(
+  "lesson_sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    mode: text("mode").$type<"skill" | "mix" | "rematch" | "lightning">().notNull(),
+    skillId: text("skill_id"),
+    questionIds: jsonb("question_ids").$type<string[]>().notNull(),
+    answered: jsonb("answered").$type<Record<string, boolean>>().notNull(),
+    combo: integer("combo").notNull().default(0),
+    bestCombo: integer("best_combo").notNull().default(0),
+    startedAt: bigint("started_at", { mode: "number" }).notNull(),
+    completedAt: bigint("completed_at", { mode: "number" }),
+  },
+  (t) => [index("lesson_sessions_user_idx").on(t.userId, t.completedAt)],
+);
+
+export const gameProfile = pgTable("game_profile", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  dailyGoal: integer("daily_goal").notNull(),
+});

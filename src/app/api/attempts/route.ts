@@ -25,6 +25,7 @@ import {
   serverErrorResponse,
   jsonResponse,
 } from "../_lib/http";
+import { awardDrillXp } from "../_lib/game";
 import { isOnFirstDrill } from "../_lib/first-loop";
 import { resolveAppContext } from "../_lib/runtime";
 import { ServerTiming } from "../_lib/timing";
@@ -358,6 +359,16 @@ async function handlePost(req: Request): Promise<Response> {
 
   const { _projectionContext, ...publicResult } = result;
 
+  // XP for real work. Keyed by the attempt's own id, so a replay earns nothing.
+  let xpGained = 0;
+  if (!result.duplicate && recorded) {
+    try {
+      xpGained = await awardDrillXp(ctx, auth.session.userId, b.clientEventId, solved);
+    } catch (err) {
+      console.error("[cadence] drill XP not saved", err instanceof Error ? err.message : err);
+    }
+  }
+
   if (!result.duplicate) {
     const endV3Sync = timing.start("v3sync");
     try {
@@ -405,6 +416,7 @@ async function handlePost(req: Request): Promise<Response> {
       ...publicResult,
       evidenceTier: derivedTier,
       recorded,
+      xpGained,
       ...(engineV3Sync ? { engineV3: engineV3Sync } : {}),
     }),
   );
