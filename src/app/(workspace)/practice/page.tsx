@@ -1,40 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  AlertCircle,
+  BookOpen,
+  CheckCircle2,
+  ClipboardList,
+  Database,
+  Layers,
+  RotateCcw,
+  Search,
+} from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
-import { AppShell, type AuthMeResponse } from "../../_components/AppShell";
-import { SqlDrillRunner } from "../../_components/SqlDrillRunner";
-import type { SqlDrillSpec } from "../../_components/sql-runner-utils";
-
-interface CoreCsCardDto {
-  id: string;
-  subskill_id: string;
-  language: "any" | "python" | "cpp" | "java" | "go";
-  difficulty_elo: number;
-  prompt: string;
-  answer: string;
-  key_points: string[];
-  tags: string[];
-  verified_at: string | null;
-  source: string;
-}
-
-interface MachineCodingDto {
-  id: string;
-  title: string;
-  excluded_from_mastery: true;
-  summary: string;
-  functional_requirements: string[];
-  non_functional_requirements: string[];
-  design_checklist: string[];
-  edge_cases: string[];
-}
-
-interface CatalogPracticePayload {
-  sqlDrills: SqlDrillSpec[];
-  coreCsCards: CoreCsCardDto[];
-  machineCodingSpecs: MachineCodingDto[];
-}
+import { WorkspaceSkeleton } from "../../_components/Skeleton";
+import { SqlDrillRunner, warmBrowserPglite } from "../../_components/SqlDrillRunner";
+import { useToast } from "../../_components/ToastProvider";
+import { formatFailureTag } from "../../_components/ui-labels";
+import { useWorkspace } from "../../_components/WorkspaceContext";
 
 interface PracticeMistakeDto {
   event_id: string;
@@ -93,274 +84,203 @@ interface PracticeApiPayload {
 
 type PracticeTabId = "sql" | "recall" | "mistakes" | "corecs" | "machine";
 
-const TAB_LIST: Array<{ id: PracticeTabId; label: string }> = [
-  { id: "sql", label: "SQL Drills (PGlite)" },
-  { id: "recall", label: "FSRS Recall Runner" },
-  { id: "mistakes", label: "Mistake Log" },
-  { id: "corecs", label: "Core CS Cards" },
-  { id: "machine", label: "Machine Coding Specs" },
+const TAB_LIST: Array<{ id: PracticeTabId; label: string; icon: typeof Database }> = [
+  { id: "sql", label: "SQL Sandbox", icon: Database },
+  { id: "recall", label: "Memory Review", icon: RotateCcw },
+  { id: "mistakes", label: "Mistake Log", icon: AlertCircle },
+  { id: "corecs", label: "Core CS Cards", icon: BookOpen },
+  { id: "machine", label: "Design Checklists", icon: ClipboardList },
 ];
 
-export default function PracticeLabPage() {
-  return <AppShell>{(me) => <PracticeLabWorkspace me={me} />}</AppShell>;
-}
+function PracticeLabWorkspace() {
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get("tab") as PracticeTabId | null;
+  const {
+    me,
+    authLoading,
+    catalog,
+    skillNameMap,
+    practiceCache,
+    setPracticeCache,
+    refreshCatalog,
+  } = useWorkspace();
+  const { pushToast } = useToast();
 
-function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
-  const [activeTab, setActiveTab] = useState<PracticeTabId>("sql");
-  const [catalog, setCatalog] = useState<CatalogPracticePayload | null>(null);
-  const [practice, setPractice] = useState<PracticeApiPayload | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-
+  const [activeTab, setActiveTab] = useState<PracticeTabId>(
+    initialTab && TAB_LIST.some((t) => t.id === initialTab) ? initialTab : "sql",
+  );
+  const [practice, setPractice] = useState<PracticeApiPayload | null>(
+    (practiceCache as PracticeApiPayload | null) ?? null,
+  );
+  const [sqlEngineState, setSqlEngineState] = useState<"warming" | "ready">("warming");
   const tabRefs = useRef<Partial<Record<PracticeTabId, HTMLButtonElement | null>>>({});
 
-  // SQL tab state
+  // SQL state
   const [sqlSearch, setSqlSearch] = useState("");
-  const [sqlSubskillFilter, setSqlSubskillFilter] = useState("all");
-  const [selectedSqlId, setSelectedSqlId] = useState<string>("");
+  const [selectedSqlId, setSelectedSqlId] = useState("");
 
-  // Recall tab state
-  const [showAllReviewed, setShowAllReviewed] = useState(false);
-  const [selectedRecallId, setSelectedRecallId] = useState<string>("");
-  const [revealRecallAnswer, setRevealRecallAnswer] = useState(false);
-  const [busyRecall, setBusyRecall] = useState(false);
+  // Memory review state
+  const [selectedRecallId, setSelectedRecallId] = useState("");
+  const [revealRecall, setRevealRecall] = useState(false);
 
-  // Mistake log filters
+  // Mistake log state
   const [mistakeSearch, setMistakeSearch] = useState("");
   const [mistakeDomain, setMistakeDomain] = useState<"all" | "dsa" | "sql" | "core_cs">("all");
-  const [mistakeTagFilter, setMistakeTagFilter] = useState("all");
 
-  // Core CS cards state
+  // Core CS state
   const [csSearch, setCsSearch] = useState("");
-  const [csSubskillFilter, setCsSubskillFilter] = useState("all");
-  const [csShowAllLangs, setCsShowAllLangs] = useState(false);
-  const [selectedCsId, setSelectedCsId] = useState<string>("");
-  const [csAnswerRevealed, setCsAnswerRevealed] = useState(false);
-  const [busyCs, setBusyCs] = useState(false);
+  const [selectedCsId, setSelectedCsId] = useState("");
+  const [csRevealed, setCsRevealed] = useState(false);
 
-  // Machine coding local checklist state (excluded from mastery)
-  const [selectedMachineId, setSelectedMachineId] = useState<string>("");
-  const [checkedChecklistItems, setCheckedChecklistItems] = useState<Record<string, boolean>>({});
+  // Machine coding state
+  const [selectedMachineId, setSelectedMachineId] = useState("");
+  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
 
-  const refreshData = useCallback(async (): Promise<void> => {
-    const [catRes, pracRes] = await Promise.all([
-      apiFetch<CatalogPracticePayload>("/api/catalog"),
-      apiFetch<PracticeApiPayload>("/api/practice"),
-    ]);
-    if (catRes.ok && catRes.data) {
-      setCatalog(catRes.data);
-      const firstSql = catRes.data.sqlDrills[0];
-      if (firstSql) {
-        setSelectedSqlId((prev) => prev || firstSql.id);
-      }
-      const firstCs = catRes.data.coreCsCards[0];
-      if (firstCs) {
-        setSelectedCsId((prev) => prev || firstCs.id);
-      }
-      const firstMachine = catRes.data.machineCodingSpecs[0];
-      if (firstMachine) {
-        setSelectedMachineId((prev) => prev || firstMachine.id);
-      }
-    }
-    if (pracRes.ok && pracRes.data) {
-      setPractice(pracRes.data);
-    }
-    if (!catRes.ok || !pracRes.ok) {
-      setError(catRes.error ?? pracRes.error ?? "Failed to load Practice Lab data.");
-    }
+  // Background preload PGlite WASM engine on mount
+  useEffect(() => {
+    let active = true;
+    void warmBrowserPglite().then(() => {
+      if (active) setSqlEngineState("ready");
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  useEffect(() => {
-    void refreshData();
-  }, [refreshData]);
-
-  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, currentIdx: number): void {
-    let nextIdx: number | null = null;
-    if (e.key === "ArrowRight") {
-      nextIdx = (currentIdx + 1) % TAB_LIST.length;
-    } else if (e.key === "ArrowLeft") {
-      nextIdx = (currentIdx - 1 + TAB_LIST.length) % TAB_LIST.length;
-    } else if (e.key === "Home") {
-      nextIdx = 0;
-    } else if (e.key === "End") {
-      nextIdx = TAB_LIST.length - 1;
+  const refreshPractice = useCallback(async () => {
+    const res = await apiFetch<PracticeApiPayload>("/api/practice");
+    if (res.ok && res.data) {
+      setPractice(res.data);
+      setPracticeCache(res.data);
     }
-    if (nextIdx !== null) {
-      e.preventDefault();
-      const targetTab = TAB_LIST[nextIdx];
-      if (targetTab) {
-        setActiveTab(targetTab.id);
-        tabRefs.current[targetTab.id]?.focus();
-      }
+  }, [setPracticeCache]);
+
+  useEffect(() => {
+    void refreshPractice();
+  }, [refreshPractice]);
+
+  // Select initial items from catalog
+  useEffect(() => {
+    if (!catalog) return;
+    if (!selectedSqlId && catalog.sqlDrills[0]) {
+      setSelectedSqlId(catalog.sqlDrills[0].id);
+    }
+    if (!selectedCsId && catalog.coreCsCards[0]) {
+      setSelectedCsId(catalog.coreCsCards[0].id);
+    }
+    if (!selectedMachineId && catalog.machineCodingSpecs[0]) {
+      setSelectedMachineId(catalog.machineCodingSpecs[0].id);
+    }
+  }, [catalog, selectedSqlId, selectedCsId, selectedMachineId]);
+
+  useEffect(() => {
+    if (practice?.dueRecallItems[0] && !selectedRecallId) {
+      setSelectedRecallId(practice.dueRecallItems[0].item_id);
+    }
+  }, [practice, selectedRecallId]);
+
+  const filteredSqlDrills = useMemo(() => {
+    const list = catalog?.sqlDrills ?? [];
+    const q = sqlSearch.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) ||
+        d.prompt.toLowerCase().includes(q) ||
+        d.subskills.some((s) => (skillNameMap.get(s) ?? s).toLowerCase().includes(q)),
+    );
+  }, [catalog, skillNameMap, sqlSearch]);
+
+  const activeSqlDrill = useMemo(
+    () => filteredSqlDrills.find((d) => d.id === selectedSqlId) ?? filteredSqlDrills[0] ?? null,
+    [filteredSqlDrills, selectedSqlId],
+  );
+
+  const dueRecallList = useMemo(() => practice?.dueRecallItems ?? [], [practice]);
+  const activeRecall = useMemo(
+    () => dueRecallList.find((c) => c.item_id === selectedRecallId) ?? dueRecallList[0] ?? null,
+    [dueRecallList, selectedRecallId],
+  );
+
+  const filteredMistakes = useMemo(() => {
+    const list = practice?.mistakes ?? [];
+    const q = mistakeSearch.trim().toLowerCase();
+    return list.filter((m) => {
+      if (mistakeDomain !== "all" && m.domain !== mistakeDomain) return false;
+      if (!q) return true;
+      return (
+        m.item_title.toLowerCase().includes(q) ||
+        m.failure_tags.some((t) => formatFailureTag(t).toLowerCase().includes(q))
+      );
+    });
+  }, [mistakeDomain, mistakeSearch, practice]);
+
+  const filteredCsCards = useMemo(() => {
+    const list = catalog?.coreCsCards ?? [];
+    const userLang = me?.profile.target_language ?? "python";
+    const q = csSearch.trim().toLowerCase();
+    return list.filter((c) => {
+      if (c.language !== "any" && c.language !== userLang) return false;
+      if (!q) return true;
+      return (
+        c.prompt.toLowerCase().includes(q) ||
+        (skillNameMap.get(c.subskill_id) ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [catalog, csSearch, me?.profile.target_language, skillNameMap]);
+
+  const activeCsCard = useMemo(
+    () => filteredCsCards.find((c) => c.id === selectedCsId) ?? filteredCsCards[0] ?? null,
+    [filteredCsCards, selectedCsId],
+  );
+
+  const activeMachine = useMemo(
+    () =>
+      catalog?.machineCodingSpecs.find((s) => s.id === selectedMachineId) ??
+      catalog?.machineCodingSpecs[0] ??
+      null,
+    [catalog, selectedMachineId],
+  );
+
+  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, idx: number): void {
+    let nextIdx = idx;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % TAB_LIST.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + TAB_LIST.length) % TAB_LIST.length;
+    else return;
+    e.preventDefault();
+    const target = TAB_LIST[nextIdx];
+    if (target) {
+      setActiveTab(target.id);
+      tabRefs.current[target.id]?.focus();
     }
   }
 
-  const sqlSubskills = useMemo(() => {
-    if (!catalog) return [];
-    const set = new Set<string>();
-    for (const d of catalog.sqlDrills) {
-      for (const s of d.subskills) set.add(s);
-    }
-    return [...set].sort();
-  }, [catalog]);
-
-  const filteredSqlDrills = useMemo(() => {
-    if (!catalog) return [];
-    const q = sqlSearch.trim().toLowerCase();
-    return catalog.sqlDrills.filter((d) => {
-      if (sqlSubskillFilter !== "all" && !d.subskills.includes(sqlSubskillFilter)) return false;
-      if (q) {
-        const hit =
-          d.title.toLowerCase().includes(q) ||
-          d.prompt.toLowerCase().includes(q) ||
-          d.subskills.some((s) => s.toLowerCase().includes(q));
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [catalog, sqlSearch, sqlSubskillFilter]);
-
-  const activeSqlDrill = useMemo(() => {
-    if (filteredSqlDrills.length === 0) return null;
-    return filteredSqlDrills.find((d) => d.id === selectedSqlId) ?? filteredSqlDrills[0] ?? null;
-  }, [filteredSqlDrills, selectedSqlId]);
-
-  const recallQueue = useMemo(() => {
-    if (!practice) return [];
-    return showAllReviewed ? practice.reviewedCards : practice.dueRecallItems;
-  }, [practice, showAllReviewed]);
-
-  const activeRecallCard = useMemo(() => {
-    if (recallQueue.length === 0) return null;
-    return recallQueue.find((c) => c.item_id === selectedRecallId) ?? recallQueue[0] ?? null;
-  }, [recallQueue, selectedRecallId]);
-
-  const mistakeTags = useMemo(() => {
-    if (!practice) return [];
-    const tags = new Set<string>();
-    for (const m of practice.mistakes) {
-      for (const t of m.failure_tags) tags.add(t);
-    }
-    return [...tags].sort();
-  }, [practice]);
-
-  const filteredMistakes = useMemo(() => {
-    if (!practice) return [];
-    const q = mistakeSearch.trim().toLowerCase();
-    return practice.mistakes.filter((m) => {
-      if (mistakeDomain !== "all" && m.domain !== mistakeDomain) return false;
-      if (mistakeTagFilter !== "all" && !m.failure_tags.includes(mistakeTagFilter)) return false;
-      if (q) {
-        const hit =
-          m.item_title.toLowerCase().includes(q) ||
-          m.item_id.toLowerCase().includes(q) ||
-          m.subskills.some((s) => s.toLowerCase().includes(q));
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [practice, mistakeSearch, mistakeDomain, mistakeTagFilter]);
-
-  const csSubskills = useMemo(() => {
-    if (!catalog) return [];
-    const set = new Set<string>();
-    for (const c of catalog.coreCsCards) set.add(c.subskill_id);
-    return [...set].sort();
-  }, [catalog]);
-
-  const filteredCsCards = useMemo(() => {
-    if (!catalog) return [];
-    const q = csSearch.trim().toLowerCase();
-    return catalog.coreCsCards.filter((c) => {
-      if (!csShowAllLangs && c.language !== "any" && c.language !== me.profile.target_language) {
-        return false;
-      }
-      if (csSubskillFilter !== "all" && c.subskill_id !== csSubskillFilter) return false;
-      if (q) {
-        const hit =
-          c.prompt.toLowerCase().includes(q) ||
-          c.subskill_id.toLowerCase().includes(q) ||
-          c.tags.some((t) => t.toLowerCase().includes(q));
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [catalog, csSearch, csSubskillFilter, csShowAllLangs, me.profile.target_language]);
-
-  const activeCsCard = useMemo(() => {
-    if (filteredCsCards.length === 0) return null;
-    return filteredCsCards.find((c) => c.id === selectedCsId) ?? filteredCsCards[0] ?? null;
-  }, [filteredCsCards, selectedCsId]);
-
-  const activeMachineSpec = useMemo(() => {
-    if (!catalog || catalog.machineCodingSpecs.length === 0) return null;
-    return (
-      catalog.machineCodingSpecs.find((s) => s.id === selectedMachineId) ??
-      catalog.machineCodingSpecs[0] ??
-      null
-    );
-  }, [catalog, selectedMachineId]);
-
-  async function submitRecallRating(
-    card: PracticeCardEntryDto,
-    grade: "easy" | "good" | "hard" | "again",
-  ): Promise<void> {
-    setBusyRecall(true);
-    setError(null);
-    setStatusMessage(null);
-
-    const par = Math.max(1, card.par_minutes);
+  async function gradeRecallCard(card: PracticeCardEntryDto, grade: "again" | "good" | "easy") {
     const solved = grade !== "again";
-    const hintsUsed = grade === "hard" ? 1 : 0;
-    const elapsedMinutes = grade === "easy" ? Math.max(1, Math.round(par * 0.5)) : par;
+    const hintsUsed = grade === "again" ? 2 : 0;
+
+    // Optimistic removal from due list
+    setPractice((prev) =>
+      prev
+        ? {
+            ...prev,
+            dueRecallItems: prev.dueRecallItems.filter((c) => c.item_id !== card.item_id),
+            stats: { ...prev.stats, dueCount: Math.max(0, prev.stats.dueCount - 1) },
+          }
+        : prev,
+    );
+    setRevealRecall(false);
+    pushToast({
+      title: grade === "again" ? "Queued to review again soon" : "Memory refreshed",
+      description: card.item_title,
+      tone: grade === "again" ? "info" : "success",
+    });
 
     const res = await apiFetch("/api/attempts", {
       method: "POST",
       body: {
         clientEventId: makeClientEventId(`recall-${card.item_id}`),
         itemId: card.item_id,
-        subskills: card.subskills.length > 0 ? card.subskills : ["ah.frequency_maps"],
-        difficultyElo: card.difficulty_elo,
-        parMinutes: card.par_minutes,
-        tier: "T3",
-        solved,
-        hintsUsed,
-        elapsedMinutes,
-        timed: false,
-        failureTags: solved ? [] : ["concept_gap"],
-      },
-    });
-    setBusyRecall(false);
-
-    if (!res.ok) {
-      setError(res.error ?? "Failed to log recall review.");
-      return;
-    }
-
-    setRevealRecallAnswer(false);
-    setStatusMessage(`Logged FSRS ${grade.toUpperCase()} review for "${card.item_title}".`);
-    await refreshData();
-  }
-
-  async function submitCsReview(
-    card: CoreCsCardDto,
-    grade: "good" | "hard" | "again",
-  ): Promise<void> {
-    setBusyCs(true);
-    setError(null);
-    setStatusMessage(null);
-    const solved = grade !== "again";
-    const hintsUsed = grade === "hard" ? 1 : 0;
-
-    const res = await apiFetch("/api/attempts", {
-      method: "POST",
-      body: {
-        clientEventId: makeClientEventId(`cs-${card.id}`),
-        itemId: card.id,
-        subskills: [card.subskill_id],
-        archetype: "core-cs-recall",
-        difficultyElo: card.difficulty_elo,
-        parMinutes: 10,
         tier: "T3",
         solved,
         hintsUsed,
@@ -369,95 +289,85 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
         failureTags: solved ? [] : ["concept_gap"],
       },
     });
-    setBusyCs(false);
-
     if (!res.ok) {
-      setError(res.error ?? "Failed to log Core CS card review.");
-      return;
+      pushToast({ title: res.error ?? "Could not save review", tone: "error" });
     }
-
-    setCsAnswerRevealed(false);
-    setStatusMessage(`Logged ${grade.toUpperCase()} (T3) for Core CS card ${card.id}.`);
-
-    const idx = filteredCsCards.findIndex((c) => c.id === card.id);
-    const nextCard = filteredCsCards[(idx + 1) % Math.max(1, filteredCsCards.length)];
-    if (nextCard) {
-      setSelectedCsId(nextCard.id);
-    }
-    await refreshData();
+    void refreshPractice();
   }
 
-  async function flagCatalogItem(itemId: string, reason: string): Promise<void> {
-    const res = await apiFetch("/api/content/flag", {
-      method: "POST",
-      body: { itemId, reason },
+  async function gradeCoreCsCard(grade: "again" | "good" | "easy") {
+    if (!activeCsCard) return;
+    const solved = grade !== "again";
+    const idx = filteredCsCards.findIndex((c) => c.id === activeCsCard.id);
+    const nextCard = filteredCsCards[(idx + 1) % Math.max(1, filteredCsCards.length)];
+    if (nextCard) setSelectedCsId(nextCard.id);
+    setCsRevealed(false);
+
+    pushToast({
+      title: solved ? "Card reviewed" : "We'll bring this card back soon",
+      tone: solved ? "success" : "info",
     });
-    if (res.ok) {
-      setStatusMessage(`Flagged item ${itemId} and excluded it from your bank.`);
-      await refreshData();
-    } else {
-      setError(res.error ?? "Failed to flag item.");
+
+    const res = await apiFetch("/api/attempts", {
+      method: "POST",
+      body: {
+        clientEventId: makeClientEventId(`cs-${activeCsCard.id}`),
+        itemId: activeCsCard.id,
+        tier: "T3",
+        solved,
+        hintsUsed: solved ? 0 : 2,
+        elapsedMinutes: 3,
+        timed: false,
+        failureTags: solved ? [] : ["concept_gap"],
+      },
+    });
+    if (!res.ok) {
+      pushToast({ title: res.error ?? "Could not save card review", tone: "error" });
     }
+    void refreshPractice();
+  }
+
+  if (authLoading || !catalog) {
+    return <WorkspaceSkeleton />;
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold m-0">Practice Lab</h1>
-          <p className="text-xs mt-0.5 mb-0" style={{ color: "var(--text-muted)" }}>
-            In-browser PGlite SQL verification, FSRS recall runner, mistake log, Core CS decks, and
-            Machine Coding checklists.
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight m-0">Practice Lab</h1>
+          <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
+            Instant SQL sandbox, spaced-repetition memory review, and Core CS flashcards.
           </p>
         </div>
 
-        {practice && (
-          <div className="flex flex-wrap gap-2 text-xs font-mono-tabular">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium"
+            style={{
+              backgroundColor:
+                sqlEngineState === "ready" ? "var(--confirmed-soft)" : "var(--bg-subtle)",
+              color: sqlEngineState === "ready" ? "var(--status-confirmed)" : "var(--text-muted)",
+            }}
+          >
+            <Database size={12} strokeWidth={1.75} />
+            {sqlEngineState === "ready" ? "SQL engine ready" : "Warming SQL engine..."}
+          </span>
+          {practice && (
             <span
-              className="px-2 py-1 rounded border"
-              style={{ borderColor: "var(--border-subtle)" }}
+              className="px-2.5 py-1 rounded-full font-mono-tabular"
+              style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-ink)" }}
             >
-              Due Recall: {practice.stats.dueCount}
+              {practice.stats.dueCount} due · {practice.stats.mistakeCount} mistakes
             </span>
-            <span
-              className="px-2 py-1 rounded border"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              Mistakes: {practice.stats.mistakeCount}
-            </span>
-            <span
-              className="px-2 py-1 rounded border"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              Reviewed Cards: {practice.stats.reviewedCount}
-            </span>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="cadence-card p-3 text-xs"
-          style={{ color: "var(--status-weak)" }}
-        >
-          {error}
-        </div>
-      )}
-      {statusMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="cadence-card p-3 text-xs"
-          style={{ color: "var(--status-confirmed)" }}
-        >
-          {statusMessage}
-        </div>
-      )}
-
-      {/* Accessible Tablist */}
+      {/* Accessible Tabs */}
       <div role="tablist" aria-label="Practice Lab sections" className="cadence-tablist">
         {TAB_LIST.map((tab, idx) => {
+          const Icon = tab.icon;
           const selected = activeTab === tab.id;
           return (
             <button
@@ -475,808 +385,414 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
               className="cadence-tab"
             >
+              <Icon size={15} strokeWidth={1.75} />
               {tab.label}
             </button>
           );
         })}
       </div>
 
-      {!catalog || !practice ? (
-        <div className="cadence-card p-4 text-sm" style={{ color: "var(--text-muted)" }}>
-          Loading Practice Lab catalog and telemetry...
+      {/* Tab 1: SQL Sandbox */}
+      <div id="panel-sql" role="tabpanel" aria-labelledby="tab-sql" hidden={activeTab !== "sql"}>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-4 space-y-3">
+            <div className="relative">
+              <Search
+                size={13}
+                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: "var(--text-muted)" }}
+              />
+              <input
+                type="search"
+                data-cadence-search="true"
+                value={sqlSearch}
+                onChange={(e) => setSqlSearch(e.target.value)}
+                placeholder="Search SQL drills (/)"
+                className="cadence-input pl-8 py-1.5 text-xs"
+              />
+            </div>
+            <div className="space-y-1.5 max-h-[32rem] overflow-y-auto pr-1">
+              {filteredSqlDrills.map((d) => {
+                const selected = activeSqlDrill?.id === d.id;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setSelectedSqlId(d.id)}
+                    className="w-full text-left p-3 rounded-lg border cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: selected ? "var(--brand-soft)" : "var(--bg-surface)",
+                      borderColor: selected ? "var(--brand-fill)" : "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="text-sm font-medium">{d.title}</div>
+                    <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
+                      {d.subskills.map((s) => skillNameMap.get(s) ?? s).join(", ")} ·{" "}
+                      {d.par_minutes}m
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-8">
+            {activeSqlDrill ? (
+              <SqlDrillRunner
+                drill={activeSqlDrill}
+                onAttemptLogged={() => {
+                  pushToast({ title: "SQL drill logged", tone: "success" });
+                  void refreshPractice();
+                }}
+                onFlagged={() => {
+                  pushToast({ title: "Removed drill from your bank", tone: "info" });
+                  void refreshCatalog();
+                }}
+              />
+            ) : (
+              <div
+                className="cadence-card p-8 text-center text-sm"
+                style={{ color: "var(--text-muted)" }}
+              >
+                No SQL drills match your search.
+              </div>
+            )}
+          </div>
         </div>
-      ) : (
-        <>
-          {/* Tab 1: SQL Drills */}
-          <div
-            id="panel-sql"
-            role="tabpanel"
-            aria-labelledby="tab-sql"
-            hidden={activeTab !== "sql"}
-            className="space-y-4"
-          >
-            {activeTab === "sql" && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-4 cadence-card p-3 space-y-3">
-                  <div className="space-y-2 text-xs">
-                    <input
-                      type="search"
-                      data-cadence-search={activeTab === "sql" ? "true" : undefined}
-                      aria-label="Search SQL drills"
-                      placeholder="Filter SQL drills (/)..."
-                      value={sqlSearch}
-                      onChange={(e) => setSqlSearch(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded border"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    />
-                    <select
-                      aria-label="Filter SQL drills by subskill"
-                      value={sqlSubskillFilter}
-                      onChange={(e) => setSqlSubskillFilter(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded border font-mono-tabular"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <option value="all">All SQL subskills ({catalog.sqlDrills.length})</option>
-                      {sqlSubskills.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+      </div>
 
-                  <ul className="space-y-1.5 list-none m-0 p-0 max-h-[32rem] overflow-y-auto text-xs">
-                    {filteredSqlDrills.map((d) => {
-                      const isActive = activeSqlDrill?.id === d.id;
-                      return (
-                        <li key={d.id}>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedSqlId(d.id)}
-                            className="w-full text-left p-2 rounded border cursor-pointer"
-                            style={{
-                              backgroundColor: isActive ? "var(--bg-canvas)" : "transparent",
-                              borderColor: isActive ? "var(--accent-text)" : "var(--border-subtle)",
-                              color: "var(--text-ink)",
-                            }}
-                          >
-                            <div className="font-medium">{d.title}</div>
-                            <div
-                              className="font-mono-tabular text-[11px]"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              {d.subskills[0]} · Elo {d.difficulty_elo}
-                            </div>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-
-                <div className="lg:col-span-8">
-                  {activeSqlDrill ? (
-                    <SqlDrillRunner
-                      drill={activeSqlDrill}
-                      onAttemptLogged={() => void refreshData()}
-                      onFlagged={(id) => {
-                        setStatusMessage(`Flagged SQL drill ${id} and excluded it from your bank.`);
-                        void refreshData();
-                      }}
-                    />
-                  ) : (
-                    <div
-                      className="cadence-card p-4 text-xs"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      No SQL drills match the current filter.
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+      {/* Tab 2: Memory Review */}
+      <div
+        id="panel-recall"
+        role="tabpanel"
+        aria-labelledby="tab-recall"
+        hidden={activeTab !== "recall"}
+      >
+        {dueRecallList.length === 0 ? (
+          <div className="cadence-card p-10 text-center space-y-3">
+            <CheckCircle2
+              size={32}
+              strokeWidth={1.5}
+              className="mx-auto"
+              style={{ color: "var(--status-confirmed)" }}
+            />
+            <div className="text-base font-semibold">All caught up on memory reviews</div>
+            <p className="text-sm m-0 max-w-md mx-auto" style={{ color: "var(--text-muted)" }}>
+              Nothing is fading right now. Solve a problem on Today or practice Core CS cards to
+              keep your review queue active.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveTab("corecs")}
+              className="cadence-btn-primary px-4 py-2 text-xs"
+            >
+              Review Core CS Cards
+            </button>
           </div>
+        ) : activeRecall ? (
+          <div className="cadence-card p-6 space-y-5 max-w-2xl">
+            <div
+              className="flex items-center justify-between text-xs"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <span>{dueRecallList.length} due right now</span>
+              <span className="font-mono-tabular">
+                Recall chance: {Math.round(activeRecall.retrievability * 100)}%
+              </span>
+            </div>
+            <h2 className="text-xl font-semibold m-0">{activeRecall.item_title}</h2>
+            {activeRecall.prompt && <p className="text-sm m-0">{activeRecall.prompt}</p>}
 
-          {/* Tab 2: FSRS Recall Runner */}
-          <div
-            id="panel-recall"
-            role="tabpanel"
-            aria-labelledby="tab-recall"
-            hidden={activeTab !== "recall"}
-            className="space-y-4"
-          >
-            {activeTab === "recall" && (
+            {!revealRecall ? (
+              <button
+                type="button"
+                onClick={() => setRevealRecall(true)}
+                className="cadence-btn-primary px-4 py-2 text-sm"
+              >
+                Show Answer
+              </button>
+            ) : (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={showAllReviewed}
-                      onChange={(e) => setShowAllReviewed(e.target.checked)}
-                    />
-                    <span>
-                      Include non-due reviewed cards ({practice.reviewedCards.length} total)
-                    </span>
-                  </label>
-                  <span className="font-mono-tabular" style={{ color: "var(--text-muted)" }}>
-                    Threshold: R(t, S) &lt; 85% ranked by interview_weight * (1 - R)
-                  </span>
-                </div>
-
-                {recallQueue.length === 0 ? (
-                  <div className="cadence-card p-4 text-xs" style={{ color: "var(--text-muted)" }}>
-                    No FSRS recall cards currently due. Solve problems or Core CS cards first, or
-                    check &quot;Include non-due reviewed cards&quot; to preview scheduled items.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                    <div className="lg:col-span-5 cadence-card p-3 space-y-2">
-                      <h2 className="text-xs font-semibold m-0">
-                        Recall Queue ({recallQueue.length})
-                      </h2>
-                      <ul className="space-y-1.5 list-none m-0 p-0 max-h-96 overflow-y-auto text-xs">
-                        {recallQueue.map((c) => {
-                          const selected = activeRecallCard?.item_id === c.item_id;
-                          return (
-                            <li key={c.item_id}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedRecallId(c.item_id);
-                                  setRevealRecallAnswer(false);
-                                }}
-                                className="w-full text-left p-2 rounded border cursor-pointer"
-                                style={{
-                                  backgroundColor: selected ? "var(--bg-canvas)" : "transparent",
-                                  borderColor: selected
-                                    ? "var(--accent-text)"
-                                    : "var(--border-subtle)",
-                                }}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-medium">{c.item_title}</span>
-                                  <span
-                                    className="font-mono-tabular"
-                                    style={{
-                                      color:
-                                        c.retrievability < 0.85
-                                          ? "var(--status-weak)"
-                                          : "var(--status-confirmed)",
-                                    }}
-                                  >
-                                    R={(c.retrievability * 100).toFixed(0)}%
-                                  </span>
-                                </div>
-                                <div
-                                  className="font-mono-tabular text-[11px]"
-                                  style={{ color: "var(--text-muted)" }}
-                                >
-                                  {c.domain.toUpperCase()} · {c.subskills.join(", ")} · {c.state}
-                                </div>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-
-                    {activeRecallCard && (
-                      <div className="lg:col-span-7 cadence-card p-4 space-y-4">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <h3 className="text-base font-semibold m-0">
-                              {activeRecallCard.item_title}
-                            </h3>
-                            <div
-                              className="text-xs font-mono-tabular mt-0.5"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              {activeRecallCard.subskills.join(", ")} · S=
-                              {activeRecallCard.stability.toFixed(1)}d · D=
-                              {activeRecallCard.difficulty.toFixed(1)} · reps=
-                              {activeRecallCard.reps} · lapses={activeRecallCard.lapses}
-                            </div>
-                          </div>
-                          <span
-                            className="font-mono-tabular text-xs font-semibold px-2 py-1 rounded border"
-                            style={{ borderColor: "var(--border-subtle)" }}
-                          >
-                            R = {(activeRecallCard.retrievability * 100).toFixed(1)}%
-                          </span>
-                        </div>
-
-                        {activeRecallCard.url && (
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <a
-                              href={activeRecallCard.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="underline font-medium"
-                              style={{ color: "var(--accent-text)" }}
-                            >
-                              Open Problem Link
-                            </a>
-                            {activeRecallCard.verified_at === null && (
-                              <span
-                                className="font-mono-tabular text-[11px] px-1.5 py-0.5 rounded border"
-                                style={{
-                                  borderColor: "var(--status-provisional)",
-                                  color: "var(--status-provisional)",
-                                }}
-                              >
-                                UNVERIFIED URL
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        {activeRecallCard.prompt && (
-                          <div
-                            className="p-3 rounded border text-sm space-y-2"
-                            style={{
-                              backgroundColor: "var(--bg-canvas)",
-                              borderColor: "var(--border-subtle)",
-                            }}
-                          >
-                            <p className="m-0">{activeRecallCard.prompt}</p>
-                            {activeRecallCard.answer && (
-                              <div>
-                                {!revealRecallAnswer ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setRevealRecallAnswer(true)}
-                                    className="px-2.5 py-1 text-xs rounded border cursor-pointer"
-                                    style={{ borderColor: "var(--border-subtle)" }}
-                                  >
-                                    Reveal Reference Answer
-                                  </button>
-                                ) : (
-                                  <div
-                                    className="pt-2 border-t text-xs space-y-1"
-                                    style={{ borderColor: "var(--border-subtle)" }}
-                                  >
-                                    <p className="m-0">{activeRecallCard.answer}</p>
-                                    {activeRecallCard.key_points.length > 0 && (
-                                      <ul className="m-0 pl-4">
-                                        {activeRecallCard.key_points.map((kp, i) => (
-                                          <li key={i}>{kp}</li>
-                                        ))}
-                                      </ul>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        <div className="space-y-2">
-                          <div className="text-xs font-medium">
-                            Record Recall Review Outcome (T3 manual recall — FSRS-4.5 updated on
-                            server):
-                          </div>
-                          <div className="flex flex-wrap gap-2 text-xs">
-                            <button
-                              type="button"
-                              disabled={busyRecall}
-                              onClick={() => void submitRecallRating(activeRecallCard, "easy")}
-                              className="px-3 py-1.5 rounded border font-semibold cursor-pointer"
-                              style={{
-                                borderColor: "var(--status-confirmed)",
-                                color: "var(--status-confirmed)",
-                              }}
-                            >
-                              Easy (&lt;=0.7x par)
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyRecall}
-                              onClick={() => void submitRecallRating(activeRecallCard, "good")}
-                              className="px-3 py-1.5 rounded font-semibold cursor-pointer"
-                              style={{
-                                backgroundColor: "var(--brand-fill)",
-                                color: "var(--brand-fill-ink)",
-                              }}
-                            >
-                              Good (&lt;=1.3x par)
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyRecall}
-                              onClick={() => void submitRecallRating(activeRecallCard, "hard")}
-                              className="px-3 py-1.5 rounded border font-semibold cursor-pointer"
-                              style={{
-                                borderColor: "var(--status-provisional)",
-                                color: "var(--status-provisional)",
-                              }}
-                            >
-                              Hard (Hint 1)
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyRecall}
-                              onClick={() => void submitRecallRating(activeRecallCard, "again")}
-                              className="px-3 py-1.5 rounded border font-semibold cursor-pointer"
-                              style={{
-                                borderColor: "var(--status-weak)",
-                                color: "var(--status-weak)",
-                              }}
-                            >
-                              Again (Missed)
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Tab 3: Filterable Mistake Log */}
-          <div
-            id="panel-mistakes"
-            role="tabpanel"
-            aria-labelledby="tab-mistakes"
-            hidden={activeTab !== "mistakes"}
-            className="space-y-3"
-          >
-            {activeTab === "mistakes" && (
-              <div className="cadence-card p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <h2 id="mistakes-caption" className="text-sm font-semibold m-0">
-                    Mistake Log ({filteredMistakes.length} / {practice.mistakes.length})
-                  </h2>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="search"
-                      data-cadence-search={activeTab === "mistakes" ? "true" : undefined}
-                      aria-label="Search mistakes"
-                      placeholder="Search item or subskill (/)..."
-                      value={mistakeSearch}
-                      onChange={(e) => setMistakeSearch(e.target.value)}
-                      className="px-2.5 py-1 rounded border"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    />
-                    <select
-                      aria-label="Filter mistakes by domain"
-                      value={mistakeDomain}
-                      onChange={(e) =>
-                        setMistakeDomain(e.target.value as "all" | "dsa" | "sql" | "core_cs")
-                      }
-                      className="px-2 py-1 rounded border"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <option value="all">All domains</option>
-                      <option value="dsa">DSA</option>
-                      <option value="sql">SQL</option>
-                      <option value="core_cs">Core CS</option>
-                    </select>
-                    <select
-                      aria-label="Filter mistakes by failure tag"
-                      value={mistakeTagFilter}
-                      onChange={(e) => setMistakeTagFilter(e.target.value)}
-                      className="px-2 py-1 rounded border font-mono-tabular"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <option value="all">All failure tags</option>
-                      {mistakeTags.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {filteredMistakes.length === 0 ? (
-                  <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                    No missed, hinted, or failure-tagged attempts match this filter.
-                  </p>
-                ) : (
+                {activeRecall.answer && (
                   <div
-                    tabIndex={0}
-                    role="region"
-                    aria-labelledby="mistakes-caption"
-                    className="cadence-table-wrap border rounded max-h-[30rem]"
-                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="p-4 rounded-lg text-sm"
+                    style={{ backgroundColor: "var(--bg-subtle)" }}
                   >
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr
-                          className="border-b"
-                          style={{
-                            borderColor: "var(--border-subtle)",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          <th scope="col" className="py-1.5 px-2.5">
-                            Item
-                          </th>
-                          <th scope="col" className="py-1.5 px-2.5">
-                            Subskills
-                          </th>
-                          <th scope="col" className="py-1.5 px-2.5">
-                            Outcome
-                          </th>
-                          <th scope="col" className="py-1.5 px-2.5">
-                            Time / Par
-                          </th>
-                          <th scope="col" className="py-1.5 px-2.5">
-                            Failure Tags
-                          </th>
-                          <th scope="col" className="py-1.5 px-2.5">
-                            Pattern Right?
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredMistakes.map((m) => (
-                          <tr
-                            key={m.event_id}
-                            className="border-b last:border-b-0"
-                            style={{ borderColor: "var(--border-subtle)" }}
-                          >
-                            <th scope="row" className="py-1.5 px-2.5 font-medium">
-                              <div>{m.item_title}</div>
-                              <div
-                                className="font-mono-tabular text-[11px]"
-                                style={{ color: "var(--text-muted)" }}
-                              >
-                                {m.domain.toUpperCase()} · {m.tier}
-                              </div>
-                            </th>
-                            <td className="py-1.5 px-2.5 font-mono-tabular">
-                              {m.subskills.join(", ")}
-                            </td>
-                            <td
-                              className="py-1.5 px-2.5 font-mono-tabular font-medium"
-                              style={{
-                                color: m.solved
-                                  ? "var(--status-provisional)"
-                                  : "var(--status-weak)",
-                              }}
-                            >
-                              {m.solved ? `SOLVED (${m.hints_used} hints)` : "FAILED"}
-                            </td>
-                            <td className="py-1.5 px-2.5 font-mono-tabular">
-                              {m.elapsed_minutes}m / {m.par_minutes}m
-                            </td>
-                            <td className="py-1.5 px-2.5 font-mono-tabular">
-                              {m.failure_tags.length > 0 ? m.failure_tags.join(", ") : "—"}
-                            </td>
-                            <td className="py-1.5 px-2.5 font-mono-tabular">
-                              {m.pattern_correct === null ? "—" : m.pattern_correct ? "YES" : "NO"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    {activeRecall.answer}
                   </div>
                 )}
-              </div>
-            )}
-          </div>
-
-          {/* Tab 4: Core CS Cards */}
-          <div
-            id="panel-corecs"
-            role="tabpanel"
-            aria-labelledby="tab-corecs"
-            hidden={activeTab !== "corecs"}
-            className="space-y-4"
-          >
-            {activeTab === "corecs" && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-5 cadence-card p-3 space-y-3">
-                  <div className="space-y-2 text-xs">
-                    <input
-                      type="search"
-                      data-cadence-search={activeTab === "corecs" ? "true" : undefined}
-                      aria-label="Search Core CS cards"
-                      placeholder="Filter Core CS cards (/)..."
-                      value={csSearch}
-                      onChange={(e) => setCsSearch(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded border"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    />
-                    <select
-                      aria-label="Filter Core CS cards by subskill"
-                      value={csSubskillFilter}
-                      onChange={(e) => setCsSubskillFilter(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded border font-mono-tabular"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <option value="all">All Core CS subskills</option>
-                      {csSubskills.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={csShowAllLangs}
-                        onChange={(e) => setCsShowAllLangs(e.target.checked)}
-                      />
-                      <span>
-                        Show cards for all languages (default: {me.profile.target_language} + any)
-                      </span>
-                    </label>
-                  </div>
-
-                  <ul className="space-y-1.5 list-none m-0 p-0 max-h-[28rem] overflow-y-auto text-xs">
-                    {filteredCsCards.map((c) => {
-                      const active = activeCsCard?.id === c.id;
-                      return (
-                        <li key={c.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedCsId(c.id);
-                              setCsAnswerRevealed(false);
-                            }}
-                            className="w-full text-left p-2 rounded border cursor-pointer"
-                            style={{
-                              backgroundColor: active ? "var(--bg-canvas)" : "transparent",
-                              borderColor: active ? "var(--accent-text)" : "var(--border-subtle)",
-                            }}
-                          >
-                            <div
-                              className="font-mono-tabular text-[11px]"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              {c.subskill_id} · {c.language} · Elo {c.difficulty_elo}
-                            </div>
-                            <div className="mt-0.5">{c.prompt.slice(0, 96)}</div>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-
-                <div className="lg:col-span-7">
-                  {activeCsCard ? (
-                    <div className="cadence-card p-4 space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tabular">
-                        <span style={{ color: "var(--text-muted)" }}>
-                          {activeCsCard.id} · {activeCsCard.subskill_id} · {activeCsCard.language}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void flagCatalogItem(activeCsCard.id, "Flagged from Core CS card study")
-                          }
-                          className="px-2 py-1 rounded border cursor-pointer"
-                          style={{
-                            borderColor: "var(--border-subtle)",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          Flag Item
-                        </button>
-                      </div>
-
-                      <h3 className="text-base font-semibold m-0">{activeCsCard.prompt}</h3>
-
-                      {!csAnswerRevealed ? (
-                        <button
-                          type="button"
-                          onClick={() => setCsAnswerRevealed(true)}
-                          className="px-3.5 py-1.5 text-xs font-semibold rounded border cursor-pointer"
-                          style={{
-                            backgroundColor: "var(--bg-canvas)",
-                            borderColor: "var(--border-subtle)",
-                          }}
-                        >
-                          Reveal Answer & Key Points
-                        </button>
-                      ) : (
-                        <div
-                          className="p-3 rounded border space-y-2 text-xs"
-                          style={{
-                            backgroundColor: "var(--bg-canvas)",
-                            borderColor: "var(--border-subtle)",
-                          }}
-                        >
-                          <p className="m-0 text-sm">{activeCsCard.answer}</p>
-                          {activeCsCard.key_points.length > 0 && (
-                            <ul className="m-0 pl-4 space-y-1">
-                              {activeCsCard.key_points.map((kp, i) => (
-                                <li key={i}>{kp}</li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      )}
-
-                      <div
-                        className="flex flex-wrap gap-2 text-xs pt-2 border-t"
-                        style={{ borderColor: "var(--border-subtle)" }}
-                      >
-                        <button
-                          type="button"
-                          disabled={busyCs}
-                          onClick={() => void submitCsReview(activeCsCard, "good")}
-                          className="px-3 py-1.5 rounded font-semibold cursor-pointer"
-                          style={{
-                            backgroundColor: "var(--brand-fill)",
-                            color: "var(--brand-fill-ink)",
-                          }}
-                        >
-                          Got It (Good, T3)
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyCs}
-                          onClick={() => void submitCsReview(activeCsCard, "hard")}
-                          className="px-3 py-1.5 rounded border font-semibold cursor-pointer"
-                          style={{
-                            borderColor: "var(--status-provisional)",
-                            color: "var(--status-provisional)",
-                          }}
-                        >
-                          Partial / Needed Hint (T3)
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyCs}
-                          onClick={() => void submitCsReview(activeCsCard, "again")}
-                          className="px-3 py-1.5 rounded border font-semibold cursor-pointer"
-                          style={{
-                            borderColor: "var(--status-weak)",
-                            color: "var(--status-weak)",
-                          }}
-                        >
-                          Missed (T3)
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      className="cadence-card p-4 text-xs"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      No Core CS cards match this filter.
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Tab 5: Machine Coding Reference Specs */}
-          <div
-            id="panel-machine"
-            role="tabpanel"
-            aria-labelledby="tab-machine"
-            hidden={activeTab !== "machine"}
-            className="space-y-4"
-          >
-            {activeTab === "machine" && (
-              <div className="space-y-4">
-                <div
-                  className="cadence-card p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-                  style={{ borderColor: "var(--status-provisional)" }}
-                >
-                  <span>
-                    Machine Coding Specs are interactive study checklists only. Checking items does
-                    not mutate Elo, BKT, or verification states.
-                  </span>
-                  <span
-                    className="font-mono-tabular font-semibold"
-                    style={{ color: "var(--status-provisional)" }}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void gradeRecallCard(activeRecall, "again")}
+                    className="cadence-pill cadence-pill-weak px-4 py-2"
+                    data-active="true"
                   >
-                    EXCLUDED FROM MASTERY
-                  </span>
+                    Forgot — Review Soon
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void gradeRecallCard(activeRecall, "good")}
+                    className="cadence-btn-primary px-4 py-2 text-xs"
+                  >
+                    Remembered
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void gradeRecallCard(activeRecall, "easy")}
+                    className="cadence-btn-secondary px-4 py-2 text-xs"
+                  >
+                    Easy
+                  </button>
                 </div>
+              </div>
+            )}
+          </div>
+        ) : null}
+      </div>
 
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {catalog.machineCodingSpecs.map((spec) => {
-                    const selected = activeMachineSpec?.id === spec.id;
-                    return (
-                      <button
-                        key={spec.id}
-                        type="button"
-                        onClick={() => setSelectedMachineId(spec.id)}
-                        className="px-3 py-1.5 rounded border font-medium cursor-pointer"
-                        style={{
-                          backgroundColor: selected ? "var(--brand-fill)" : "var(--bg-surface)",
-                          color: selected ? "var(--brand-fill-ink)" : "var(--text-ink)",
-                          borderColor: selected ? "var(--brand-fill)" : "var(--border-subtle)",
-                        }}
+      {/* Tab 3: Mistake Log */}
+      <div
+        id="panel-mistakes"
+        role="tabpanel"
+        aria-labelledby="tab-mistakes"
+        hidden={activeTab !== "mistakes"}
+        className="space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            {(["all", "dsa", "sql", "core_cs"] as const).map((dom) => (
+              <button
+                key={dom}
+                type="button"
+                aria-pressed={mistakeDomain === dom}
+                onClick={() => setMistakeDomain(dom)}
+                className="cadence-pill text-xs py-1.5 px-3"
+              >
+                {dom === "all"
+                  ? "All"
+                  : dom === "dsa"
+                    ? "Algorithms"
+                    : dom === "sql"
+                      ? "SQL"
+                      : "Core CS"}
+              </button>
+            ))}
+          </div>
+          <input
+            type="search"
+            value={mistakeSearch}
+            onChange={(e) => setMistakeSearch(e.target.value)}
+            placeholder="Search mistakes..."
+            className="cadence-input py-1.5 text-xs w-52"
+          />
+        </div>
+
+        {filteredMistakes.length === 0 ? (
+          <div className="cadence-card p-10 text-center space-y-2">
+            <Layers
+              size={28}
+              strokeWidth={1.5}
+              className="mx-auto"
+              style={{ color: "var(--text-muted)" }}
+            />
+            <div className="text-sm font-semibold">No mistakes logged yet</div>
+            <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
+              Whenever you tag a tough attempt, it appears here so you can spot patterns fast.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {filteredMistakes.map((m) => (
+              <div
+                key={m.event_id}
+                className="cadence-card p-4 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="space-y-1">
+                  <div className="text-sm font-semibold">{m.item_title}</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {m.failure_tags.map((t) => (
+                      <span
+                        key={t}
+                        className="text-xs px-2 py-0.5 rounded-full font-medium"
+                        style={{ backgroundColor: "var(--weak-soft)", color: "var(--status-weak)" }}
                       >
-                        {spec.title}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activeMachineSpec && (
-                  <div className="cadence-card p-4 space-y-4 text-xs">
-                    <div>
-                      <h3 className="text-base font-semibold m-0">{activeMachineSpec.title}</h3>
-                      <p className="mt-1 mb-0" style={{ color: "var(--text-muted)" }}>
-                        {activeMachineSpec.summary}
-                      </p>
-                    </div>
-
-                    {(
-                      [
-                        ["Functional Requirements", activeMachineSpec.functional_requirements],
-                        [
-                          "Non-Functional Requirements",
-                          activeMachineSpec.non_functional_requirements,
-                        ],
-                        ["Design & Concurrency Checklist", activeMachineSpec.design_checklist],
-                        ["Critical Edge Cases", activeMachineSpec.edge_cases],
-                      ] as const
-                    ).map(([sectionTitle, list]) => (
-                      <div key={sectionTitle} className="space-y-1.5">
-                        <h4 className="text-xs font-semibold m-0">{sectionTitle}</h4>
-                        <ul className="space-y-1 list-none m-0 p-0">
-                          {list.map((entry, idx) => {
-                            const key = `${activeMachineSpec.id}:${sectionTitle}:${idx}`;
-                            const checked = Boolean(checkedChecklistItems[key]);
-                            return (
-                              <li key={key}>
-                                <label className="inline-flex items-start gap-2 cursor-pointer">
-                                  <input
-                                    type="checkbox"
-                                    checked={checked}
-                                    onChange={(e) =>
-                                      setCheckedChecklistItems((prev) => ({
-                                        ...prev,
-                                        [key]: e.target.checked,
-                                      }))
-                                    }
-                                  />
-                                  <span
-                                    style={{
-                                      textDecoration: checked ? "line-through" : "none",
-                                      color: checked ? "var(--text-muted)" : "var(--text-ink)",
-                                    }}
-                                  >
-                                    {entry}
-                                  </span>
-                                </label>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
+                        {formatFailureTag(t)}
+                      </span>
                     ))}
                   </div>
-                )}
+                </div>
+                <span className="text-xs font-mono-tabular" style={{ color: "var(--text-muted)" }}>
+                  {new Date(m.occurred_at).toLocaleDateString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Tab 4: Core CS Cards */}
+      <div
+        id="panel-corecs"
+        role="tabpanel"
+        aria-labelledby="tab-corecs"
+        hidden={activeTab !== "corecs"}
+        className="space-y-4"
+      >
+        <div className="relative max-w-sm">
+          <Search
+            size={13}
+            className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            style={{ color: "var(--text-muted)" }}
+          />
+          <input
+            type="search"
+            value={csSearch}
+            onChange={(e) => setCsSearch(e.target.value)}
+            placeholder="Filter Core CS topics..."
+            className="cadence-input pl-8 py-1.5 text-xs"
+          />
+        </div>
+
+        {activeCsCard ? (
+          <div className="cadence-card p-6 space-y-5 max-w-2xl">
+            <div
+              className="flex items-center justify-between text-xs"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <span>{skillNameMap.get(activeCsCard.subskill_id) ?? activeCsCard.subskill_id}</span>
+              <span className="font-mono-tabular">{filteredCsCards.length} cards</span>
+            </div>
+            <h2 className="text-lg font-semibold leading-snug m-0">{activeCsCard.prompt}</h2>
+            {!csRevealed ? (
+              <button
+                type="button"
+                onClick={() => setCsRevealed(true)}
+                className="cadence-btn-primary px-4 py-2 text-sm"
+              >
+                Reveal Answer
+              </button>
+            ) : (
+              <div className="space-y-4">
+                <div
+                  className="p-4 rounded-lg text-sm space-y-2"
+                  style={{ backgroundColor: "var(--bg-subtle)" }}
+                >
+                  <p className="m-0">{activeCsCard.answer}</p>
+                  {activeCsCard.key_points.length > 0 && (
+                    <ul
+                      className="m-0 pl-4 text-xs space-y-1"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {activeCsCard.key_points.map((kp, i) => (
+                        <li key={i}>{kp}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void gradeCoreCsCard("again")}
+                    className="cadence-btn-secondary px-4 py-2 text-xs"
+                    style={{ color: "var(--status-weak)", borderColor: "var(--status-weak)" }}
+                  >
+                    Need Review
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void gradeCoreCsCard("good")}
+                    className="cadence-btn-primary px-4 py-2 text-xs"
+                  >
+                    Got It
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void gradeCoreCsCard("easy")}
+                    className="cadence-btn-secondary px-4 py-2 text-xs"
+                  >
+                    Too Easy
+                  </button>
+                </div>
               </div>
             )}
           </div>
-        </>
-      )}
+        ) : (
+          <div
+            className="cadence-card p-8 text-center text-sm"
+            style={{ color: "var(--text-muted)" }}
+          >
+            No flashcards match your filter.
+          </div>
+        )}
+      </div>
+
+      {/* Tab 5: Machine Coding Checklists */}
+      <div
+        id="panel-machine"
+        role="tabpanel"
+        aria-labelledby="tab-machine"
+        hidden={activeTab !== "machine"}
+        className="space-y-4"
+      >
+        <div className="flex flex-wrap gap-2">
+          {catalog.machineCodingSpecs.map((spec) => (
+            <button
+              key={spec.id}
+              type="button"
+              aria-pressed={activeMachine?.id === spec.id}
+              onClick={() => setSelectedMachineId(spec.id)}
+              className="cadence-pill text-xs py-1.5 px-3"
+            >
+              {spec.title}
+            </button>
+          ))}
+        </div>
+
+        {activeMachine && (
+          <div className="cadence-card p-6 space-y-4 max-w-3xl">
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold m-0">{activeMachine.title}</h2>
+              <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
+                {activeMachine.summary}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold m-0">Design Checklist</h3>
+              {activeMachine.design_checklist.map((item, idx) => {
+                const key = `${activeMachine.id}-${idx}`;
+                return (
+                  <label
+                    key={key}
+                    className="flex items-start gap-2.5 text-sm p-2.5 rounded-lg border cursor-pointer"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(checkedItems[key])}
+                      onChange={(e) =>
+                        setCheckedItems((prev) => ({ ...prev, [key]: e.target.checked }))
+                      }
+                      className="mt-0.5"
+                    />
+                    <span className={checkedItems[key] ? "line-through opacity-70" : ""}>
+                      {item}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+export default function PracticeLabPage() {
+  return (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <PracticeLabWorkspace />
+    </Suspense>
   );
 }

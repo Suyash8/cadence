@@ -1,64 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { apiFetch } from "../../_components/api-client";
-import { AppShell, type AuthMeResponse } from "../../_components/AppShell";
-
-interface PlanItemDto {
-  item_id: string;
-  subskills: string[];
-  block: string;
-  badge: "CORE" | "REMEDIAL" | "VERIFY-PROBE" | "FAST-TRACK" | "CARRIED-OVER" | "FSRS-DUE";
-  expected_minutes: number;
-  difficulty_elo: number;
-  completed: boolean;
-}
-
-interface PlanDayDto {
-  local_date: string;
-  day_number: number;
-  phase: "sprint" | "maintenance";
-  planned_minutes: number;
-  completed_minutes: number;
-  throttle_percent: number;
-  is_recovery_day: boolean;
-  closed: boolean;
-  slipped: boolean;
-  items: PlanItemDto[];
-}
+import { AlertCircle, CheckCircle2, ChevronRight, Circle, Search, Wrench } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { WorkspaceSkeleton } from "../../_components/Skeleton";
+import { formatBadgeLabel, formatBlockTitle } from "../../_components/ui-labels";
+import { useWorkspace } from "../../_components/WorkspaceContext";
 
 export default function RoadmapPage() {
-  return <AppShell>{(me) => <RoadmapWorkspace me={me} />}</AppShell>;
-}
-
-function RoadmapWorkspace({ me }: { me: AuthMeResponse }) {
-  const [plans, setPlans] = useState<PlanDayDto[]>([]);
-  const [carryOver, setCarryOver] = useState<PlanItemDto[]>([]);
-  const [titleMap, setTitleMap] = useState<Map<string, string>>(new Map());
+  const { me, authLoading, planToday, planLoading, catalogItemMap, skillNameMap } = useWorkspace();
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [showIds, setShowIds] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const [planRes, catRes] = await Promise.all([
-        apiFetch<{ plans: PlanDayDto[]; carryOver: PlanItemDto[] }>("/api/plan/today"),
-        apiFetch<{ items: Array<{ id: string; title: string }> }>("/api/catalog"),
-      ]);
-      if (!active) return;
-      if (planRes.ok && planRes.data) {
-        setPlans(planRes.data.plans);
-        setCarryOver(planRes.data.carryOver);
-      }
-      if (catRes.ok && catRes.data) {
-        setTitleMap(new Map(catRes.data.items.map((i) => [i.id, i.title])));
-      }
-      setLoading(false);
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const plans = useMemo(() => planToday?.plans ?? [], [planToday?.plans]);
+  const carryOver = useMemo(() => planToday?.carryOver ?? [], [planToday?.carryOver]);
 
   const filteredPlans = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -67,201 +22,275 @@ function RoadmapWorkspace({ me }: { me: AuthMeResponse }) {
       .map((day) => ({
         ...day,
         items: day.items.filter((it) => {
-          const title = (titleMap.get(it.item_id) ?? "").toLowerCase();
+          const title = (catalogItemMap.get(it.item_id)?.title ?? "").toLowerCase();
+          const skillNames = it.subskills
+            .map((s) => (skillNameMap.get(s) ?? s).toLowerCase())
+            .join(" ");
           return (
-            it.item_id.toLowerCase().includes(q) ||
             title.includes(q) ||
-            it.badge.toLowerCase().includes(q) ||
-            it.subskills.some((s) => s.toLowerCase().includes(q))
+            skillNames.includes(q) ||
+            formatBadgeLabel(it.badge).toLowerCase().includes(q) ||
+            it.item_id.toLowerCase().includes(q)
           );
         }),
       }))
       .filter((day) => day.items.length > 0);
-  }, [plans, search, titleMap]);
+  }, [plans, search, catalogItemMap, skillNameMap]);
+
+  if (authLoading || (!planToday && planLoading)) {
+    return <WorkspaceSkeleton />;
+  }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold m-0">Roadmap</h1>
-          <p
-            className="text-xs font-mono-tabular mt-0.5 mb-0"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Launch Sprint Days 1–{me.profile.sprint_days} ({me.profile.sprint_daily_minutes}
-            m/day) → Maintenance ({me.profile.maintenance_daily_minutes}m/day)
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight m-0">Your Roadmap</h1>
+          <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
+            {me
+              ? `${me.profile.sprint_days}-day launch sprint (${me.profile.sprint_daily_minutes}m/day), then adaptive maintenance (${me.profile.maintenance_daily_minutes}m/day).`
+              : "Day-by-day plan adapted from your latest practice."}
           </p>
         </div>
 
-        <div className="w-full sm:w-64">
-          <label htmlFor="roadmap-search" className="sr-only">
-            Filter roadmap items
-          </label>
-          <input
-            id="roadmap-search"
-            data-cadence-search="true"
-            type="search"
-            placeholder="Filter by skill, title, badge (/)"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full px-3 py-1.5 text-xs rounded border"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--text-ink)",
-            }}
-          />
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-64">
+            <Search
+              size={14}
+              strokeWidth={1.75}
+              className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: "var(--text-muted)" }}
+            />
+            <label htmlFor="roadmap-search" className="sr-only">
+              Filter roadmap items
+            </label>
+            <input
+              id="roadmap-search"
+              data-cadence-search="true"
+              type="search"
+              placeholder="Filter skills or problems (/)"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="cadence-input pl-8 py-1.5 text-xs"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowIds((v) => !v)}
+            aria-pressed={showIds}
+            className="cadence-pill text-xs py-1.5 px-2.5"
+          >
+            <Wrench size={12} strokeWidth={1.75} />
+            IDs
+          </button>
         </div>
       </div>
 
+      {/* Carried-Over Queue */}
       {carryOver.length > 0 && (
-        <div className="cadence-card p-3 space-y-1.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wide m-0">
-            Carried-Over Queue ({carryOver.length})
-          </h2>
-          <div className="flex flex-wrap gap-2 text-xs font-mono-tabular">
-            {carryOver.map((c) => (
-              <span
-                key={c.item_id}
-                className="px-2 py-0.5 rounded border"
-                style={{ borderColor: "var(--border-subtle)" }}
-              >
-                CARRIED-OVER · {titleMap.get(c.item_id) ?? c.item_id}
-              </span>
-            ))}
+        <section
+          className="cadence-card p-4 space-y-2.5"
+          style={{
+            backgroundColor: "var(--provisional-soft)",
+            borderColor: "var(--status-provisional)",
+          }}
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <AlertCircle
+              size={16}
+              strokeWidth={1.75}
+              style={{ color: "var(--status-provisional)" }}
+            />
+            <span>Up next from previous sessions ({carryOver.length})</span>
           </div>
-        </div>
+          <div className="flex flex-wrap gap-2">
+            {carryOver.map((c) => {
+              const title = catalogItemMap.get(c.item_id)?.title ?? c.item_id;
+              return (
+                <Link
+                  key={c.item_id}
+                  href={`/today?item=${encodeURIComponent(c.item_id)}`}
+                  className="text-xs font-medium px-2.5 py-1 rounded-full border no-underline"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-ink)",
+                  }}
+                >
+                  {title}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
       )}
 
-      {loading ? (
-        <div className="cadence-card p-4 text-sm" style={{ color: "var(--text-muted)" }}>
-          Loading roadmap...
-        </div>
-      ) : filteredPlans.length === 0 ? (
-        <div className="cadence-card p-4 text-sm" style={{ color: "var(--text-muted)" }}>
-          No roadmap days match the current filter.
+      {/* Timeline Cards */}
+      {filteredPlans.length === 0 ? (
+        <div className="cadence-card p-8 text-center space-y-3">
+          <div className="text-sm font-semibold">No roadmap days match your filter</div>
+          <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
+            Try clearing your search or start practicing on Today to build history.
+          </p>
+          <Link
+            href="/today"
+            className="cadence-btn-primary px-4 py-2 text-xs no-underline inline-block"
+          >
+            Go to Today
+          </Link>
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredPlans.map((day) => (
-            <section key={day.local_date} className="cadence-card p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2
-                    id={`roadmap-day-${day.local_date}`}
-                    className="text-sm font-semibold font-mono-tabular m-0"
-                  >
-                    Day {day.day_number} · {day.local_date}
-                  </h2>
-                  <span
-                    className="text-xs px-2 py-0.5 rounded border font-mono-tabular uppercase"
-                    style={{ borderColor: "var(--border-subtle)" }}
-                  >
-                    {day.phase}
-                  </span>
-                  {day.is_recovery_day && (
-                    <span
-                      className="text-xs px-2 py-0.5 rounded border font-mono-tabular"
-                      style={{
-                        borderColor: "var(--status-provisional)",
-                        color: "var(--status-provisional)",
-                      }}
-                    >
-                      RECOVERY DAY
-                    </span>
-                  )}
-                  {day.throttle_percent > 0 && (
-                    <span
-                      className="text-xs font-mono-tabular"
-                      style={{ color: "var(--status-provisional)" }}
-                    >
-                      THROTTLE -{day.throttle_percent}%
-                    </span>
-                  )}
-                </div>
-                <div className="text-xs font-mono-tabular" style={{ color: "var(--text-muted)" }}>
-                  {day.completed_minutes}/{day.planned_minutes}m ·{" "}
-                  {day.closed ? (day.slipped ? "CLOSED (SLIPPED)" : "CLOSED (ON TRACK)") : "OPEN"}
-                </div>
-              </div>
+          {filteredPlans.map((day) => {
+            const doneCount = day.items.filter((it) => it.completed).length;
+            const totalCount = day.items.length;
+            const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
-              <div
-                className="overflow-x-auto"
-                tabIndex={0}
-                role="region"
-                aria-labelledby={`roadmap-day-${day.local_date}`}
-              >
-                <table className="w-full text-left border-collapse text-xs">
-                  <caption className="sr-only">Scheduled items for {day.local_date}</caption>
-                  <thead>
-                    <tr
-                      className="border-b"
-                      style={{
-                        borderColor: "var(--border-subtle)",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      <th scope="col" className="py-1.5 pr-3">
-                        Badge
-                      </th>
-                      <th scope="col" className="py-1.5 pr-3">
-                        Item
-                      </th>
-                      <th scope="col" className="py-1.5 pr-3">
-                        Sub-Skills
-                      </th>
-                      <th scope="col" className="py-1.5 pr-3">
-                        Elo
-                      </th>
-                      <th scope="col" className="py-1.5 pr-3">
-                        Par
-                      </th>
-                      <th scope="col" className="py-1.5">
-                        Status
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {day.items.map((it) => (
-                      <tr
-                        key={it.item_id}
-                        className="border-b"
-                        style={{ borderColor: "var(--border-subtle)" }}
+            return (
+              <section key={day.local_date} className="cadence-card p-5 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2
+                        id={`roadmap-day-${day.local_date}`}
+                        className="text-base font-semibold m-0"
                       >
-                        <td className="py-1.5 pr-3 font-mono-tabular">
-                          <span
-                            className="px-1.5 py-0.5 rounded border"
-                            style={{ borderColor: "var(--border-subtle)" }}
-                          >
-                            {it.badge}
-                          </span>
-                        </td>
-                        <td className="py-1.5 pr-3 font-medium">
-                          {titleMap.get(it.item_id) ?? it.item_id}
-                        </td>
-                        <td
-                          className="py-1.5 pr-3 font-mono-tabular"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          {it.subskills.join(", ")}
-                        </td>
-                        <td className="py-1.5 pr-3 font-mono-tabular">{it.difficulty_elo}</td>
-                        <td className="py-1.5 pr-3 font-mono-tabular">{it.expected_minutes}m</td>
-                        <td
-                          className="py-1.5 font-mono-tabular"
+                        Day {day.day_number}
+                      </h2>
+                      <span
+                        className="text-xs font-mono-tabular"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        {day.local_date}
+                      </span>
+                      <span
+                        className="text-xs font-medium px-2 py-0.5 rounded-full capitalize"
+                        style={{
+                          backgroundColor: "var(--bg-subtle)",
+                          color: "var(--text-ink)",
+                        }}
+                      >
+                        {day.phase}
+                      </span>
+                      {day.is_recovery_day && (
+                        <span
+                          className="text-xs font-medium px-2 py-0.5 rounded-full"
                           style={{
-                            color: it.completed ? "var(--status-confirmed)" : "var(--text-muted)",
+                            backgroundColor: "var(--confirmed-soft)",
+                            color: "var(--status-confirmed)",
                           }}
                         >
-                          {it.completed ? "DONE" : "PENDING"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ))}
+                          Recovery Day
+                        </span>
+                      )}
+                      {day.closed && (
+                        <span
+                          className="text-xs font-medium px-2 py-0.5 rounded-full"
+                          style={{
+                            backgroundColor: day.slipped
+                              ? "var(--provisional-soft)"
+                              : "var(--confirmed-soft)",
+                            color: day.slipped
+                              ? "var(--status-provisional)"
+                              : "var(--status-confirmed)",
+                          }}
+                        >
+                          {day.slipped ? "Wrapped (partial)" : "Completed"}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
+                      {doneCount} of {totalCount} items completed · {day.completed_minutes} of{" "}
+                      {day.planned_minutes} min
+                    </p>
+                  </div>
+
+                  <div className="w-36 space-y-1">
+                    <div className="flex justify-end text-xs font-mono-tabular font-semibold">
+                      {pct}%
+                    </div>
+                    <div className="cadence-progress-track">
+                      <div
+                        className="cadence-progress-fill"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor:
+                            pct >= 100 ? "var(--status-confirmed)" : "var(--brand-fill)",
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Human-friendly Item List */}
+                <div
+                  className="divide-y rounded-lg border overflow-hidden"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  role="region"
+                  aria-labelledby={`roadmap-day-${day.local_date}`}
+                  tabIndex={0}
+                >
+                  {day.items.map((it) => {
+                    const meta = catalogItemMap.get(it.item_id);
+                    const skillNames = it.subskills.map((s) => skillNameMap.get(s) ?? s).join(", ");
+                    return (
+                      <Link
+                        key={it.item_id}
+                        href={`/today?item=${encodeURIComponent(it.item_id)}`}
+                        className="flex items-center gap-3 px-3.5 py-2.5 no-underline transition-colors hover:opacity-90"
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-ink)",
+                        }}
+                      >
+                        {it.completed ? (
+                          <CheckCircle2
+                            size={16}
+                            strokeWidth={2}
+                            className="shrink-0"
+                            style={{ color: "var(--status-confirmed)" }}
+                          />
+                        ) : (
+                          <Circle
+                            size={16}
+                            strokeWidth={1.75}
+                            className="shrink-0"
+                            style={{ color: "var(--border-strong)" }}
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className={`text-sm font-medium truncate ${it.completed ? "line-through opacity-70" : ""}`}
+                          >
+                            {meta?.title ?? it.item_id}
+                          </div>
+                          <div className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
+                            {skillNames} · {formatBlockTitle(it.block)} ·{" "}
+                            {formatBadgeLabel(it.badge)}
+                            {showIds ? ` · ${it.item_id}` : ""}
+                          </div>
+                        </div>
+                        <span
+                          className="text-xs font-mono-tabular shrink-0"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {it.expected_minutes}m
+                        </span>
+                        <ChevronRight
+                          size={14}
+                          strokeWidth={1.75}
+                          className="shrink-0"
+                          style={{ color: "var(--text-muted)" }}
+                        />
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
         </div>
       )}
     </div>

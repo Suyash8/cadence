@@ -27,6 +27,12 @@ async function getBrowserPglite(): Promise<SqlExecutor> {
   return browserPglitePromise;
 }
 
+export function warmBrowserPglite(): Promise<void> {
+  return getBrowserPglite()
+    .then(() => undefined)
+    .catch(() => undefined);
+}
+
 const SQL_FAILURE_TAGS = [
   "sql_join_logic",
   "wrong_pattern",
