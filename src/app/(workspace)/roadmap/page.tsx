@@ -846,20 +846,9 @@ function RoadmapDagInner() {
                           : "border-line bg-card hover:bg-sunk"
                     }`}
                   >
-                    <div
-                      className={`flex items-start justify-between gap-1.5 ${dimmed ? "opacity-40" : ""}`}
-                    >
-                      <span className="line-clamp-2 min-w-0 text-caption font-semibold leading-normal text-ink">
+                    <div className={dimmed ? "opacity-40" : undefined}>
+                      <span className="line-clamp-2 text-caption font-semibold leading-normal text-ink">
                         {p.node.name}
-                      </span>
-                      <span className="shrink-0 font-mono-tabular text-micro text-ink-soft">
-                        {p.locked ? (
-                          <Lock size={11} className="text-ink-muted" />
-                        ) : p.attempts > 0 ? (
-                          `${Math.round(p.pKnown * 100)}%`
-                        ) : (
-                          "0%"
-                        )}
                       </span>
                     </div>
                     <div
@@ -877,9 +866,15 @@ function RoadmapDagInner() {
                           }}
                         />
                       </div>
-                      <div className="flex items-center justify-between font-mono-tabular text-micro uppercase text-ink-muted">
-                        <span>{p.node.domain === "core_cs" ? "CS" : p.node.domain}</span>
-                        <span>{p.status.label}</span>
+                      <div className="flex items-center justify-between gap-2 font-mono-tabular text-micro uppercase text-ink-muted">
+                        <span className="flex min-w-0 items-center gap-1">
+                          {p.locked && <Lock size={10} className="shrink-0 text-ink-muted" />}
+                          <span className="truncate">
+                            {p.node.domain === "core_cs" ? "CS" : p.node.domain} ·{" "}
+                            {Math.round(p.pKnown * 100)}%
+                          </span>
+                        </span>
+                        <span className="shrink-0">{p.status.label}</span>
                       </div>
                     </div>
                   </button>
