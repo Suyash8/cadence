@@ -317,10 +317,17 @@
 @media (max-width: 34rem) {
   .hero {
     flex-direction: column;
+    gap: var(--s-3);
+    padding: var(--s-4);
     text-align: center;
   }
   .hero__text {
     width: 100%;
+    gap: var(--s-3);
+  }
+  .hero > svg {
+    width: 68px;
+    height: 68px;
   }
 }
 .week {
@@ -430,6 +437,17 @@
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--ink);
+}
+
+@media (max-width: 34rem) {
+  :not(.goal) > .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  :not(.goal) > .chips > .chip {
+    flex: none;
+  }
 }
 
 /* The path: one banner per unit, nodes winding under it. */
@@ -613,7 +631,7 @@
 .stop__card {
   position: absolute;
   top: 118px;
-  left: 50%;
+  left: calc(50% - var(--x, 0px));
   transform: translateX(-50%);
   width: 248px;
   display: grid;
