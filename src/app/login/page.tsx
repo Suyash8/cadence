@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { apiFetch, setCsrfToken } from "../_components/api-client";
+import { CadenceMark } from "../_components/CadenceMark";
 import { ThemeToggle } from "../_components/ThemeToggle";
 
 interface AuthResponse {
@@ -42,21 +43,12 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header
-        className="border-b px-4 md:px-8 h-16 flex items-center justify-between"
-        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-      >
+      <header className="border-b border-hairline px-4 md:px-8 h-14 flex items-center justify-between bg-surface">
         <Link
           href="/"
-          className="flex items-center gap-2 no-underline font-semibold text-base tracking-tight"
-          style={{ color: "var(--text-ink)" }}
+          className="flex items-center gap-2 no-underline font-semibold text-sm tracking-tight text-ink"
         >
-          <span
-            className="w-7 h-7 rounded-md inline-flex items-center justify-center text-xs font-bold"
-            style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
-          >
-            C
-          </span>
+          <CadenceMark size={16} />
           <span>Cadence</span>
         </Link>
         <ThemeToggle />
