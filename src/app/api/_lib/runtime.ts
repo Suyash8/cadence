@@ -21,7 +21,7 @@ import { createFileContentCatalog } from "@/infrastructure/adapters/content-cata
 import { LeetCodeGraphQLAdapter } from "@/infrastructure/adapters/leetcode-adapter";
 import { createPostgresUnitOfWork } from "@/infrastructure/adapters/unit-of-work";
 import { parseEnv, type CadenceEnv } from "@/infrastructure/config/env";
-import { createPostgresDb, type CadenceDb } from "@/infrastructure/db/client";
+import { createPgliteDb, createPostgresDb, type CadenceDb } from "@/infrastructure/db/client";
 import { runMigrations } from "@/infrastructure/db/migrate";
 
 export interface AppContext {
@@ -102,7 +102,13 @@ export async function getDefaultAppContext(): Promise<AppContext> {
   if (!defaultCtxPromise) {
     defaultCtxPromise = (async () => {
       const env = parseEnv(process.env);
-      const db = createPostgresDb(env.DATABASE_URL);
+      const db = env.DATABASE_URL.startsWith("pglite://")
+        ? createPgliteDb(
+            env.DATABASE_URL === "pglite://memory" || env.DATABASE_URL === "pglite://mem"
+              ? undefined
+              : env.DATABASE_URL.slice("pglite://".length),
+          )
+        : createPostgresDb(env.DATABASE_URL);
       await runMigrations(db);
       return createAppContext({ db, env });
     })();
