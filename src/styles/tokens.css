@@ -368,6 +368,39 @@
   --t-num: 800 38px / 1.05 var(--font-stack);
   --t-num-lg: 800 52px / 1 var(--font-stack);
 
+  /* The same scale, split into the three values Tailwind's font-size
+   * utilities need. tokens.css stays the only place a size is written. */
+  --t-display-size: 44px;
+  --t-display-line: 1.12;
+  --t-display-weight: 800;
+  --t-h1-size: 32px;
+  --t-h1-line: 1.18;
+  --t-h1-weight: 800;
+  --t-h2-size: 24px;
+  --t-h2-line: 1.25;
+  --t-h2-weight: 700;
+  --t-h3-size: 18px;
+  --t-h3-line: 1.32;
+  --t-h3-weight: 700;
+  --t-body-size: 15px;
+  --t-body-line: 1.55;
+  --t-body-weight: 500;
+  --t-body-lg-size: 17px;
+  --t-body-lg-line: 1.55;
+  --t-body-lg-weight: 500;
+  --t-caption-size: 13px;
+  --t-caption-line: 1.4;
+  --t-caption-weight: 600;
+  --t-micro-size: 11px;
+  --t-micro-line: 1.3;
+  --t-micro-weight: 700;
+  --t-num-size: 38px;
+  --t-num-line: 1.05;
+  --t-num-weight: 800;
+  --t-num-lg-size: 52px;
+  --t-num-lg-line: 1;
+  --t-num-lg-weight: 800;
+
   /* Instrument-era aliases. */
   --type-ui: var(--font-stack);
   --type-num: var(--font-stack);
