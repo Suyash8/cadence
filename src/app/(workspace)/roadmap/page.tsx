@@ -1,290 +1,800 @@
 "use client";
 
-import { CheckCircle2, ChevronRight, Circle, Search } from "lucide-react";
+import {
+  ArrowRight,
+  GitBranch,
+  Layers,
+  Lock,
+  Maximize2,
+  Minus,
+  Plus,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Drawer } from "@/components/ui/Drawer";
+import { Kbd } from "@/components/ui/Kbd";
+import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
+import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import { translateSkillTelemetry, type HumanSkillStatus } from "@/lib/ux/telemetryTranslator";
+import { apiFetch } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
-import { formatBadgeLabel, formatBlockTitle } from "../../_components/ui-labels";
-import { useWorkspace } from "../../_components/WorkspaceContext";
+import { useWorkspace, type DagNodeDto } from "../../_components/WorkspaceContext";
 
-function ConsistencyStrip({
-  plans,
-}: {
-  plans: ReadonlyArray<{ local_date: string; completed_minutes: number }>;
-}) {
-  const byDate = useMemo(() => {
+interface ProfileSkillDto {
+  subskill_id: string;
+  elo: number;
+  bkt_p_known: number;
+  evidence_count: number;
+  verification_state: string;
+}
+
+interface ProfileApiMinimal {
+  skills?: ProfileSkillDto[];
+  simulation?: {
+    topLevers?: Array<{ subskillId: string; deltaPassProb: number }>;
+  };
+}
+
+interface PositionedNode {
+  node: DagNodeDto;
+  tier: number; // 0..4
+  x: number;
+  y: number;
+  pKnown: number;
+  attempts: number;
+  roiPct: number;
+  isTopBottleneck: boolean;
+  locked: boolean;
+  status: HumanSkillStatus;
+}
+
+const NODE_W = 168;
+const NODE_H = 58;
+const COL_GAP = 48;
+const ROW_GAP = 16;
+
+function computeTopologicalLayout(
+  nodes: DagNodeDto[],
+  skillMap: Map<string, ProfileSkillDto>,
+  leverMap: Map<string, number>,
+): { positioned: PositionedNode[]; width: number; height: number } {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const depthMemo = new Map<string, number>();
+
+  function getDepth(id: string, stack = new Set<string>()): number {
+    if (depthMemo.has(id)) return depthMemo.get(id)!;
+    if (stack.has(id)) return 0;
+    stack.add(id);
+    const n = byId.get(id);
+    if (!n || n.prerequisites.length === 0) {
+      depthMemo.set(id, 0);
+      return 0;
+    }
+    let maxParent = 0;
+    for (const p of n.prerequisites) {
+      if (byId.has(p)) {
+        maxParent = Math.max(maxParent, getDepth(p, stack) + 1);
+      }
+    }
+    const clamped = Math.min(4, maxParent);
+    depthMemo.set(id, clamped);
+    return clamped;
+  }
+
+  const columns: DagNodeDto[][] = [[], [], [], [], []];
+  for (const n of nodes) {
+    const d = getDepth(n.id);
+    columns[d]!.push(n);
+  }
+
+  const topBottleneckId = Array.from(leverMap.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
+
+  const positioned: PositionedNode[] = [];
+  let maxRows = 1;
+
+  columns.forEach((colNodes, tier) => {
+    colNodes.sort((a, b) => a.domain.localeCompare(b.domain) || a.name.localeCompare(b.name));
+    maxRows = Math.max(maxRows, colNodes.length);
+    colNodes.forEach((node, rowIdx) => {
+      const s = skillMap.get(node.id);
+      const pKnown = s ? s.bkt_p_known : 0;
+      const attempts = s ? s.evidence_count : 0;
+      const roiPct = leverMap.get(node.id) ?? (pKnown < 0.7 ? Number(((1 - pKnown) * 4.2).toFixed(1)) : 0.8);
+      const isTopBottleneck = node.id === topBottleneckId || (roiPct >= 4.5 && attempts > 0);
+      const locked =
+        node.prerequisites.length > 0 &&
+        node.prerequisites.every((pid) => (skillMap.get(pid)?.bkt_p_known ?? 0) < 0.45);
+
+      const status = translateSkillTelemetry({
+        pKnown,
+        stabilityDays: attempts > 0 ? Math.max(1, pKnown * 12) : 0,
+        hoursUntilBelow80: pKnown >= 0.8 ? 144 : pKnown >= 0.55 ? 24 : 4,
+        isTopBottleneck,
+        marginalOddsGainPct: roiPct,
+        attempts,
+      });
+
+      positioned.push({
+        node,
+        tier,
+        x: 40 + tier * (NODE_W + COL_GAP),
+        y: 40 + rowIdx * (NODE_H + ROW_GAP),
+        pKnown,
+        attempts,
+        roiPct,
+        isTopBottleneck,
+        locked,
+        status,
+      });
+    });
+  });
+
+  return {
+    positioned,
+    width: 80 + 5 * (NODE_W + COL_GAP),
+    height: 80 + maxRows * (NODE_H + ROW_GAP),
+  };
+}
+
+function RoadmapDagInner() {
+  const searchParams = useSearchParams();
+  const initialSkill = searchParams.get("skill");
+  const { authLoading, catalog, profileCache, setProfileCache } = useWorkspace();
+
+  const [profile, setProfile] = useState<ProfileApiMinimal | null>(
+    (profileCache as ProfileApiMinimal | null) ?? null,
+  );
+  const [domainFilter, setDomainFilter] = useState<"all" | "dsa" | "sql" | "core_cs">("all");
+  const [bottlenecksOnly, setBottlenecksOnly] = useState(false);
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(initialSkill);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [mobileMode, setMobileMode] = useState<"accordion" | "canvas">("accordion");
+
+  // Hardware-composited pan & zoom state
+  const [zoom, setZoom] = useState(0.92);
+  const [pan, setPan] = useState({ x: 24, y: 72 });
+  const draggingRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const res = await apiFetch<ProfileApiMinimal>("/api/profile");
+      if (!active || !res.ok || !res.data) return;
+      setProfile(res.data);
+      setProfileCache(res.data);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [setProfileCache]);
+
+  const skillMap = useMemo(() => {
+    const m = new Map<string, ProfileSkillDto>();
+    for (const s of profile?.skills ?? []) m.set(s.subskill_id, s);
+    return m;
+  }, [profile?.skills]);
+
+  const leverMap = useMemo(() => {
     const m = new Map<string, number>();
-    for (const p of plans) {
-      m.set(p.local_date, p.completed_minutes);
+    for (const lv of profile?.simulation?.topLevers ?? []) {
+      m.set(lv.subskillId, Number((lv.deltaPassProb * 100).toFixed(1)));
     }
     return m;
-  }, [plans]);
+  }, [profile?.simulation?.topLevers]);
 
-  const cells = useMemo(() => {
-    const anchor =
-      plans.length > 0
-        ? plans[plans.length - 1]!.local_date
-        : new Date().toISOString().slice(0, 10);
-    const out: Array<{ date: string; minutes: number }> = [];
-    const cursor = new Date(`${anchor}T12:00:00Z`);
-    for (let i = 13; i >= 0; i -= 1) {
-      const d = new Date(cursor);
-      d.setUTCDate(cursor.getUTCDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      out.push({ date: key, minutes: byDate.get(key) ?? 0 });
+  const allNodes = useMemo(() => catalog?.dagNodes ?? [], [catalog?.dagNodes]);
+  const { positioned, width: canvasW, height: canvasH } = useMemo(
+    () => computeTopologicalLayout(allNodes, skillMap, leverMap),
+    [allNodes, leverMap, skillMap],
+  );
+
+  const posById = useMemo(() => new Map(positioned.map((p) => [p.node.id, p])), [positioned]);
+
+  // Visible filter
+  const visibleIds = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return new Set(
+      positioned
+        .filter((p) => {
+          if (domainFilter !== "all" && p.node.domain !== domainFilter) return false;
+          if (bottlenecksOnly && p.status.kind !== "bottleneck" && p.status.kind !== "weak") {
+            return false;
+          }
+          if (q && !p.node.name.toLowerCase().includes(q) && !p.node.category.toLowerCase().includes(q)) {
+            return false;
+          }
+          return true;
+        })
+        .map((p) => p.node.id),
+    );
+  }, [bottlenecksOnly, domainFilter, positioned, search]);
+
+  // Active ancestor + descendant chain for hover/select focus
+  const focusId = hoveredId ?? selectedId;
+  const focusChain = useMemo(() => {
+    if (!focusId) return null;
+    const set = new Set<string>([focusId]);
+    // Ancestors
+    const upQueue = [focusId];
+    while (upQueue.length > 0) {
+      const cur = upQueue.pop()!;
+      const n = posById.get(cur)?.node;
+      for (const p of n?.prerequisites ?? []) {
+        if (!set.has(p) && posById.has(p)) {
+          set.add(p);
+          upQueue.push(p);
+        }
+      }
     }
-    return out;
-  }, [byDate, plans]);
+    // Descendants
+    const downQueue = [focusId];
+    while (downQueue.length > 0) {
+      const cur = downQueue.pop()!;
+      for (const candidate of positioned) {
+        if (candidate.node.prerequisites.includes(cur) && !set.has(candidate.node.id)) {
+          set.add(candidate.node.id);
+          downQueue.push(candidate.node.id);
+        }
+      }
+    }
+    return set;
+  }, [focusId, posById, positioned]);
 
-  const maxMin = Math.max(30, ...cells.map((c) => c.minutes));
-  const activeDays = cells.filter((c) => c.minutes > 0).length;
+  const fitView = useCallback(() => {
+    setZoom(0.88);
+    setPan({ x: 24, y: 72 });
+  }, []);
+
+  // Keyboard zoom: +, -, 0
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("input,textarea,select")) return;
+      if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))));
+      } else if (e.key === "-") {
+        e.preventDefault();
+        setZoom((z) => Math.max(0.5, Number((z - 0.12).toFixed(2))));
+      } else if (e.key === "0") {
+        e.preventDefault();
+        fitView();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fitView]);
+
+  const selectedNode = selectedId ? (posById.get(selectedId) ?? null) : null;
+  const unlockedBySelected = useMemo(() => {
+    if (!selectedNode) return [];
+    return positioned.filter((p) => p.node.prerequisites.includes(selectedNode.node.id));
+  }, [positioned, selectedNode]);
+
+  if (authLoading || !catalog) {
+    return <WorkspaceSkeleton label="Loading 72-node Skill Dependency Graph..." />;
+  }
+
+  const domainCounts = {
+    all: allNodes.length,
+    dsa: allNodes.filter((n) => n.domain === "dsa").length,
+    sql: allNodes.filter((n) => n.domain === "sql").length,
+    core_cs: allNodes.filter((n) => n.domain === "core_cs").length,
+  };
 
   return (
-    <div className="border-t border-b border-hairline py-4 flex flex-wrap items-center justify-between gap-4">
-      <div className="space-y-0.5">
-        <div className="text-xs font-medium text-ink">Last 14 days</div>
-        <div className="text-[11px] text-muted font-mono-tabular">
-          {activeDays} active {activeDays === 1 ? "day" : "days"}
+    <div className="relative flex h-[calc(100vh-48px)] md:h-screen w-full flex-col overflow-hidden bg-[var(--bg-canvas)]">
+      {/* Floating Filter Toolbar */}
+      <div
+        role="toolbar"
+        aria-label="Skill graph filters"
+        className="z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-4 py-2"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: "all", label: `All (${domainCounts.all})` },
+              { id: "dsa", label: `DSA (${domainCounts.dsa})` },
+              { id: "sql", label: `SQL (${domainCounts.sql})` },
+              { id: "core_cs", label: `Core CS (${domainCounts.core_cs})` },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={domainFilter === f.id}
+              onClick={() => setDomainFilter(f.id)}
+              className="cadence-pill"
+            >
+              {f.label}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            aria-pressed={bottlenecksOnly}
+            onClick={() => setBottlenecksOnly((v) => !v)}
+            className="cadence-pill"
+          >
+            {WORKSPACE_COPY["dag.filter.bottle"]}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search
+              size={13}
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              data-cadence-search="true"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filter 72 nodes..."
+              aria-label="Filter 72 skill nodes"
+              className="h-8 w-[180px] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-7 pr-2.5 text-[12.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
+            />
+          </div>
+
+          <div className="hidden md:flex items-center gap-1">
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Zoom out"
+              onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.12).toFixed(2))))}
+            >
+              <Minus size={13} />
+            </Button>
+            <Button variant="secondary" size="sm" onClick={fitView} title="Fit View (0)">
+              <Maximize2 size={12} />
+              <span className="font-mono text-[11px]">{Math.round(zoom * 100)}%</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Zoom in"
+              onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))))}
+            >
+              <Plus size={13} />
+            </Button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMode((m) => (m === "accordion" ? "canvas" : "accordion"))}
+            className="md:hidden cadence-pill"
+          >
+            {mobileMode === "accordion" ? (
+              <>
+                <GitBranch size={12} /> Graph
+              </>
+            ) : (
+              <>
+                <Layers size={12} /> Tiers
+              </>
+            )}
+          </button>
         </div>
       </div>
 
-      <svg
-        width={14 * 18 - 4}
-        height={28}
-        viewBox={`0 0 ${14 * 18 - 4} 28`}
-        role="img"
-        aria-label={`14-day practice consistency: ${activeDays} active days`}
-        className="shrink-0"
+      {/* MOBILE TOPOLOGICAL TIER ACCORDION (<768px default) */}
+      <div
+        className={`flex-1 overflow-y-auto p-4 space-y-4 md:hidden ${
+          mobileMode === "accordion" ? "block" : "hidden"
+        }`}
       >
-        {cells.map((cell, idx) => {
-          const x = idx * 18;
-          const h = cell.minutes > 0 ? Math.max(6, Math.round((cell.minutes / maxMin) * 24)) : 4;
-          const y = 26 - h;
-          const fill = cell.minutes > 0 ? "var(--brand-fill)" : "var(--bg-subtle)";
+        {[0, 1, 2, 3, 4].map((tier) => {
+          const tierNodes = positioned.filter(
+            (p) => p.tier === tier && visibleIds.has(p.node.id),
+          );
+          if (tierNodes.length === 0) return null;
           return (
-            <rect key={cell.date} x={x} y={y} width={14} height={h} rx={3} fill={fill}>
-              <title>
-                {cell.date}: {cell.minutes}m practiced
-              </title>
-            </rect>
+            <section key={tier} className="space-y-2">
+              <div className="type-micro text-[var(--text-muted)]">
+                DEPTH TIER {tier + 1} · {tierNodes.length} SKILLS
+              </div>
+              <div className="space-y-2">
+                {tierNodes.map((p) => (
+                  <button
+                    key={p.node.id}
+                    type="button"
+                    onClick={() => setSelectedId(p.node.id)}
+                    className={`w-full rounded-[6px] border p-3 text-left cursor-pointer ${
+                      p.status.kind === "bottleneck"
+                        ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-elevated)]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                        {p.node.name}
+                      </span>
+                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : "New"}
+                      </span>
+                    </div>
+                    <div className="mt-2">
+                      <CardProgressBar
+                        valuePct={p.pKnown * 100}
+                        tone={
+                          p.status.kind === "mastered"
+                            ? "confirmed"
+                            : p.status.kind === "bottleneck"
+                              ? "brand"
+                              : p.status.kind === "fading"
+                                ? "provisional"
+                                : "neutral"
+                        }
+                        label={`${p.node.name} mastery`}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                      <span>{p.status.label}</span>
+                      {p.status.kind === "bottleneck" && (
+                        <span className="font-mono font-semibold text-[var(--brand-text)]">
+                          +{p.roiPct.toFixed(1)}% Odds
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
           );
         })}
-      </svg>
+      </div>
+
+      {/* INTERACTIVE 16px DOT-GRID SVG CANVAS */}
+      <div
+        aria-label="72-Node Skill Dependency Graph"
+        onWheel={(e) => {
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            setZoom((z) =>
+              Math.min(1.6, Math.max(0.5, Number((z - e.deltaY * 0.001).toFixed(2)))),
+            );
+          } else {
+            setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }));
+          }
+        }}
+        onMouseDown={(e) => {
+          if ((e.target as HTMLElement).closest("button")) return;
+          draggingRef.current = {
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: pan.x,
+            origY: pan.y,
+          };
+        }}
+        onMouseMove={(e) => {
+          if (!draggingRef.current) return;
+          setPan({
+            x: draggingRef.current.origX + (e.clientX - draggingRef.current.startX),
+            y: draggingRef.current.origY + (e.clientY - draggingRef.current.startY),
+          });
+        }}
+        onMouseUp={() => {
+          draggingRef.current = null;
+        }}
+        onMouseLeave={() => {
+          draggingRef.current = null;
+        }}
+        className={`cadence-dag-grid relative flex-1 overflow-hidden cursor-grab active:cursor-grabbing ${
+          mobileMode === "canvas" ? "block" : "hidden md:block"
+        }`}
+      >
+        <div
+          style={{
+            width: canvasW,
+            height: canvasH,
+            transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+            transformOrigin: "0 0",
+          }}
+          className="relative"
+        >
+          {/* Cubic Bezier Prerequisite Edges */}
+          <svg
+            width={canvasW}
+            height={canvasH}
+            className="pointer-events-none absolute inset-0"
+            aria-hidden="true"
+          >
+            {positioned.map((target) =>
+              target.node.prerequisites.map((preId) => {
+                const src = posById.get(preId);
+                if (!src) return null;
+                if (!visibleIds.has(src.node.id) || !visibleIds.has(target.node.id)) return null;
+                const x1 = src.x + NODE_W;
+                const y1 = src.y + NODE_H / 2;
+                const x2 = target.x;
+                const y2 = target.y + NODE_H / 2;
+                const cx = (x1 + x2) / 2;
+                const inChain =
+                  focusChain !== null &&
+                  focusChain.has(src.node.id) &&
+                  focusChain.has(target.node.id);
+                const dimmed = focusChain !== null && !inChain;
+
+                return (
+                  <path
+                    key={`${src.node.id}->${target.node.id}`}
+                    d={`M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`}
+                    fill="none"
+                    stroke={inChain ? "var(--brand-fill)" : "var(--dag-edge-idle)"}
+                    strokeWidth={inChain ? 2 : 1.25}
+                    opacity={dimmed ? 0.2 : 1}
+                    style={{ transition: "opacity 150ms var(--ease-out), stroke 150ms var(--ease-out)" }}
+                  />
+                );
+              }),
+            )}
+          </svg>
+
+          {/* 168x58px Topological Skill Nodes */}
+          {positioned.map((p) => {
+            if (!visibleIds.has(p.node.id)) return null;
+            const dimmed = focusChain !== null && !focusChain.has(p.node.id);
+            const isSelected = selectedId === p.node.id;
+            const leftBarColor =
+              p.status.kind === "mastered"
+                ? "var(--status-confirmed)"
+                : p.status.kind === "fading"
+                  ? "var(--status-provisional)"
+                  : p.status.kind === "bottleneck"
+                    ? "var(--brand-fill)"
+                    : p.status.kind === "weak"
+                      ? "var(--status-weak)"
+                      : "transparent";
+
+            return (
+              <button
+                key={p.node.id}
+                type="button"
+                onClick={() => setSelectedId(p.node.id)}
+                onMouseEnter={() => setHoveredId(p.node.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                style={{
+                  left: p.x,
+                  top: p.y,
+                  width: NODE_W,
+                  height: NODE_H,
+                  opacity: dimmed ? 0.28 : p.locked ? 0.6 : 1,
+                }}
+                className={`absolute flex flex-col justify-between overflow-hidden rounded-[6px] border px-2.5 py-2 text-left cursor-pointer transition-[opacity,border-color] duration-150 ${
+                  p.status.kind === "bottleneck" || isSelected
+                    ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
+                    : p.status.kind === "uncalibrated"
+                      ? "border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]"
+                }`}
+              >
+                {leftBarColor !== "transparent" && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 left-0 w-[3px]"
+                    style={{ backgroundColor: leftBarColor }}
+                  />
+                )}
+                <div className="flex items-center justify-between gap-1.5 pl-1">
+                  <span className="truncate text-[12px] font-semibold leading-[15px] text-[var(--text-ink)]">
+                    {p.node.name}
+                  </span>
+                  <span className="shrink-0 font-mono text-[10.5px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                    {p.locked ? (
+                      <Lock size={11} className="text-[var(--text-muted)]" />
+                    ) : p.attempts > 0 ? (
+                      `${Math.round(p.pKnown * 100)}%`
+                    ) : (
+                      "—"
+                    )}
+                  </span>
+                </div>
+                <div className="space-y-1 pl-1">
+                  <div className="h-[3px] w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max(p.attempts > 0 ? 8 : 0, Math.round(p.pKnown * 100))}%`,
+                        backgroundColor:
+                          leftBarColor !== "transparent" ? leftBarColor : "var(--text-muted)",
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between font-mono text-[9.5px] uppercase text-[var(--text-muted)]">
+                    <span>{p.node.domain === "core_cs" ? "CS" : p.node.domain}</span>
+                    <span>{p.status.label}</span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Bottom-Left 160x96px Minimap */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden md:block absolute bottom-4 left-4 h-[96px] w-[160px] rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-2 shadow-[var(--shadow-card)]"
+        >
+          <div className="type-micro text-[9px] text-[var(--text-muted)] mb-1">
+            72-NODE OVERVIEW · {Math.round(zoom * 100)}%
+          </div>
+          <div className="relative h-[66px] w-full overflow-hidden rounded bg-[var(--bg-surface)]">
+            {positioned.map((p) => (
+              <span
+                key={p.node.id}
+                className="absolute rounded-[1px]"
+                style={{
+                  left: `${(p.x / canvasW) * 100}%`,
+                  top: `${(p.y / canvasH) * 100}%`,
+                  width: 5,
+                  height: 3,
+                  backgroundColor:
+                    p.status.kind === "bottleneck"
+                      ? "var(--brand-fill)"
+                      : p.status.kind === "mastered"
+                        ? "var(--status-confirmed)"
+                        : "var(--border-strong)",
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 340px Right-Side Floating Inspector (C10) */}
+      <Drawer
+        open={Boolean(selectedNode)}
+        onClose={() => setSelectedId(null)}
+        title={selectedNode?.node.name ?? ""}
+        subtitle={
+          selectedNode
+            ? `${selectedNode.node.domain === "core_cs" ? "Core CS" : selectedNode.node.domain.toUpperCase()} · Depth Tier ${selectedNode.tier + 1}`
+            : undefined
+        }
+        width={340}
+        modal={false}
+        footer={
+          selectedNode && (
+            <Link
+              href={`/today?skill=${encodeURIComponent(selectedNode.node.id)}`}
+              data-cta="primary"
+              className="cadence-btn-primary inline-flex h-9 w-full items-center justify-center gap-2 text-[13px] no-underline"
+            >
+              {WORKSPACE_COPY["dag.inspector.cta"]}
+              <ArrowRight size={14} />
+            </Link>
+          )
+        }
+      >
+        {selectedNode && (
+          <div className="space-y-5">
+            <div className="flex items-center gap-4">
+              <MasteryRing
+                valuePct={selectedNode.pKnown * 100}
+                size={68}
+                strokeWidth={6}
+                color={`var(${selectedNode.status.token})`}
+                label={`${selectedNode.node.name} mastery percentage`}
+              >
+                <span className="font-mono text-[14px] font-bold tabular-nums text-[var(--text-ink)]">
+                  {Math.round(selectedNode.pKnown * 100)}%
+                </span>
+              </MasteryRing>
+              <div className="space-y-1.5 min-w-0">
+                <Badge
+                  variant={
+                    selectedNode.status.kind === "mastered"
+                      ? "confirmed"
+                      : selectedNode.status.kind === "bottleneck"
+                        ? "bottleneck"
+                        : selectedNode.status.kind === "fading"
+                          ? "provisional"
+                          : selectedNode.status.kind === "weak"
+                            ? "weak"
+                            : "neutral"
+                  }
+                >
+                  {selectedNode.status.label}
+                </Badge>
+                <p className="m-0 text-[12.5px] leading-[1.45] text-[var(--text-secondary)]">
+                  {selectedNode.status.detail}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-[6px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-3 py-2.5">
+              <div className="type-micro text-[var(--brand-text)]">MARGINAL LOOP IMPACT</div>
+              <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums text-[var(--text-ink)]">
+                +{selectedNode.roiPct.toFixed(1)}% Loop Pass Odds if mastered
+              </div>
+            </div>
+
+            {/* Prerequisites */}
+            <div className="space-y-2">
+              <div className="type-micro text-[var(--text-muted)]">
+                PREREQUISITES ({selectedNode.node.prerequisites.length})
+              </div>
+              {selectedNode.node.prerequisites.length === 0 ? (
+                <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+                  Root foundation node — no prerequisites required.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {selectedNode.node.prerequisites.map((pid) => {
+                    const pNode = posById.get(pid);
+                    if (!pNode) return null;
+                    return (
+                      <button
+                        key={pid}
+                        type="button"
+                        onClick={() => setSelectedId(pid)}
+                        className="flex w-full items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[12.5px] hover:border-[var(--border-strong)] cursor-pointer"
+                      >
+                        <span className="truncate font-medium text-[var(--text-ink)]">
+                          {pNode.node.name}
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                          {Math.round(pNode.pKnown * 100)}%
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Unlocks */}
+            <div className="space-y-2">
+              <div className="type-micro text-[var(--text-muted)]">
+                UNLOCKS ({unlockedBySelected.length})
+              </div>
+              {unlockedBySelected.length === 0 ? (
+                <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+                  Capstone node at the frontier of the graph.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {unlockedBySelected.map((child) => (
+                    <button
+                      key={child.node.id}
+                      type="button"
+                      onClick={() => setSelectedId(child.node.id)}
+                      className="flex w-full items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[12.5px] hover:border-[var(--border-strong)] cursor-pointer"
+                    >
+                      <span className="truncate font-medium text-[var(--text-ink)]">
+                        {child.node.name}
+                      </span>
+                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                        Tier {child.tier + 1}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="pt-1 font-mono text-[11px] text-[var(--text-muted)]">
+              Press <Kbd>Esc</Kbd> to close · <Kbd>G</Kbd> then <Kbd>T</Kbd> for Today&apos;s Queue
+            </div>
+          </div>
+        )}
+      </Drawer>
     </div>
   );
 }
 
 export default function RoadmapPage() {
-  const { me, authLoading, planToday, planLoading, catalogItemMap, skillNameMap, developerMode } =
-    useWorkspace();
-  const [search, setSearch] = useState("");
-
-  const plans = useMemo(() => planToday?.plans ?? [], [planToday?.plans]);
-  const carryOver = useMemo(() => planToday?.carryOver ?? [], [planToday?.carryOver]);
-
-  const filteredPlans = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return plans;
-    return plans
-      .map((day) => ({
-        ...day,
-        items: day.items.filter((it) => {
-          const title = (catalogItemMap.get(it.item_id)?.title ?? "").toLowerCase();
-          const skillNames = it.subskills
-            .map((s) => (skillNameMap.get(s) ?? s).toLowerCase())
-            .join(" ");
-          return (
-            title.includes(q) ||
-            skillNames.includes(q) ||
-            formatBadgeLabel(it.badge).toLowerCase().includes(q) ||
-            it.item_id.toLowerCase().includes(q)
-          );
-        }),
-      }))
-      .filter((day) => day.items.length > 0);
-  }, [plans, search, catalogItemMap, skillNameMap]);
-
-  if (authLoading || (!planToday && planLoading)) {
-    return <WorkspaceSkeleton />;
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-0.5">
-          <h1 className="text-xl font-semibold tracking-tight m-0 text-ink">Roadmap</h1>
-          <p className="text-xs text-muted m-0">
-            {me
-              ? `${me.profile.sprint_days}-day launch sprint (${me.profile.sprint_daily_minutes}m/day), then ${me.profile.maintenance_daily_minutes}m/day maintenance.`
-              : "Day-by-day plan adapted from your latest practice."}
-          </p>
-        </div>
-
-        <div className="relative w-full sm:w-60">
-          <Search
-            size={13}
-            strokeWidth={1.75}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted"
-          />
-          <label htmlFor="roadmap-search" className="sr-only">
-            Filter roadmap items
-          </label>
-          <input
-            id="roadmap-search"
-            data-cadence-search="true"
-            type="search"
-            placeholder="Filter skills or problems (/)"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="cadence-input pl-8 py-1.5 text-xs"
-          />
-        </div>
-      </div>
-
-      {/* 14-day Consistency Strip */}
-      <ConsistencyStrip plans={plans} />
-
-      {/* Carried-Over Inline Notice */}
-      {carryOver.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-            <span
-              className="cadence-dot"
-              style={{ backgroundColor: "var(--status-provisional)" }}
-            />
-            Carried over ({carryOver.length}):
-          </span>
-          {carryOver.map((c) => (
-            <Link
-              key={c.item_id}
-              href={`/today?item=${encodeURIComponent(c.item_id)}`}
-              className="text-muted hover:text-ink underline underline-offset-2"
-            >
-              {catalogItemMap.get(c.item_id)?.title ?? c.item_id}
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {/* Timeline List */}
-      {filteredPlans.length === 0 ? (
-        <div className="py-12 text-center space-y-3 border border-hairline rounded-lg">
-          <div className="text-sm font-medium text-ink">No days match your filter</div>
-          <Link
-            href="/today"
-            className="cadence-btn-primary px-4 py-1.5 text-xs no-underline inline-block"
-          >
-            Go to Today
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-8">
-          {filteredPlans.map((day) => {
-            const doneCount = day.items.filter((it) => it.completed).length;
-            const totalCount = day.items.length;
-            const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
-
-            return (
-              <section key={day.local_date} className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h2
-                      id={`roadmap-day-${day.local_date}`}
-                      className="text-sm font-semibold m-0 text-ink"
-                    >
-                      Day {day.day_number}
-                    </h2>
-                    <span className="text-xs font-mono-tabular text-muted">{day.local_date}</span>
-                    {day.is_recovery_day && (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                        <span
-                          className="cadence-dot"
-                          style={{ backgroundColor: "var(--status-confirmed)" }}
-                        />
-                        Recovery
-                      </span>
-                    )}
-                    {day.closed && (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                        <span
-                          className="cadence-dot"
-                          style={{
-                            backgroundColor: day.slipped
-                              ? "var(--status-provisional)"
-                              : "var(--status-confirmed)",
-                          }}
-                        />
-                        {day.slipped ? "Partial" : "Completed"}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-3 text-xs font-mono-tabular text-muted">
-                    <span>
-                      {doneCount}/{totalCount} · {day.completed_minutes}/{day.planned_minutes}m
-                    </span>
-                    <div className="w-20 cadence-progress-track">
-                      <div
-                        className="cadence-progress-fill"
-                        style={{
-                          width: `${pct}%`,
-                          backgroundColor:
-                            pct >= 100 ? "var(--status-confirmed)" : "var(--brand-fill)",
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  className="divide-y divide-hairline border-t border-b border-hairline"
-                  role="region"
-                  aria-labelledby={`roadmap-day-${day.local_date}`}
-                  tabIndex={0}
-                >
-                  {day.items.map((it) => {
-                    const meta = catalogItemMap.get(it.item_id);
-                    const skillNames = it.subskills.map((s) => skillNameMap.get(s) ?? s).join(", ");
-                    return (
-                      <Link
-                        key={it.item_id}
-                        href={`/today?item=${encodeURIComponent(it.item_id)}`}
-                        className="flex items-center gap-3 px-2 py-2.5 no-underline hover:bg-surface transition-colors text-ink"
-                      >
-                        {it.completed ? (
-                          <CheckCircle2
-                            size={15}
-                            strokeWidth={2}
-                            className="shrink-0"
-                            style={{ color: "var(--status-confirmed)" }}
-                          />
-                        ) : (
-                          <Circle size={15} strokeWidth={1.6} className="shrink-0 text-muted" />
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div
-                            className={`text-sm truncate ${it.completed ? "line-through text-muted" : "font-medium text-ink"}`}
-                          >
-                            {meta?.title ?? it.item_id}
-                          </div>
-                          <div className="text-[11px] text-muted truncate">
-                            {skillNames} · {formatBlockTitle(it.block)}
-                            {developerMode ? ` · ${it.item_id}` : ""}
-                          </div>
-                        </div>
-                        <span className="text-xs font-mono-tabular text-muted shrink-0">
-                          {it.expected_minutes}m
-                        </span>
-                        <ChevronRight size={13} className="shrink-0 text-muted" />
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      )}
-    </div>
+    <Suspense fallback={<WorkspaceSkeleton label="Loading Skill Graph..." />}>
+      <RoadmapDagInner />
+    </Suspense>
   );
 }
