@@ -563,3 +563,58 @@
   justify-content: center;
   padding-inline: 0;
 }
+
+.cd-card.cd-profile-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+}
+
+.cd-profile-summary__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4) var(--s-6);
+  margin: 0;
+}
+
+.cd-profile-summary__metrics > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--s-1);
+}
+
+.cd-profile-summary__metrics dt {
+  font: var(--t-micro);
+  color: var(--ink-muted);
+}
+
+.cd-profile-summary__metrics dd {
+  margin: 0;
+  font: var(--t-h3);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-card.cd-profile-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.cd-profile-heatmap {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  width: max-content;
+  gap: var(--s-1);
+}
+
+.cd-profile-heatmap__day {
+  width: var(--s-3);
+  height: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+}

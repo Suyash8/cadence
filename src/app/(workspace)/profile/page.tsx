@@ -4,7 +4,9 @@ import { AlertTriangle, ArrowRight, Clock, Download, Lock, ShieldCheck } from "l
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { UpgradeModal } from "@/components/billing/UpgradeModal";
+import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
 import { SegmentedTabs } from "@/components/ui/Tabs";
@@ -69,7 +71,7 @@ interface ProfileFullPayload {
 }
 
 export default function ProfileReadinessPage() {
-  const { authLoading, catalog, planToday, profileCache, setProfileCache } = useWorkspace();
+  const { authLoading, catalog, me, planToday, profileCache, setProfileCache } = useWorkspace();
   const { pushToast } = useToast();
   const [transcriptBusy, setTranscriptBusy] = useState(false);
   const [data, setData] = useState<ProfileFullPayload | null>(
@@ -252,18 +254,16 @@ export default function ProfileReadinessPage() {
     return <WorkspaceSkeleton label="Loading" />;
   }
 
+  const assessedCount = data?.measurement?.assessedSkillCount ?? data?.calibratedSkillCount ?? null;
+  const streak = planToday?.summary?.streakDays;
+  const track = catalog.tracks.find((entry) => entry.id === me?.profile.track_id)?.name;
+  const language = me ? { python: "Python", cpp: "C++", java: "Java", go: "Go" }[me.profile.target_language] : null;
+  const activeDays = heatmapCells.filter((cell) => cell.minutes > 0).length;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="type-micro text-action-text">Readiness</div>
-          <h1 className="type-h1 m-0 text-ink">
-            {WORKSPACE_COPY["prof.odds.label"]}
-          </h1>
-          <p className="m-0 text-body text-ink-soft">
-            {activeTemplate.description} Computed on our server from your solve history.
-          </p>
-        </div>
+        <h1 className="type-h1 m-0 text-ink">Profile</h1>
 
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedTabs
@@ -296,6 +296,36 @@ export default function ProfileReadinessPage() {
         </div>
       </div>
 
+      <Card as="section" aria-label="Profile summary" className="cd-profile-summary">
+        <div className="flex min-w-0 items-center gap-4">
+          {me && <Avatar size="lg" id={me.userId} name={me.email} className="shrink-0" />}
+          <div className="min-w-0">
+            <h2 className="m-0 break-words text-h3 text-ink">{me?.email ?? "Your practice"}</h2>
+            <p className="m-0 mt-1 text-caption text-ink-soft">
+              {[track, language].filter(Boolean).join(" · ") || "Practice profile"}
+            </p>
+          </div>
+        </div>
+        <dl className="cd-profile-summary__metrics">
+          <div>
+            <dt>Pass odds</dt>
+            <dd className="text-action-text">{serverPassPct === null ? "Not assessed" : `${serverPassPct}%`}</dd>
+          </div>
+          {typeof streak === "number" && (
+            <div>
+              <dt>Day streak</dt>
+              <dd>{streak}</dd>
+            </div>
+          )}
+          {assessedCount !== null && (
+            <div>
+              <dt>Skills assessed</dt>
+              <dd>{assessedCount}</dd>
+            </div>
+          )}
+        </dl>
+      </Card>
+
       <UpgradeModal
         open={upgradeModal.open}
         onClose={() => setUpgradeModal((prev) => ({ ...prev, open: false }))}
@@ -305,9 +335,15 @@ export default function ProfileReadinessPage() {
       />
 
       {/* Two-Column Report Grid (Left 2/3 Numbers, Right 1/3 Simulator & Traps) */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Hero Readiness Plate (5 cols) */}
-        <section className="plate flex flex-col justify-between gap-5 pt-5 lg:col-span-5">
+        <Card as="section" className="cd-profile-panel lg:col-span-5">
+          <div>
+            <h2 className="m-0 text-h3 text-ink">{WORKSPACE_COPY["prof.odds.label"]}</h2>
+            <p className="m-0 mt-1 text-caption text-ink-soft">
+              {activeTemplate.description} Computed on our server from your solve history.
+            </p>
+          </div>
           {data?.evidenceStatus !== "calibrated" || !data?.simulation ? (
             <>
               <div className="flex items-center justify-between">
@@ -364,7 +400,7 @@ export default function ProfileReadinessPage() {
                 <Badge variant="confirmed">±{serverCiMarginPct ?? 1}% CI</Badge>
               </div>
 
-              <div className="flex items-center gap-6">
+              <div className="flex flex-wrap items-center gap-4">
                 <MasteryRing
                   valuePct={serverPassPct ?? 0}
                   size={140}
@@ -412,10 +448,10 @@ export default function ProfileReadinessPage() {
               </div>
             </>
           )}
-        </section>
+        </Card>
 
         {/* Monte Carlo Histogram & Domain Mastery Plate (7 cols) */}
-        <section className="plate relative flex flex-col justify-between gap-5 pt-5 lg:col-span-7 overflow-hidden">
+        <Card as="section" className="cd-profile-panel relative overflow-hidden lg:col-span-7">
           {isStarterGated && (
             <div className="absolute inset-0 z-10 flex flex-col items-start justify-center gap-2 bg-ground/92 p-6 text-left">
               <div className="flex items-center gap-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
@@ -534,10 +570,10 @@ export default function ProfileReadinessPage() {
               </div>
             ))}
           </div>
-        </section>
+        </Card>
 
         {/* 16-Week Consistency Heatmap (7 cols) */}
-        <section className="plate pt-5 space-y-4 lg:col-span-7">
+        <Card as="section" className="cd-profile-panel lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="type-micro">Last 16 weeks</div>
@@ -545,16 +581,16 @@ export default function ProfileReadinessPage() {
                 Consistency
               </h2>
             </div>
-            <Badge variant="neutral">Minutes per day</Badge>
+            <Badge variant="neutral">{activeDays} active {activeDays === 1 ? "day" : "days"}</Badge>
           </div>
 
           <div className="overflow-x-auto pb-1">
-            <div className="grid grid-flow-col grid-rows-7 gap-0.5 w-max">
+            <div className="cd-profile-heatmap">
               {heatmapCells.map((cell) => (
                 <div
                   key={cell.date}
                   title={`${cell.date}: ${cell.minutes} min`}
-                  className="h-2.5 w-2.5 rounded-none"
+                  className="cd-profile-heatmap__day"
                   style={{
                     backgroundColor: `var(--heat-${cell.level})`,
                   }}
@@ -570,17 +606,17 @@ export default function ProfileReadinessPage() {
               {[0, 1, 2, 3, 4].map((lv) => (
                 <span
                   key={lv}
-                  className="inline-block h-1.5 w-1.5"
+                  className="inline-block h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: `var(--heat-${lv})` }}
                 />
               ))}
               More
             </span>
           </div>
-        </section>
+        </Card>
 
         {/* Circadian Efficiency Curve (5 cols) */}
-        <section className="plate pt-5 space-y-4 lg:col-span-5">
+        <Card as="section" className="cd-profile-panel lg:col-span-5">
           <div className="type-micro">Best hours</div>
           {totalSessions < 5 ? (
             <EmptyState
@@ -624,10 +660,10 @@ export default function ProfileReadinessPage() {
               </div>
             </div>
           )}
-        </section>
+        </Card>
 
         {/* Recurring Failure Trap Matrix (12 cols) */}
-        <section className="plate pt-5 space-y-4 lg:col-span-12">
+        <Card as="section" className="cd-profile-panel lg:col-span-12">
           <div className="flex items-center justify-between">
             <div>
               <div className="type-micro">Recurring mistakes</div>
@@ -669,7 +705,7 @@ export default function ProfileReadinessPage() {
               ))}
             </div>
           )}
-        </section>
+        </Card>
       </div>
     </div>
   );
