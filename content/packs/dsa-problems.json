@@ -11303,6 +11303,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.tr.zigzag-order",
+      "platform": "cadence",
+      "slug": "zigzag-order",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=tr.traversals",
+      "title": "Zigzag Level Order",
+      "subskills": ["tr.traversals"],
+      "archetype": "level_order_alternating",
+      "difficulty_elo": 1400,
+      "par_minutes": 22,
+      "tags": ["bfs", "tree", "level_order"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the level-order serialization of a binary tree, return its values level by level, alternating direction: the root level left to right, the next right to left, and so on.\n\n### Examples\n- **Input:** `[3,9,20,null,null,15,7]` -> **Output:** `[[3],[20,9],[15,7]]`\n- **Input:** `[1]` -> **Output:** `[[1]]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nodes <= 10^4`\n- A level may be partially filled, so its size comes from the queue, not the array.\n\n### Edge cases to handle\n- An empty tree returns an empty list of levels.\n- A single node has one level.\n- Reversing a level must not reverse the children's enqueue order, or the next level comes out wrong.\n- A level with one node is the same in both directions.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef zigzag_order(level_order: List[Optional[int]]) -> List[List[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::vector<int>> zigzagOrder(std::vector<std::optional<int>> levelOrder) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<List<Integer>> zigzagOrder(Integer[] levelOrder) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc zigzagOrder(levelOrder []*int) [][]int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "zigzag_order",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[3, 9, 20, null, null, 15, 7]],
+          "input": "[3,9,20,null,null,15,7]",
+          "expected": [[3], [20, 9], [15, 7]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": [[1]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 2, 3]],
+          "input": "[1,2,3]",
+          "expected": [[1], [3, 2]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, null, 3]],
+          "input": "[1,2,null,3]",
+          "expected": [[1], [2], [3]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 2, 3, 4, 5, 6, 7]],
+          "input": "[1,2,3,4,5,6,7]",
+          "expected": [[1], [3, 2], [4, 5, 6, 7]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[0]],
+          "input": "[0]",
+          "expected": [[0]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, null, 2]],
+          "input": "[1,null,2]",
+          "expected": [[1], [2]],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.st.simplify-path",
+      "platform": "cadence",
+      "slug": "simplify-path",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=st.matching_simulation",
+      "title": "Simplify a Unix Path",
+      "subskills": ["st.matching_simulation"],
+      "archetype": "stack_simulation",
+      "difficulty_elo": 1400,
+      "par_minutes": 22,
+      "tags": ["stack", "simulation", "strings"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Simplify an absolute Unix path: collapse `.` (current directory), remove `..` together with the segment above it, ignore repeated slashes, and return the canonical form. The result always starts with `/` and has no trailing slash except for the root itself.\n\n### Examples\n- **Input:** `\"/home/\"` -> **Output:** `\"/home\"`\n- **Input:** `\"/../\"` -> **Output:** `\"/\"`\n- **Input:** `\"/a/./b/../../c/\"` -> **Output:** `\"/c\"`\n\n### Constraints\n- `1 <= path.length <= 3000`\n- The path is absolute, contains only letters, digits, `.`, `_` and `/`.\n- `..` at the root is ignored rather than an error.\n\n### Edge cases to handle\n- `..` above the root must be dropped, not applied to nothing and then left in place.\n- Multiple consecutive slashes count as one separator.\n- A path that is only slashes is the root.\n- Trailing slashes must not appear in the output except for the root.",
+      "starter_code": {
+        "python": "def simplify_path(path: str) -> str:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::string simplifyPath(std::string path) {\n        return \"\";\n    }\n};\n",
+        "java": "class Solution {\n    public String simplifyPath(String path) {\n        return \"\";\n    }\n}\n",
+        "go": "package main\n\nfunc simplifyPath(path string) string {\n\treturn \"\"\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "simplify_path",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["/home/"],
+          "input": "/home/",
+          "expected": "/home",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": ["/../"],
+          "input": "/../",
+          "expected": "/",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": ["/a/./b/../../c/"],
+          "input": "/a/./b/../../c/",
+          "expected": "/c",
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": ["/"],
+          "input": "/",
+          "expected": "/",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": ["/a//b"],
+          "input": "/a//b",
+          "expected": "/a/b",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": ["/..hidden"],
+          "input": "/..hidden",
+          "expected": "/..hidden",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["/a/b/c/../../../"],
+          "input": "/a/b/c/../../../",
+          "expected": "/",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["/a/../../b"],
+          "input": "/a/../../b",
+          "expected": "/b",
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.st.remove-adjacent",
+      "platform": "cadence",
+      "slug": "remove-adjacent",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=st.matching_simulation",
+      "title": "Remove Adjacent Duplicates",
+      "subskills": ["st.matching_simulation"],
+      "archetype": "stack_reduction",
+      "difficulty_elo": 1250,
+      "par_minutes": 18,
+      "tags": ["stack", "strings", "reduction"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Repeatedly remove pairs of adjacent equal characters until no such pair remains, and return the result. Removal can create new adjacent pairs, which must also be removed.\n\n### Examples\n- **Input:** `\"abbaca\"` -> **Output:** `\"ca\"`\n- **Input:** `\"azxxzy\"` -> **Output:** `\"ay\"`\n- **Input:** `\"abc\"` -> **Output:** `\"abc\"`\n\n### Constraints\n- `0 <= s.length <= 10^5`\n- Lower-case letters only.\n- One pass with a stack: each character is pushed or cancels the top.\n\n### Edge cases to handle\n- An empty string returns an empty string.\n- A string that fully cancels returns an empty string, not a single character.\n- Cascading removals must continue, which the stack gives naturally.\n- Runs longer than two still cancel pairwise: `\"aaa\"` becomes `\"a\"`.",
+      "starter_code": {
+        "python": "def remove_duplicates(s: str) -> str:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::string removeDuplicates(std::string s) {\n        return \"\";\n    }\n};\n",
+        "java": "class Solution {\n    public String removeDuplicates(String s) {\n        return \"\";\n    }\n}\n",
+        "go": "package main\n\nfunc removeDuplicates(s string) string {\n\treturn \"\"\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "remove_duplicates",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["abbaca"],
+          "input": "abbaca",
+          "expected": "ca",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": ["azxxzy"],
+          "input": "azxxzy",
+          "expected": "ay",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": ["abc"],
+          "input": "abc",
+          "expected": "abc",
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [""],
+          "input": "(empty)",
+          "expected": "",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": ["aa"],
+          "input": "aa",
+          "expected": "",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": ["aaa"],
+          "input": "aaa",
+          "expected": "a",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["abba"],
+          "input": "abba",
+          "expected": "",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["aabcc"],
+          "input": "aabcc",
+          "expected": "b",
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
