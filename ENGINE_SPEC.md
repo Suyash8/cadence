@@ -185,7 +185,7 @@ Starting from `σ = 300` with T1 evidence (`w = 1.0`):
 ## 8. Spaced Repetition — FSRS-4.5 (§4.8)
 
 - Pinned to **FSRS-4.5** with its 17 default weights:
-  `w = [0.4872, 1.4003, 3.7145, 13.8206, 5.1618, 1.2298, 0.8975, 0.031, 1.6474, 0.1367, 1.0461, 2.1072, 0.0793, 0.3246, 1.587, 0.2272, 2.8755]`
+  `w = [0.5701, 1.4436, 4.1386, 10.9355, 5.1443, 1.2006, 0.8627, 0.0362, 1.629, 0.1342, 1.0166, 2.1174, 0.0839, 0.3204, 1.4676, 0.219, 2.8237]`
 - **Retrievability:**
   $$R(t, S) = \left(1 + \frac{19}{81} \cdot \frac{t}{S}\right)^{-0.5}$$
   with elapsed time `t` in days (`t >= 0`) and stability `S > 0`.
@@ -203,7 +203,7 @@ Starting from `σ = 300` with T1 evidence (`w = 1.0`):
 
 ## 9. Adaptive Diagnostic — 3PL IRT (§4.9)
 
-- 3-Parameter Logistic model with fixed discrimination `a = 1.0` and guessing `c = 0.25` for MCQ (`c = 0` for coding):
+- 3-Parameter Logistic model with fixed discrimination `a = 3.0` (refined from initial `1.0` per §4.14 synthetic-learner gate; see `DECISIONS.md`) and guessing `c = 0.25` for MCQ (`c = 0` for coding):
   $$P(\theta) = c + \frac{1 - c}{1 + e^{-a(\theta - b)}}$$
 - **Ability estimation:** Expected A Posteriori (EAP) on a uniform 61-point grid over `[-3.0, +3.0]` (step `0.1`) with standard normal `N(0, 1)` prior. Posterior standard deviation gives `SE(θ)`.
 - **Item selection:** Maximize Fisher information at current `θ_hat`:

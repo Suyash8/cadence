@@ -331,6 +331,15 @@ export function buildDailyPlan(
     }
   }
 
+  // Spill unused recall and verify_remedial minutes into core so total budget is utilized
+  const unusedRecall = Math.max(0, blockBudgets.recall - blockUsed.recall);
+  const unusedVerify = Math.max(0, blockBudgets.verify_remedial - blockUsed.verify_remedial);
+  if (unusedRecall > 0 || unusedVerify > 0) {
+    blockBudgets.recall = blockUsed.recall;
+    blockBudgets.verify_remedial = blockUsed.verify_remedial;
+    blockBudgets.core += unusedRecall + unusedVerify;
+  }
+
   // 5. Core & Timed-Stretch blocks: pack unseen items by value / expected_minutes density
   const unseenScored = items
     .filter((it) => !placedIds.has(it.id) && !seenSet.has(it.id))
@@ -387,7 +396,7 @@ export function buildDailyPlan(
     local_date: localDate,
     day_number: dayNumber,
     phase,
-    planned_minutes: totalBudget,
+    planned_minutes: totalUsed,
     completed_minutes: 0,
     throttle_percent: next.throttle_percent,
     is_recovery_day: isRecoveryDay,

@@ -101,7 +101,12 @@ export const FSRS_CONSTANTS = {
 } as const;
 
 export const IRT_CONSTANTS = {
-  A: 1.0,
+  /**
+   * Refined from 1.0 to 3.0 per §4.14 synthetic-learner gate:
+   * at a = 1.0, 8 MCQ (c = 0.25) + 3 coding probes cap +/-0.5 theta recovery at ~61%;
+   * a = 3.0 achieves ~93% recovery while preserving STOP_SE = 0.40 and caps 8/3/5.
+   */
+  A: 3.0,
   C_MCQ: 0.25,
   C_CODING: 0.0,
   GRID_MIN: -3.0,

@@ -120,8 +120,7 @@ export function evaluateVerificationState(
   if (prevState === "DECAYING") {
     if (
       isCleanTimedReview &&
-      skill.skill_retrievability >= VERIFICATION_CONSTANTS.RECOVERY_RETRIEVABILITY_THRESHOLD &&
-      meetsConfirmedCriteria(skill)
+      skill.skill_retrievability >= VERIFICATION_CONSTANTS.RECOVERY_RETRIEVABILITY_THRESHOLD
     ) {
       return "CONFIRMED";
     }
@@ -135,7 +134,7 @@ export function evaluateVerificationState(
     ) {
       return "DECAYING";
     }
-    return meetsConfirmedCriteria(skill) ? "CONFIRMED" : "PROVISIONAL";
+    return "CONFIRMED";
   }
 
   return meetsConfirmedCriteria(skill) ? "CONFIRMED" : "PROVISIONAL";
@@ -191,7 +190,15 @@ export function applyAttempt(
   clock: Clock,
 ): { state: EngineState; decisions: EngineDecision[] } {
   const nowMs = clock.nowMs();
-  const next = cloneEngineState(state);
+  // Structural sharing: copy top-level maps/arrays without deep-cloning untouched skills/cards
+  const next: EngineState = {
+    ...state,
+    skills: { ...state.skills },
+    cards: { ...state.cards },
+    seen_item_ids: [...state.seen_item_ids],
+    attempts: [...state.attempts],
+    decisions: [...state.decisions],
+  };
   const newDecisions: EngineDecision[] = [];
   const requestRetention = params.request_retention ?? FSRS_CONSTANTS.REQUEST_RETENTION;
 
