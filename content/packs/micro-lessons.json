@@ -327,12 +327,7 @@
       "common_pitfall": "Filtering an aggregate inside `WHERE` (`WHERE SUM(amount) > 100` -> syntax error) or expecting `AVG(col)` to treat `NULL` as `0` without `COALESCE(col, 0)`.",
       "check_probe": {
         "question": "A column `score` has values `(10, 20, NULL)`. What does `SELECT AVG(score), COUNT(score), COUNT(*) FROM t` return?",
-        "options": [
-          "10, 3, 3",
-          "15, 2, 3",
-          "15, 3, 3",
-          "NULL, 2, 3"
-        ],
+        "options": ["10, 3, 3", "15, 2, 3", "15, 3, 3", "NULL, 2, 3"],
         "correct_index": 1,
         "explanation": "`AVG(score)` and `COUNT(score)` ignore NULLs (`(10+20)/2 = 15`, count `2`), while `COUNT(*)` counts all 3 rows."
       }
@@ -399,12 +394,7 @@
       "common_pitfall": "Retrying non-idempotent `POST /charge` requests on network timeouts without an idempotency key, causing duplicate charges.",
       "check_probe": {
         "question": "Which HTTP status code indicates rate limiting where a client should back off and retry later?",
-        "options": [
-          "429 Too Many Requests",
-          "400 Bad Request",
-          "403 Forbidden",
-          "404 Not Found"
-        ],
+        "options": ["429 Too Many Requests", "400 Bad Request", "403 Forbidden", "404 Not Found"],
         "correct_index": 0,
         "explanation": "429 signals transient throttling (often paired with a `Retry-After` header); 400/403/404 will fail identically on retry."
       }
@@ -617,12 +607,7 @@
       "common_pitfall": "Recomputing `sum(nums[i:i+k])` inside the loop, which silently turns an O(n) fixed window into O(n * k).",
       "check_probe": {
         "question": "In a 0-indexed fixed sliding window of size `k`, which element leaves the window when index `r` (with `r >= k`) enters?",
-        "options": [
-          "`nums[r - k + 1]`",
-          "`nums[r - k]`",
-          "`nums[k - 1]`",
-          "`nums[r - 1]`"
-        ],
+        "options": ["`nums[r - k + 1]`", "`nums[r - k]`", "`nums[k - 1]`", "`nums[r - 1]`"],
         "correct_index": 1,
         "explanation": "The new window covers `[r - k + 1 .. r]`, so the element that just fell off the left edge is `nums[r - k]`."
       }
@@ -866,6 +851,2091 @@
         "correct_index": 3,
         "explanation": "The hash map is keyed by `key`; when evicting `tail.prev`, you must read `node.key` to execute `del cache[node.key]` in O(1)."
       }
+    },
+    {
+      "id": "ml.tr.traversals",
+      "subskill_id": "tr.traversals",
+      "title": "Tree DFS & BFS Traversals",
+      "mental_model": "Order is decided by where you emit the node: before both subtrees (preorder), between them (inorder), after both (postorder). BFS instead walks level by level with a queue, so its memory is one level, not one root-to-leaf path.",
+      "visual_trace": [
+        "Tree 1(2,3), 2(4,5): preorder emits 1,2,4,5,3 - node, then left, then right.",
+        "Same tree inorder emits 4,2,5,1,3. On a BST that sequence is sorted, which is why inorder is the validation trick.",
+        "Postorder emits 4,5,2,3,1 - children before parents, which is what subtree sizes and node freeing need.",
+        "BFS emits 1 | 2,3 | 4,5 and holds at most 2 nodes; DFS holds 3 frames here, but a skewed tree of n nodes holds n."
+      ],
+      "common_pitfall": "Recursing on a 10^5-node skewed tree overflows Python's default 1000-frame limit. Use an explicit stack, or raise the limit knowing the C stack can still blow.",
+      "check_probe": {
+        "question": "A function returns the k-th smallest value in a BST. Which traversal is the shortest correct route?",
+        "options": [
+          "Inorder, stopping at the k-th emitted node",
+          "Preorder, taking the k-th value",
+          "Postorder, then sorting the output",
+          "BFS by level, taking the k-th node"
+        ],
+        "correct_index": 0,
+        "explanation": "Inorder on a BST emits values in ascending order, so the k-th emitted value is the answer and you can stop without visiting the rest of the tree."
+      },
+      "tier": 1
+    },
+    {
+      "id": "ml.tr.bst",
+      "subskill_id": "tr.bst",
+      "title": "Binary Search Tree Invariants",
+      "mental_model": "Every node's left subtree is strictly smaller and its right subtree strictly larger - for the whole subtree, not just the immediate children. That global bound is what lets search discard a full subtree per comparison.",
+      "visual_trace": [
+        "Insert 5,3,8,1,4,7: searching 4 goes 5 -> left 3 -> right 4, three comparisons instead of six.",
+        "Validate with bounds, not parent comparisons: 10(5,15), 15(6,20) is invalid because 6 sits in 10's right subtree but is less than 10.",
+        "Sorted inserts 1,2,3,4 build a chain of height n, so search degrades to O(n). A BST is O(log n) only while it stays balanced.",
+        "Deleting a node with two children replaces it with the in-order successor (leftmost of the right subtree), which preserves the global bound."
+      ],
+      "common_pitfall": "Checking only node.left.val < node.val < node.right.val accepts invalid trees. Carry (low, high) bounds down the recursion instead.",
+      "check_probe": {
+        "question": "Which validation correctly rejects the invalid tree 10(5,15), 15(6,20)?",
+        "options": [
+          "Carry (low, high) bounds down and reject any node outside them",
+          "Compare each node with its two immediate children",
+          "Check every leaf sits at the same depth",
+          "Check the root holds the median of all values"
+        ],
+        "correct_index": 0,
+        "explanation": "Bounds catch 6 because it is below the lower bound 10 inherited from the ancestor; comparing with immediate children only sees 6 < 15 < 20 and passes it."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.hp.top_k",
+      "subskill_id": "hp.top_k",
+      "title": "Priority Queue & Top-K Selection",
+      "mental_model": "To keep the k largest, keep a min-heap of the k best so far: the root is the weakest survivor, so one comparison per element decides whether the newcomer belongs. The heap never grows past k, which is where O(n log k) comes from.",
+      "visual_trace": [
+        "k=3, stream 5,1,9,3,7: heap [1,5,9]; 3>1 replaces it -> [3,5,9]; 7>3 -> [5,7,9]. Answer 5,7,9.",
+        "Sorting all n then slicing is O(n log n) and needs every element in memory; the bounded heap is O(n log k) and holds k.",
+        "When k is close to n the heap saves nothing; a full sort or quickselect (O(n) average) is the better call.",
+        "Python heapq is min-only: push the negation for a max-heap, or push (priority, seq) tuples so equal priorities still break deterministically."
+      ],
+      "common_pitfall": "Keeping a max-heap of size k for the k largest forces you to evict the largest and compare only after a pop. The min-heap of size k keeps the largest with one comparison per element.",
+      "check_probe": {
+        "question": "You need the 10 largest values from a 10^7-number stream in 1 MB of memory. What do you keep?",
+        "options": [
+          "A min-heap capped at 10 values",
+          "A max-heap of every value seen",
+          "A sorted array of the last 10 values",
+          "A hash set of the 10 largest values"
+        ],
+        "correct_index": 0,
+        "explanation": "A capped min-heap holds k values, compares each new element against its root once, and keeps exactly the k largest with O(log k) work per replacement."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.dp.one_d",
+      "subskill_id": "dp.one_d",
+      "title": "One-Dimensional Dynamic Programming",
+      "mental_model": "dp[i] is the answer for the first i elements, written only in terms of earlier states. State the recurrence and the base cases in words before writing the loop; if dp[i] cannot be said in one sentence, the state is wrong.",
+      "visual_trace": [
+        "Climbing stairs with 1 or 2 steps: dp[i]=dp[i-1]+dp[i-2], dp[0]=dp[1]=1, so 1,1,2,3,5 for n=4.",
+        "House robber: dp[i]=max(dp[i-1], dp[i-2]+a[i]) - skip this house or take it and skip the neighbour.",
+        "Only dp[i-1] and dp[i-2] are read, so two scalars replace the whole array: O(1) space, same O(n) time.",
+        "Coin change: dp[i]=min over coins of dp[i-coin]+1, with dp[0]=0 and unreachable amounts left at infinity."
+      ],
+      "common_pitfall": "Writing the loop before pinning the base cases. dp[0] and dp[1] decide every later cell, and an off-by-one there still produces plausible answers on tiny inputs.",
+      "check_probe": {
+        "question": "House values are 2,7,9,3,1 with no two adjacent houses allowed. What is the maximum?",
+        "options": ["12", "13", "14", "11"],
+        "correct_index": 0,
+        "explanation": "Take houses 0, 2 and 4: 2+9+1=12. Taking 7 and 9 together is illegal, and 13 would need 7+3+... skipping the better pair."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.sql.window_functions",
+      "subskill_id": "sql.window_functions",
+      "title": "SQL Window Functions & Partitioning",
+      "mental_model": "A window function computes over a frame of related rows without collapsing them. PARTITION BY restarts the frame, ORDER BY orders it, and the default frame ends at the current row - so SUM over ORDER BY is a running total.",
+      "visual_trace": [
+        "SUM(amount) OVER (PARTITION BY account ORDER BY day) gives a running balance per account with one output row per input row.",
+        "ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC) numbers each department 1..n; filtering rn=1 needs a CTE because WHERE runs before windows.",
+        "RANK leaves gaps after ties (1,1,3), DENSE_RANK does not (1,1,2), ROW_NUMBER breaks ties arbitrarily unless you add a tiebreaker column.",
+        "LAG(day) OVER (PARTITION BY user ORDER BY day) marks a new island when day - prev_day > 1, which is the gaps-and-islands pattern."
+      ],
+      "common_pitfall": "Filtering on a window alias inside the same WHERE clause fails, because WHERE runs before SELECT computes the window. Wrap the query in a CTE and filter the outer select.",
+      "check_probe": {
+        "question": "Why does WHERE rn = 1 fail when rn comes from ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC)?",
+        "options": [
+          "WHERE runs before the window is computed, so the alias does not exist yet",
+          "ROW_NUMBER cannot be combined with ORDER BY",
+          "WHERE only accepts aggregate functions",
+          "The alias must be double-quoted to be visible"
+        ],
+        "correct_index": 0,
+        "explanation": "SQL evaluates WHERE, then GROUP BY, then window functions, then SELECT aliases. The alias is only visible to a query that reads this one as a subquery or CTE."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.os.memory_virtual",
+      "subskill_id": "os.memory_virtual",
+      "title": "Virtual Memory, Paging & TLB",
+      "mental_model": "Every address a process uses is virtual; the MMU translates it through page tables into a physical frame and the TLB caches recent translations. A page fault is the price of a translation that is missing or not resident.",
+      "visual_trace": [
+        "4 KB pages in a 48-bit address space means 36 page-number bits and 12 offset bits, which is a 4-level page table.",
+        "A TLB hit is about a cycle; a miss walks four page-table levels; a minor fault maps a frame; a major fault reads the page from disk.",
+        "Two processes both using virtual 0x400000 map to different frames - isolation comes from separate page tables, not from distinct addresses.",
+        "fork() copies page tables and marks pages copy-on-write: the first write to a shared page faults and copies 4 KB."
+      ],
+      "common_pitfall": "Reading RSS as allocated memory. malloc reserves virtual space; RSS grows only as pages are touched, so a leak can look tiny until the pages are actually written.",
+      "check_probe": {
+        "question": "A process mallocs 1 GB and writes one byte on every 4 KB page. What is its resident set size?",
+        "options": [
+          "About 1 GB, because every page is faulted in",
+          "About 0, since malloc never allocates physical memory",
+          "About 4 KB, just the first page",
+          "About 1 GB only after free() is called"
+        ],
+        "correct_index": 0,
+        "explanation": "Touching one byte per page faults in all 262144 pages, so the resident set tracks the full gigabyte even though only a byte per page is written."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.gr.union_find",
+      "subskill_id": "gr.union_find",
+      "title": "Disjoint Set Union (Union-Find)",
+      "mental_model": "Each set is a tree with a representative at the root: find walks up to it, union links one root under the other. Path compression plus union by size keeps both near constant - under five hops for any n you will meet.",
+      "visual_trace": [
+        "union(1,2), union(3,4), union(2,3): parent 1->2, 3->4, then find(2)=2 and find(3)=4, so 4 attaches under 2 and all four share root 2.",
+        "Without union by size, unions 1-2, 2-3, 3-4 build a linked list and find(1) costs n hops. Attaching the smaller tree under the larger caps height at log n.",
+        "Path compression rewrites parent[x] to the root while unwinding, so the second find(1) is a single hop.",
+        "Kruskal needs only find and union: sort edges by weight, union endpoints, keep the edge when the roots differ, stop after n-1 kept edges."
+      ],
+      "common_pitfall": "Testing parent[a] == parent[b] instead of find(a) == find(b). Two nodes in one set can sit under different parents until a compression happens to touch them.",
+      "check_probe": {
+        "question": "Two nodes belong to the same set exactly when which test holds?",
+        "options": [
+          "find(a) == find(b)",
+          "parent[a] == parent[b]",
+          "a and b have the same tree depth",
+          "a and b appear next to each other in the input"
+        ],
+        "correct_index": 0,
+        "explanation": "Set membership is decided by the root, and only find resolves a node to its root. Parent equality is a local accident that compression removes."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.gr.topo_sort",
+      "subskill_id": "gr.topo_sort",
+      "title": "Topological Sort & DAG Ordering",
+      "mental_model": "Kahn's algorithm repeatedly removes a node with in-degree zero; if fewer than n nodes come out, a cycle exists. DFS instead emits each node after all its descendants, so reverse postorder is a valid order.",
+      "visual_trace": [
+        "Edges A->C, B->C, C->D give in-degrees A0 B0 C2 D1, so A and B leave first in either order, then C, then D.",
+        "The order is not unique: [A,B,C,D] and [B,A,C,D] both satisfy every edge, so a judge comparing exact output needs a tie rule such as smallest id first.",
+        "Add D->A and every node has in-degree at least 1; the queue drains after 3 of 4 nodes and the leftovers are exactly the cycle.",
+        "Course-schedule tasks are this check in disguise: a valid order exists precisely when the prerequisite graph is acyclic."
+      ],
+      "common_pitfall": "Emitting a node when DFS first enters it. Emitting on exit gives reverse postorder; emitting on entry can place a node before its prerequisites.",
+      "check_probe": {
+        "question": "Kahn's algorithm emits 5 of 8 nodes and its queue is empty. What does that prove?",
+        "options": [
+          "The graph contains a cycle",
+          "The graph has three isolated nodes",
+          "The graph is acyclic but the order is wrong",
+          "The graph has three separate components"
+        ],
+        "correct_index": 0,
+        "explanation": "Every acyclic graph drains completely, since at least one node always has in-degree zero. Three leftover nodes mean those nodes all wait on each other."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.gr.shortest_path",
+      "subskill_id": "gr.shortest_path",
+      "title": "Shortest Path Algorithms",
+      "mental_model": "Dijkstra settles the closest unsettled node each round, which is sound only with non-negative weights. Negative edges need Bellman-Ford's n-1 relaxation rounds, and an improvement in round n proves a negative cycle.",
+      "visual_trace": [
+        "Dijkstra relaxes each edge once, when its source is settled: settle the source, push its neighbours, pop the closest, repeat.",
+        "BFS is Dijkstra with every weight equal to 1 - the FIFO queue is the priority queue and O(V+E) replaces O((V+E) log V).",
+        "A->B weight 2, A->C weight 5, C->B weight -4: Dijkstra settles B at 2 and never looks back, missing the true distance 1 through C.",
+        "All-pairs with negative weights needs Floyd-Warshall's O(V^3), or Johnson's reweighting followed by one Dijkstra per source."
+      ],
+      "common_pitfall": "Running Dijkstra on a graph that contains a negative edge because the sample input looks harmless. One negative edge can make an already-settled distance wrong, and nothing reports it.",
+      "check_probe": {
+        "question": "Single-source shortest paths, negative edges allowed, no negative cycles. Which algorithm is correct?",
+        "options": [
+          "Bellman-Ford",
+          "Dijkstra with a binary heap",
+          "BFS from the source",
+          "Kruskal's algorithm"
+        ],
+        "correct_index": 0,
+        "explanation": "Bellman-Ford relaxes every edge n-1 times, so a distance corrected by a negative edge still propagates. Dijkstra commits to a node on first pop and cannot undo that."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.gr.traversal_grid",
+      "subskill_id": "gr.traversal_grid",
+      "title": "Graph & Matrix BFS/DFS Traversals",
+      "mental_model": "A grid is a graph whose edges join each cell to its in-bounds neighbours. Mark a cell visited when you enqueue it, not when you dequeue it, or the frontier fills with duplicates and BFS depth stops meaning distance.",
+      "visual_trace": [
+        "BFS from a corner of a 3x3 grid visits 1 cell at distance 0, 2 at distance 1, 2 at distance 2, 2 at distance 3, 2 at distance 4 - the frontier is a ring, not a path.",
+        "Marking on dequeue lets two neighbours enqueue the same cell, so a 10^6-cell grid can hold millions of duplicates.",
+        "Multi-source BFS seeds every source at distance 0 in one queue; each cell then gets the distance to its nearest source in a single pass.",
+        "DFS over 10^6 cells needs an explicit stack and one shared visited set - recursion overflows the default limit long before the grid ends."
+      ],
+      "common_pitfall": "Using eight neighbours when the statement says four. Diagonals change every distance and quietly turn a Manhattan-distance problem into a Chebyshev one.",
+      "check_probe": {
+        "question": "In a grid BFS, at which moment should a cell be marked visited?",
+        "options": [
+          "When it is enqueued",
+          "When it is dequeued",
+          "After all its neighbours are expanded",
+          "Only if it equals the target"
+        ],
+        "correct_index": 0,
+        "explanation": "Marking at enqueue time guarantees each cell enters the queue once, which is what keeps the queue bounded and the first distance recorded the shortest."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.dp.knapsack",
+      "subskill_id": "dp.knapsack",
+      "title": "Knapsack & Subset Sum DP",
+      "mental_model": "dp[i][w] is the best value from the first i items within capacity w. Update the capacity dimension downward for 0/1 items so each item is used once, and upward for unbounded items so reuse is allowed.",
+      "visual_trace": [
+        "Items (w2,v3), (w3,v4), (w4,v5) with capacity 5: items 1 and 2 give 7, which beats item 3 alone at 5.",
+        "One array dp[w] updated downward: at item 1, dp[5] reads dp[3] from before this item, so the item is counted once.",
+        "Updated upward the same item is reused inside one pass: a w2,v3 item gives dp[5] = dp[3]+3 = dp[1]+6, the unbounded answer.",
+        "Subset sum is this table with value equal to weight and a boolean cell: can the first i items reach exactly w."
+      ],
+      "common_pitfall": "Iterating capacity upward for a 0/1 item. The code still passes any test with a single item, and silently becomes the unbounded version everywhere else.",
+      "check_probe": {
+        "question": "0/1 knapsack on a single dp array: which capacity direction is correct, and why?",
+        "options": [
+          "Downward, so dp[w-item] still holds the previous item's row",
+          "Upward, so each item can be taken repeatedly",
+          "Downward, because weights are sorted ascending",
+          "Either way, because the table is two-dimensional"
+        ],
+        "correct_index": 0,
+        "explanation": "Going down means the smaller capacity you read has not yet been updated for this item, so the item contributes at most once - the 0/1 rule."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.dp.string_lcs_edit",
+      "subskill_id": "dp.string_lcs_edit",
+      "title": "String DP, LCS & Edit Distance",
+      "mental_model": "dp[i][j] compares the first i characters of one string with the first j of the other. A match moves diagonally at no cost; a mismatch takes the best of delete, insert and substitute, each costing one edit.",
+      "visual_trace": [
+        "'abc' vs 'ac': a matches a so dp[1][1] = dp[0][0] = 0; b against c mismatches so dp[2][2] = min(1,1,1)+1 = 2; the final cell is 1.",
+        "LCS keeps the diagonal on a match and max(up, left) otherwise, giving length 2 for 'abc' against 'ac'.",
+        "Edit distance charges 1 for a substitution; when the statement forbids substitution the mismatch branch drops the diagonal and the answer grows.",
+        "Two rows of length min(n,m) replace the whole n x m table when only the final number is needed - O(min(n,m)) space."
+      ],
+      "common_pitfall": "Swapping the roles of i and j in the mismatch branch: dp[i-1][j] deletes from the first string, dp[i][j-1] inserts into it, and dp[i-1][j-1] substitutes.",
+      "check_probe": {
+        "question": "In the edit-distance table, what is dp[i][j] when s1[i-1] != s2[j-1]?",
+        "options": [
+          "1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])",
+          "1 + dp[i-1][j-1] only",
+          "min(dp[i-1][j], dp[i][j-1])",
+          "dp[i-1][j-1] + 2"
+        ],
+        "correct_index": 0,
+        "explanation": "A mismatch can be resolved by deleting, inserting or substituting, so the cell takes the cheapest of the three predecessor cells and adds one edit."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.sql.select_filter",
+      "subskill_id": "sql.select_filter",
+      "title": "SQL Projection, Filtering & Sorting",
+      "mental_model": "SELECT picks columns, WHERE filters rows, ORDER BY sorts the survivors, LIMIT trims after sorting. Logical order is FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT - so a SELECT alias is visible to ORDER BY but not to WHERE.",
+      "visual_trace": [
+        "WHERE price > 10 AND stock > 0 keeps rows where both hold; mixing AND with OR without parentheses silently widens the filter.",
+        "NULL satisfies no comparison: WHERE discount <> 5 drops rows where discount is NULL, so the filter must be (discount <> 5 OR discount IS NULL).",
+        "ORDER BY total DESC puts NULLs first in Postgres, so a top-N query needs DESC NULLS LAST.",
+        "LIMIT 10 with ties on the sort key returns an arbitrary ten unless a unique tiebreaker column is appended."
+      ],
+      "common_pitfall": "Writing WHERE region = 'EU' OR region = 'APAC' AND active. AND binds tighter, so every EU row comes through whether active or not.",
+      "check_probe": {
+        "question": "Why can ORDER BY reference the alias total while WHERE cannot?",
+        "options": [
+          "ORDER BY is evaluated after SELECT, WHERE before it",
+          "WHERE accepts only physical column names",
+          "Aliases are parsed only inside ORDER BY",
+          "WHERE is a reserved word and aliases never reach it"
+        ],
+        "correct_index": 0,
+        "explanation": "The logical evaluation order places SELECT before ORDER BY and after WHERE, so the alias exists by the time sorting happens and not before."
+      },
+      "tier": 1
+    },
+    {
+      "id": "ml.sql.joins",
+      "subskill_id": "sql.joins",
+      "title": "Relational Joins & Cardinality",
+      "mental_model": "An inner join keeps matching pairs; a left join keeps every left row and fills the right side with NULL where nothing matches. The uniqueness of the join key decides whether the row count stays put or multiplies.",
+      "visual_trace": [
+        "3 orders, 2 customers: inner join on customer_id returns only orders with a matching customer, left join returns all 3 with one NULL name.",
+        "Joining on a non-unique key multiplies rows: 3 orders against 2 matching lines each gives 6 rows, and SUM(amount) is now double counted.",
+        "A left join plus WHERE right.col = 1 collapses back to an inner join; the predicate has to live in the ON clause to keep unmatched rows.",
+        "Self-joining for pairs needs a.id < b.id, which keeps each unordered pair once instead of twice."
+      ],
+      "common_pitfall": "Filtering the right table in WHERE after a LEFT JOIN. Unmatched rows carry NULL there, the predicate rejects them, and the outer join quietly becomes inner.",
+      "check_probe": {
+        "question": "Which query returns customers who have never ordered?",
+        "options": [
+          "customers LEFT JOIN orders ON o.customer_id = c.id WHERE o.id IS NULL",
+          "customers INNER JOIN orders ON o.customer_id = c.id WHERE o.id IS NULL",
+          "customers LEFT JOIN orders ON o.customer_id = c.id WHERE o.id <> 0",
+          "customers CROSS JOIN orders WHERE o.id IS NULL"
+        ],
+        "correct_index": 0,
+        "explanation": "The left join keeps customers without orders and fills their order columns with NULL, so the IS NULL filter selects exactly those customers."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.sql.aggregation_groupby",
+      "subskill_id": "sql.aggregation_groupby",
+      "title": "SQL Aggregations, GROUP BY & HAVING",
+      "mental_model": "GROUP BY collapses rows that share the key into one row per group, and every selected column must be an aggregate or a grouping key. HAVING filters groups after aggregation; WHERE filters rows before it.",
+      "visual_trace": [
+        "GROUP BY customer_id with SUM(amount) gives one row per customer; HAVING SUM(amount) > 100 keeps the big spenders.",
+        "COUNT(*) counts rows while COUNT(col) skips NULLs, so the two differ exactly by the rows where the column is NULL.",
+        "A bare ungrouped column is an error in Postgres; MySQL's permissive mode instead returns an arbitrary row's value, which hides the bug.",
+        "ROLLUP and GROUPING SETS add subtotal rows; without them a grand total needs a separate UNION ALL query."
+      ],
+      "common_pitfall": "Putting a group condition in WHERE: WHERE COUNT(*) > 1 fails outright because WHERE runs before the rows are grouped.",
+      "check_probe": {
+        "question": "orders holds 100 rows and 40 of them have coupon NULL. What do COUNT(*) and COUNT(coupon) return?",
+        "options": ["100 and 60", "100 and 100", "60 and 60", "40 and 60"],
+        "correct_index": 0,
+        "explanation": "COUNT(*) counts rows regardless of content, while COUNT(coupon) counts only the 60 rows where coupon is not NULL."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.sql.subqueries_cte",
+      "subskill_id": "sql.subqueries_cte",
+      "title": "Subqueries, Correlated Queries & CTEs",
+      "mental_model": "A subquery is a query used as a value, a row source or a predicate. A correlated subquery re-runs per outer row, correct but O(n*m); a CTE names a result so it is read once, and WITH RECURSIVE is the tool for hierarchies.",
+      "visual_trace": [
+        "WHERE amount > (SELECT AVG(amount) FROM orders) runs the inner query once and compares every row against that single number.",
+        "A correlated EXISTS re-checks per outer row: 10k customers against 10k orders is 10^8 probes unless orders.customer_id is indexed.",
+        "WITH big AS (SELECT customer_id, SUM(amount) s FROM orders GROUP BY 1) SELECT ... reads that aggregate once and joins it.",
+        "WITH RECURSIVE walks a manager tree: the base case selects the root, the recursive term joins employees to the previous level, and a depth guard stops cycles."
+      ],
+      "common_pitfall": "Reaching for a correlated subquery to get a per-group maximum. A window function or a join against a grouped CTE answers it in one pass instead of one pass per row.",
+      "check_probe": {
+        "question": "Which shape gives each customer's largest order without rescanning orders per customer?",
+        "options": [
+          "A CTE grouped by customer, joined back to orders",
+          "A correlated subquery in the SELECT list",
+          "WHERE amount IN with a non-correlated subquery",
+          "A CROSS JOIN followed by DISTINCT"
+        ],
+        "correct_index": 0,
+        "explanation": "The grouped CTE is computed once, and the join picks the matching row, so orders is scanned a constant number of times rather than once per customer."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.sql.set_ops_null",
+      "subskill_id": "sql.set_ops_null",
+      "title": "Set Operations & Three-Valued NULL Logic",
+      "mental_model": "UNION removes duplicates and sorts; UNION ALL concatenates and is usually what you want. NULL means unknown, so any comparison with NULL yields NULL, and only IS NULL or IS DISTINCT FROM answer safely.",
+      "visual_trace": [
+        "UNION of a 3-row and a 3-row result sharing one value gives 5 rows; UNION ALL gives 6 and skips the deduplication sort.",
+        "NULL = NULL is unknown, not true, so joining on a nullable key never matches two NULLs; IS NOT DISTINCT FROM does.",
+        "NOT IN against a list containing NULL returns no rows at all, because x <> NULL is unknown for every row.",
+        "COALESCE(col, 0) replaces NULL before arithmetic; SUM ignores NULLs, but 1 + NULL is NULL."
+      ],
+      "common_pitfall": "Using NOT IN against a nullable column. A single NULL in the list makes the whole predicate unknown and the result silently empty.",
+      "check_probe": {
+        "question": "col is NULL. What does WHERE col NOT IN (1, 2, NULL) return?",
+        "options": [
+          "No rows, because the comparison is unknown",
+          "Every row where col is not 1 or 2",
+          "Every row in the table",
+          "Only the rows where col is NULL"
+        ],
+        "correct_index": 0,
+        "explanation": "Each candidate row is compared against NULL as well as 1 and 2, and an unknown result fails the WHERE filter, so nothing survives."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.sql.dml_constraints",
+      "subskill_id": "sql.dml_constraints",
+      "title": "DML, Upserts & Integrity Constraints",
+      "mental_model": "INSERT, UPDATE and DELETE change rows; constraints decide which changes the database accepts. ON CONFLICT makes an insert idempotent by naming the unique key that may collide.",
+      "visual_trace": [
+        "INSERT ... ON CONFLICT (email) DO UPDATE SET last_seen = EXCLUDED.last_seen turns a retried signup into an update instead of an error.",
+        "A foreign key without ON DELETE refuses the delete while children exist; CASCADE removes them and SET NULL orphans them on purpose.",
+        "UPDATE without WHERE rewrites every row, so run the same predicate as SELECT COUNT(*) first.",
+        "A UNIQUE index treats NULLs as distinct, so two NULL emails both insert; NOT NULL is the constraint that prevents it."
+      ],
+      "common_pitfall": "Using ON CONFLICT DO NOTHING and then reading the returned id. A skipped insert returns no row, so the caller has nothing to use.",
+      "check_probe": {
+        "question": "INSERT ... ON CONFLICT (email) DO NOTHING hits an existing email. What does it return?",
+        "options": [
+          "No row at all",
+          "The existing row",
+          "An error, because the conflict is not resolved",
+          "The new row with the old id"
+        ],
+        "correct_index": 0,
+        "explanation": "DO NOTHING skips the insert, and RETURNING only emits rows the statement actually wrote, so the result set is empty."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.os.processes_threads",
+      "subskill_id": "os.processes_threads",
+      "title": "Processes, Threads & Context Switching",
+      "mental_model": "A process owns an address space and a set of resources; threads share that address space and own only a stack and registers. A context switch saves one thread's registers and restores another's - the cost is the switch itself, not the work.",
+      "visual_trace": [
+        "fork() duplicates the address space lazily with copy-on-write and returns 0 in the child, the pid in the parent; exec() replaces the image in place.",
+        "Two threads share heap and globals, so a counter++ on a shared int is a read-modify-write race unless it is atomic or locked.",
+        "A switch between threads of one process keeps the page tables and skips the TLB flush; a switch between processes may not, which is why it costs more.",
+        "A blocking read parks the thread and the scheduler runs another; that is the whole reason a thread pool beats one thread per connection at 10k connections."
+      ],
+      "common_pitfall": "Treating a process-wide lock as protection for a per-thread cache. Sharing the address space is what makes threads cheap, and also what makes shared mutable state dangerous.",
+      "check_probe": {
+        "question": "What does the child see immediately after fork() returns, before exec()?",
+        "options": [
+          "A copy-on-write duplicate of the parent's address space",
+          "A fresh empty address space",
+          "The parent's memory, shared and writable",
+          "Only the parent's file descriptors"
+        ],
+        "correct_index": 0,
+        "explanation": "fork() gives the child a copy-on-write view of the same pages, so both see identical memory until either writes, at which point that page is copied."
+      },
+      "tier": 1
+    },
+    {
+      "id": "ml.os.scheduling",
+      "subskill_id": "os.scheduling",
+      "title": "CPU Scheduling & Latency Policies",
+      "mental_model": "The scheduler picks which runnable thread gets a core, trading throughput against latency. Time slicing bounds how long one thread can monopolise a core; priority and nice values decide who wins when several are runnable.",
+      "visual_trace": [
+        "Three CPU-bound threads on one core with a 10 ms slice run 10 ms each in turn, so each sees progress every 30 ms.",
+        "A thread that blocks on I/O leaves the run queue at once, which is why an I/O-heavy mix keeps the core busy without preemption.",
+        "A higher-priority thread becoming runnable preempts the current one immediately; the preempted thread's slice accounting continues from where it stopped.",
+        "Linux CFS tracks virtual runtime rather than fixed slices, so a nice -5 thread gets a larger share, not a fixed quantum."
+      ],
+      "common_pitfall": "Raising a thread's priority to make it 'faster' when it is actually waiting on a lock. Priority changes who runs, not how long a held lock stays held.",
+      "check_probe": {
+        "question": "Three runnable CPU-bound threads share one core with 10 ms slices. How long until a given thread runs again?",
+        "options": [
+          "About 20 ms after it finishes its slice",
+          "About 10 ms",
+          "Only when another thread blocks",
+          "It depends on memory pressure, not on the scheduler"
+        ],
+        "correct_index": 0,
+        "explanation": "Each round-robin cycle gives the other two threads 10 ms each, so a thread waits roughly two slices before its next turn."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.os.sync_deadlocks",
+      "subskill_id": "os.sync_deadlocks",
+      "title": "OS Synchronization & Deadlock",
+      "mental_model": "A mutex gives exclusive entry, a semaphore counts permits, a condition variable waits for a predicate. Deadlock needs mutual exclusion, hold-and-wait, no preemption and circular wait; break any one and it cannot happen.",
+      "visual_trace": [
+        "Thread A locks X then Y, thread B locks Y then X: A holds X waiting for Y, B holds Y waiting for X, and neither proceeds.",
+        "Imposing a global lock order (always X before Y) removes circular wait and makes the same two threads safe with no other change.",
+        "A condition variable must be waited on in a while loop, not an if: spurious wakeups and other waiters mean the predicate can be false on return.",
+        "A semaphore initialised to 5 admits five threads; the sixth blocks until one releases, which is how a bounded pool limits concurrency."
+      ],
+      "common_pitfall": "Calling wait() inside an if instead of a while. A spurious wakeup or a stolen signal then lets the thread continue with the predicate still false.",
+      "check_probe": {
+        "question": "Two threads deadlock on two locks. Which change alone makes deadlock impossible?",
+        "options": [
+          "Impose one global lock order for every thread",
+          "Add a timeout to only one of the locks",
+          "Raise both threads' priority",
+          "Use a read-write lock instead of two mutexes"
+        ],
+        "correct_index": 0,
+        "explanation": "A consistent global order removes the circular wait, and circular wait is the one deadlock condition that a single ordering rule eliminates outright."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.os.io_filesystems",
+      "subskill_id": "os.io_filesystems",
+      "title": "I/O Multiplexing, Page Cache & Filesystems",
+      "mental_model": "epoll reports which descriptors are ready, so one thread serves thousands of sockets; the page cache keeps recent file blocks in memory so a repeat read skips disk. Readiness notification and blocking I/O are different models, not speeds.",
+      "visual_trace": [
+        "A blocking read on one socket stalls the whole thread; epoll_wait returns only the ready descriptors, so one thread handles 10k idle connections.",
+        "epoll is level-triggered by default and reports a ready fd until it is drained; edge-triggered reports the transition once, so you must read until EAGAIN.",
+        "Reading a file twice in a row: the second read is served from the page cache, which is why warm benchmark numbers beat cold ones by orders of magnitude.",
+        "fsync forces the data and metadata out to the device; without it a crash can lose writes the kernel already acknowledged."
+      ],
+      "common_pitfall": "Using edge-triggered epoll with a single read per event. The remaining bytes never raise another event, so the connection appears to hang while data sits in the buffer.",
+      "check_probe": {
+        "question": "An edge-triggered epoll loop reads once per event and stalls. What is the fix?",
+        "options": [
+          "Read until read() returns EAGAIN",
+          "Switch to a larger socket buffer",
+          "Add more threads to the pool",
+          "Call epoll_wait with a longer timeout"
+        ],
+        "correct_index": 0,
+        "explanation": "Edge-triggered notification fires on the transition only, so the handler must drain the socket completely until the kernel reports there is nothing left."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.dbms.transactions_acid",
+      "subskill_id": "dbms.transactions_acid",
+      "title": "ACID Transactions & WAL Durability",
+      "mental_model": "A transaction is all-or-nothing: the write-ahead log records the change before the page is touched, so a crash replays committed work and drops the rest. Durability comes from the log reaching disk, not from the data file.",
+      "visual_trace": [
+        "BEGIN, UPDATE, COMMIT: the update is appended to the WAL and fsynced, and the heap page is written later by the background writer.",
+        "A crash right after COMMIT replays the log on startup and the change survives; a crash before COMMIT discards the record and the change never happened.",
+        "A rolled-back transaction still leaves log records; they are marked with an abort record so recovery skips them.",
+        "group commit batches several transactions into one fsync, which is why throughput rises sharply with concurrency while latency per commit stays flat."
+      ],
+      "common_pitfall": "Assuming a commit means the table file is up to date. The committed state lives in the log until a checkpoint flushes it, and that is enough for durability, not for a consistent on-disk data file.",
+      "check_probe": {
+        "question": "Where must a committed transaction's changes be before COMMIT returns, for durability?",
+        "options": [
+          "In the write-ahead log on durable storage",
+          "In the table's heap pages",
+          "In the shared buffer pool",
+          "In the operating system's page cache only"
+        ],
+        "correct_index": 0,
+        "explanation": "WAL durability means the log record is flushed at commit; the heap pages can lag behind and be reconstructed by replay after a crash."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.dbms.indexing_storage",
+      "subskill_id": "dbms.indexing_storage",
+      "title": "B+Trees, LSM-Trees & Storage Engines",
+      "mental_model": "A B+tree keeps keys sorted in pages and answers a point lookup in one root-to-leaf descent. An LSM-tree buffers writes in memory and merges sorted runs later, which makes writes cheap and reads a search across several levels.",
+      "visual_trace": [
+        "A 4-level B+tree with 100 entries per page addresses 10^8 rows, so a lookup touches 4 pages instead of scanning a table.",
+        "Range scans are free in a B+tree because leaves are linked in key order; an LSM-tree may need to merge results from several runs first.",
+        "An LSM write goes to the memtable then an immutable SSTable; compaction merges those files, which is where write amplification comes from.",
+        "A B+tree updates a page in place, so a random write costs a page read plus a page write; the LSM defers that cost to compaction."
+      ],
+      "common_pitfall": "Choosing an LSM for read-heavy point lookups and then adding bloom filters to fix the read cost - the read amplification was the known trade, and the filter only hides part of it.",
+      "check_probe": {
+        "question": "Why does an LSM-tree usually beat a B+tree on write-heavy ingestion?",
+        "options": [
+          "Writes append to memory and sorted runs instead of updating pages in place",
+          "It keeps every key in memory",
+          "It skips the write-ahead log",
+          "Its pages are larger"
+        ],
+        "correct_index": 0,
+        "explanation": "Appending to a memtable and flushing immutable files avoids random page updates; the merge work is deferred to compaction, which batches it."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.dbms.concurrency_control",
+      "subskill_id": "dbms.concurrency_control",
+      "title": "MVCC, 2PL & Isolation Levels",
+      "mental_model": "MVCC lets readers see a snapshot while a writer makes a new row version, so reads never block writes. Read committed allows non-repeatable reads, repeatable read blocks them, serializable also blocks write skew.",
+      "visual_trace": [
+        "Two sessions: A updates a row and does not commit; B reads the old version from its snapshot instead of blocking, because MVCC keeps both versions.",
+        "Read committed re-reads inside one transaction and can see B's commit; repeatable read pins the snapshot at the first read and cannot.",
+        "Write skew survives repeatable read: two doctors each check 'the other is on call' and both go off call, since neither saw the other's write.",
+        "Serializable catches that with predicate locks or SSI, and the price is aborts the application must retry."
+      ],
+      "common_pitfall": "Assuming repeatable read prevents lost updates. Two transactions reading then writing the same row both succeed unless the write takes a lock (SELECT FOR UPDATE) or the level is serializable.",
+      "check_probe": {
+        "question": "Two sessions each read that the other doctor is on call, then both go off call. Which anomaly is this?",
+        "options": [
+          "Write skew, allowed under repeatable read",
+          "Dirty read, allowed under read uncommitted",
+          "Phantom read, allowed under serializable",
+          "Lost update, prevented by MVCC"
+        ],
+        "correct_index": 0,
+        "explanation": "Each transaction read a snapshot that satisfied its rule and wrote a different row, so the invariant breaks without any single row being written twice."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.dbms.query_execution",
+      "subskill_id": "dbms.query_execution",
+      "title": "Query Optimization & Join Execution",
+      "mental_model": "The planner costs access paths and join orders from statistics, then runs the cheapest. A nested loop suits a small outer side with an indexed inner; a hash join suits two large unsorted inputs; a merge join needs both sides sorted.",
+      "visual_trace": [
+        "10 rows against an indexed 10^6-row table: nested loop probes the index 10 times, which beats hashing a million rows.",
+        "Two 10^6-row tables with no useful index: hash join builds one side in memory and probes with the other, one pass each.",
+        "A stale statistic (estimated 10 rows, actual 10^6) makes the planner choose a nested loop and the query runs for minutes.",
+        "EXPLAIN ANALYZE shows estimated versus actual rows per node; the first node where they diverge is the one that misled the planner."
+      ],
+      "common_pitfall": "Reading EXPLAIN without ANALYZE and trusting the estimate. Only ANALYZE shows actual row counts, and the mismatch is the whole diagnosis.",
+      "check_probe": {
+        "question": "A query is slow and EXPLAIN ANALYZE shows estimated 10 rows against actual 900000 at one node. What is the first thing to fix?",
+        "options": [
+          "Refresh the statistics the planner used for that table",
+          "Add more RAM to the server",
+          "Rewrite the query with a different join order hint",
+          "Increase the connection pool size"
+        ],
+        "correct_index": 0,
+        "explanation": "The estimate drives the join choice, and a 90000x error makes the planner pick the wrong algorithm. Accurate statistics usually restore the good plan."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.dbms.relational_normalization",
+      "subskill_id": "dbms.relational_normalization",
+      "title": "Relational Model & Normalization",
+      "mental_model": "Normalization removes redundancy so one fact lives in one place. 1NF has atomic columns, 2NF removes partial dependencies on part of a composite key, 3NF removes transitive dependencies between non-key columns.",
+      "visual_trace": [
+        "orders(order_id, customer_name, customer_city) repeats the city for every order, so a city change touches many rows: 3NF splits customers out.",
+        "orders(order_id, product_id, product_name, qty) has product_name depending on half the key, which is a 2NF violation.",
+        "A comma-separated tag column is not 1NF; a tags table makes each tag a row and lets an index find it.",
+        "Denormalizing back is a deliberate read optimisation: a cached total is a stored duplicate that some code must keep correct."
+      ],
+      "common_pitfall": "Normalizing the write model and then joining six tables for every read without measuring. 3NF is the default, not a rule against a measured denormalization.",
+      "check_probe": {
+        "question": "orders(order_id, product_id, product_name, qty) with a composite key. Which normal form does product_name violate?",
+        "options": [
+          "2NF, because it depends on only part of the key",
+          "1NF, because it is not atomic",
+          "3NF, because it depends on a non-key column",
+          "None; the table is already normalized"
+        ],
+        "correct_index": 0,
+        "explanation": "product_name is determined by product_id alone, which is part of the composite key, so it is a partial dependency and breaks 2NF."
+      },
+      "tier": 1
+    },
+    {
+      "id": "ml.conc.threads_locks",
+      "subskill_id": "conc.threads_locks",
+      "title": "Locks, Condition Variables & RW-Locks",
+      "mental_model": "A lock protects an invariant over shared state, not a line of code. Hold it for the shortest window that keeps the invariant true, and never call foreign code while holding it, or you couple your latency to someone else's.",
+      "visual_trace": [
+        "A shared counter needs the lock around the whole read-modify-write; locking only the write still loses updates.",
+        "A read-write lock lets many readers in at once and one writer alone; with write-heavy traffic it is slower than a plain mutex because of its own bookkeeping.",
+        "A condition variable pairs with the mutex: wait releases the lock and re-acquires it on wake, so the predicate must be re-checked in a while loop.",
+        "Lock ordering plus a bounded hold time is what keeps a queue from turning a slow consumer into a system-wide stall."
+      ],
+      "common_pitfall": "Holding a lock across a network call or a callback. The lock's hold time becomes the remote latency, and one slow peer serialises every thread.",
+      "check_probe": {
+        "question": "Why must a condition-variable wait sit inside a while loop?",
+        "options": [
+          "The predicate can be false on wake because of spurious wakeups or other waiters",
+          "The mutex is released during wait and may be taken by another thread",
+          "wait can return an error code that must be retried",
+          "The compiler may reorder the predicate check"
+        ],
+        "correct_index": 0,
+        "explanation": "Waking only means the predicate might now hold. Another thread may have consumed the signal, so the loop re-tests before proceeding."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.conc.atomics_memory_model",
+      "subskill_id": "conc.atomics_memory_model",
+      "title": "Atomics, CAS & Memory Ordering",
+      "mental_model": "An atomic read-modify-write makes one operation indivisible; memory ordering decides what others observe around it. Relaxed gives atomicity only, acquire/release pairs a publish with its consume, and sequential consistency orders all of it.",
+      "visual_trace": [
+        "fetch_add on a shared counter makes every increment count; a plain ++ compiles to a load, an add and a store that can interleave.",
+        "A compare-and-swap loop retries on contention: read, compute, CAS, and repeat while the value changed underneath.",
+        "A producer writes a buffer then stores a flag with release; the consumer loads the flag with acquire and only then reads the buffer. Without the pair, it can see the flag before the data.",
+        "x86 gives acquire/release semantics for free on most loads and stores, which is why relaxed-versus-acquire bugs show up first on ARM."
+      ],
+      "common_pitfall": "Using relaxed ordering for a flag that guards data. The flag becomes visible before the data it announces, and the reader sees a half-written structure.",
+      "check_probe": {
+        "question": "A producer writes data then sets ready = true with relaxed ordering. What can the consumer observe?",
+        "options": [
+          "ready true while the data is still stale",
+          "Nothing until an explicit fence runs on both sides",
+          "The data first, then ready, always",
+          "An immediate crash from the race"
+        ],
+        "correct_index": 0,
+        "explanation": "Relaxed ordering permits the flag store to become visible before the data writes, so the consumer can proceed on incomplete data."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.conc.thread_pools",
+      "subskill_id": "conc.thread_pools",
+      "title": "Thread Pools, Executors & Work Stealing",
+      "mental_model": "A pool fixes the number of workers and queues the work, so concurrency is bounded by design. Size it from the work: CPU-bound near the core count, I/O-bound by cores times the wait-to-work ratio.",
+      "visual_trace": [
+        "8 cores, CPU-bound tasks: a pool of 8 keeps every core busy; 64 threads add context switches and no throughput.",
+        "8 cores, tasks that wait 90% of the time: roughly 8 / 0.1 = 80 threads keeps the cores fed, which is why I/O pools are larger.",
+        "A bounded queue plus a rejection policy is the backpressure; an unbounded queue converts an overload into an out-of-memory error later.",
+        "Work stealing gives each worker a deque: it pops its own tail and steals from another's head, which keeps locality and balances uneven tasks."
+      ],
+      "common_pitfall": "Using one shared unbounded queue for both fast and slow tasks. The slow ones fill the queue, and latency for everything behind them collapses.",
+      "check_probe": {
+        "question": "8 cores, tasks that block 90% of the time. Which pool size keeps the cores busy?",
+        "options": [
+          "About 80 threads",
+          "Exactly 8 threads",
+          "About 8 threads, since blocking frees the core",
+          "Unbounded, to be safe"
+        ],
+        "correct_index": 0,
+        "explanation": "Each task works about 10% of the time, so roughly ten threads per core are needed to keep all eight cores occupied."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.tr.path_recursion",
+      "subskill_id": "tr.path_recursion",
+      "title": "Tree Path & Subtree Recursion",
+      "mental_model": "A subtree query returns one value per node, computed from its children; a path query carries state down and returns something to the parent. Deciding which of the two you are writing is the whole design.",
+      "visual_trace": [
+        "Subtree sum: return node.val + left + right. The answer at the root is the total, and each node needs no context from above.",
+        "Path sum from root: pass the running sum down as an argument and record at the leaves; the state travels with the call, not with the return.",
+        "Diameter needs both: the recursion returns the height upward while a closure tracks the best left+right through each node.",
+        "A path that can start anywhere returns max(0, child contribution) so a negative branch is dropped instead of dragging the sum down."
+      ],
+      "common_pitfall": "Trying to return two values from a subtree walk (height and best path) and adding them at the root. The best path often peaks inside a subtree, so it must be tracked in a variable outside the return.",
+      "check_probe": {
+        "question": "Binary tree maximum path sum. Why does each branch contribute max(0, child)?",
+        "options": [
+          "A negative branch can only lower the sum, so it is dropped",
+          "Zero keeps the arithmetic from overflowing",
+          "The path must include at least one leaf",
+          "Negative values are not allowed in the input"
+        ],
+        "correct_index": 0,
+        "explanation": "A path through a node only benefits from a child branch that adds value, so a negative contribution is treated as taking nothing from that side."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.tr.construction_serialization",
+      "subskill_id": "tr.construction_serialization",
+      "title": "Tree Construction & Serialization",
+      "mental_model": "Preorder plus inorder reconstructs a tree because preorder names the root and inorder splits the two subtrees. Serialization needs an explicit marker for empty children, or the shape cannot be recovered.",
+      "visual_trace": [
+        "preorder [3,9,20,15,7] and inorder [9,3,15,20,7]: 3 is the root, inorder splits into [9] and [15,20,7], and the recursion continues on both halves.",
+        "Serializing 1(2,None) as '1,2' loses whether 2 was a left or a right child; '1,2,null' or '1,2,#,#' keeps it.",
+        "A BFS serialization needs the null markers too, otherwise the level structure collapses when a level is sparse.",
+        "An index map from inorder values to positions turns the O(n^2) slice-and-search version into O(n)."
+      ],
+      "common_pitfall": "Assuming preorder alone is enough. Without inorder, or without null markers in the stream, several different trees share the same preorder.",
+      "check_probe": {
+        "question": "Why does a serialized tree need null markers?",
+        "options": [
+          "Otherwise different shapes produce the same string",
+          "To make the string shorter",
+          "Because JSON cannot store missing keys",
+          "To allow duplicate values"
+        ],
+        "correct_index": 0,
+        "explanation": "A value stream without gaps cannot distinguish a missing left child from a present right child, so the shape is ambiguous and cannot be rebuilt."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.hp.two_heaps",
+      "subskill_id": "hp.two_heaps",
+      "title": "Two-Heap Streaming Median",
+      "mental_model": "Keep the lower half in a max-heap and the upper half in a min-heap, sized so they differ by at most one. The median is then one root or the average of both roots, whatever the stream length.",
+      "visual_trace": [
+        "Stream 1,2,3: low [1], high [2,3] after rebalancing, so the median is the high root 2.",
+        "Add 4: low [1,2], high [3,4], sizes equal, median (2+3)/2 = 2.5.",
+        "Every insert goes to one heap and then the larger heap donates its root to the smaller if the sizes drift past one.",
+        "The same shape gives a sliding-window median when a lazy-deletion map marks values that left the window."
+      ],
+      "common_pitfall": "Balancing on insert without re-checking after removal. In a sliding window the heaps drift, and the median silently comes from a stale root.",
+      "check_probe": {
+        "question": "After each insert, what keeps the two heaps usable for the median?",
+        "options": [
+          "Their sizes differ by at most one, restored by moving one root",
+          "Both heaps stay the same size",
+          "The max-heap always holds more elements",
+          "Every value is inserted into both heaps"
+        ],
+        "correct_index": 0,
+        "explanation": "The median sits at the boundary between the halves, so the boundary must be within one element of the middle after every insert."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.hp.k_way_merge",
+      "subskill_id": "hp.k_way_merge",
+      "title": "K-Way Merge & Scheduling Heaps",
+      "mental_model": "Put the head of each sorted list into one heap, pop the smallest, then push that list's next element. Each pop is O(log k), so the merge is O(n log k) instead of re-scanning k heads per output.",
+      "visual_trace": [
+        "Merge [1,4,7], [2,5], [3,6]: heap of heads 1,2,3; pop 1, push 4; pop 2, push 5; and so on to 1,2,3,4,5,6,7.",
+        "Scanning all k heads per output costs O(nk); for k=100 and n=10^5 that is 10^7 comparisons against 7*10^5.",
+        "Merge k sorted lists by pairwise merging costs O(n log k) too, but needs O(n) extra memory for the intermediate lists.",
+        "For scheduling, the heap holds (next_available_time, task) so the earliest free machine is always the root."
+      ],
+      "common_pitfall": "Pushing the whole list into the heap instead of just its head. The heap then holds n elements and the log factor follows n, not k.",
+      "check_probe": {
+        "question": "Merging k sorted lists with a heap, what goes into the heap?",
+        "options": [
+          "One head element per list, with the list index",
+          "Every element of every list",
+          "The largest element of each list",
+          "Only the first list, then the rest"
+        ],
+        "correct_index": 0,
+        "explanation": "Holding one cursor per list keeps the heap at size k, and each pop advances exactly one list, which is where O(n log k) comes from."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.bt.subsets_perms",
+      "subskill_id": "bt.subsets_perms",
+      "title": "Backtracking Subsets & Permutations",
+      "mental_model": "Backtracking builds a partial answer, recurses, then undoes the choice. Subsets branch by include-or-skip on each index; permutations branch over unused elements, and deduplication requires sorting first.",
+      "visual_trace": [
+        "[1,2,3] subsets: at each index take or skip, giving 8 leaves from 2^3 paths.",
+        "Permutations swap the current index with each later index, which generates 3! = 6 orders without an extra used array.",
+        "Duplicates [1,1,2]: without skipping equal values at the same depth the output repeats [1,1,2]; sorting plus 'if i > start and a[i] == a[i-1] continue' fixes it.",
+        "Recording the path at every node gives all subsets; recording only at leaves gives combinations of a fixed length."
+      ],
+      "common_pitfall": "Copying the path by reference into the result. Every entry then points at the same list, which ends up empty after the unwinding.",
+      "check_probe": {
+        "question": "After appending a candidate subset to the result, what must the code do?",
+        "options": [
+          "Append a copy of the current path",
+          "Append the path list itself",
+          "Clear the path and restart",
+          "Sort the result immediately"
+        ],
+        "correct_index": 0,
+        "explanation": "The recursion keeps mutating the one path list, so only a copy taken at that moment keeps the values that were valid then."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.bt.combination_constraints",
+      "subskill_id": "bt.combination_constraints",
+      "title": "Constraint Pruning & Combination Search",
+      "mental_model": "Backtracking is only fast because of pruning: reject a partial answer as soon as it cannot lead to a solution. Sorting the candidates first turns 'maybe' into a hard stop.",
+      "visual_trace": [
+        "Combination sum to 7 from [2,3,6,7]: once the running total exceeds 7 the branch stops, and sorted input makes every later candidate also too big.",
+        "N-Queens keeps three sets (column, diagonal r+c, anti-diagonal r-c) so a placement is checked in O(1) instead of scanning the board.",
+        "A reachability or bound check before recursing can cut a branch that would only fail at the leaf, which is where the exponential saving lives.",
+        "Branching order matters: trying the most constrained position first usually collapses the search tree by orders of magnitude."
+      ],
+      "common_pitfall": "Pruning only at the leaves. The search still explores the whole exponential tree, and the check costs the same as building the answer.",
+      "check_probe": {
+        "question": "What makes pruning effective in a combination search?",
+        "options": [
+          "Rejecting a partial candidate as soon as it cannot succeed",
+          "Checking the full candidate only at the leaves",
+          "Sorting the final output",
+          "Using recursion instead of iteration"
+        ],
+        "correct_index": 0,
+        "explanation": "Cutting a branch at the point it becomes impossible avoids every leaf below it, which is where the exponential work is saved."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.bt.grid_search",
+      "subskill_id": "bt.grid_search",
+      "title": "Backtracking Grid & Path Search",
+      "mental_model": "On a grid, backtracking marks a cell before recursing and unmarks it on the way out, so the same cell can be used by a later path. BFS instead marks permanently, because it only needs the shortest distance once.",
+      "visual_trace": [
+        "Word search: mark the current cell visited, recurse into four neighbours, unmark on return. Reusing the cell later in a different word is the point of the unmark.",
+        "Without the unmark, a second word that needs the same starting cell finds it blocked and the search fails silently.",
+        "For shortest path, BFS marks on enqueue and never unmarks: revisiting a cell can only make the distance longer.",
+        "A maze with cycles needs the visited set, or the recursion loops between two cells until the stack overflows."
+      ],
+      "common_pitfall": "Sharing one visited set across the whole backtracking search. Paths that legitimately overlap then see each other's marks and the search misses answers.",
+      "check_probe": {
+        "question": "In word search, when is a cell unmarked?",
+        "options": [
+          "On the way out of the recursion, after all neighbours are tried",
+          "Never, because each cell is used once",
+          "Before recursing into the first neighbour",
+          "Only when the word is found"
+        ],
+        "correct_index": 0,
+        "explanation": "Unmarking after the branch returns restores the board for sibling paths, which is what lets different words reuse the same cells."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.gr.cycle_bipartite",
+      "subskill_id": "gr.cycle_bipartite",
+      "title": "Cycle Detection & Bipartite Graphs",
+      "mental_model": "An undirected graph is bipartite exactly when it is 2-colourable, and a conflict at an edge proves an odd cycle. In a directed graph a cycle needs a node found again on the current DFS stack, not merely visited.",
+      "visual_trace": [
+        "Colour a triangle 1,2,1: the third edge joins two nodes of the same colour, so no 2-colouring exists and the graph is not bipartite.",
+        "BFS colouring assigns each neighbour the opposite colour; one conflict anywhere is enough to answer no.",
+        "Directed cycle detection needs three states: unvisited, on-stack, done. A node already done cannot form a cycle through the current path.",
+        "Union-find detects an undirected cycle when an edge joins two nodes already in the same set."
+      ],
+      "common_pitfall": "Using a single visited flag for directed cycle detection. A cross-edge to an already-finished node is not a cycle, and the flag cannot tell the two apart.",
+      "check_probe": {
+        "question": "Directed DFS finds an edge to a node marked done. What does that mean?",
+        "options": [
+          "Not a cycle; that node finished on an earlier path",
+          "A cycle exists through the current node",
+          "The graph is bipartite",
+          "The edge must be removed"
+        ],
+        "correct_index": 0,
+        "explanation": "Only an edge back to a node still on the current recursion stack closes a cycle; a finished node lies on an earlier path that cannot be re-entered."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.dp.grid_2d",
+      "subskill_id": "dp.grid_2d",
+      "title": "2D Grid Dynamic Programming",
+      "mental_model": "dp[r][c] is the best answer reaching cell (r,c), built from the cell above and the cell to the left. The first row and first column are base cases, and they are where most grid-DP bugs live.",
+      "visual_trace": [
+        "Unique paths in a 3x3 grid: the first row and column are all 1, then each cell is up plus left, giving 6 at the corner.",
+        "Minimum path sum: dp[r][c] = grid[r][c] + min(up, left), with the first row and column forced to accumulate.",
+        "With obstacles, a blocked cell gets 0 paths (or infinity for min-sum), and every cell after it in that row is also 0.",
+        "Only the previous row is read, so two rows replace the grid: O(cols) space instead of O(rows*cols)."
+      ],
+      "common_pitfall": "Initialising the first row and column from the grid without checking for obstacles. One blocked cell makes every later cell in that row unreachable, not just that cell.",
+      "check_probe": {
+        "question": "In a min-path-sum grid, what does a blocked cell hold?",
+        "options": [
+          "Infinity, so no path is routed through it",
+          "Zero, because the cost is unknown",
+          "The value of its neighbour",
+          "Negative one, as a marker"
+        ],
+        "correct_index": 0,
+        "explanation": "Infinity makes the min() at every neighbour ignore that route, so the blocked cell is never chosen while the arithmetic stays simple."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.dp.state_machine_interval",
+      "subskill_id": "dp.state_machine_interval",
+      "title": "State-Machine & Interval DP",
+      "mental_model": "State-machine DP adds a small fixed state to the index, so dp[i][state] is the best answer ending at i in that state. Interval DP splits a range at a pivot, so dp[i][j] depends on shorter ranges inside it.",
+      "visual_trace": [
+        "Stock with cooldown: states held and sold, and dp[i][held] = max(dp[i-1][held], dp[i-2][sold] - price) - the cooldown is one index back.",
+        "House robber with a skip rule is the same shape with two states, take and skip, instead of two indices.",
+        "Burst balloons: dp[i][j] = max over the last balloon k of dp[i][k-1] + nums[i-1]*nums[k]*nums[j+1] + dp[k+1][j], filled by increasing length.",
+        "Matrix chain multiplication is the same interval recurrence with a different cost term, which is why both are learned together."
+      ],
+      "common_pitfall": "Filling an interval table by i then j. Longer intervals depend on shorter ones inside them, so the loop must run over increasing interval length.",
+      "check_probe": {
+        "question": "Why does interval DP iterate over increasing interval length?",
+        "options": [
+          "Each interval depends on strictly shorter intervals inside it",
+          "It keeps the memory access sequential",
+          "Longer intervals have larger values",
+          "It avoids recursion"
+        ],
+        "correct_index": 0,
+        "explanation": "A range is solved from the splits of its own subranges, so every shorter length must already be computed before a longer one is reached."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.gi.intervals",
+      "subskill_id": "gi.intervals",
+      "title": "Interval Merging & Sweep Line",
+      "mental_model": "Sort intervals by start, then walk them once: extend the current interval while the next start is at or before the current end, otherwise close it and start a new one. Overlap questions become comparisons of two numbers.",
+      "visual_trace": [
+        "Merge [1,3],[2,6],[8,10],[15,18]: 1-3 and 2-6 join to 1-6, 8-10 stands alone, 15-18 stands alone.",
+        "Touching intervals [1,3],[3,5] merge only if the test is start <= end, not start < end - pick one deliberately.",
+        "For maximum concurrent meetings, split each interval into (+1 at start, -1 at end) and sweep: the peak of the running sum is the answer.",
+        "Minimum rooms equals that peak, and it is also the answer to 'can all meetings fit in k rooms'."
+      ],
+      "common_pitfall": "Forgetting that the end of one interval and the start of the next can tie. The comparison decides whether they merge, and the statement usually implies one.",
+      "check_probe": {
+        "question": "Maximum number of overlapping meetings at once. What does a sweep line track?",
+        "options": [
+          "A running count of +1 at starts and -1 at ends, taking the peak",
+          "The longest interval seen so far",
+          "The number of intervals minus the number of gaps",
+          "A heap of all start times"
+        ],
+        "correct_index": 0,
+        "explanation": "Each start adds a concurrent meeting and each end removes one, so the maximum of the running count is the peak concurrency."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.gi.greedy_choice",
+      "subskill_id": "gi.greedy_choice",
+      "title": "Greedy Exchange & Local Optima",
+      "mental_model": "A greedy algorithm is correct when an exchange argument shows that swapping any optimal solution toward the greedy choice never makes it worse. If you cannot state that swap, the greedy rule is a guess.",
+      "visual_trace": [
+        "Activity selection by earliest finish: picking the earliest-ending activity leaves the most room, and any optimal solution can be swapped to start with it.",
+        "Coin change with coins 1,5,11 and target 15: greedy takes 11+1+1+1+1 = 5 coins, the optimum is 5+5+5 = 3. No exchange argument exists.",
+        "Jump game: tracking the furthest reachable index is greedy because any index inside the current reach is already reachable.",
+        "Sorting by ratio for fractional knapsack is greedy and correct; the 0/1 version needs DP because the fraction is not available."
+      ],
+      "common_pitfall": "Applying a greedy rule that works on the sample to a problem with a constraint that breaks it. The counterexample is usually small, and finding it is cheaper than proving correctness.",
+      "check_probe": {
+        "question": "Coins 1, 5, 11 with target 15. What does greedy-by-largest return?",
+        "options": [
+          "Five coins: 11+1+1+1+1",
+          "Three coins: 5+5+5",
+          "Two coins: 11+5",
+          "Fifteen coins of 1"
+        ],
+        "correct_index": 0,
+        "explanation": "Greedy takes 11 and then needs four ones, while the optimal answer uses three fives, which is why this coin system defeats the greedy rule."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.tb.trie",
+      "subskill_id": "tb.trie",
+      "title": "Trie (Prefix Tree) Structures",
+      "mental_model": "A trie stores keys as paths from the root, so a prefix is a node and every key under it is its subtree. Lookup costs the key length, not the number of keys, which is why prefix queries are the reason to use one.",
+      "visual_trace": [
+        "Insert cat, car, dog: root -> c -> a -> t and -> r, plus root -> d -> o -> g. The node 'ca' has two children.",
+        "Searching 'ca' walks two edges; a hash set can say 'ca' is absent but cannot tell you cat and car share it.",
+        "A terminal flag marks a real key, otherwise 'car' looks present once 'cart' is inserted.",
+        "A wildcard search branches over every child at a '.', which is how a word dictionary handles patterns."
+      ],
+      "common_pitfall": "Storing children only and forgetting the end-of-key flag, so prefixes answer as if they were complete words.",
+      "check_probe": {
+        "question": "Why does a trie answer prefix queries that a hash set cannot?",
+        "options": [
+          "Keys sharing a prefix share a path, so the subtree holds them",
+          "It keeps keys sorted in an array",
+          "It hashes each prefix separately",
+          "It stores a count at every node"
+        ],
+        "correct_index": 0,
+        "explanation": "The shared path makes the prefix a node, and enumerating its subtree enumerates exactly the keys with that prefix."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.tb.bit_ops",
+      "subskill_id": "tb.bit_ops",
+      "title": "Bitwise Manipulation & Masks",
+      "mental_model": "Bit tricks replace arithmetic with shifts and masks: x & (x-1) clears the lowest set bit, x & -x isolates it, and x ^ y marks the bits that differ. Python integers are unbounded, so masks must be applied explicitly.",
+      "visual_trace": [
+        "n & (n-1) removes the lowest set bit, so repeating it counts set bits in as many steps as there are ones.",
+        "n & -n isolates the lowest set bit, which is the Fenwick index step i += i & -i.",
+        "x ^ y marks every differing bit, and counting them gives the Hamming distance.",
+        "XOR over an array where every value but one appears twice leaves that value, because a ^ a cancels."
+      ],
+      "common_pitfall": "Treating Python ints as 32-bit. ~x is negative and x << 40 keeps growing, so mask with & 0xFFFFFFFF before any sign-sensitive work.",
+      "check_probe": {
+        "question": "What does the expression n & (n - 1) compute?",
+        "options": [
+          "n with its lowest set bit cleared",
+          "n with its lowest clear bit set",
+          "n with all bits reversed",
+          "n doubled"
+        ],
+        "correct_index": 0,
+        "explanation": "Subtracting one borrows through the trailing zeros and flips the lowest set bit, so the AND drops exactly that bit and keeps the rest."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.sql.indexing_plans",
+      "subskill_id": "sql.indexing_plans",
+      "title": "SQL Indexing & EXPLAIN Query Plans",
+      "mental_model": "An index makes a lookup cheap when the predicate matches its leading column. A function on the indexed column, a leading wildcard, or a type mismatch disables it, and EXPLAIN shows the difference as a sequential scan.",
+      "visual_trace": [
+        "WHERE email = 'a@b' uses the index on email; WHERE lower(email) = 'a@b' cannot, because the index stores raw values.",
+        "An index on (tenant_id, created_at) serves a filter on tenant_id or on both, but not on created_at alone.",
+        "LIKE 'ann%' can use a btree index while LIKE '%ann' cannot, because the leading characters are unknown.",
+        "An index on a low-cardinality column such as active is often ignored: returning 60% of the table by index costs more than a sequential scan."
+      ],
+      "common_pitfall": "Adding an index for every column in the WHERE clause. Each one costs write time and space, and the planner still picks a single path per table.",
+      "check_probe": {
+        "question": "Which predicate can use a plain btree index on email?",
+        "options": [
+          "WHERE email = 'a@b'",
+          "WHERE lower(email) = 'a@b'",
+          "WHERE email LIKE '%@b'",
+          "WHERE length(email) > 5"
+        ],
+        "correct_index": 0,
+        "explanation": "A direct equality matches the indexed values as stored. The other three transform the column or drop its prefix, so the index order cannot be used."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.cn.layers_tcp_ip",
+      "subskill_id": "cn.layers_tcp_ip",
+      "title": "Network Layers, IP & Packet Routing",
+      "mental_model": "Each layer adds a header and hands the packet down: IP addresses route between networks, TCP ports pick a process on the host. The MTU decides when a packet fragments, and a router forwards without reassembling.",
+      "visual_trace": [
+        "An HTTPS request becomes a TCP segment (port 443), then an IP packet (two addresses), then an Ethernet frame (next-hop MAC).",
+        "Across four routers the IP addresses stay the same and the MAC addresses change at every hop.",
+        "A 1500-byte MTU carries 1460 payload bytes after 20 IP and 20 TCP header bytes; more needs fragmentation or path MTU discovery.",
+        "traceroute raises TTL from 1 upward, and each router that drops the packet reports its own address."
+      ],
+      "common_pitfall": "Assuming a router inspects TCP ports. Plain routing forwards on the IP header only; ports matter to NAT and firewalls, which are separate functions.",
+      "check_probe": {
+        "question": "What changes at every hop along a routed path?",
+        "options": [
+          "The link-layer MAC addresses and the TTL",
+          "The source and destination IP addresses",
+          "The TCP port numbers",
+          "The payload bytes"
+        ],
+        "correct_index": 0,
+        "explanation": "Each router rewrites the link-layer header for the next hop and decrements the TTL, while the IP addresses carry end to end unchanged."
+      },
+      "tier": 1
+    },
+    {
+      "id": "ml.cn.tcp_mechanics",
+      "subskill_id": "cn.tcp_mechanics",
+      "title": "TCP Handshake, Flow & Congestion Control",
+      "mental_model": "TCP trades a handshake for reliability: sequence numbers order the bytes, acknowledgements and a sliding window pace them, and congestion control shrinks the window when packets are lost.",
+      "visual_trace": [
+        "SYN, SYN-ACK, ACK: three messages before the first byte, and each side's initial sequence number is echoed in an acknowledgement.",
+        "The receive window states the buffer the receiver has; the congestion window estimates what the network carries. The sender uses the smaller.",
+        "Three duplicate ACKs trigger a fast retransmit, so the lost segment is resent without waiting for the retransmission timer.",
+        "Slow start doubles the congestion window each round trip until a loss, then halves it, which is the sawtooth behind AIMD."
+      ],
+      "common_pitfall": "Reading a slow transfer as a bandwidth limit. Packet loss shrinks the congestion window, and throughput drops even on a fast link.",
+      "check_probe": {
+        "question": "The congestion window is 8 MSS and the receiver advertises 32. How much can be unacknowledged?",
+        "options": [
+          "8 segments, the smaller of the two windows",
+          "32 segments, the receiver's buffer",
+          "40 segments, the sum of both",
+          "One segment per acknowledgement"
+        ],
+        "correct_index": 0,
+        "explanation": "The sender is limited by both windows at once, so the effective window is the minimum, which here is the congestion window."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.cn.http_tls_dns",
+      "subskill_id": "cn.http_tls_dns",
+      "title": "HTTP/1.1/2/3, TLS Handshake & DNS",
+      "mental_model": "A request resolves a name with DNS, opens a transport connection, negotiates keys and checks a certificate with TLS, then sends HTTP. Each step costs a round trip, which is why connection reuse dominates latency.",
+      "visual_trace": [
+        "Cold HTTPS request over HTTP/1.1: DNS, TCP handshake, TLS handshake, then the request - four round trips before the first byte.",
+        "TLS 1.3 folds the key exchange into one round trip, and a resumed session can send data in the first flight.",
+        "HTTP/2 multiplexes streams over one connection, so a slow response no longer blocks the others at the connection level.",
+        "HTTP/3 runs over QUIC, which removes TCP's head-of-line blocking by making each stream independent."
+      ],
+      "common_pitfall": "Blaming the server for slow first-byte times without separating DNS, connect and TLS. A waterfall shows which step is slow, and each has a different fix.",
+      "check_probe": {
+        "question": "For https://example.com with nothing cached, which step happens first?",
+        "options": [
+          "DNS resolution of example.com",
+          "The TLS handshake",
+          "The HTTP GET",
+          "The TCP handshake"
+        ],
+        "correct_index": 0,
+        "explanation": "The address must be known before a socket can be opened, so name resolution precedes the TCP and TLS handshakes."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.cn.sockets_io",
+      "subskill_id": "cn.sockets_io",
+      "title": "Sockets, Event Loops & Non-Blocking I/O",
+      "mental_model": "A socket is a file descriptor with a buffer: blocking reads park the thread until data arrives, non-blocking reads return EAGAIN, and a readiness API tells you which descriptors can make progress right now.",
+      "visual_trace": [
+        "read() on a blocking socket with no data parks the thread; 10k idle connections mean 10k parked threads or 10k stacks.",
+        "A non-blocking read returns -1 with EAGAIN, so the loop polls or asks epoll, kqueue or io_uring for readiness instead.",
+        "write() to a full send buffer blocks or returns a short count, so the rest of the buffer must be resumed from an offset.",
+        "SO_REUSEADDR lets a restarting server rebind past TIME_WAIT, and a listen backlog smaller than the connect rate drops SYNs."
+      ],
+      "common_pitfall": "Treating a short write as a complete write. A non-blocking socket can accept part of the buffer, and the remainder has to go out on the next writable event.",
+      "check_probe": {
+        "question": "A non-blocking write accepts 1000 of 4096 bytes. What must the code do next?",
+        "options": [
+          "Queue the remaining 3096 bytes and resume when writable",
+          "Retry the same 4096-byte buffer immediately in a loop",
+          "Close the socket and reconnect",
+          "Ignore the short count and continue"
+        ],
+        "correct_index": 0,
+        "explanation": "A short count means the kernel buffer filled. The unwritten tail must be kept and retried when the socket signals writability again."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.conc.producer_consumer",
+      "subskill_id": "conc.producer_consumer",
+      "title": "Bounded Queues & Producer-Consumer",
+      "mental_model": "A bounded queue decouples producer speed from consumer speed and applies backpressure when the consumer falls behind. Its capacity, its full policy and its close semantics decide what happens under overload.",
+      "visual_trace": [
+        "A bounded queue of 100 with a blocking put makes a fast producer wait, which keeps memory flat under a slow consumer.",
+        "An unbounded queue never blocks the producer, so a slow consumer becomes growing memory and eventually an out-of-memory kill.",
+        "Close semantics matter: a consumer must see a closed-and-drained queue as finished, not as empty-and-blocking forever.",
+        "One queue per consumer group partitions work; one shared queue serialises it, which is rarely the intent."
+      ],
+      "common_pitfall": "Signalling end-of-stream with a sentinel value. A real payload equal to the sentinel terminates the consumer early, so use a close flag instead.",
+      "check_probe": {
+        "question": "An unbounded producer-consumer queue under sustained overload does what?",
+        "options": [
+          "Grows without limit until memory is exhausted",
+          "Blocks the producer once full",
+          "Drops the oldest items",
+          "Shrinks the producer's window"
+        ],
+        "correct_index": 0,
+        "explanation": "With no capacity limit the producer is never slowed, so the backlog accumulates in memory until the process dies."
+      },
+      "tier": 4
+    },
+    {
+      "id": "ml.lang.memory_model",
+      "subskill_id": "lang.memory_model",
+      "title": "Language Memory Model, Stack vs Heap",
+      "mental_model": "Stack frames hold locals and return addresses and die with the call; the heap holds objects that outlive it. A reference is a pointer with a lifetime, and its failure modes are dangling, double free or leak.",
+      "visual_trace": [
+        "In C++ a local vector's header sits on the stack while its buffer lives on the heap; returning by value moves the header and keeps the buffer.",
+        "Java and Go place escaped locals on the heap automatically, so stack versus heap follows escape analysis, not syntax.",
+        "A Python object is freed when its refcount reaches zero; a reference cycle needs the cycle collector.",
+        "Object headers cost memory: two ints in a Go struct take 16 bytes, a Java Integer 16 bytes, which makes arrays of boxed values heavy."
+      ],
+      "common_pitfall": "Assuming a garbage-collected language cannot leak. An unbounded cache or a listener that is never unregistered is a leak the collector cannot see.",
+      "check_probe": {
+        "question": "Which local does escape analysis move to the heap?",
+        "options": [
+          "One whose address is returned to the caller",
+          "One used only inside the function",
+          "A constant string literal",
+          "A function parameter that is never stored"
+        ],
+        "correct_index": 0,
+        "explanation": "A value that outlives its frame cannot stay on the stack, so returning its address forces a heap allocation."
+      },
+      "tier": 1
+    },
+    {
+      "id": "ml.lang.object_model",
+      "subskill_id": "lang.object_model",
+      "title": "Object Layout, Dispatch & Generics",
+      "mental_model": "An object is a layout plus a dispatch mechanism: fields at fixed offsets, a vtable or itable for dynamic calls, and generics that are erased or monomorphised. Which one your language does explains cost and errors.",
+      "visual_trace": [
+        "A C++ virtual call loads the vtable pointer from the object and indexes it by slot, so two memory reads precede the call.",
+        "Java erases generics: List<Integer> is List at runtime, which is why generic arrays are illegal and boxing appears.",
+        "A Go interface value holds a type pointer and a data pointer, so it is two words and a typed nil is not a nil interface.",
+        "Rust monomorphises generics, compiling a separate function per instantiation: no dispatch cost, larger binary."
+      ],
+      "common_pitfall": "Comparing a nil interface with nil in Go. When it holds a typed nil pointer the interface itself is non-nil, so the check passes and the call panics.",
+      "check_probe": {
+        "question": "Why is a Go interface holding a nil *T not equal to nil?",
+        "options": [
+          "The interface carries a type word, so the value is non-nil",
+          "The pointer gets copied on assignment",
+          "Interfaces compare by value only",
+          "nil is defined only for maps and slices"
+        ],
+        "correct_index": 0,
+        "explanation": "An interface value is a type-data pair. The type is set even when the data word is nil, so the interface as a whole is not nil."
+      },
+      "tier": 2
+    },
+    {
+      "id": "ml.lang.runtime_gc",
+      "subskill_id": "lang.runtime_gc",
+      "title": "Runtime, Allocators & Garbage Collection",
+      "mental_model": "A collector finds reachable objects from the roots and reclaims the rest. Mark-sweep walks the graph, copying collectors move survivors to compact, and generational collectors exploit the fact that most objects die young.",
+      "visual_trace": [
+        "Mark from roots (stacks, globals), then sweep unmarked objects: the cost tracks the live heap, and fragmentation stays.",
+        "A copying collector splits the heap in two, copies survivors into the other half and compacts, so allocation becomes a pointer bump.",
+        "Generational collection scans young objects often and cheaply, promoting survivors, which matches the observed lifetime distribution.",
+        "A stop-the-world pause is bounded by the live set, so Go and Java mark concurrently to keep pauses in the low milliseconds."
+      ],
+      "common_pitfall": "Tuning heap size to fix latency without looking at allocation rate. A high allocation rate triggers frequent collections whatever the heap size is.",
+      "check_probe": {
+        "question": "Which objects does a mark-sweep collector reclaim?",
+        "options": [
+          "Those unreachable from any root",
+          "Every object allocated since the last pause",
+          "Those larger than a size threshold",
+          "Those sitting in a full page"
+        ],
+        "correct_index": 0,
+        "explanation": "Reachability from the roots is the definition of live; everything else is garbage regardless of age, size or location."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.lang.stdlib_containers",
+      "subskill_id": "lang.stdlib_containers",
+      "title": "Standard Library Container Internals",
+      "mental_model": "Containers differ in their guarantees: a dynamic array appends in amortised O(1) and inserts in O(n), a hash map is O(1) average with a bad worst case, and a balanced tree keeps order at O(log n). Choose by the operation you repeat.",
+      "visual_trace": [
+        "Python list append is amortised O(1) because capacity doubles; insert(0, x) is O(n) since every element shifts.",
+        "dict lookup is O(1) average but O(n) under hash flooding, which is why the hash is randomised per process.",
+        "C++ std::map is a red-black tree, ordered at O(log n); std::unordered_map is hashed, so iteration order is unspecified.",
+        "Java ArrayList beats LinkedList on iteration and memory, which is why ArrayList is the default choice."
+      ],
+      "common_pitfall": "Using a linked list for O(1) insert and then paying O(n) to find the position. The insert is cheap only when the node is already in hand.",
+      "check_probe": {
+        "question": "Why is Python list.insert(0, x) O(n)?",
+        "options": [
+          "Every existing element shifts by one slot",
+          "The list rehashes its contents",
+          "It sorts the list before inserting",
+          "It copies the whole list into a new object"
+        ],
+        "correct_index": 0,
+        "explanation": "A list is a contiguous array, so making room at the front moves every element already stored."
+      },
+      "tier": 3
+    },
+    {
+      "id": "ml.staff.raft_consensus",
+      "subskill_id": "staff.raft_consensus",
+      "title": "Raft Leader Election & Log Replication",
+      "mental_model": "Raft elects one leader per term and replicates a log to a majority. An entry is committed once a majority has appended it, so a leader that loses its majority stops committing instead of splitting the cluster.",
+      "visual_trace": [
+        "Election: a follower times out, becomes a candidate, increments the term and requests votes; a majority makes it leader for that term.",
+        "AppendEntries carries the previous index and term, so a follower rejects a gap and the leader rewinds to the matching point.",
+        "A voter denies a candidate whose last entry is older, which is what stops a committed entry from being overwritten later.",
+        "Five nodes tolerate two failures: a 3-2 partition keeps the majority side writable and the minority side rejects writes."
+      ],
+      "common_pitfall": "Counting an append acknowledgement as a commit. The entry is committed only when a majority stores it, and a read from a follower can be stale unless it checks with the leader.",
+      "check_probe": {
+        "question": "Five-node Raft cluster, two nodes unreachable. What happens to writes?",
+        "options": [
+          "They commit on the remaining majority of three",
+          "They fail because the cluster is degraded",
+          "They commit on any single reachable node",
+          "They queue until the two return"
+        ],
+        "correct_index": 0,
+        "explanation": "Three of five is still a majority, so the leader can commit; with only two reachable nodes it could not."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.paxos_linearizability",
+      "subskill_id": "staff.paxos_linearizability",
+      "title": "Multi-Paxos & Linearizability",
+      "mental_model": "Paxos agrees one value per instance in two phases: prepare claims a ballot, accept commits the value. Linearizability is a separate promise that every read sees the latest committed write, which needs a lease or a read quorum.",
+      "visual_trace": [
+        "Prepare(n): a majority promises to accept nothing below n and returns any value it already accepted, which constrains the proposal.",
+        "Accept(n, v): once a majority accepts, v is chosen and any later proposer must reuse it.",
+        "Multi-Paxos elects a stable leader so the prepare phase is skipped per entry, which is where throughput comes from.",
+        "A linearizable read goes through the log or takes a read quorum with a lease; reading a local replica can return stale data."
+      ],
+      "common_pitfall": "Calling a system linearizable because it uses Paxos. Consensus orders the log, but serving reads from a lagging replica still breaks the guarantee.",
+      "check_probe": {
+        "question": "What does the prepare phase guarantee?",
+        "options": [
+          "A majority will accept nothing below that ballot number",
+          "The value is already chosen",
+          "Every replica holds the value",
+          "The leader is elected permanently"
+        ],
+        "correct_index": 0,
+        "explanation": "Prepare reserves the ballot and reports any prior accepted value, which is what forces a later proposer to keep an already chosen value."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.distributed_tx_2pc",
+      "subskill_id": "staff.distributed_tx_2pc",
+      "title": "2PC, Saga Orchestration & Outbox",
+      "mental_model": "2PC coordinates a commit across services: prepare asks everyone to be ready, commit tells them to apply. A crash between the two leaves participants holding locks, which is why sagas trade atomicity for compensation.",
+      "visual_trace": [
+        "Prepare: each participant locks its rows and votes yes or no, and a single no aborts the whole transaction.",
+        "Commit: the coordinator logs the decision before telling anyone, so recovery after a crash can resolve every participant.",
+        "A participant that voted yes and hears nothing keeps its locks until the coordinator recovers - that is 2PC blocking.",
+        "A saga runs local transactions with compensating actions, so a reader can observe the halfway state and the compensation can fail."
+      ],
+      "common_pitfall": "Treating a saga as a transaction. Compensations are business actions with their own failure modes, and they do not erase the intermediate state a reader already saw.",
+      "check_probe": {
+        "question": "Why can 2PC block indefinitely?",
+        "options": [
+          "A participant that voted yes holds locks until it learns the decision",
+          "Participants cannot roll back a prepared write",
+          "The coordinator never writes a decision log",
+          "Partitions cannot be detected"
+        ],
+        "correct_index": 0,
+        "explanation": "Having promised to commit, the participant cannot unilaterally abort, so it waits for the coordinator's decision while holding its locks."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.crdt_eventual",
+      "subskill_id": "staff.crdt_eventual",
+      "title": "CRDTs, Vector Clocks & Convergence",
+      "mental_model": "A CRDT is a type whose merge is commutative, associative and idempotent, so replicas that saw the same updates converge without coordination. Vector clocks order causally related events; concurrent events need an explicit rule.",
+      "visual_trace": [
+        "A grow-only counter merges by taking each replica's maximum and summing them, so two replicas that saw the same increments agree.",
+        "A last-writer-wins register needs a total order, so it compares timestamp then replica id and silently discards the loser.",
+        "An observed-remove set tags each add, so a concurrent add and remove resolves to present without losing the add.",
+        "Vector clocks compare componentwise: (2,1) dominates (1,1), while (2,1) and (1,2) are concurrent."
+      ],
+      "common_pitfall": "Ordering merges by wall-clock time. Clock skew makes the result depend on which machine ran fast rather than on causality, so replicas can disagree.",
+      "check_probe": {
+        "question": "Two replicas hold vector clocks (2,1) and (1,2). What is their relation?",
+        "options": [
+          "Concurrent: neither dominates the other",
+          "(2,1) dominates (1,2)",
+          "(1,2) dominates (2,1)",
+          "They are identical"
+        ],
+        "correct_index": 0,
+        "explanation": "Domination requires every component to be at least as large, and each clock is larger in a different position, so the events are concurrent."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.consistent_hashing",
+      "subskill_id": "staff.consistent_hashing",
+      "title": "Consistent Hashing, Virtual Nodes & Rebalancing",
+      "mental_model": "Consistent hashing puts keys and nodes on one ring, so adding a node moves only the keys between it and its predecessor. Virtual nodes spread each physical node around the ring to even out the share.",
+      "visual_trace": [
+        "Hash keys and nodes into 0..2^32-1; a key belongs to the first node clockwise from its position.",
+        "Adding a node takes a share from its clockwise neighbour only, where modulo hashing would remap almost every key.",
+        "One point per node leaves uneven shares; 100 to 200 virtual nodes per host brings the spread within a few percent.",
+        "Replication walks the ring to the next distinct physical node, so replicas do not land on the same host."
+      ],
+      "common_pitfall": "Hashing with modulo n and calling it consistent. Changing n remaps nearly every key, which is exactly the rebalancing storm this design avoids.",
+      "check_probe": {
+        "question": "Adding one node to a consistent-hash ring moves roughly what fraction of keys?",
+        "options": [
+          "About 1/n, taken from the neighbouring node",
+          "All of them",
+          "Half of them",
+          "None until a manual rebalance"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the arc between the new node and its predecessor changes owner, which is one node's share of the ring."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.kafka_log_architecture",
+      "subskill_id": "staff.kafka_log_architecture",
+      "title": "Partitioned Commit Logs & Consumer Groups",
+      "mental_model": "A partition is an append-only log with one order; a consumer group splits partitions across its consumers, so parallelism is capped by partition count. The offset belongs to the consumer, not the broker.",
+      "visual_trace": [
+        "A topic with 12 partitions and a group of 4 consumers gives 3 partitions each; a 5th consumer sits idle.",
+        "Ordering holds within a partition only, so per-key ordering needs the key to hash to a single partition.",
+        "The consumer commits offsets, so a crash before the commit replays those messages, which is why consumers must be idempotent.",
+        "Retention is time or size based, so the log is a replayable buffer rather than a queue that deletes on read."
+      ],
+      "common_pitfall": "Adding consumers to speed up a slow group. Past the partition count they idle, and the real fix is more partitions or faster consumers.",
+      "check_probe": {
+        "question": "A topic has 6 partitions and the group has 8 consumers. What happens?",
+        "options": [
+          "Two consumers stay idle",
+          "The topic repartitions itself to 8",
+          "Consumers share partitions message by message",
+          "Throughput doubles"
+        ],
+        "correct_index": 0,
+        "explanation": "A partition is assigned to one consumer in the group at a time, so extra consumers beyond the partition count have nothing to read."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.wal_crash_recovery",
+      "subskill_id": "staff.wal_crash_recovery",
+      "title": "ARIES Write-Ahead Logging & Checkpointing",
+      "mental_model": "ARIES replays history: analysis finds the dirty pages and open transactions from the last checkpoint, redo repeats logged work, undo rolls back the losers backwards. Repeating history is deliberate, so page state matches the log.",
+      "visual_trace": [
+        "Every log record carries an LSN, and each page header stores the LSN of the last change applied, which makes redo idempotent.",
+        "Analysis scans forward from the last checkpoint, building the transaction table and the dirty page table.",
+        "Redo starts at the smallest recLSN in the dirty page table and skips any page already at a higher LSN.",
+        "Undo walks the losers in reverse LSN order and writes compensation records, so a crash mid-recovery can resume safely."
+      ],
+      "common_pitfall": "Undoing by re-reading old values without writing a compensation record. A second crash repeats the undo and corrupts a row that was already rolled back.",
+      "check_probe": {
+        "question": "Why does ARIES redo everything before undoing anything?",
+        "options": [
+          "So page state matches the log, which makes undo deterministic",
+          "Because undo cannot read pages",
+          "To skip the analysis pass",
+          "To shorten the checkpoint"
+        ],
+        "correct_index": 0,
+        "explanation": "Restoring the exact logged state first means every undo sees the same pages it would have seen before the crash."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.lsm_b_tree_internals",
+      "subskill_id": "staff.lsm_b_tree_internals",
+      "title": "LSM-Trees vs B+Trees & Write Amplification",
+      "mental_model": "A B+tree updates pages in place and pays one page write per change; an LSM buffers writes in a memtable and merges sorted runs later, paying write amplification at compaction. Reads pay the mirror image of that choice.",
+      "visual_trace": [
+        "B+tree point lookup: one root-to-leaf descent of three or four pages, then the leaf read.",
+        "LSM lookup: the memtable, then each SSTable newest to oldest, with a bloom filter per file to skip most of them.",
+        "Levelled compaction rewrites overlapping SSTables, so one byte can be rewritten many times - write amplification of 10x to 30x is normal.",
+        "Tiered compaction rewrites less but reads more files, which is the trade it makes against levelled."
+      ],
+      "common_pitfall": "Comparing the two on write throughput alone. LSM compaction consumes disk bandwidth in the background, and that cost surfaces under sustained ingest.",
+      "check_probe": {
+        "question": "What makes an LSM read slower than a B+tree read?",
+        "options": [
+          "A lookup may consult several sorted runs",
+          "It keeps no index in memory",
+          "Its pages are smaller",
+          "It has no write-ahead log"
+        ],
+        "correct_index": 0,
+        "explanation": "The value may sit in any run, so the read checks the memtable and then each file, where a B+tree has exactly one place to look."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.postgres_mvcc_vacuum",
+      "subskill_id": "staff.postgres_mvcc_vacuum",
+      "title": "PostgreSQL MVCC, Visibility & Autovacuum",
+      "mental_model": "Postgres writes a new row version instead of overwriting, so a reader keeps its snapshot. Dead versions hold space until vacuum frees it, and a long transaction pins the oldest snapshot and blocks that cleanup.",
+      "visual_trace": [
+        "An UPDATE writes a new tuple and leaves the old one dead for later snapshots, while an open snapshot still sees the old one.",
+        "VACUUM marks dead tuples' space reusable for new versions; without it the table grows while the row count stays flat.",
+        "A long-running transaction holds back the xmin horizon, so vacuum cannot remove anything newer than its snapshot - the classic bloat cause.",
+        "Autovacuum triggers on the dead-tuple ratio, so a high-churn table needs a lower scale factor to keep up."
+      ],
+      "common_pitfall": "Reading n_dead_tup as bloat. It is an estimate, and space only returns to the operating system on a rewrite, not on a normal vacuum.",
+      "check_probe": {
+        "question": "What does a long-running read transaction cause?",
+        "options": [
+          "Vacuum cannot clean tuples newer than its snapshot",
+          "The table is locked against writes",
+          "The transaction aborts on timeout",
+          "Indexes are rebuilt from scratch"
+        ],
+        "correct_index": 0,
+        "explanation": "Visibility for that snapshot requires the old versions to exist, so the cleanup horizon is pinned and dead tuples accumulate behind it."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.postgres_query_planner",
+      "subskill_id": "staff.postgres_query_planner",
+      "title": "Cost-Based Planner, Hash vs Merge Join",
+      "mental_model": "The planner enumerates join orders and access paths, prices each with statistics, and runs the cheapest. Row estimates come from selectivity, so stale statistics or a correlated predicate produce a bad plan.",
+      "visual_trace": [
+        "Three tables: nested loop with an indexed inner for a small outer, hash join for two large unsorted inputs, merge join when both sides arrive sorted.",
+        "Selectivity: a predicate matching 1% of 10^6 rows estimates 10^4 rows, and that number decides which join algorithm wins.",
+        "Correlated columns break the independence assumption: city and postal_code are treated as independent, so the row count is far too low.",
+        "CREATE STATISTICS on the column pair teaches the planner about the correlation and fixes exactly that estimate."
+      ],
+      "common_pitfall": "Reading a plan's cost as seconds. Cost is an abstract unit scaled by seq_page_cost and random_page_cost, useful only for comparing plans against each other.",
+      "check_probe": {
+        "question": "Two correlated columns make the planner underestimate rows. What fixes it?",
+        "options": [
+          "Extended statistics on the column pair",
+          "A larger work_mem",
+          "More client connections",
+          "A lower random_page_cost"
+        ],
+        "correct_index": 0,
+        "explanation": "Extended statistics record the joint distribution, so the selectivity estimate reflects the correlation instead of multiplying two independent fractions."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.postgres_partitioning",
+      "subskill_id": "staff.postgres_partitioning",
+      "title": "Declarative Partitioning, BRIN & Partial Indexes",
+      "mental_model": "Declarative partitioning splits one logical table into physical children by range, list or hash. The planner prunes children whose bounds cannot match the predicate, so pruning is the reason to partition at all.",
+      "visual_trace": [
+        "Range partition by month: a query filtered to March touches one child instead of all 36.",
+        "Pruning needs a predicate on the partition key; filtering on another column scans every child.",
+        "A BRIN index suits append-only time data: it stores min and max per block range and stays tiny next to a btree.",
+        "A unique constraint must include the partition key, since uniqueness cannot be enforced across children."
+      ],
+      "common_pitfall": "Partitioning by month and then querying by customer_id. Every child is scanned, so the design adds planning overhead and buys nothing.",
+      "check_probe": {
+        "question": "What makes partition pruning possible?",
+        "options": [
+          "A predicate on the partition key",
+          "An index on every child table",
+          "A VACUUM after each load",
+          "A unique constraint on the child"
+        ],
+        "correct_index": 0,
+        "explanation": "The planner compares the predicate's range against each child's bounds, and only a predicate on the partition key gives it something to compare."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.postgres_replication",
+      "subskill_id": "staff.postgres_replication",
+      "title": "Streaming Replication, Logical CDC & Failover",
+      "mental_model": "Streaming replication ships WAL to a standby that replays it, so the standby is a physical copy and lag is a distance in WAL. Logical replication instead decodes row changes for a chosen set of tables.",
+      "visual_trace": [
+        "Physical standby: the primary streams WAL, the standby replays it, and lag is the gap between the primary's LSN and the last replayed LSN.",
+        "A standby serves read-only queries, so a read replica trades freshness for capacity and a lagging replica returns stale rows.",
+        "Synchronous commit waits for one standby to acknowledge the WAL, which bounds data loss at the cost of write latency.",
+        "Logical replication decodes WAL into row changes, so it can carry a table subset and cross major versions."
+      ],
+      "common_pitfall": "Pointing read traffic at a replica without watching lag. A replica seconds behind serves stale data and the symptom looks like a caching bug.",
+      "check_probe": {
+        "question": "What does synchronous_commit = on guarantee?",
+        "options": [
+          "The commit waits for a standby to confirm the WAL",
+          "The standby has applied the change to its tables",
+          "No data can ever be lost",
+          "Writes complete faster"
+        ],
+        "correct_index": 0,
+        "explanation": "It waits for the WAL flush acknowledgement from a synchronous standby, which bounds loss to that point but says nothing about when replay applies it."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.epoll_io_uring",
+      "subskill_id": "staff.epoll_io_uring",
+      "title": "Non-Blocking I/O: epoll, kqueue & io_uring",
+      "mental_model": "epoll registers descriptors once and reports readiness, so one thread serves many sockets. io_uring submits a batch of operations through a shared ring and collects completions, which removes the per-operation syscall.",
+      "visual_trace": [
+        "epoll_ctl registers a socket once; epoll_wait returns only the ready ones, so cost tracks ready events rather than registered sockets.",
+        "Level-triggered keeps reporting a ready socket until it is drained; edge-triggered reports the transition once, so the handler loops to EAGAIN.",
+        "io_uring writes submission entries into one ring and reads completions from another, so 64 reads cost one enter syscall.",
+        "Registered buffers and files skip the per-operation kernel copy, which is where io_uring gains most on small I/O."
+      ],
+      "common_pitfall": "Mixing edge-triggered epoll with a blocking read. One blocking read stalls the entire loop while data is still queued on other sockets.",
+      "check_probe": {
+        "question": "Why must an edge-triggered handler read until EAGAIN?",
+        "options": [
+          "The next event fires only on a new transition",
+          "The kernel discards unread data",
+          "Level-triggered is the default mode",
+          "epoll_wait returns one event at a time"
+        ],
+        "correct_index": 0,
+        "explanation": "Without a further transition no new notification arrives, so leaving bytes unread means they are never picked up."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.tcp_congestion_quic",
+      "subskill_id": "staff.tcp_congestion_quic",
+      "title": "TCP BBR, Head-of-Line Blocking & HTTP/3",
+      "mental_model": "Congestion control decides how much data is in flight: loss-based schemes back off on drops, BBR models bandwidth and round-trip time instead. QUIC keeps streams in userspace so a lost packet stalls only its own stream.",
+      "visual_trace": [
+        "Loss-based: the window grows until a drop then halves, so throughput follows loss and 1% loss caps a long fat pipe.",
+        "BBR estimates bottleneck bandwidth and minimum RTT and paces to that product, so random loss costs less throughput.",
+        "TCP head-of-line blocking: one lost segment stalls every multiplexed HTTP/2 stream until it is retransmitted.",
+        "QUIC carries stream ids inside packets, so a loss blocks one stream while others continue, and TLS 1.3 folds into the handshake."
+      ],
+      "common_pitfall": "Assuming a newer congestion algorithm fixes a lossy path. If the loss is real congestion the queue is the problem, and pacing harder makes it worse.",
+      "check_probe": {
+        "question": "Why does HTTP/3 avoid TCP head-of-line blocking?",
+        "options": [
+          "Streams are independent in QUIC, so one loss blocks only its stream",
+          "It retransmits more aggressively",
+          "It sends over UDP with no ordering",
+          "It disables congestion control"
+        ],
+        "correct_index": 0,
+        "explanation": "Recovery happens per stream inside QUIC, so an unrecovered packet only holds back the stream it belongs to."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.tls_mtls_zero_trust",
+      "subskill_id": "staff.tls_mtls_zero_trust",
+      "title": "TLS 1.3 Handshake, mTLS & Key Rotation",
+      "mental_model": "TLS 1.3 authenticates the server with a certificate and derives symmetric keys in one round trip. mTLS adds a client certificate so the server knows the caller, and zero trust makes every hop prove identity instead of trusting the network.",
+      "visual_trace": [
+        "ClientHello carries a key share, ServerHello answers with its own, and both derive keys - one round trip before application data.",
+        "The chain is verified against a trusted root and the hostname must match a SAN entry, or the handshake fails.",
+        "mTLS: the server requests a client certificate and the client proves possession of its private key during the handshake.",
+        "Rotation without downtime means short-lived certificates plus an overlap window, or clients fail to verify mid-swap."
+      ],
+      "common_pitfall": "Pinning a leaf certificate and rotating it on a schedule. Every pinned client breaks at once, so pin an intermediate or keep a backup pin.",
+      "check_probe": {
+        "question": "What does mTLS add over ordinary TLS?",
+        "options": [
+          "The server verifies the client's certificate",
+          "The traffic is encrypted twice",
+          "The handshake loses two round trips",
+          "Certificates stop being necessary"
+        ],
+        "correct_index": 0,
+        "explanation": "Ordinary TLS authenticates only the server. mTLS makes the client present and prove a certificate too, so both ends know who they are talking to."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.oauth_oidc_pkce",
+      "subskill_id": "staff.oauth_oidc_pkce",
+      "title": "OAuth 2.1, OIDC, PKCE & Session Hardening",
+      "mental_model": "OAuth 2.1 delegates access with short-lived tokens and OIDC adds an identity token. PKCE binds the authorization code to the client that requested it, which is what makes the flow safe for public clients.",
+      "visual_trace": [
+        "Authorization code flow: the browser receives a code, the client exchanges it on the back channel, so tokens never travel through the browser.",
+        "PKCE: the client sends a hash of a random verifier, then presents the verifier at exchange, so an intercepted code is useless alone.",
+        "state prevents CSRF on the callback and the OIDC nonce prevents replay of an id token.",
+        "Access tokens are short-lived and audience-scoped; the refresh token is the long-lived credential that must be revocable."
+      ],
+      "common_pitfall": "Storing tokens in localStorage. Any script on the page can read them, so one XSS becomes account takeover; an HttpOnly cookie avoids that.",
+      "check_probe": {
+        "question": "What does PKCE protect against?",
+        "options": [
+          "An intercepted authorization code being redeemed by someone else",
+          "A stolen refresh token",
+          "A forged TLS certificate",
+          "A weak client secret"
+        ],
+        "correct_index": 0,
+        "explanation": "The verifier never leaves the client, so a code stolen in transit cannot be exchanged without it."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.rate_limiter_design",
+      "subskill_id": "staff.rate_limiter_design",
+      "title": "Distributed Rate Limiter Design",
+      "mental_model": "A token bucket allows a burst up to the bucket size and then a steady rate; a fixed window counts per interval and lets a caller double up at the boundary. Distributed limiting needs one shared counter or an approximation.",
+      "visual_trace": [
+        "Token bucket of 100 refilling 10 per second: a caller bursts 100 immediately and then sustains 10/s.",
+        "A fixed window of 100 per minute lets a caller send 100 at 0:59 and 100 at 1:00, so the real rate hits 200 in a second.",
+        "A sliding log keeps timestamps and counts the last 60 seconds, which is accurate and costs memory per key.",
+        "In Redis, INCR plus EXPIRE is a fixed window, and a Lua script doing check-and-decrement makes the token bucket atomic."
+      ],
+      "common_pitfall": "Implementing the limiter as a read followed by a write across two calls. Concurrent requests both read the old count and both pass.",
+      "check_probe": {
+        "question": "Why does a fixed-window limiter allow a 2x burst at the boundary?",
+        "options": [
+          "The counter resets, so both edges admit a full quota",
+          "It has no clock source",
+          "It keeps a sliding log",
+          "It counts bytes instead of requests"
+        ],
+        "correct_index": 0,
+        "explanation": "Two adjacent windows each grant their own quota, and a caller can spend both within a second straddling the reset."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.idempotent_payments",
+      "subskill_id": "staff.idempotent_payments",
+      "title": "Idempotent Payment Ledger & Double Entry",
+      "mental_model": "An idempotent payment API keys each request with a client-supplied idempotency key and returns the stored result on replay. Double-entry accounting keeps money conserved by writing equal debits and credits in one transaction.",
+      "visual_trace": [
+        "The client sends Idempotency-Key: abc; the server stores the key with its response, so a retry returns the same charge instead of a second one.",
+        "Two concurrent requests with one key: the first inserts the key, the second hits the unique constraint and waits for the stored result.",
+        "Double entry writes a debit and a credit that sum to zero, so a reconciliation query can prove the ledger balances.",
+        "The ledger is append-only, so a correction is a new compensating entry and history is never rewritten."
+      ],
+      "common_pitfall": "Generating the idempotency key on the server. A retry after a timeout gets a fresh key and charges twice, which is exactly the case the key exists for.",
+      "check_probe": {
+        "question": "Where must the idempotency key come from?",
+        "options": [
+          "The client, reused across retries of the same operation",
+          "The server, generated per request",
+          "A hash of the request body alone",
+          "The payment provider"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the client knows that a retry is the same intent, so the key has to be created once on that side and resent unchanged."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.cache_stampede_mitigation",
+      "subskill_id": "staff.cache_stampede_mitigation",
+      "title": "Cache Stampede, Singleflight & Write-Behind",
+      "mental_model": "A stampede is many requests missing one key at once and all hitting the origin. Singleflight collapses them into one fetch, a lock with a timeout does it across processes, and stale-while-revalidate serves the old value during the refresh.",
+      "visual_trace": [
+        "10k requests miss key X as it expires: without coordination all 10k query the database and the origin collapses.",
+        "Singleflight: the first caller fetches, the rest wait on that result, so one query answers 10k requests.",
+        "Probabilistic early expiry refreshes a key slightly before the deadline with rising probability, which spreads refresh work out.",
+        "A short TTL plus write-through invalidation bounds staleness, and a version suffix in the key avoids serving a deleted row."
+      ],
+      "common_pitfall": "Locking the key without a timeout. The holder crashes, the lock never releases, and every request for that key waits forever.",
+      "check_probe": {
+        "question": "What does singleflight change under a stampede?",
+        "options": [
+          "Concurrent misses for one key share a single origin fetch",
+          "It extends the key's TTL",
+          "It removes the cache entirely",
+          "It shards the key across nodes"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first caller performs the fetch while the others attach to it, so the origin sees one request instead of thousands."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.observability_otel",
+      "subskill_id": "staff.observability_otel",
+      "title": "Distributed Tracing, RED Metrics & Tail Sampling",
+      "mental_model": "Observability is three signals: metrics for aggregates, traces for one request's path, logs for detail. A trace context carried across service boundaries makes a slow span point at the hop that caused it.",
+      "visual_trace": [
+        "RED metrics per endpoint - rate, errors, duration - show that a problem exists before you know where it is.",
+        "A trace with one span per hop shows the 800ms sitting in a single downstream call, which no aggregate metric can reveal.",
+        "Tail sampling keeps slow and failed traces and drops the rest, so the tracing bill follows incidents rather than traffic.",
+        "A trace id on every log line joins the three signals, so a log search can start from the trace that failed."
+      ],
+      "common_pitfall": "Emitting metrics with unbounded label values such as user_id. Cardinality explodes and the metrics backend falls over instead of the service.",
+      "check_probe": {
+        "question": "Which signal shows which hop of a request took 800ms?",
+        "options": [
+          "A distributed trace with per-hop spans",
+          "A request-rate metric",
+          "A log line with a level",
+          "A CPU profile of the service"
+        ],
+        "correct_index": 0,
+        "explanation": "Spans record start and end per hop, so the trace attributes the latency to the exact segment where it was spent."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.load_shedding_circuit",
+      "subskill_id": "staff.load_shedding_circuit",
+      "title": "Adaptive Load Shedding & Circuit Breakers",
+      "mental_model": "Load shedding drops work early when the queue is full, so latency stays bounded; a circuit breaker stops calling a failing dependency so its recovery is not flooded. Both fail fast instead of slowly.",
+      "visual_trace": [
+        "A queue of 1000 against a 200ms service: past a few hundred queued items the wait exceeds the caller's timeout, so the work is wasted.",
+        "Shed by priority: health checks and payments first, batch jobs last, so the cheapest work to drop goes first.",
+        "Circuit breaker: after N consecutive failures it opens, fails fast through a cooldown, then half-opens with a single probe.",
+        "Retries with exponential backoff and jitter avoid the herd that turns a blip into an outage."
+      ],
+      "common_pitfall": "Shedding after the request has waited in the queue. The work is already done, and the only thing saved is the response.",
+      "check_probe": {
+        "question": "What does a circuit breaker do while it is open?",
+        "options": [
+          "Fails requests immediately without calling the dependency",
+          "Retries every request",
+          "Queues requests until recovery",
+          "Scales capacity up"
+        ],
+        "correct_index": 0,
+        "explanation": "Open means the call is short-circuited, which gives the dependency room to recover and keeps caller latency bounded."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.multi_region_active",
+      "subskill_id": "staff.multi_region_active",
+      "title": "Multi-Region Active-Active Routing & DR",
+      "mental_model": "Active-active serves writes in more than one region, so correctness needs a conflict rule and a consistency budget: strong consistency costs a cross-region round trip, and local reads trade freshness for latency.",
+      "visual_trace": [
+        "A write in Frankfurt read in Virginia can miss until async replication catches up, so the read is stale by the replication lag.",
+        "Sticky routing by user keeps one user's reads and writes in a single region, which removes the conflict for that user entirely.",
+        "A cross-region quorum write adds one intercontinental round trip, roughly 100ms, to every write.",
+        "Failover needs an election or a quorum, and a partitioned region must refuse writes rather than diverge."
+      ],
+      "common_pitfall": "Promoting the second region during a partition without fencing the first. Both accept writes and reconciliation silently loses one side.",
+      "check_probe": {
+        "question": "What does active-active require that active-passive does not?",
+        "options": [
+          "A conflict resolution rule for concurrent writes",
+          "A single elected leader",
+          "Synchronous replication only",
+          "One shared database instance"
+        ],
+        "correct_index": 0,
+        "explanation": "Two regions accepting writes can produce divergent versions of the same record, so a merge rule has to exist before the first conflict."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.lock_free_ring_buffer",
+      "subskill_id": "staff.lock_free_ring_buffer",
+      "title": "Lock-Free Ring Buffers & Memory Ordering",
+      "mental_model": "A single-producer single-consumer ring needs only head and tail indices with acquire/release ordering, because each index has one writer. Multi-producer rings need a CAS loop on the tail instead.",
+      "visual_trace": [
+        "The producer writes the slot then publishes tail with release; the consumer reads tail with acquire then the slot - that pair is the protocol.",
+        "Capacity as a power of two lets the index wrap with a mask instead of a modulo.",
+        "Full is detected by keeping one slot empty or by a separate count, and that choice sets the usable capacity.",
+        "False sharing between head and tail costs more than the algorithm, so each index goes on its own cache line."
+      ],
+      "common_pitfall": "Publishing the index with relaxed ordering. The consumer can observe the index before the slot's data and read a stale value.",
+      "check_probe": {
+        "question": "Why is a single-producer ring lock-free with plain indices?",
+        "options": [
+          "Each index has exactly one writer, so no compare-and-swap is needed",
+          "The ring can never fill",
+          "The kernel serialises the accesses",
+          "Indices are atomic by default"
+        ],
+        "correct_index": 0,
+        "explanation": "With one writer per index there is no lost update to defend against; only the ordering between data and index needs a release/acquire pair."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.search_inverted_index",
+      "subskill_id": "staff.search_inverted_index",
+      "title": "Inverted Indexes, BM25 & Vector HNSW",
+      "mental_model": "An inverted index maps each term to the documents containing it, with positions for phrase queries. BM25 ranks a document by term frequency, inverse document frequency and length normalisation.",
+      "visual_trace": [
+        "Postings for 'raft' are [doc3:2, doc7:1], meaning doc3 holds the term twice; a phrase query intersects positions.",
+        "BM25 saturates term frequency, so the tenth occurrence adds little, and it penalises long documents by length normalisation.",
+        "A boolean AND intersects postings sorted by document id, which is linear in the total posting length.",
+        "Vector search replaces exact term match with nearest neighbours in an embedding space, and HNSW trades recall for speed."
+      ],
+      "common_pitfall": "Expecting a keyword index to find paraphrases. 'car' and 'automobile' share no postings, which is the gap embeddings exist to close.",
+      "check_probe": {
+        "question": "What does the inverse document frequency term do in BM25?",
+        "options": [
+          "Down-weights terms that appear in many documents",
+          "Boosts long documents",
+          "Counts term positions",
+          "Normalises the query length"
+        ],
+        "correct_index": 0,
+        "explanation": "A term present in most documents carries little discriminating power, so its weight shrinks as document frequency grows."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.bloom_hyperloglog",
+      "subskill_id": "staff.bloom_hyperloglog",
+      "title": "Probabilistic Structures: Bloom & HyperLogLog",
+      "mental_model": "A Bloom filter answers 'definitely not present' or 'maybe present' in fixed bits per key, with no false negatives. HyperLogLog estimates distinct counts from a fixed register array. Both trade exactness for memory.",
+      "visual_trace": [
+        "A Bloom filter sets k bits per key; a lookup finding any bit clear proves absence, while all bits set means maybe.",
+        "False positives rise with fill: at a 1% target with 10 bits per key and 7 hashes, overshooting capacity degrades it fast.",
+        "HyperLogLog keeps the maximum leading-zero count per bucket and estimates from the harmonic mean, within about 2% in 12 KB.",
+        "Neither supports deletion: a Bloom filter needs a counting variant, and HyperLogLog cannot remove an element at all."
+      ],
+      "common_pitfall": "Using a Bloom filter as a cache. It only says whether a key might exist, so a maybe still costs the origin lookup.",
+      "check_probe": {
+        "question": "A Bloom filter lookup finds one bit clear. What follows?",
+        "options": [
+          "The key is definitely absent",
+          "The key is definitely present",
+          "The key is probably present",
+          "The filter is full"
+        ],
+        "correct_index": 0,
+        "explanation": "Every inserted key sets all of its bits, so a clear bit cannot belong to a present key and absence is certain."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.segment_tree_lazy",
+      "subskill_id": "staff.segment_tree_lazy",
+      "title": "Lazy-Propagation Segment Trees & Fenwick",
+      "mental_model": "A segment tree stores an aggregate per range and answers range queries in O(log n). Lazy propagation defers a range update into a pending tag on the covered nodes, so updates are O(log n) too.",
+      "visual_trace": [
+        "Range sum over 8 leaves: the tree holds 15 nodes and a query on [2,6] decomposes into three covered nodes.",
+        "Range add on [1,5] tags the covering nodes with +v and leaves their children untouched until a query descends.",
+        "On descent the tag is pushed to both children and cleared, so no child answers with a stale aggregate.",
+        "A Fenwick tree does prefix sums and point updates in O(log n) with less code, but cannot do range assignment."
+      ],
+      "common_pitfall": "Recursing into a tagged node without pushing first. The child then answers from stale values and the result is quietly wrong.",
+      "check_probe": {
+        "question": "What must happen before descending into a node that carries a lazy tag?",
+        "options": [
+          "Push the tag to both children and clear it",
+          "Rebuild the subtree from leaves",
+          "Nothing, tags are read at the leaf",
+          "Double the tag value"
+        ],
+        "correct_index": 0,
+        "explanation": "The children's aggregates do not include the parent's pending update, so it must be applied to them before they are read."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.suffix_automaton_kmp",
+      "subskill_id": "staff.suffix_automaton_kmp",
+      "title": "KMP, Z-Algorithm & Rolling Hash",
+      "mental_model": "KMP precomputes for each prefix the longest proper prefix that is also its suffix, so a mismatch resumes there instead of at zero. A rolling hash answers substring equality in O(1) but can collide.",
+      "visual_trace": [
+        "Pattern 'ababaca' has failure table [0,0,1,2,3,0,1]: after matching 'ababa' and failing on c, the scan resumes at prefix length 3.",
+        "The text pointer never moves backwards, so the search is O(n+m) rather than O(nm).",
+        "A rolling hash compares a window against the pattern with two prefix hashes in O(1), and a double hash makes collisions negligible.",
+        "The Z-array records at each position the longest match with the string's own prefix, which finds every occurrence in one pass."
+      ],
+      "common_pitfall": "Building the failure table against the wrong index. An off-by-one there makes the search skip a valid occurrence rather than fail loudly.",
+      "check_probe": {
+        "question": "What does the KMP failure value at position i mean?",
+        "options": [
+          "The longest proper prefix of s[0..i] that is also its suffix",
+          "The number of matches found so far",
+          "The index of the next occurrence",
+          "The length of the whole pattern"
+        ],
+        "correct_index": 0,
+        "explanation": "It records where the scan can resume after a mismatch, which is exactly the longest prefix that still matches the text just consumed."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.heavy_light_lca",
+      "subskill_id": "staff.heavy_light_lca",
+      "title": "Binary Lifting LCA & Tree Path Queries",
+      "mental_model": "Heavy-light decomposition follows the heaviest child into a chain, so any root path crosses O(log n) chains. Binary lifting answers ancestor and LCA queries in O(log n) through a jump table.",
+      "visual_trace": [
+        "Binary lifting: up[k][v] is the 2^k-th ancestor, built as up[k-1][up[k-1][v]], so a jump of 13 is two lookups.",
+        "LCA: lift the deeper node to the same depth, then lift both from the largest k down while their ancestors differ.",
+        "Heavy-light: continuing along the heaviest child, a light edge at least halves the subtree, so a path meets log n chains.",
+        "With chains, a path sum is one segment-tree range query per chain, which is why path updates cost O(log^2 n)."
+      ],
+      "common_pitfall": "Lifting both nodes by the same k without checking that the results still differ. They can jump past the LCA together and land on the root.",
+      "check_probe": {
+        "question": "In binary lifting, how is up[k][v] computed?",
+        "options": [
+          "up[k-1][up[k-1][v]]",
+          "up[0][v] + 2^k",
+          "the parent of up[k-1][v]",
+          "up[k][parent[v]]"
+        ],
+        "correct_index": 0,
+        "explanation": "A 2^k jump is two 2^(k-1) jumps, so the table is built from the previous level of the same table."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.network_flow_dinic",
+      "subskill_id": "staff.network_flow_dinic",
+      "title": "Max-Flow Min-Cut & Dinic's Algorithm",
+      "mental_model": "Max flow equals min cut. Dinic builds a level graph with BFS, then sends a blocking flow along shortest augmenting paths with DFS, so each phase lengthens the shortest path.",
+      "visual_trace": [
+        "Residual edges carry the mechanism: pushing flow along an edge adds capacity to its reverse, which lets a later augment undo an earlier choice.",
+        "BFS assigns levels from the source and DFS follows only level+1 edges, so every path in a phase has the same length.",
+        "Each phase saturates at least one level edge, bounding the number of phases by the path length and giving O(V^2 E).",
+        "The min cut is the set of saturated edges from the reachable side after the final BFS fails."
+      ],
+      "common_pitfall": "Omitting the reverse edge's capacity. Without it no augment can reroute earlier flow, and the algorithm returns a feasible but suboptimal value.",
+      "check_probe": {
+        "question": "Why does the residual graph need reverse edges?",
+        "options": [
+          "So a later augmenting path can cancel earlier flow",
+          "To store the total flow value",
+          "To keep the graph connected",
+          "To make BFS terminate"
+        ],
+        "correct_index": 0,
+        "explanation": "Undoing a bad routing decision requires pushing flow back along the edge it came from, which is what the reverse capacity represents."
+      },
+      "tier": 5
+    },
+    {
+      "id": "ml.staff.bitmask_sos_dp",
+      "subskill_id": "staff.bitmask_sos_dp",
+      "title": "Bitmask DP, SOS DP & Meet-in-the-Middle",
+      "mental_model": "Bitmask DP uses a subset as an index, so a state over 20 elements is 2^20 entries. Sum-over-subsets fixes one bit per pass, giving all subset sums in n * 2^n instead of 3^n.",
+      "visual_trace": [
+        "TSP over 18 cities: dp[mask][last] is the cheapest tour covering mask and ending at last, which is 2^18 * 18 states.",
+        "Iterating masks upward guarantees each submask is already computed, since clearing a bit always lowers the number.",
+        "SOS: for each bit i, add f[mask without i] into f[mask]; after n passes f[mask] holds the sum over all its submasks.",
+        "Meet in the middle splits 40 items into two halves of 20, enumerates each and joins them, which beats 2^40 outright."
+      ],
+      "common_pitfall": "Using 2^n states when n is 30. The table no longer fits in memory, so meet-in-the-middle or a different state definition is the only way out.",
+      "check_probe": {
+        "question": "What does sum-over-subsets DP cost for n bits?",
+        "options": ["n * 2^n", "3^n", "2^n", "n^2"],
+        "correct_index": 0,
+        "explanation": "Each of the n passes touches every mask once, so the total work is n times the table size."
+      },
+      "tier": 5
     }
   ]
 }
