@@ -198,9 +198,10 @@ export function SqlDrillRunner({
 
         if (raced.ok) {
           const expectedCols =
-            reqDrill.expected_rows.length > 0
+            reqDrill.expected_columns ??
+            (reqDrill.expected_rows.length > 0
               ? Object.keys(reqDrill.expected_rows[0] ?? {})
-              : raced.columns;
+              : raced.columns);
           const diff = diffSqlResult(
             raced.columns,
             raced.rows,
@@ -308,12 +309,13 @@ export function SqlDrillRunner({
 
   const expectedCols = useMemo(
     () =>
-      drill.expected_rows.length > 0
+      drill.expected_columns ??
+      (drill.expected_rows.length > 0
         ? Object.keys(drill.expected_rows[0] ?? {})
         : outcome?.ok
           ? outcome.columns
-          : [],
-    [drill.expected_rows, outcome],
+          : []),
+    [drill.expected_columns, drill.expected_rows, outcome],
   );
 
   return (

@@ -694,6 +694,7 @@ export async function executeSqlServerJudge(params: {
   schemaSql: string;
   seedSql: string;
   expectedRows: Record<string, unknown>[];
+  expectedColumns?: readonly string[] | undefined;
   orderSensitive: boolean;
   userSql: string;
 }): Promise<ServerJudgeResult> {
@@ -704,8 +705,11 @@ export async function executeSqlServerJudge(params: {
     await db.exec(params.seedSql);
     const res = await db.query<Record<string, unknown>>(params.userSql);
     const actualCols = res.fields.map((f) => f.name);
-    const expectedCols =
-      params.expectedRows.length > 0 ? Object.keys(params.expectedRows[0] ?? {}) : actualCols;
+    const expectedCols = params.expectedColumns
+      ? [...params.expectedColumns]
+      : params.expectedRows.length > 0
+        ? Object.keys(params.expectedRows[0] ?? {})
+        : actualCols;
     const diff = diffSqlResult(
       actualCols,
       res.rows,

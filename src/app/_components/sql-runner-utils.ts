@@ -16,6 +16,7 @@ export interface SqlDrillSpec {
   schema_sql: string;
   seed_sql: string;
   reference_query: string;
+  expected_columns?: string[] | undefined;
   expected_rows: Record<string, unknown>[];
   order_sensitive: boolean;
   tags: string[];

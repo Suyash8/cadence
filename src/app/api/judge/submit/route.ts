@@ -80,6 +80,7 @@ export async function POST(req: Request): Promise<Response> {
       schemaSql: drill.schema_sql,
       seedSql: drill.seed_sql,
       expectedRows: drill.expected_rows,
+      expectedColumns: drill.expected_columns,
       orderSensitive: drill.order_sensitive,
       userSql: code,
     });

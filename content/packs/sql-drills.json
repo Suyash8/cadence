@@ -12,6 +12,7 @@
       "schema_sql": "CREATE TABLE users (id INT PRIMARY KEY, email TEXT NOT NULL, plan TEXT NOT NULL, active BOOLEAN NOT NULL);",
       "seed_sql": "INSERT INTO users VALUES (1,'a@x.com','pro',true),(2,'b@x.com','free',true),(3,'c@x.com','pro',false),(4,'d@x.com','pro',true);",
       "reference_query": "SELECT id, email FROM users WHERE plan = 'pro' AND active = true ORDER BY id ASC;",
+      "expected_columns": ["id", "email"],
       "expected_rows": [
         {
           "id": 1,
@@ -38,6 +39,7 @@
       "schema_sql": "CREATE TABLE emp (id INT PRIMARY KEY, name TEXT NOT NULL, salary INT NOT NULL);",
       "seed_sql": "INSERT INTO emp VALUES (1,'Ana',100),(2,'Bob',150),(3,'Cara',120);",
       "reference_query": "SELECT name, salary FROM emp ORDER BY salary DESC LIMIT 1 OFFSET 1;",
+      "expected_columns": ["name", "salary"],
       "expected_rows": [
         {
           "name": "Cara",
@@ -60,6 +62,7 @@
       "schema_sql": "CREATE TABLE items (id INT PRIMARY KEY, category TEXT NOT NULL, archived BOOLEAN NOT NULL);",
       "seed_sql": "INSERT INTO items VALUES (1,'sql',false),(2,'dsa',false),(3,'sql',false),(4,'ml',true);",
       "reference_query": "SELECT DISTINCT category FROM items WHERE NOT archived ORDER BY category ASC;",
+      "expected_columns": ["category"],
       "expected_rows": [
         {
           "category": "dsa"
@@ -84,6 +87,7 @@
       "schema_sql": "CREATE TABLE products (sku TEXT PRIMARY KEY, price_cents INT NOT NULL);",
       "seed_sql": "INSERT INTO products VALUES ('CAD-1',2500),('CAD-2',500),('CAD-3',5000),('OTH-1',2000);",
       "reference_query": "SELECT sku, price_cents FROM products WHERE sku LIKE 'CAD-%' AND price_cents BETWEEN 1000 AND 5000 ORDER BY price_cents ASC;",
+      "expected_columns": ["sku", "price_cents"],
       "expected_rows": [
         {
           "sku": "CAD-1",
@@ -110,6 +114,7 @@
       "schema_sql": "CREATE TABLE customers (id INT PRIMARY KEY, name TEXT NOT NULL); CREATE TABLE orders (id INT PRIMARY KEY, customer_id INT NOT NULL, total_cents INT NOT NULL);",
       "seed_sql": "INSERT INTO customers VALUES (1,'Alice'),(2,'Bob'); INSERT INTO orders VALUES (10,1,300),(11,2,450),(12,1,150);",
       "reference_query": "SELECT c.name, o.total_cents, o.id AS order_id FROM orders o INNER JOIN customers c ON c.id = o.customer_id ORDER BY o.id ASC;",
+      "expected_columns": ["name", "total_cents", "order_id"],
       "expected_rows": [
         {
           "name": "Alice",
@@ -143,6 +148,7 @@
       "schema_sql": "CREATE TABLE customers (id INT PRIMARY KEY, name TEXT NOT NULL); CREATE TABLE orders (id INT PRIMARY KEY, customer_id INT NOT NULL);",
       "seed_sql": "INSERT INTO customers VALUES (1,'Alice'),(2,'Bob'),(3,'Cara'); INSERT INTO orders VALUES (10,1),(11,1);",
       "reference_query": "SELECT c.id, c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL ORDER BY c.id ASC;",
+      "expected_columns": ["id", "name"],
       "expected_rows": [
         {
           "id": 2,
@@ -169,6 +175,7 @@
       "schema_sql": "CREATE TABLE emp (id INT PRIMARY KEY, name TEXT NOT NULL, salary INT NOT NULL, manager_id INT);",
       "seed_sql": "INSERT INTO emp VALUES (1,'Boss',100,NULL),(2,'Dev',120,1),(3,'Jr',80,1);",
       "reference_query": "SELECT e.name FROM emp e INNER JOIN emp m ON m.id = e.manager_id WHERE e.salary > m.salary ORDER BY e.name ASC;",
+      "expected_columns": ["name"],
       "expected_rows": [
         {
           "name": "Dev"
@@ -190,6 +197,7 @@
       "schema_sql": "CREATE TABLE students (id INT PRIMARY KEY, name TEXT); CREATE TABLE courses (id INT PRIMARY KEY, title TEXT); CREATE TABLE enroll (student_id INT, course_id INT);",
       "seed_sql": "INSERT INTO students VALUES (1,'Zoe'),(2,'Ian'); INSERT INTO courses VALUES (10,'OS'),(20,'DB'); INSERT INTO enroll VALUES (1,20),(2,10),(2,20);",
       "reference_query": "SELECT s.name AS student_name, c.title AS course_title FROM enroll e JOIN students s ON s.id = e.student_id JOIN courses c ON c.id = e.course_id ORDER BY student_name ASC, course_title ASC;",
+      "expected_columns": ["student_name", "course_title"],
       "expected_rows": [
         {
           "student_name": "Ian",
@@ -220,6 +228,7 @@
       "schema_sql": "CREATE TABLE depts (id INT PRIMARY KEY, name TEXT); CREATE TABLE emp (id INT PRIMARY KEY, dept_id INT, active BOOLEAN);",
       "seed_sql": "INSERT INTO depts VALUES (1,'Eng'),(2,'Ops'); INSERT INTO emp VALUES (1,1,true),(2,1,false),(3,2,false);",
       "reference_query": "SELECT d.id AS dept_id, COUNT(e.id)::INT AS active_count FROM depts d LEFT JOIN emp e ON e.dept_id = d.id AND e.active = true GROUP BY d.id ORDER BY d.id ASC;",
+      "expected_columns": ["dept_id", "active_count"],
       "expected_rows": [
         {
           "dept_id": 1,
@@ -246,6 +255,7 @@
       "schema_sql": "CREATE TABLE emp (id INT PRIMARY KEY, dept TEXT NOT NULL, salary INT NOT NULL);",
       "seed_sql": "INSERT INTO emp VALUES (1,'eng',100),(2,'eng',150),(3,'hr',90);",
       "reference_query": "SELECT dept, SUM(salary)::INT AS total_salary FROM emp GROUP BY dept ORDER BY dept ASC;",
+      "expected_columns": ["dept", "total_salary"],
       "expected_rows": [
         {
           "dept": "eng",
@@ -272,6 +282,7 @@
       "schema_sql": "CREATE TABLE tx (id INT PRIMARY KEY, merchant_id INT NOT NULL, status TEXT NOT NULL);",
       "seed_sql": "INSERT INTO tx VALUES (1,10,'ok'),(2,10,'ok'),(3,20,'fail'),(4,20,'ok'),(5,30,'ok'),(6,30,'ok'),(7,30,'ok');",
       "reference_query": "SELECT merchant_id, COUNT(*)::INT AS tx_count FROM tx WHERE status = 'ok' GROUP BY merchant_id HAVING COUNT(*) >= 2 ORDER BY merchant_id ASC;",
+      "expected_columns": ["merchant_id", "tx_count"],
       "expected_rows": [
         {
           "merchant_id": 10,
@@ -298,6 +309,7 @@
       "schema_sql": "CREATE TABLE events (id INT PRIMARY KEY, event_day TEXT NOT NULL, user_id INT NOT NULL);",
       "seed_sql": "INSERT INTO events VALUES (1,'2026-01-01',1),(2,'2026-01-01',1),(3,'2026-01-01',2),(4,'2026-01-02',2);",
       "reference_query": "SELECT event_day, COUNT(DISTINCT user_id)::INT AS unique_users FROM events GROUP BY event_day ORDER BY event_day ASC;",
+      "expected_columns": ["event_day", "unique_users"],
       "expected_rows": [
         {
           "event_day": "2026-01-01",
@@ -324,6 +336,7 @@
       "schema_sql": "CREATE TABLE attempts (id INT PRIMARY KEY, subskill TEXT NOT NULL, passed BOOLEAN NOT NULL);",
       "seed_sql": "INSERT INTO attempts VALUES (1,'dp',true),(2,'dp',false),(3,'dp',false),(4,'gr',true);",
       "reference_query": "SELECT subskill, COUNT(*) FILTER (WHERE passed)::INT AS passed_cnt, COUNT(*) FILTER (WHERE NOT passed)::INT AS failed_cnt FROM attempts GROUP BY subskill ORDER BY subskill ASC;",
+      "expected_columns": ["subskill", "passed_cnt", "failed_cnt"],
       "expected_rows": [
         {
           "subskill": "dp",
@@ -352,6 +365,7 @@
       "schema_sql": "CREATE TABLE scores (id INT PRIMARY KEY, domain TEXT NOT NULL, score INT NOT NULL);",
       "seed_sql": "INSERT INTO scores VALUES (1,'dsa',80),(2,'dsa',90),(3,'sql',70),(4,'sql',71);",
       "reference_query": "SELECT domain, ROUND(AVG(score))::INT AS avg_score FROM scores GROUP BY domain ORDER BY domain ASC;",
+      "expected_columns": ["domain", "avg_score"],
       "expected_rows": [
         {
           "domain": "dsa",
@@ -378,6 +392,7 @@
       "schema_sql": "CREATE TABLE emp (id INT PRIMARY KEY, name TEXT, dept TEXT, salary INT);",
       "seed_sql": "INSERT INTO emp VALUES (1,'A','eng',100),(2,'B','eng',200),(3,'C','hr',80),(4,'D','hr',80);",
       "reference_query": "SELECT e.id, e.name FROM emp e WHERE e.salary > (SELECT AVG(e2.salary) FROM emp e2 WHERE e2.dept = e.dept) ORDER BY e.id ASC;",
+      "expected_columns": ["id", "name"],
       "expected_rows": [
         {
           "id": 2,
@@ -400,6 +415,7 @@
       "schema_sql": "CREATE TABLE users (id INT PRIMARY KEY, name TEXT); CREATE TABLE orders (id INT PRIMARY KEY, user_id INT, amount INT);",
       "seed_sql": "INSERT INTO users VALUES (1,'A'),(2,'B'); INSERT INTO orders VALUES (10,1,200),(11,1,600),(12,2,100);",
       "reference_query": "SELECT u.id, u.name FROM users u WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id AND o.amount >= 500) ORDER BY u.id ASC;",
+      "expected_columns": ["id", "name"],
       "expected_rows": [
         {
           "id": 1,
@@ -422,6 +438,7 @@
       "schema_sql": "CREATE TABLE orders (id INT PRIMARY KEY, user_id INT, amount INT);",
       "seed_sql": "INSERT INTO orders VALUES (1,1,100),(2,1,200),(3,2,100),(4,3,50);",
       "reference_query": "WITH totals AS (SELECT user_id, SUM(amount)::INT AS total_amt FROM orders GROUP BY user_id) SELECT user_id, total_amt FROM totals WHERE total_amt > (SELECT AVG(total_amt) FROM totals) ORDER BY user_id ASC;",
+      "expected_columns": ["user_id", "total_amt"],
       "expected_rows": [
         {
           "user_id": 1,
@@ -444,6 +461,7 @@
       "schema_sql": "CREATE TABLE emp (id INT PRIMARY KEY, manager_id INT);",
       "seed_sql": "INSERT INTO emp VALUES (1,NULL),(2,1),(3,2),(4,1);",
       "reference_query": "WITH RECURSIVE tree AS (SELECT id, 0 AS depth FROM emp WHERE manager_id IS NULL UNION ALL SELECT e.id, t.depth + 1 FROM emp e JOIN tree t ON e.manager_id = t.id) SELECT id, depth FROM tree ORDER BY id ASC;",
+      "expected_columns": ["id", "depth"],
       "expected_rows": [
         {
           "id": 1,
@@ -478,6 +496,7 @@
       "schema_sql": "CREATE TABLE items (item_id INT PRIMARY KEY); CREATE TABLE blocked_items (item_id INT);",
       "seed_sql": "INSERT INTO items VALUES (1),(2),(3); INSERT INTO blocked_items VALUES (2),(NULL);",
       "reference_query": "SELECT i.item_id FROM items i WHERE NOT EXISTS (SELECT 1 FROM blocked_items b WHERE b.item_id = i.item_id) ORDER BY i.item_id ASC;",
+      "expected_columns": ["item_id"],
       "expected_rows": [
         {
           "item_id": 1
@@ -502,6 +521,7 @@
       "schema_sql": "CREATE TABLE logs (id INT PRIMARY KEY, user_id INT, event_name TEXT, ts INT);",
       "seed_sql": "INSERT INTO logs VALUES (1,1,'login',10),(2,1,'solve',20),(3,2,'login',15);",
       "reference_query": "WITH ranked AS (SELECT user_id, event_name, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY ts DESC) AS rn FROM logs) SELECT user_id, event_name FROM ranked WHERE rn = 1 ORDER BY user_id ASC;",
+      "expected_columns": ["user_id", "event_name"],
       "expected_rows": [
         {
           "user_id": 1,
@@ -528,6 +548,7 @@
       "schema_sql": "CREATE TABLE scores (player TEXT PRIMARY KEY, score INT);",
       "seed_sql": "INSERT INTO scores VALUES ('A',100),('B',100),('C',90);",
       "reference_query": "SELECT player, score, DENSE_RANK() OVER (ORDER BY score DESC)::INT AS rnk FROM scores ORDER BY score DESC, player ASC;",
+      "expected_columns": ["player", "score", "rnk"],
       "expected_rows": [
         {
           "player": "A",
@@ -561,6 +582,7 @@
       "schema_sql": "CREATE TABLE ledger (day INT PRIMARY KEY, delta INT);",
       "seed_sql": "INSERT INTO ledger VALUES (1,100),(2,-30),(3,50);",
       "reference_query": "SELECT day, delta, SUM(delta) OVER (ORDER BY day ASC)::INT AS running_balance FROM ledger ORDER BY day ASC;",
+      "expected_columns": ["day", "delta", "running_balance"],
       "expected_rows": [
         {
           "day": 1,
@@ -594,6 +616,7 @@
       "schema_sql": "CREATE TABLE metrics (day INT PRIMARY KEY, val INT);",
       "seed_sql": "INSERT INTO metrics VALUES (1,10),(2,15),(3,12);",
       "reference_query": "SELECT day, (val - LAG(val) OVER (ORDER BY day ASC))::INT AS diff FROM metrics ORDER BY day ASC;",
+      "expected_columns": ["day", "diff"],
       "expected_rows": [
         {
           "day": 1,
@@ -624,6 +647,7 @@
       "schema_sql": "CREATE TABLE metrics (day INT PRIMARY KEY, val INT);",
       "seed_sql": "INSERT INTO metrics VALUES (1,10),(2,20),(3,30);",
       "reference_query": "SELECT day, SUM(val) OVER (ORDER BY day ASC ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)::INT AS roll2 FROM metrics ORDER BY day ASC;",
+      "expected_columns": ["day", "roll2"],
       "expected_rows": [
         {
           "day": 1,
@@ -654,6 +678,7 @@
       "schema_sql": "CREATE TABLE comp (id INT PRIMARY KEY, salary INT NOT NULL, bonus INT);",
       "seed_sql": "INSERT INTO comp VALUES (1,100,20),(2,100,NULL);",
       "reference_query": "SELECT id, (salary + COALESCE(bonus, 0))::INT AS total_comp FROM comp ORDER BY id ASC;",
+      "expected_columns": ["id", "total_comp"],
       "expected_rows": [
         {
           "id": 1,
@@ -680,6 +705,7 @@
       "schema_sql": "CREATE TABLE web_leads (email TEXT); CREATE TABLE app_leads (email TEXT);",
       "seed_sql": "INSERT INTO web_leads VALUES ('a@x.com'),('b@x.com'); INSERT INTO app_leads VALUES ('b@x.com'),('c@x.com');",
       "reference_query": "SELECT email FROM web_leads UNION SELECT email FROM app_leads ORDER BY email ASC;",
+      "expected_columns": ["email"],
       "expected_rows": [
         {
           "email": "a@x.com"
@@ -707,6 +733,7 @@
       "schema_sql": "CREATE TABLE all_users (user_id INT); CREATE TABLE verified_users (user_id INT);",
       "seed_sql": "INSERT INTO all_users VALUES (1),(2),(3); INSERT INTO verified_users VALUES (2);",
       "reference_query": "SELECT user_id FROM all_users EXCEPT SELECT user_id FROM verified_users ORDER BY user_id ASC;",
+      "expected_columns": ["user_id"],
       "expected_rows": [
         {
           "user_id": 1
@@ -731,6 +758,7 @@
       "schema_sql": "CREATE TABLE posts (id INT PRIMARY KEY, tag TEXT);",
       "seed_sql": "INSERT INTO posts VALUES (1,'tech'),(2,'spam'),(3,NULL);",
       "reference_query": "SELECT id FROM posts WHERE tag IS DISTINCT FROM 'spam' ORDER BY id ASC;",
+      "expected_columns": ["id"],
       "expected_rows": [
         {
           "id": 1
@@ -755,13 +783,14 @@
       "schema_sql": "CREATE TABLE kv (key TEXT PRIMARY KEY, val INT NOT NULL);",
       "seed_sql": "INSERT INTO kv VALUES ('hits', 5);",
       "reference_query": "INSERT INTO kv (key, val) VALUES ('hits', 3) ON CONFLICT (key) DO UPDATE SET val = kv.val + EXCLUDED.val RETURNING key, val;",
+      "expected_columns": ["key", "val"],
       "expected_rows": [
         {
           "key": "hits",
           "val": 8
         }
       ],
-      "order_sensitive": true,
+      "order_sensitive": false,
       "tags": ["on_conflict"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
@@ -777,6 +806,7 @@
       "schema_sql": "CREATE TABLE sess (id INT PRIMARY KEY, expires_at INT NOT NULL);",
       "seed_sql": "INSERT INTO sess VALUES (1,500),(2,1500),(3,900);",
       "reference_query": "WITH del AS (DELETE FROM sess WHERE expires_at < 1000 RETURNING id) SELECT id FROM del ORDER BY id ASC;",
+      "expected_columns": ["id"],
       "expected_rows": [
         {
           "id": 1
@@ -801,13 +831,14 @@
       "schema_sql": "CREATE TABLE products (sku TEXT PRIMARY KEY, price INT); CREATE TABLE overrides (sku TEXT PRIMARY KEY, new_price INT);",
       "seed_sql": "INSERT INTO products VALUES ('A',10),('B',20); INSERT INTO overrides VALUES ('B',25);",
       "reference_query": "UPDATE products p SET price = o.new_price FROM overrides o WHERE p.sku = o.sku RETURNING p.sku, p.price;",
+      "expected_columns": ["sku", "price"],
       "expected_rows": [
         {
           "sku": "B",
           "price": 25
         }
       ],
-      "order_sensitive": true,
+      "order_sensitive": false,
       "tags": ["update_from"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
@@ -823,6 +854,7 @@
       "schema_sql": "CREATE TABLE parent (id INT PRIMARY KEY); CREATE TABLE child (id INT PRIMARY KEY, parent_id INT NOT NULL REFERENCES parent(id) ON DELETE CASCADE);",
       "seed_sql": "INSERT INTO parent VALUES (1),(2); INSERT INTO child VALUES (10,1),(11,2); DELETE FROM parent WHERE id = 1;",
       "reference_query": "SELECT id, parent_id FROM child ORDER BY id ASC;",
+      "expected_columns": ["id", "parent_id"],
       "expected_rows": [
         {
           "id": 11,
@@ -845,13 +877,14 @@
       "schema_sql": "CREATE TABLE events (id INT PRIMARY KEY, user_id INT NOT NULL, ts BIGINT NOT NULL); CREATE INDEX idx_events_user_ts ON events (user_id, ts DESC);",
       "seed_sql": "INSERT INTO events VALUES (1,10,100),(2,10,200);",
       "reference_query": "SELECT indexname, tablename FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'idx_events_user_ts';",
+      "expected_columns": ["indexname", "tablename"],
       "expected_rows": [
         {
           "indexname": "idx_events_user_ts",
           "tablename": "events"
         }
       ],
-      "order_sensitive": true,
+      "order_sensitive": false,
       "tags": ["composite_index"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
@@ -867,6 +900,7 @@
       "schema_sql": "CREATE TABLE accounts (id INT PRIMARY KEY, email TEXT NOT NULL, deleted_at BIGINT); CREATE UNIQUE INDEX idx_active_email ON accounts (email) WHERE deleted_at IS NULL;",
       "seed_sql": "INSERT INTO accounts VALUES (1,'a@x.com',100),(2,'a@x.com',NULL);",
       "reference_query": "SELECT id, (deleted_at IS NULL) AS is_active FROM accounts WHERE email = 'a@x.com' ORDER BY id ASC;",
+      "expected_columns": ["id", "is_active"],
       "expected_rows": [
         {
           "id": 1,
@@ -893,6 +927,7 @@
       "schema_sql": "CREATE TABLE kv (id INT PRIMARY KEY, k TEXT NOT NULL, v INT); CREATE INDEX idx_lookup_k ON kv (k);",
       "seed_sql": "INSERT INTO kv SELECT g, 'k' || g, g FROM generate_series(1, 50) g; ANALYZE kv; SET enable_seqscan = off; SET enable_bitmapscan = off;",
       "reference_query": "EXPLAIN (FORMAT JSON, COSTS OFF) SELECT v FROM kv WHERE k = 'k25';",
+      "expected_columns": ["QUERY PLAN"],
       "expected_rows": [
         {
           "QUERY PLAN": [
@@ -912,7 +947,7 @@
           ]
         }
       ],
-      "order_sensitive": true,
+      "order_sensitive": false,
       "tags": ["explain_plan"],
       "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-sql"
@@ -928,6 +963,7 @@
       "schema_sql": "CREATE TABLE feed (id INT PRIMARY KEY, created_at INT NOT NULL, title TEXT); CREATE INDEX idx_feed_cursor ON feed (created_at, id);",
       "seed_sql": "INSERT INTO feed VALUES (1,100,'p1'),(2,100,'p2'),(3,100,'p3'),(4,200,'p4');",
       "reference_query": "SELECT id, created_at, title FROM feed WHERE (created_at, id) > (100, 2) ORDER BY created_at ASC, id ASC LIMIT 2;",
+      "expected_columns": ["id", "created_at", "title"],
       "expected_rows": [
         {
           "id": 3,
@@ -958,6 +994,7 @@
       "reference_query": "SELECT id, title FROM tickets WHERE archived_at IS NULL AND priority >= 2 ORDER BY id ASC;",
       "order_sensitive": true,
       "tags": ["where", "is_null", "foundations"],
+      "expected_columns": ["id", "title"],
       "expected_rows": [
         {
           "id": 1,
@@ -984,6 +1021,7 @@
       "reference_query": "SELECT customer_id, COUNT(*)::INT AS order_count FROM orders GROUP BY customer_id HAVING COUNT(*) >= 2 ORDER BY customer_id ASC;",
       "order_sensitive": true,
       "tags": ["group_by", "having", "foundations"],
+      "expected_columns": ["customer_id", "order_count"],
       "expected_rows": [
         {
           "customer_id": 10,
@@ -1010,6 +1048,7 @@
       "reference_query": "SELECT d.dept_name, COUNT(e.id)::INT AS emp_count FROM depts d LEFT JOIN emps e ON e.dept_id = d.id GROUP BY d.dept_name ORDER BY d.dept_name ASC;",
       "order_sensitive": true,
       "tags": ["left_join", "cardinality", "foundations"],
+      "expected_columns": ["dept_name", "emp_count"],
       "expected_rows": [
         {
           "dept_name": "Eng",
@@ -1040,6 +1079,7 @@
       "reference_query": "SELECT relname, n_dead_tup FROM table_stats WHERE n_dead_tup > 50 + 0.2 * n_live_tup ORDER BY n_dead_tup DESC;",
       "order_sensitive": true,
       "tags": ["mvcc", "autovacuum", "staff"],
+      "expected_columns": ["relname", "n_dead_tup"],
       "expected_rows": [
         {
           "n_dead_tup": 2500,
@@ -1070,6 +1110,7 @@
       "reference_query": "SELECT col_name FROM col_stats WHERE total_rows >= 1000 AND (n_distinct::NUMERIC / total_rows) >= 0.10 ORDER BY col_name ASC;",
       "order_sensitive": true,
       "tags": ["planner", "selectivity", "staff"],
+      "expected_columns": ["col_name"],
       "expected_rows": [
         {
           "col_name": "email"
@@ -1094,6 +1135,7 @@
       "reference_query": "SELECT SUBSTRING(created_date, 1, 7) AS month_key, SUM(bytes)::INT AS total_bytes FROM log_events WHERE created_date >= '2026-06-01' AND created_date < '2026-08-01' GROUP BY SUBSTRING(created_date, 1, 7) ORDER BY month_key ASC;",
       "order_sensitive": true,
       "tags": ["partitioning", "brin", "staff"],
+      "expected_columns": ["month_key", "total_bytes"],
       "expected_rows": [
         {
           "month_key": "2026-06",
@@ -1120,6 +1162,7 @@
       "reference_query": "SELECT replica_name, ROUND(sent_lsn_mb - replay_lsn_mb, 1)::TEXT AS lag_mb, (sent_lsn_mb - replay_lsn_mb) AS lag_raw FROM repl_status WHERE state = 'streaming' AND (sent_lsn_mb - replay_lsn_mb) > 10.0 ORDER BY lag_raw DESC;",
       "order_sensitive": true,
       "tags": ["replication", "cdc", "staff"],
+      "expected_columns": ["replica_name", "lag_mb", "lag_raw"],
       "expected_rows": [
         {
           "lag_mb": "25.5",
@@ -1150,6 +1193,7 @@
       "tags": ["mvcc", "visibility"],
       "verified_at": "2026-12-22T20:10:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["id", "balance", "visible"],
       "expected_rows": [
         {
           "balance": 100,
@@ -1183,6 +1227,7 @@
       "tags": ["mvcc", "vacuum"],
       "verified_at": "2026-12-22T20:10:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["row_id", "live_versions", "dead_versions"],
       "expected_rows": [
         {
           "dead_versions": 2,
@@ -1211,6 +1256,7 @@
       "tags": ["mvcc", "bloat"],
       "verified_at": "2026-12-22T20:10:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["name", "dead_ratio"],
       "expected_rows": [
         {
           "dead_ratio": "0.9000",
@@ -1237,6 +1283,7 @@
       "tags": ["planner", "statistics"],
       "verified_at": "2026-12-22T20:10:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["query_id", "node", "est_error"],
       "expected_rows": [
         {
           "est_error": "1000000.00",
@@ -1265,6 +1312,7 @@
       "tags": ["planner", "correlation"],
       "verified_at": "2026-12-22T20:10:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["city", "postal_codes", "top_postal_share"],
       "expected_rows": [
         {
           "city": "mumbai",
@@ -1293,6 +1341,7 @@
       "tags": ["planner", "joins"],
       "verified_at": "2026-12-22T20:10:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["name", "strategy"],
       "expected_rows": [
         {
           "name": "big_pair",
@@ -1327,6 +1376,7 @@
       "tags": ["partitioning", "pruning"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["name"],
       "expected_rows": [
         {
           "name": "p_100_129"
@@ -1348,6 +1398,7 @@
       "tags": ["partitioning", "pruning"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["name", "plan"],
       "expected_rows": [
         {
           "name": "by_customer",
@@ -1378,6 +1429,7 @@
       "tags": ["partitioning", "constraints"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["name", "verdict"],
       "expected_rows": [
         {
           "name": "uq_email",
@@ -1412,6 +1464,7 @@
       "tags": ["replication", "lag"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["name", "lag_bytes"],
       "expected_rows": [
         {
           "lag_bytes": 4800000,
@@ -1434,6 +1487,7 @@
       "tags": ["replication", "durability"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["txn_id", "outcome"],
       "expected_rows": [
         {
           "outcome": "durable",
@@ -1472,6 +1526,7 @@
       "tags": ["replication", "logical"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["name", "status"],
       "expected_rows": [
         {
           "name": "audit_log",
@@ -1506,6 +1561,7 @@
       "tags": ["where_filter", "null"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["id", "discount"],
       "expected_rows": [
         {
           "discount": null,
@@ -1540,6 +1596,7 @@
       "tags": ["joins", "left_join"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["name", "order_count"],
       "expected_rows": [
         {
           "name": "asha",
@@ -1570,6 +1627,7 @@
       "tags": ["group_by", "having"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["department", "total_salary"],
       "expected_rows": [
         {
           "department": "eng",
@@ -1596,6 +1654,7 @@
       "tags": ["window", "running_total"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["account", "day", "running_balance"],
       "expected_rows": [
         {
           "account": "a",
@@ -1639,6 +1698,7 @@
       "tags": ["subquery", "aggregate"],
       "verified_at": "2026-12-22T20:20:00Z",
       "source": "cadence-sql",
+      "expected_columns": ["id", "total"],
       "expected_rows": [
         {
           "id": 4,
@@ -1657,6 +1717,7 @@
       "schema_sql": "CREATE TABLE counters (id INT PRIMARY KEY, value INT NOT NULL DEFAULT 0);",
       "seed_sql": "INSERT INTO counters VALUES (1,10),(2,4);",
       "reference_query": "INSERT INTO counters (id, value) VALUES (1, 5) ON CONFLICT (id) DO UPDATE SET value = counters.value + EXCLUDED.value RETURNING id, value;",
+      "expected_columns": ["id", "value"],
       "expected_rows": [
         {
           "id": 1,
@@ -1679,6 +1740,7 @@
       "schema_sql": "CREATE TABLE scores_import (id INT PRIMARY KEY, score INT NOT NULL);",
       "seed_sql": "INSERT INTO scores_import VALUES (1,10),(2,140),(3,100),(4,101);",
       "reference_query": "SELECT id, score FROM scores_import WHERE score > 100 ORDER BY id ASC;",
+      "expected_columns": ["id", "score"],
       "expected_rows": [
         {
           "id": 2,
@@ -1705,6 +1767,7 @@
       "schema_sql": "CREATE TABLE orders (id INT PRIMARY KEY, user_id INT NOT NULL, created_at TEXT NOT NULL);",
       "seed_sql": "INSERT INTO orders VALUES (1,1,'2026-01-01'),(2,1,'2026-02-01'),(3,1,'2026-03-01'),(4,2,'2026-04-01');",
       "reference_query": "SELECT id, created_at FROM orders WHERE user_id = 1 ORDER BY created_at DESC LIMIT 2;",
+      "expected_columns": ["id", "created_at"],
       "expected_rows": [
         {
           "created_at": "2026-03-01",
@@ -1731,6 +1794,7 @@
       "schema_sql": "CREATE TABLE events (id INT PRIMARY KEY, occurred_on DATE NOT NULL);",
       "seed_sql": "INSERT INTO events VALUES (1,'2026-01-15'),(2,'2026-02-01'),(3,'2026-02-20'),(4,'2026-03-01'),(5,'2026-03-10');",
       "reference_query": "SELECT COUNT(*) AS n FROM events WHERE occurred_on >= DATE '2026-02-01' AND occurred_on < DATE '2026-03-01';",
+      "expected_columns": ["n"],
       "expected_rows": [
         {
           "n": 2
@@ -1752,6 +1816,7 @@
       "schema_sql": "CREATE TABLE users (id INT PRIMARY KEY, name TEXT NOT NULL, plan TEXT);",
       "seed_sql": "INSERT INTO users VALUES (1,'ana','pro'),(2,'bo','free'),(3,'cy',NULL),(4,'di','pro');",
       "reference_query": "SELECT name FROM users WHERE plan IN ('pro', NULL) ORDER BY name ASC;",
+      "expected_columns": ["name"],
       "expected_rows": [
         {
           "name": "ana"
@@ -1776,6 +1841,7 @@
       "schema_sql": "CREATE TABLE products (id INT PRIMARY KEY, price INT NOT NULL);",
       "seed_sql": "INSERT INTO products VALUES (1,10),(2,20),(3,15),(4,15),(5,21);",
       "reference_query": "SELECT id, price FROM products WHERE price BETWEEN 10 AND 20 ORDER BY price ASC, id ASC;",
+      "expected_columns": ["id", "price"],
       "expected_rows": [
         {
           "id": 1,
@@ -1810,6 +1876,7 @@
       "schema_sql": "CREATE TABLE a_tags (tag TEXT); CREATE TABLE b_tags (tag TEXT);",
       "seed_sql": "INSERT INTO a_tags VALUES ('red'),('blue'),('red'); INSERT INTO b_tags VALUES ('blue'),('green');",
       "reference_query": "SELECT tag FROM a_tags UNION SELECT tag FROM b_tags ORDER BY tag ASC;",
+      "expected_columns": ["tag"],
       "expected_rows": [
         {
           "tag": "blue"
@@ -1837,6 +1904,7 @@
       "schema_sql": "CREATE TABLE all_ids (id INT); CREATE TABLE done_ids (id INT);",
       "seed_sql": "INSERT INTO all_ids VALUES (1),(2),(NULL),(3); INSERT INTO done_ids VALUES (2),(NULL);",
       "reference_query": "SELECT id FROM all_ids EXCEPT SELECT id FROM done_ids ORDER BY id ASC;",
+      "expected_columns": ["id"],
       "expected_rows": [
         {
           "id": 1
@@ -1861,6 +1929,7 @@
       "schema_sql": "CREATE TABLE a_ids (id INT); CREATE TABLE b_ids (id INT);",
       "seed_sql": "INSERT INTO a_ids VALUES (1),(2),(3); INSERT INTO b_ids VALUES (3),(4),(5);",
       "reference_query": "SELECT COALESCE(a.id, b.id) AS id FROM a_ids a FULL OUTER JOIN b_ids b ON a.id = b.id WHERE a.id IS NULL OR b.id IS NULL ORDER BY id ASC;",
+      "expected_columns": ["id"],
       "expected_rows": [
         {
           "id": 1
@@ -1891,6 +1960,7 @@
       "schema_sql": "CREATE TABLE sales (id INT PRIMARY KEY, region TEXT NOT NULL, channel TEXT NOT NULL, amount INT NOT NULL);",
       "seed_sql": "INSERT INTO sales VALUES (1,'eu','web',60),(2,'eu','web',50),(3,'eu','store',40),(4,'us','web',30),(5,'us','store',80),(6,'us','store',40);",
       "reference_query": "SELECT region, channel, SUM(amount) AS total FROM sales GROUP BY region, channel HAVING SUM(amount) > 100 ORDER BY region ASC, channel ASC;",
+      "expected_columns": ["region", "channel", "total"],
       "expected_rows": [
         {
           "channel": "web",
@@ -1919,6 +1989,7 @@
       "schema_sql": "CREATE TABLE db_xid_age (datname TEXT PRIMARY KEY, xid_age BIGINT NOT NULL);",
       "seed_sql": "INSERT INTO db_xid_age VALUES ('app', 1600000000), ('audit', 900000000), ('staging', 1990000000);",
       "reference_query": "SELECT datname AS name, xid_age AS age, 2000000000 - xid_age AS remaining FROM db_xid_age WHERE xid_age > 1500000000 ORDER BY age DESC;",
+      "expected_columns": ["name", "age", "remaining"],
       "expected_rows": [
         {
           "age": 1990000000,
@@ -1947,6 +2018,7 @@
       "schema_sql": "CREATE TABLE autovac_stats (relname TEXT PRIMARY KEY, n_dead_tup INT NOT NULL, days_since_autovacuum INT);",
       "seed_sql": "INSERT INTO autovac_stats VALUES ('orders', 5000, 12), ('users', 800, 30), ('events', 20000, NULL), ('sessions', 4000, 2);",
       "reference_query": "SELECT relname AS name, n_dead_tup AS dead_tuples FROM autovac_stats WHERE n_dead_tup > 1000 AND (days_since_autovacuum IS NULL OR days_since_autovacuum > 7) ORDER BY dead_tuples DESC;",
+      "expected_columns": ["name", "dead_tuples"],
       "expected_rows": [
         {
           "dead_tuples": 20000,
@@ -1973,6 +2045,7 @@
       "schema_sql": "CREATE TABLE plan_rows (query_id INT NOT NULL, node TEXT NOT NULL, rows_in BIGINT NOT NULL, rows_out BIGINT NOT NULL);",
       "seed_sql": "INSERT INTO plan_rows VALUES (1,'Seq Scan',100000,1000),(1,'Hash Join',1000,900),(2,'Index Scan',500,500),(3,'Nested Loop',20000,50),(3,'Aggregate',50,1),(4,'Sort',8000,8000);",
       "reference_query": "SELECT query_id, node FROM plan_rows WHERE rows_in > 0 ORDER BY (rows_in - rows_out)::numeric / rows_in DESC, query_id ASC, node ASC LIMIT 3;",
+      "expected_columns": ["query_id", "node"],
       "expected_rows": [
         {
           "node": "Nested Loop",
@@ -2003,6 +2076,7 @@
       "schema_sql": "CREATE TABLE index_stats (index_name TEXT PRIMARY KEY, idx_scan BIGINT NOT NULL, size_mb INT NOT NULL);",
       "seed_sql": "INSERT INTO index_stats VALUES ('orders_pkey', 900000, 40), ('orders_legacy_idx', 0, 250), ('users_email_idx', 0, 60), ('events_created_idx', 12, 800);",
       "reference_query": "SELECT index_name AS name FROM index_stats WHERE idx_scan = 0 AND size_mb > 100 ORDER BY size_mb DESC;",
+      "expected_columns": ["name"],
       "expected_rows": [
         {
           "name": "orders_legacy_idx"
@@ -2024,6 +2098,7 @@
       "schema_sql": "CREATE TABLE part_rows (partition_name TEXT PRIMARY KEY, is_default BOOLEAN NOT NULL, n_rows BIGINT NOT NULL);",
       "seed_sql": "INSERT INTO part_rows VALUES ('orders_2026_01', false, 900000), ('orders_default', true, 4200), ('orders_2026_02', false, 850000), ('audit_default', true, 0);",
       "reference_query": "SELECT partition_name AS name FROM part_rows WHERE is_default AND n_rows > 0 ORDER BY n_rows DESC;",
+      "expected_columns": ["name"],
       "expected_rows": [
         {
           "name": "orders_default"
@@ -2045,6 +2120,7 @@
       "schema_sql": "CREATE TABLE part_sizes (name TEXT PRIMARY KEY, size_mb INT NOT NULL);",
       "seed_sql": "INSERT INTO part_sizes VALUES ('p1', 100),('p2', 100),('p3', 100),('p4', 900),('p5', 50);",
       "reference_query": "SELECT name, size_mb FROM part_sizes WHERE size_mb > 2 * (SELECT AVG(size_mb) FROM part_sizes) ORDER BY size_mb DESC;",
+      "expected_columns": ["name", "size_mb"],
       "expected_rows": [
         {
           "name": "p4",
@@ -2067,6 +2143,7 @@
       "schema_sql": "CREATE TABLE standby_conflicts (replica TEXT NOT NULL, conflict_type TEXT NOT NULL, n INT NOT NULL);",
       "seed_sql": "INSERT INTO standby_conflicts VALUES ('r1','lock',3),('r1','snapshot',2),('r2','lock',0),('r3','tablespace',1);",
       "reference_query": "SELECT replica AS name, SUM(n) AS conflicts FROM standby_conflicts GROUP BY replica HAVING SUM(n) > 0 ORDER BY conflicts DESC, name ASC;",
+      "expected_columns": ["name", "conflicts"],
       "expected_rows": [
         {
           "conflicts": 5,
@@ -2093,6 +2170,7 @@
       "schema_sql": "CREATE TABLE standbys (name TEXT PRIMARY KEY, is_sync BOOLEAN NOT NULL, state TEXT NOT NULL);",
       "seed_sql": "INSERT INTO standbys VALUES ('r1', true, 'streaming'), ('r2', true, 'catchup'), ('r3', false, 'streaming'), ('r4', true, 'streaming');",
       "reference_query": "SELECT name FROM standbys WHERE is_sync AND state <> 'streaming' ORDER BY name ASC;",
+      "expected_columns": ["name"],
       "expected_rows": [
         {
           "name": "r2"
