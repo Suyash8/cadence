@@ -644,7 +644,7 @@ function RoadmapDagInner() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-caption font-semibold text-ink">{p.node.name}</span>
                         <span className="font-mono text-micro tabular-nums text-ink-soft">
-                          {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : "Not started"}
+                          {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : ""}
                         </span>
                       </div>
                       <div className="mt-2">
