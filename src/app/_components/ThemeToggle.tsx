@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type StoredScheme = "light" | "dark" | null;
+
+function readStoredScheme(): StoredScheme {
+  try {
+    const val = window.localStorage.getItem("color-scheme");
+    return val === "light" || val === "dark" ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+function getSystemScheme(): "light" | "dark" {
+  if (typeof window === "undefined") return "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyMetaScheme(stored: StoredScheme): void {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute("content", stored ?? "light dark");
+  }
+}
+
+export function ThemeToggle() {
+  const [stored, setStored] = useState<StoredScheme>(null);
+  const [systemScheme, setSystemScheme] = useState<"light" | "dark">("light");
+
+  useEffect(() => {
+    const initialStored = readStoredScheme();
+    const initialSys = getSystemScheme();
+    setStored(initialStored);
+    setSystemScheme(initialSys);
+    applyMetaScheme(initialStored);
+
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      setSystemScheme(e.matches ? "dark" : "light");
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "color-scheme") {
+        const nextStored = readStoredScheme();
+        setStored(nextStored);
+        applyMetaScheme(nextStored);
+      }
+    };
+
+    media.addEventListener("change", onMediaChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      media.removeEventListener("change", onMediaChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  const renderedScheme = stored ?? systemScheme;
+
+  function handleToggle(): void {
+    const currentSys = getSystemScheme();
+    const currentRendered = stored ?? currentSys;
+    const target: "light" | "dark" = currentRendered === "dark" ? "light" : "dark";
+
+    const nextStored: StoredScheme = target === currentSys ? null : target;
+    try {
+      if (nextStored === null) {
+        window.localStorage.removeItem("color-scheme");
+      } else {
+        window.localStorage.setItem("color-scheme", nextStored);
+      }
+    } catch {
+      // Proceed updating DOM even if storage is blocked
+    }
+    setStored(nextStored);
+    applyMetaScheme(nextStored);
+  }
+
+  const nextLabel = renderedScheme === "dark" ? "Light" : "Dark";
+
+  return (
+    <button
+      type="button"
+      onClick={handleToggle}
+      aria-label={`Switch to ${nextLabel} mode`}
+      className="px-2.5 py-1 text-xs font-medium rounded border cursor-pointer"
+      style={{
+        backgroundColor: "var(--bg-surface)",
+        borderColor: "var(--border-subtle)",
+        color: "var(--text-ink)",
+      }}
+    >
+      Theme: {renderedScheme === "dark" ? "Dark" : "Light"}
+    </button>
+  );
+}

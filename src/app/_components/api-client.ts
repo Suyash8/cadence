@@ -1,0 +1,95 @@
+export interface ApiResult<T> {
+  ok: boolean;
+  status: number;
+  data: T | null;
+  error: string | null;
+}
+
+let inMemoryCsrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  inMemoryCsrfToken = token;
+}
+
+export function getCsrfToken(): string | null {
+  return inMemoryCsrfToken;
+}
+
+export async function apiFetch<T>(
+  url: string,
+  options: {
+    method?: "GET" | "POST" | "PATCH" | "DELETE";
+    body?: unknown;
+  } = {},
+): Promise<ApiResult<T>> {
+  const method = options.method ?? "GET";
+  const headers: Record<string, string> = {
+    accept: "application/json",
+  };
+
+  if (options.body !== undefined) {
+    headers["content-type"] = "application/json";
+  }
+
+  if (method !== "GET" && inMemoryCsrfToken) {
+    headers["x-csrf-token"] = inMemoryCsrfToken;
+  }
+
+  try {
+    const init: RequestInit = {
+      method,
+      headers,
+      credentials: "same-origin",
+    };
+    if (options.body !== undefined) {
+      init.body = JSON.stringify(options.body);
+    }
+
+    const res = await fetch(url, init);
+    const text = await res.text();
+    let parsed: Record<string, unknown> | null = null;
+    if (text) {
+      try {
+        parsed = JSON.parse(text) as Record<string, unknown>;
+      } catch {
+        parsed = null;
+      }
+    }
+
+    if (parsed && typeof parsed.csrfToken === "string") {
+      inMemoryCsrfToken = parsed.csrfToken;
+    }
+
+    if (!res.ok) {
+      const issueList = Array.isArray(parsed?.issues)
+        ? (parsed.issues as string[]).join("; ")
+        : null;
+      const errMsg =
+        (typeof parsed?.error === "string" ? parsed.error : null) ??
+        issueList ??
+        `Request failed (HTTP ${res.status})`;
+      return { ok: false, status: res.status, data: null, error: errMsg };
+    }
+
+    return {
+      ok: true,
+      status: res.status,
+      data: parsed as T | null,
+      error: null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      data: null,
+      error: err instanceof Error ? err.message : "Network error",
+    };
+  }
+}
+
+export function makeClientEventId(prefix: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}:${crypto.randomUUID()}`;
+  }
+  return `${prefix}:${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
