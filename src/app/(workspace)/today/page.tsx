@@ -126,6 +126,9 @@ function TodayStudioInner() {
   const { pushToast } = useToast();
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  // One graded attempt per drill per visit: the miss/rate controls stay disabled once the
+  // server has recorded this item, so a second click cannot log the same review twice.
+  const [recordedItemId, setRecordedItemId] = useState<string | null>(null);
   const [queueMenuOpen, setQueueMenuOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<"playbook" | "problem" | "hints" | "notes">("playbook");
   const [mobilePane, setMobilePane] = useState<"problem" | "code" | "output">("problem");
@@ -355,6 +358,10 @@ function TodayStudioInner() {
       return items.find((i) => !i.completed)?.item_id ?? items[0]?.item_id ?? null;
     });
   }, [catalog, planToday?.plan?.items, requestedItemId, requestedSkillId]);
+
+  useEffect(() => {
+    setRecordedItemId(null);
+  }, [selectedItemId]);
 
   const plan = planToday?.plan ?? null;
   const planItems = useMemo(() => plan?.items ?? [], [plan]);
@@ -1049,7 +1056,7 @@ function TodayStudioInner() {
 
   const handleCommitFsrs = useCallback(
     async (grade: FsrsGrade) => {
-      if (!selectedItemId || busy) return;
+      if (!selectedItemId || busy || recordedItemId === selectedItemId) return;
       setBusy(true);
       const solved = grade >= 2;
 
@@ -1142,6 +1149,8 @@ function TodayStudioInner() {
       const nextReviewDays = res.data?.feedback?.nextReviewDays;
       const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Review scheduled";
       const gradeLabel = grade === 1 ? "Again" : grade === 2 ? "Hard" : grade === 3 ? "Good" : "Easy";
+      setRecordedItemId(selectedItemId);
+
       if (res.data?.recorded === "miss") {
         pushToast({
           title: "Recorded as a miss. Not server-verified.",
@@ -1212,6 +1221,7 @@ function TodayStudioInner() {
       primarySkillId,
       primarySkillName,
       pushToast,
+      recordedItemId,
       refreshPlan,
       runOutput.isSubmitRun,
       sandboxConfigured,
@@ -1440,9 +1450,13 @@ function TodayStudioInner() {
               <>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || recordedItemId === selectedItemId}
                   onClick={() => void handleCommitFsrs(1)}
-                  title="Records this item as a miss and offers an AI Mistake Autopsy"
+                  title={
+                    recordedItemId === selectedItemId
+                      ? "This drill is already recorded for this visit"
+                      : "Records this item as a miss and offers an AI Mistake Autopsy"
+                  }
                   className="inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
                 >
                   {activeCoreCsCard ? "Record a miss" : "I don't know"}
@@ -2072,7 +2086,7 @@ function TodayStudioInner() {
                         <Button
                           variant="secondary"
                           size="sm"
-                          disabled={busy}
+                          disabled={busy || recordedItemId === selectedItemId}
                           onClick={() => void handleCommitFsrs(1)}
                         >
                           Log a miss
