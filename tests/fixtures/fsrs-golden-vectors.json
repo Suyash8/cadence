@@ -1,0 +1,269 @@
+{
+  "fsrs_version": "3.5.7",
+  "vectors": [
+    {
+      "name": "easy_from_new_then_good_and_hard",
+      "initial_ms": 1767258000000,
+      "results": [
+        {
+          "rating": 4,
+          "review_ms": 1767258000000,
+          "state": "Review",
+          "stability": 10.9355,
+          "difficulty": 3.9437,
+          "elapsed_days": 0,
+          "scheduled_days": 11,
+          "reps": 1,
+          "lapses": 0,
+          "due_ms": 1768208400000
+        },
+        {
+          "rating": 3,
+          "review_ms": 1768554000000,
+          "state": "Review",
+          "stability": 51.32320228,
+          "difficulty": 3.98716172,
+          "elapsed_days": 15,
+          "scheduled_days": 51,
+          "reps": 2,
+          "lapses": 0,
+          "due_ms": 1772960400000
+        },
+        {
+          "rating": 2,
+          "review_ms": 1771146000000,
+          "state": "Review",
+          "stability": 66.79432467,
+          "difficulty": 4.86052039,
+          "elapsed_days": 30,
+          "scheduled_days": 67,
+          "reps": 3,
+          "lapses": 0,
+          "due_ms": 1776934800000
+        },
+        {
+          "rating": 4,
+          "review_ms": 1775034000000,
+          "state": "Review",
+          "stability": 317.26858388,
+          "difficulty": 4.03932295,
+          "elapsed_days": 45,
+          "scheduled_days": 317,
+          "reps": 4,
+          "lapses": 0,
+          "due_ms": 1802422800000
+        }
+      ]
+    },
+    {
+      "name": "good_learning_to_review_then_lapse_relearn",
+      "initial_ms": 1767258000000,
+      "results": [
+        {
+          "rating": 3,
+          "review_ms": 1767258000000,
+          "state": "Learning",
+          "stability": 4.1386,
+          "difficulty": 5.1443,
+          "elapsed_days": 0,
+          "scheduled_days": 0,
+          "reps": 1,
+          "lapses": 0,
+          "due_ms": 1767258600000
+        },
+        {
+          "rating": 3,
+          "review_ms": 1767344400000,
+          "state": "Review",
+          "stability": 4.1386,
+          "difficulty": 5.1443,
+          "elapsed_days": 1,
+          "scheduled_days": 4,
+          "reps": 2,
+          "lapses": 0,
+          "due_ms": 1767690000000
+        },
+        {
+          "rating": 3,
+          "review_ms": 1767690000000,
+          "state": "Review",
+          "stability": 14.73612508,
+          "difficulty": 5.1443,
+          "elapsed_days": 4,
+          "scheduled_days": 15,
+          "reps": 3,
+          "lapses": 0,
+          "due_ms": 1768986000000
+        },
+        {
+          "rating": 1,
+          "review_ms": 1768554000000,
+          "state": "Relearning",
+          "stability": 2.90554015,
+          "difficulty": 6.80724052,
+          "elapsed_days": 10,
+          "scheduled_days": 0,
+          "reps": 4,
+          "lapses": 1,
+          "due_ms": 1768554300000
+        },
+        {
+          "rating": 3,
+          "review_ms": 1768640400000,
+          "state": "Review",
+          "stability": 2.90554015,
+          "difficulty": 6.80724052,
+          "elapsed_days": 1,
+          "scheduled_days": 3,
+          "reps": 5,
+          "lapses": 1,
+          "due_ms": 1768899600000
+        },
+        {
+          "rating": 3,
+          "review_ms": 1769072400000,
+          "state": "Review",
+          "stability": 12.15327848,
+          "difficulty": 6.74704207,
+          "elapsed_days": 5,
+          "scheduled_days": 12,
+          "reps": 6,
+          "lapses": 1,
+          "due_ms": 1770109200000
+        }
+      ]
+    },
+    {
+      "name": "again_then_hard_then_easy_graduation",
+      "initial_ms": 1767258000000,
+      "results": [
+        {
+          "rating": 1,
+          "review_ms": 1767258000000,
+          "state": "Learning",
+          "stability": 0.5701,
+          "difficulty": 7.5455,
+          "elapsed_days": 0,
+          "scheduled_days": 0,
+          "reps": 1,
+          "lapses": 0,
+          "due_ms": 1767258060000
+        },
+        {
+          "rating": 2,
+          "review_ms": 1767258000000,
+          "state": "Learning",
+          "stability": 0.5701,
+          "difficulty": 7.5455,
+          "elapsed_days": 0,
+          "scheduled_days": 0,
+          "reps": 2,
+          "lapses": 0,
+          "due_ms": 1767258600000
+        },
+        {
+          "rating": 4,
+          "review_ms": 1767258000000,
+          "state": "Review",
+          "stability": 0.5701,
+          "difficulty": 7.5455,
+          "elapsed_days": 0,
+          "scheduled_days": 2,
+          "reps": 3,
+          "lapses": 0,
+          "due_ms": 1767430800000
+        },
+        {
+          "rating": 3,
+          "review_ms": 1768294800000,
+          "state": "Review",
+          "stability": 9.46013062,
+          "difficulty": 7.45857656,
+          "elapsed_days": 12,
+          "scheduled_days": 9,
+          "reps": 4,
+          "lapses": 0,
+          "due_ms": 1769072400000
+        }
+      ]
+    },
+    {
+      "name": "long_interval_retention_growth",
+      "initial_ms": 1767258000000,
+      "results": [
+        {
+          "rating": 4,
+          "review_ms": 1767258000000,
+          "state": "Review",
+          "stability": 10.9355,
+          "difficulty": 3.9437,
+          "elapsed_days": 0,
+          "scheduled_days": 11,
+          "reps": 1,
+          "lapses": 0,
+          "due_ms": 1768208400000
+        },
+        {
+          "rating": 4,
+          "review_ms": 1768986000000,
+          "state": "Review",
+          "stability": 156.63262469,
+          "difficulty": 3.15569146,
+          "elapsed_days": 20,
+          "scheduled_days": 157,
+          "reps": 2,
+          "lapses": 0,
+          "due_ms": 1782550800000
+        },
+        {
+          "rating": 4,
+          "review_ms": 1774170000000,
+          "state": "Review",
+          "stability": 549.30279291,
+          "difficulty": 2.39620883,
+          "elapsed_days": 60,
+          "scheduled_days": 549,
+          "reps": 3,
+          "lapses": 0,
+          "due_ms": 1821603600000
+        },
+        {
+          "rating": 1,
+          "review_ms": 1789722000000,
+          "state": "Relearning",
+          "stability": 13.59984547,
+          "difficulty": 4.15863025,
+          "elapsed_days": 180,
+          "scheduled_days": 0,
+          "reps": 4,
+          "lapses": 1,
+          "due_ms": 1789722300000
+        },
+        {
+          "rating": 4,
+          "review_ms": 1789808400000,
+          "state": "Review",
+          "stability": 13.59984547,
+          "difficulty": 4.15863025,
+          "elapsed_days": 1,
+          "scheduled_days": 15,
+          "reps": 5,
+          "lapses": 1,
+          "due_ms": 1791104400000
+        },
+        {
+          "rating": 3,
+          "review_ms": 1791018000000,
+          "state": "Review",
+          "stability": 50.30636738,
+          "difficulty": 4.19431149,
+          "elapsed_days": 14,
+          "scheduled_days": 50,
+          "reps": 6,
+          "lapses": 1,
+          "due_ms": 1795338000000
+        }
+      ]
+    }
+  ]
+}

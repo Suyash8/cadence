@@ -8,7 +8,9 @@
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check .",
     "content:validate-dag": "tsx scripts/validate-dag.ts",
-    "test": "vitest run"
+    "fsrs:generate-golden": "tsx scripts/generate-fsrs-golden.ts",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "zod": "3.25.76",
@@ -17,8 +19,11 @@
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "4.1.12",
     "eslint": "9.39.5",
+    "fast-check": "5.0.1",
     "prettier": "3.10.3",
+    "ts-fsrs": "3.5.7",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0",
