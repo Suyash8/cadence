@@ -23,6 +23,7 @@ import { Kbd } from "@/components/ui/Kbd";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
 import { getPrimarySourcesForSkill } from "@/lib/content/readingMap";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import type { MeasurementSummary } from "@/lib/ux/measurement";
 import { translateSkillTelemetry, type HumanSkillStatus } from "@/lib/ux/telemetryTranslator";
 import { apiFetch } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
@@ -40,6 +41,7 @@ interface ProfileSkillDto {
 
 interface ProfileApiMinimal {
   skills?: ProfileSkillDto[];
+  measurement?: MeasurementSummary;
   simulation?: {
     topLevers?: Array<{ subskillId: string; deltaPassProb: number }>;
   };
@@ -359,6 +361,13 @@ function RoadmapDagInner() {
           >
             {tier0Collapsed ? "Expand Foundations" : "Collapse Tier 0"}
           </button>
+
+          <Badge variant="neutral">
+            {profile?.measurement?.meanAssessedMasteryPct !== null &&
+            profile?.measurement?.meanAssessedMasteryPct !== undefined
+              ? `Assessed mastery ${profile.measurement.meanAssessedMasteryPct}%`
+              : "Not assessed yet"}
+          </Badge>
         </div>
 
         <div className="flex items-center gap-2">
@@ -390,7 +399,7 @@ function RoadmapDagInner() {
             </Button>
             <Button variant="secondary" size="sm" onClick={fitView} title="Fit View (0)">
               <Maximize2 size={12} />
-              <span className="font-mono text-[11px]">{Math.round(zoom * 100)}%</span>
+              <span className="font-mono text-[11px]">Zoom {Math.round(zoom * 100)}%</span>
             </Button>
             <Button
               variant="secondary"
@@ -685,7 +694,7 @@ function RoadmapDagInner() {
           className="pointer-events-none hidden lg:block absolute bottom-4 right-4 h-[96px] w-[160px] rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-2 shadow-[var(--shadow-card)]"
         >
           <div className="type-micro text-[9px] text-[var(--text-muted)] mb-1">
-            {allNodes.length}-NODE OVERVIEW · {Math.round(zoom * 100)}%
+            {allNodes.length}-NODE OVERVIEW · ZOOM {Math.round(zoom * 100)}%
           </div>
           <div className="relative h-[66px] w-full overflow-hidden rounded bg-[var(--bg-surface)]">
             {positioned.map((p) => (

@@ -1,4 +1,5 @@
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
+import { computeMeasurementSummary } from "@/lib/ux/measurement";
 import { computeEvidenceSummary } from "@/lib/ux/passOdds";
 import { authedJsonResponse, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
@@ -20,6 +21,7 @@ export async function GET(req: Request): Promise<Response> {
   ]);
 
   const evidence = computeEvidenceSummary(view.skills);
+  const measurement = computeMeasurementSummary(view.skills);
   // Gate full Copula simulation payload on Starter or when insufficient evidence exists
   const simulationGated = entitlement.tier === "starter";
   const suppressSimulation = simulationGated || !evidence.hasEnoughSignal;
@@ -36,7 +38,7 @@ export async function GET(req: Request): Promise<Response> {
     calibratedSkillCount: evidence.calibratedSkillCount,
     evidenceThreshold: evidence.threshold,
     evidenceStatus: evidence.status,
-    evidenceProgressText: evidence.progressText,
+    measurement,
     priorRangePct: evidence.priorRangePct,
     sensitivity: actionableSensitivity,
     simulation: suppressSimulation ? null : view.simulation,

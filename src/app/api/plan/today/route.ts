@@ -9,6 +9,7 @@ import {
 } from "@/infrastructure/codec/packed-skill-state";
 import { resolveSkillSlotIndex } from "@/infrastructure/db/engine-v3-sync";
 import { userEngineStateV3, users } from "@/infrastructure/db/schema";
+import { computeMeasurementSummary } from "@/lib/ux/measurement";
 import { authedJsonResponse, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
@@ -103,7 +104,8 @@ export async function GET(req: Request): Promise<Response> {
         sprintDays: userMeta?.sprintDays ?? 15,
         dayNumber: 0,
         streakDays: 0,
-        overallMasteryPct: 0,
+        overallMasteryPct: null,
+        assessedSkillCount: 0,
         confirmedCount: 0,
         totalSkills: ctx.catalog.dag.nodes.length,
       },
@@ -129,12 +131,10 @@ export async function GET(req: Request): Promise<Response> {
   );
 
   const skills = Object.values(state.skills);
-  const totalSkills = skills.length;
+  const measurement = computeMeasurementSummary(skills);
+  const totalSkills = measurement.totalSkills;
   const confirmedCount = skills.filter((s) => s.verification_state === "CONFIRMED").length;
-  const overallMasteryPct =
-    totalSkills > 0
-      ? Math.round((skills.reduce((sum, s) => sum + s.p_mastery, 0) / totalSkills) * 100)
-      : 0;
+  const overallMasteryPct = measurement.meanAssessedMasteryPct;
 
   let streakDays = 0;
   const activeDates = new Set(
@@ -237,6 +237,7 @@ export async function GET(req: Request): Promise<Response> {
       dayNumber: enrichedPlan?.day_number ?? Math.max(1, sortedPlans.length),
       streakDays,
       overallMasteryPct,
+      assessedSkillCount: measurement.assessedSkillCount,
       confirmedCount,
       totalSkills,
     },
@@ -250,7 +251,7 @@ export async function GET(req: Request): Promise<Response> {
         todayPlanCompact: payload as unknown as Record<string, unknown>,
         streakDays,
         confirmedCount,
-        overallMasteryBp: overallMasteryPct * 100,
+        overallMasteryBp: (overallMasteryPct ?? 0) * 100,
         updatedAt: nowMs,
       })
       .where(eq(userEngineStateV3.userId, auth.session.userId));

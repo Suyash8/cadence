@@ -451,17 +451,20 @@ export default function OnboardingPage() {
     apiFetch<{
       calibratedSkillCount?: number;
       evidenceThreshold?: number;
-      evidenceProgressText?: string;
+      measurement?: {
+        assessedSkillCount: number;
+        evidenceThreshold: number;
+      };
       priorRangePct?: [number, number] | null;
     }>("/api/profile")
       .then((res) => {
         if (!active || !res.ok || !res.data) return;
+        const assessed = res.data.measurement?.assessedSkillCount ?? res.data.calibratedSkillCount ?? 0;
+        const threshold = res.data.measurement?.evidenceThreshold ?? res.data.evidenceThreshold ?? 16;
         setServerEvidence({
-          calibratedSkillCount: res.data.calibratedSkillCount ?? 0,
-          evidenceThreshold: res.data.evidenceThreshold ?? 16,
-          evidenceProgressText:
-            res.data.evidenceProgressText ??
-            `Not enough signal yet — ${res.data.calibratedSkillCount ?? 0} of ${res.data.evidenceThreshold ?? 16} skills calibrated`,
+          calibratedSkillCount: assessed,
+          evidenceThreshold: threshold,
+          evidenceProgressText: `Not enough signal yet — ${assessed} of ${threshold} skills assessed`,
           priorRangePct: res.data.priorRangePct ?? null,
         });
       })

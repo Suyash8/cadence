@@ -61,7 +61,8 @@ export interface PlanTodaySummary {
   sprintDays: number;
   dayNumber: number;
   streakDays: number;
-  overallMasteryPct: number;
+  overallMasteryPct: number | null;
+  assessedSkillCount?: number;
   confirmedCount: number;
   totalSkills: number;
 }

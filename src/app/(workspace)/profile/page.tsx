@@ -12,6 +12,7 @@ import {
   BKT_CONSTANTS,
 } from "@/domain/engine";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import type { MeasurementSummary } from "@/lib/ux/measurement";
 import { apiFetch } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { formatFailureTag } from "../../_components/ui-labels";
@@ -41,7 +42,7 @@ interface ProfileFullPayload {
   calibratedSkillCount?: number;
   evidenceThreshold?: number;
   evidenceStatus?: "insufficient_signal" | "calibrated";
-  evidenceProgressText?: string;
+  measurement?: MeasurementSummary;
   priorRangePct?: [number, number] | null;
   skills: Array<{
     id: string;
@@ -291,21 +292,40 @@ export default function ProfileReadinessPage() {
               <div className="flex items-center justify-between">
                 <span className="type-micro text-[var(--text-muted)]">HIRING READINESS SIGNAL</span>
                 <Badge variant="neutral">
-                  {data?.calibratedSkillCount ?? 0} / {data?.evidenceThreshold ?? 16} calibrated
+                  {data?.measurement?.assessedSkillCount ?? data?.calibratedSkillCount ?? 0} of{" "}
+                  {data?.measurement?.totalSkills ?? skillNodes.length} skills assessed
                 </Badge>
               </div>
               <div className="space-y-3">
                 <div className="text-[18px] font-semibold tracking-tight text-[var(--text-ink)]">
-                  {data?.evidenceProgressText ??
-                    `Not enough signal yet — ${data?.calibratedSkillCount ?? 0} of ${data?.evidenceThreshold ?? 16} skills calibrated`}
+                  Odds unlock at {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} assessed skills
                 </div>
-                {data?.priorRangePct && (
+                {(data?.measurement?.verifiedSkillCount ?? 0) > 0 && (
+                  <div className="text-[12.5px] text-[var(--text-secondary)]">
+                    {data?.measurement?.verifiedSkillCount} skills verified by server-graded solves
+                  </div>
+                )}
+                {data?.measurement?.meanAssessedMasteryPct === null ||
+                data?.measurement?.meanAssessedMasteryPct === undefined ? (
+                  <div className="text-[13px] text-[var(--text-muted)]">
+                    No skills assessed yet
+                  </div>
+                ) : (
                   <div className="text-[13px] text-[var(--text-secondary)]">
-                    Initial prior range:{" "}
+                    Assessed mastery:{" "}
                     <strong className="font-mono text-[var(--text-ink)]">
-                      {data.priorRangePct[0]}–{data.priorRangePct[1]}%
-                    </strong>{" "}
-                    (uncalibrated prior; complete more drills to lock a verified estimate).
+                      {data.measurement.meanAssessedMasteryPct}%
+                    </strong>
+                    {data?.priorRangePct ? (
+                      <>
+                        {" "}
+                        · Initial prior range:{" "}
+                        <strong className="font-mono text-[var(--text-ink)]">
+                          {data.priorRangePct[0]}–{data.priorRangePct[1]}%
+                        </strong>{" "}
+                        (uncalibrated prior; complete more drills to unlock odds).
+                      </>
+                    ) : null}
                   </div>
                 )}
                 <Link
@@ -455,8 +475,8 @@ export default function ProfileReadinessPage() {
             </div>
           ) : (
             <div className="flex h-[120px] items-center justify-center rounded-[8px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 px-4 text-center text-[12.5px] text-[var(--text-muted)]">
-              Round-by-round probabilities unlock once {data?.evidenceThreshold ?? 16} skills are
-              calibrated with verified evidence.
+              Round-by-round probabilities unlock once {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} skills are
+              assessed with recorded attempts.
             </div>
           )}
 

@@ -62,13 +62,22 @@ describe("P0-4: Evidence-gated pass odds and diagnostic calibration", () => {
         calibratedSkillCount: number;
         evidenceThreshold: number;
         evidenceStatus: string;
-        evidenceProgressText: string;
+        measurement: {
+          totalSkills: number;
+          assessedSkillCount: number;
+          verifiedSkillCount: number;
+          meanAssessedMasteryPct: number | null;
+          evidenceThreshold: number;
+          oddsUnlocked: boolean;
+        };
         simulation: unknown;
         sensitivity: unknown[];
       };
       expect(emptyProfile.calibratedSkillCount).toBe(0);
       expect(emptyProfile.evidenceStatus).toBe("insufficient_signal");
-      expect(emptyProfile.evidenceProgressText).toContain("0 of 16");
+      expect(emptyProfile.measurement.assessedSkillCount).toBe(0);
+      expect(emptyProfile.measurement.meanAssessedMasteryPct).toBeNull();
+      expect(emptyProfile.measurement.oddsUnlocked).toBe(false);
       expect(emptyProfile.simulation).toBeNull();
       expect(emptyProfile.sensitivity).toEqual([]);
 

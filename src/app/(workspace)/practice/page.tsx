@@ -54,6 +54,8 @@ interface ProfileSkillRow {
   id: string;
   p_mastery: number;
   counted_solves: number;
+  assisted_solves?: number;
+  last_evidence_at?: number | null;
 }
 
 function PracticeHubInner() {
@@ -143,7 +145,10 @@ function PracticeHubInner() {
       .map((node) => {
         const s = skillMap.get(node.id);
         const pKnown = s?.p_mastery ?? 0.1;
-        const attempts = s?.counted_solves ?? 0;
+        const attempts =
+          (s?.counted_solves ?? 0) +
+          (s?.assisted_solves ?? 0) +
+          (s?.last_evidence_at !== null && s?.last_evidence_at !== undefined ? 1 : 0);
         const gapPct = Math.round((1 - pKnown) * 100);
         return {
           node,
@@ -330,16 +335,22 @@ function PracticeHubInner() {
                           </Badge>
                         </td>
                         <td className="px-3 w-36">
-                          <div className="flex items-center gap-2">
-                            <CardProgressBar
-                              valuePct={r.pKnown * 100}
-                              tone={r.pKnown >= 0.8 ? "confirmed" : r.pKnown >= 0.5 ? "provisional" : "brand"}
-                              label={`${r.node.name} mastery`}
-                            />
-                            <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)] w-8 text-right">
-                              {Math.round(r.pKnown * 100)}%
+                          {r.attempts === 0 ? (
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              Not assessed
                             </span>
-                          </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <CardProgressBar
+                                valuePct={r.pKnown * 100}
+                                tone={r.pKnown >= 0.8 ? "confirmed" : r.pKnown >= 0.5 ? "provisional" : "brand"}
+                                label={`${r.node.name} assessed mastery`}
+                              />
+                              <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)] whitespace-nowrap text-right">
+                                {Math.round(r.pKnown * 100)}% assessed
+                              </span>
+                            </div>
+                          )}
                         </td>
                         <td className="px-3 font-mono text-[11.5px] text-[var(--text-muted)] hidden sm:table-cell">
                           {r.nextReview}
