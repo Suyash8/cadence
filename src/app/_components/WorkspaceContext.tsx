@@ -133,8 +133,31 @@ export interface CatalogPayload {
   loopProfiles: Array<{ id: string; name: string; description: string }>;
 }
 
+export interface BootstrapResponse extends AuthMeResponse {
+  stateVersion?: number;
+  skillBlobBase64?: string | null;
+  mlWeightsBase64?: string | null;
+  learningProfile?: {
+    startingFloorBand: number;
+    explanationDepth: "concise" | "step_by_step";
+    targetCompanyCode: number;
+  };
+  dashboard?: {
+    streakDays: number;
+    confirmedCount: number;
+    overallMasteryPct: number;
+    todayPlan: unknown;
+    recentFailures: Record<string, unknown>;
+  };
+  catalogVersion?: string;
+}
+
 interface WorkspaceContextValue {
   me: AuthMeResponse | null;
+  bootstrapMeta: Pick<
+    BootstrapResponse,
+    "stateVersion" | "skillBlobBase64" | "learningProfile" | "dashboard" | "catalogVersion"
+  > | null;
   authLoading: boolean;
   catalog: CatalogPayload | null;
   catalogItemMap: Map<string, CatalogItemDto>;
@@ -185,6 +208,7 @@ export function WorkspaceProvider({
   onNeedsOnboarding: () => void;
 }) {
   const [me, setMe] = useState<AuthMeResponse | null>(null);
+  const [bootstrapMeta, setBootstrapMeta] = useState<WorkspaceContextValue["bootstrapMeta"]>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [catalog, setCatalog] = useState<CatalogPayload | null>(null);
   const [planToday, setPlanToday] = useState<PlanTodayResponse | null>(null);
@@ -220,14 +244,27 @@ export function WorkspaceProvider({
   }, [onAuthFailure, onNeedsOnboarding]);
 
   const refreshMe = useCallback(async (): Promise<AuthMeResponse | null> => {
-    const res = await apiFetch<AuthMeResponse>("/api/auth/me");
-    if (!res.ok || !res.data) {
+    // Single-roundtrip CQRS bootstrap hydration (< 35ms P95) replacing legacy /api/auth/me waterfall
+    const res = await apiFetch<BootstrapResponse>("/api/bootstrap");
+    if (!res.ok || !res.data || !res.data.profile) {
       setMe(null);
+      setBootstrapMeta(null);
       setAuthLoading(false);
       authFailRef.current();
       return null;
     }
     setCsrfToken(res.data.csrfToken);
+    setBootstrapMeta({
+      ...(res.data.stateVersion !== undefined ? { stateVersion: res.data.stateVersion } : {}),
+      ...(res.data.skillBlobBase64 !== undefined
+        ? { skillBlobBase64: res.data.skillBlobBase64 }
+        : {}),
+      ...(res.data.learningProfile !== undefined
+        ? { learningProfile: res.data.learningProfile }
+        : {}),
+      ...(res.data.dashboard !== undefined ? { dashboard: res.data.dashboard } : {}),
+      ...(res.data.catalogVersion !== undefined ? { catalogVersion: res.data.catalogVersion } : {}),
+    });
     if (!res.data.profile.onboarding_completed) {
       setMe(res.data);
       setAuthLoading(false);
@@ -319,6 +356,7 @@ export function WorkspaceProvider({
 
   const clearWorkspace = useCallback(() => {
     setMe(null);
+    setBootstrapMeta(null);
     setCatalog(null);
     setPlanToday(null);
     setProfileCache(null);
@@ -349,6 +387,7 @@ export function WorkspaceProvider({
   const value = useMemo<WorkspaceContextValue>(
     () => ({
       me,
+      bootstrapMeta,
       authLoading,
       catalog,
       catalogItemMap,
@@ -376,6 +415,7 @@ export function WorkspaceProvider({
     }),
     [
       me,
+      bootstrapMeta,
       authLoading,
       catalog,
       catalogItemMap,

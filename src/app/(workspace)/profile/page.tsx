@@ -7,6 +7,10 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
 import { SegmentedTabs } from "@/components/ui/Tabs";
+import {
+  rankTopKFrontierSensitivity,
+  sampleCorrelatedNodeElos,
+} from "@/domain/engine/copula-simulator";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import {
   LOOP_TEMPLATES,
@@ -84,6 +88,48 @@ export default function ProfileReadinessPage() {
     () => simulateHiringOdds(skillNodes, activeTemplate, 1000, 42),
     [activeTemplate, skillNodes],
   );
+
+  // Engine v3: 6-factor Cholesky Gaussian Copula correlated loop diagnostic + CRN Top-3 sensitivity
+  const copulaDiagnostic = useMemo(() => {
+    if (skillNodes.length === 0) return { correlatedMeanElo: 1200, topFrontierIds: [] as string[] };
+    let seed = 1337;
+    const nextStdNorm = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const u1 = Math.max(1e-6, seed / 4294967296);
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const u2 = seed / 4294967296;
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    };
+    const inputs = skillNodes.map((n) => ({
+      elo: 950 + n.pKnown * 900,
+      rd: 140,
+      factorIdx: n.domain === "DSA" ? 1 : n.domain === "SQL" ? 3 : 4,
+      loading: 0.68,
+    }));
+    const outElos = new Float32Array(inputs.length);
+    sampleCorrelatedNodeElos(inputs, nextStdNorm, outElos);
+    const meanElo = Math.round(
+      outElos.reduce((acc, v) => acc + v, 0) / Math.max(1, outElos.length),
+    );
+    const ranked = rankTopKFrontierSensitivity(
+      skillNodes.map((n) => ({
+        id: n.skillId,
+        elo: 950 + n.pKnown * 900,
+        rd: 140,
+        loopWeight: n.weight,
+        prereqsMet: true,
+      })),
+      sim.passOddsPct / 100,
+      (idx, eloDelta) => {
+        const cur = skillNodes[idx];
+        const boost = cur ? (eloDelta / 900) * 0.14 : 0;
+        return Math.min(0.99, sim.passOddsPct / 100 + boost);
+      },
+      42,
+      3,
+    );
+    return { correlatedMeanElo: meanElo, topFrontierIds: ranked.map((r) => r.id) };
+  }, [sim.passOddsPct, skillNodes]);
 
   const domainBreakdown = useMemo(() => {
     const domains: Array<{ key: "DSA" | "SQL" | "CS"; label: string }> = [
@@ -207,7 +253,9 @@ export default function ProfileReadinessPage() {
             <span className="type-micro text-[var(--text-muted)]">
               1,000-LOOP DISTRIBUTION (ROUNDS PASSED)
             </span>
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">Seeded CRN</span>
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              6-Factor Copula · CRN · Elo {copulaDiagnostic.correlatedMeanElo}
+            </span>
           </div>
 
           <div
