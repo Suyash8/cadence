@@ -1,6 +1,7 @@
 // src/app/api/execute/route.ts — Remote Code Execution Proxy (Piston v2)
 // Supports Python, C++, Java, Go via self-hosted Piston v2 (PISTON_URL).
 // Starter returns HTTP 402 (use browser WASM Python/SQL); Pro = 50/day, Elite = 250/day.
+import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { canAccessFeature } from "@/domain/engine/entitlements";
@@ -14,7 +15,7 @@ import {
   probeJudgeBackend,
   resolveJudgeBackend,
 } from "@/infrastructure/sandbox/server-judge";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { authedJsonResponse, parseJsonBody, enforceApiRateLimit, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const ExecuteBodySchema = z
@@ -80,6 +81,13 @@ export async function POST(req: Request): Promise<Response> {
   const ctx = await resolveAppContext(req);
   const auth = await requireAuth(req, ctx, { mutate: true });
   if (!auth.ok) return auth.response;
+
+  const limited = await enforceApiRateLimit(
+    ctx,
+    buildApiRateLimitKey("execute", auth.session.userId),
+    30,
+  );
+  if (limited) return limited;
 
   const parsed = await parseJsonBody(req, ExecuteBodySchema);
   if (!parsed.ok) return parsed.response;
