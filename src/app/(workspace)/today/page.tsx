@@ -580,15 +580,8 @@ function TodayStudioInner() {
 
   const activeFsrsCard = selectedItemId ? (planToday?.cards?.[selectedItemId] ?? null) : null;
   const fsrsOptions = useMemo(
-    () =>
-      computeFsrsPreviews({
-        stability: activeFsrsCard && activeFsrsCard.stability > 0 ? activeFsrsCard.stability : 0.5,
-        difficulty:
-          activeFsrsCard && activeFsrsCard.difficulty > 0 ? activeFsrsCard.difficulty : 5.0,
-        reps: activeFsrsCard?.reps ?? 0,
-        lapses: activeFsrsCard?.lapses ?? 0,
-      }),
-    [activeFsrsCard],
+    () => computeFsrsPreviews(activeFsrsCard, { hintsUsed: Math.min(2, hintsUnlockedCount) }),
+    [activeFsrsCard, hintsUnlockedCount],
   );
 
   const earliestNextReviewIso = useMemo(() => {
@@ -1393,6 +1386,7 @@ function TodayStudioInner() {
           // when a stored submission for the drill passed: without this the server reads the
           // submission and writes a pass, so the miss never reaches the review queue.
           selfAssessedMiss: !solved,
+          selfGrade: grade,
         },
       });
       setBusy(false);
@@ -1443,7 +1437,13 @@ function TodayStudioInner() {
 
       attemptEventIdsRef.current.delete(itemId);
       const nextReviewDays = res.data?.feedback?.nextReviewDays;
-      const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Review scheduled";
+      // Sub-day steps are reported as one day by the server; say what the button said.
+      const preview = fsrsOptions.find((o) => o.grade === grade)?.intervalText ?? "";
+      const nextText = /^\d+[mh]$/.test(preview)
+        ? `Next review in ${preview}`
+        : nextReviewDays
+          ? formatNextReview(nextReviewDays)
+          : "Review scheduled";
       setRecordedItemId(itemId);
       pendingGradeRef.current = false;
       setFrozenFsrs(null);

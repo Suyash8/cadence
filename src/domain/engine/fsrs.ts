@@ -382,3 +382,13 @@ export function rankRecallDueItems(
   due.sort((a, b) => b.urgency - a.urgency || a.item_id.localeCompare(b.item_id));
   return due;
 }
+
+/**
+ * The FSRS rating for a solve the learner graded themselves. Hints cap it: one hint is at most
+ * Hard, two or more is Again, whatever button was pressed.
+ */
+export function selfGradeToFsrsRating(grade: FsrsRating, hintsUsed: number): FsrsRating {
+  if (hintsUsed >= 2) return 1;
+  if (hintsUsed === 1) return Math.min(grade, 2) as FsrsRating;
+  return grade;
+}

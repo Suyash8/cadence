@@ -37,6 +37,7 @@ export interface LogAttemptInput {
   hintsUsed: number;
   serverVerified?: boolean;
   elapsedMinutes?: number;
+  selfGrade?: 1 | 2 | 3 | 4;
   timerSessionId?: string;
   timed: boolean;
   isMcq?: boolean;
@@ -177,6 +178,7 @@ export class LogAttemptUseCase {
           solved: input.solved,
           hints_used: input.hintsUsed,
           elapsed_minutes: elapsedMinutes,
+          ...(input.selfGrade !== undefined ? { self_grade: input.selfGrade } : {}),
           timed: input.timed,
           is_mcq: input.isMcq ?? false,
           response_time_ms: input.responseTimeMs ?? null,

@@ -70,6 +70,7 @@ const LogAttemptBodySchema = z
     // The learner's own rating when it is a miss. It can only ever downgrade a stored PASS to a
     // miss, never upgrade a failed submission to a pass, so it cannot forge evidence.
     selfAssessedMiss: z.boolean().optional(),
+    selfGrade: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
   })
   .strict();
 
@@ -289,6 +290,7 @@ async function handlePost(req: Request): Promise<Response> {
       itemId: b.itemId,
       tier: derivedTier,
       solved,
+      ...(b.selfGrade !== undefined ? { selfGrade: b.selfGrade } : {}),
       hintsUsed,
       timed,
       serverVerified,

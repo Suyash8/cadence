@@ -83,6 +83,7 @@ export interface PlanFsrsCardDto {
   due_ms: number;
   scheduled_days: number;
   state: string;
+  last_review_ms?: number | null;
 }
 
 export interface PlanTodayResponse {

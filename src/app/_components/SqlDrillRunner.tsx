@@ -110,14 +110,8 @@ export function SqlDrillRunner({
 
   const parsedTables = useMemo(() => parseDdlTables(drill.schema_sql), [drill.schema_sql]);
   const fsrsOptions = useMemo(
-    () =>
-      computeFsrsPreviews({
-        stability: fsrsCard && fsrsCard.stability > 0 ? fsrsCard.stability : 0.5,
-        difficulty: fsrsCard && fsrsCard.difficulty > 0 ? fsrsCard.difficulty : 5.0,
-        reps: fsrsCard?.reps ?? 0,
-        lapses: fsrsCard?.lapses ?? 0,
-      }),
-    [fsrsCard],
+    () => computeFsrsPreviews(fsrsCard ?? null, { hintsUsed }),
+    [fsrsCard, hintsUsed],
   );
 
   useEffect(() => {
@@ -289,6 +283,7 @@ export function SqlDrillRunner({
         elapsedMinutes: Math.max(1, Math.round(elapsedSeconds / 60)),
         failureTags: solved ? [] : [cellDiff?.columnMismatch ? "off_by_one" : "sql_join_logic"],
         selfAssessedMiss: !solved,
+        selfGrade: grade,
       },
     });
     setLogging(false);

@@ -62,9 +62,16 @@ describe("Block 4: Measurement, evidence integrity, queue interleaving, FSRS cap
       difficulty: 4.0,
       reps: 6,
       lapses: 0,
+      state: "Review",
     });
     expect(newPreviews[2]!.intervalText).not.toBe(strongPreviews[2]!.intervalText);
-    for (const p of computeFsrsPreviews({ stability: 500, difficulty: 2.0, reps: 20, lapses: 0 })) {
+    for (const p of computeFsrsPreviews({
+      stability: 500,
+      difficulty: 2.0,
+      reps: 20,
+      lapses: 0,
+      state: "Review",
+    })) {
       expect(p.nextStabilityDays).toBeLessThanOrEqual(180);
     }
 
