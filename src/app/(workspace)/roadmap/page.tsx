@@ -4,8 +4,6 @@ import {
   ArrowRight,
   BookOpen,
   ExternalLink,
-  GitBranch,
-  Layers,
   Lock,
   Maximize2,
   Minus,
@@ -122,9 +120,9 @@ function computeTopologicalLayout(
       const attempts = s ? s.counted_solves : 0;
       const hasEvidence = Boolean(
         s &&
-          ((s.last_evidence_at !== null && s.last_evidence_at !== undefined) ||
-            s.counted_solves > 0 ||
-            (s.assisted_solves ?? 0) > 0),
+        ((s.last_evidence_at !== null && s.last_evidence_at !== undefined) ||
+          s.counted_solves > 0 ||
+          (s.assisted_solves ?? 0) > 0),
       );
       const serverRoi = leverMap.get(node.id);
       const roiPct = serverRoi !== undefined ? Number(serverRoi.toFixed(1)) : 0;
@@ -191,15 +189,18 @@ function RoadmapDagInner() {
   }>({ open: false, nodeName: "", requiredTier: "pro" });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tier0Collapsed, setTier0Collapsed] = useState(false);
-  const [mobileMode, setMobileMode] = useState<"accordion" | "canvas">("accordion");
+  const [view, setView] = useState<"road" | "graph" | "list">("road");
 
   // Hardware-composited pan & zoom state
   const [zoom, setZoom] = useState(0.92);
   const paneRef = useRef<HTMLDivElement | null>(null);
   const [pan, setPan] = useState({ x: 24, y: 72 });
-  const draggingRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
-    null,
-  );
+  const draggingRef = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -244,7 +245,11 @@ function RoadmapDagInner() {
     return map;
   }, [catalog?.items, planToday?.cards]);
 
-  const { positioned, width: canvasW, height: canvasH } = useMemo(
+  const {
+    positioned,
+    width: canvasW,
+    height: canvasH,
+  } = useMemo(
     () => computeTopologicalLayout(allNodes, skillMap, leverMap, stabilityBySkill),
     [allNodes, leverMap, skillMap, stabilityBySkill],
   );
@@ -261,7 +266,11 @@ function RoadmapDagInner() {
       id: p.node.id,
       label: p.node.name,
       caption:
-        p.pKnown >= 0.8 ? "Complete" : p.node.id === firstOpen ? `Up next · ${p.node.domain}` : "Locked",
+        p.pKnown >= 0.8
+          ? "Complete"
+          : p.node.id === firstOpen
+            ? `Up next · ${p.node.domain}`
+            : "Locked",
       state: p.pKnown >= 0.8 ? "completed" : p.node.id === firstOpen ? "current" : "locked",
     }));
   }, [positioned]);
@@ -276,7 +285,11 @@ function RoadmapDagInner() {
           if (bottlenecksOnly && p.status.kind !== "bottleneck" && p.status.kind !== "weak") {
             return false;
           }
-          if (q && !p.node.name.toLowerCase().includes(q) && !p.node.category.toLowerCase().includes(q)) {
+          if (
+            q &&
+            !p.node.name.toLowerCase().includes(q) &&
+            !p.node.category.toLowerCase().includes(q)
+          ) {
             return false;
           }
           return true;
@@ -338,11 +351,21 @@ function RoadmapDagInner() {
       }
     });
     observer.observe(pane);
-    return () => observer.disconnect();
-  }, [fitView, mobileMode, authLoading, catalog]);
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setZoom((z) => Math.min(1.6, Math.max(GRAPH_MIN_ZOOM, z - e.deltaY * 0.001)));
+    };
+    pane.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      observer.disconnect();
+      pane.removeEventListener("wheel", onWheel);
+    };
+  }, [fitView, view, authLoading, catalog]);
 
   // Keyboard zoom: +, -, 0
   useEffect(() => {
+    if (view !== "graph") return;
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && e.target.closest("input,textarea,select")) return;
       if (e.key === "+" || e.key === "=") {
@@ -358,7 +381,7 @@ function RoadmapDagInner() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [fitView]);
+  }, [fitView, view]);
 
   const selectedNode = selectedId ? (posById.get(selectedId) ?? null) : null;
   const unlockedBySelected = useMemo(() => {
@@ -377,6 +400,18 @@ function RoadmapDagInner() {
     core_cs: allNodes.filter((n) => n.domain === "core_cs").length,
   };
 
+  function openNode(node: PositionedNode) {
+    if (node.planLocked) {
+      setLockedModal({
+        open: true,
+        nodeName: node.node.name,
+        requiredTier: node.requiredTier === "elite" ? "elite" : "pro",
+      });
+      return;
+    }
+    setSelectedId(node.node.id);
+  }
+
   return (
     <div className="relative flex min-w-0 w-full flex-col bg-ground">
       {/* Floating Filter Toolbar */}
@@ -385,453 +420,470 @@ function RoadmapDagInner() {
         aria-label="Filters"
         className="z-sticky flex flex-wrap items-center justify-between gap-2 border-b border-line bg-ground px-4 py-2"
       >
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { id: "all", label: `All (${domainCounts.all})` },
-              { id: "dsa", label: `DSA (${domainCounts.dsa})` },
-              { id: "sql", label: `SQL (${domainCounts.sql})` },
-              { id: "core_cs", label: `Core CS (${domainCounts.core_cs})` },
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={domainFilter === f.id}
-              onClick={() => setDomainFilter(f.id)}
-              className="cadence-pill"
+        <div role="group" aria-label="Roadmap view" className="flex flex-wrap gap-1.5">
+          {(["road", "graph", "list"] as const).map((mode) => (
+            <Button
+              key={mode}
+              size="sm"
+              variant={view === mode ? "secondary" : "quiet"}
+              aria-pressed={view === mode}
+              onClick={() => setView(mode)}
             >
-              {f.label}
-            </button>
-          ))}
-
-          <button
-            type="button"
-            aria-pressed={bottlenecksOnly}
-            onClick={() => setBottlenecksOnly((v) => !v)}
-            className="cadence-pill"
-          >
-            {WORKSPACE_COPY["dag.filter.bottle"]}
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={tier0Collapsed}
-            onClick={() => setTier0Collapsed((v) => !v)}
-            className="cadence-pill hidden md:inline-flex"
-          >
-            {tier0Collapsed ? "Show tier 0" : "Hide tier 0"}
-          </button>
-
-          <Badge variant="neutral">
-            {profile?.measurement?.meanAssessedMasteryPct !== null &&
-            profile?.measurement?.meanAssessedMasteryPct !== undefined
-              ? `Assessed mastery ${profile.measurement.meanAssessedMasteryPct}%`
-              : "Not assessed yet"}
-          </Badge>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search
-              size={13}
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
-              aria-hidden="true"
-            />
-            <input
-              data-cadence-search="true"
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Filter ${allNodes.length} skills...`}
-              aria-label="Filter skills"
-              className="h-8 w-45 rounded-sm border border-line-strong bg-card pl-7 pr-2.5 text-caption text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-ground"
-            />
-          </div>
-
-          <div className="hidden md:flex items-center gap-1">
-            <IconButton
-              label="Zoom out"
-              onClick={() => setZoom((z) => Math.max(GRAPH_MIN_ZOOM, Number((z - 0.12).toFixed(2))))}
-            >
-              <Minus size={16} />
-            </IconButton>
-            <Button variant="secondary" size="sm" onClick={fitView} title="Fit View (0)">
-              <Maximize2 size={12} />
-              <span className="font-mono-tabular text-micro">Zoom {Math.round(zoom * 100)}%</span>
+              {mode === "road" ? "Road" : mode === "graph" ? "Graph" : "List"}
             </Button>
-            <IconButton
-              label="Zoom in"
-              onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))))}
-            >
-              <Plus size={16} />
-            </IconButton>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileMode((m) => (m === "accordion" ? "canvas" : "accordion"))}
-            className="md:hidden cadence-pill"
-          >
-            {mobileMode === "accordion" ? (
-              <>
-                <GitBranch size={12} /> Graph
-              </>
-            ) : (
-              <>
-                <Layers size={12} /> List
-              </>
-            )}
-          </button>
+          ))}
         </div>
+        {view !== "road" && (
+          <>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: `All (${domainCounts.all})` },
+                  { id: "dsa", label: `DSA (${domainCounts.dsa})` },
+                  { id: "sql", label: `SQL (${domainCounts.sql})` },
+                  { id: "core_cs", label: `Core CS (${domainCounts.core_cs})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={domainFilter === f.id}
+                  onClick={() => setDomainFilter(f.id)}
+                  className="cadence-pill"
+                >
+                  {f.label}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                aria-pressed={bottlenecksOnly}
+                onClick={() => setBottlenecksOnly((v) => !v)}
+                className="cadence-pill"
+              >
+                {WORKSPACE_COPY["dag.filter.bottle"]}
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={tier0Collapsed}
+                onClick={() => setTier0Collapsed((v) => !v)}
+                className="cadence-pill"
+              >
+                {tier0Collapsed ? "Show tier 0" : "Hide tier 0"}
+              </button>
+
+              <Badge variant="neutral">
+                {profile?.measurement?.meanAssessedMasteryPct !== null &&
+                profile?.measurement?.meanAssessedMasteryPct !== undefined
+                  ? `Assessed mastery ${profile.measurement.meanAssessedMasteryPct}%`
+                  : "Not assessed yet"}
+              </Badge>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search
+                  size={13}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  data-cadence-search="true"
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={`Filter ${allNodes.length} skills...`}
+                  aria-label="Filter skills"
+                  className="h-8 w-45 rounded-sm border border-line-strong bg-card pl-7 pr-2.5 text-caption text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-ground"
+                />
+              </div>
+
+              {view === "graph" && (
+                <div className="flex items-center gap-1">
+                  <IconButton
+                    label="Zoom out"
+                    onClick={() =>
+                      setZoom((z) => Math.max(GRAPH_MIN_ZOOM, Number((z - 0.12).toFixed(2))))
+                    }
+                  >
+                    <Minus size={16} />
+                  </IconButton>
+                  <Button variant="secondary" size="sm" onClick={fitView} title="Fit View (0)">
+                    <Maximize2 size={12} />
+                    <span className="font-mono-tabular text-micro">
+                      Zoom {Math.round(zoom * 100)}%
+                    </span>
+                  </Button>
+                  <IconButton
+                    label="Zoom in"
+                    onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))))}
+                  >
+                    <Plus size={16} />
+                  </IconButton>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Mobile Legend Row (<lg) */}
-      <div className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-ground px-4 py-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
-        {[
-          { label: "Mastered", color: "var(--status-confirmed)" },
-          { label: "Due", color: "var(--status-provisional)" },
-          { label: "Gap", color: "var(--brand-fill)" },
-          { label: "Weak", color: "var(--status-weak)" },
-          { label: "Not started", color: "var(--border-strong)" },
-        ].map((item) => (
-          <span key={item.label} className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-1.5 w-1.5" style={{ backgroundColor: item.color }} />
-            {item.label}
-          </span>
-        ))}
-      </div>
+      {view === "graph" && (
+        <div className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-ground px-4 py-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
+          {[
+            { label: "Mastered", color: "var(--status-confirmed)" },
+            { label: "Due", color: "var(--status-provisional)" },
+            { label: "Gap", color: "var(--brand-fill)" },
+            { label: "Weak", color: "var(--status-weak)" },
+            { label: "Not started", color: "var(--border-strong)" },
+          ].map((item) => (
+            <span key={item.label} className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-1.5 w-1.5" style={{ backgroundColor: item.color }} />
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* The learning road: the plan as a single vertical path. */}
-      <section aria-label="Learning path" className="border-b border-line bg-ground px-4 py-5">
-        <Card variant="plain" className="mx-auto w-full max-w-5xl">
-          <LearningPath
-            nodes={pathNodes}
-            ariaLabel="Learning path"
-            onSelect={(id) => setSelectedId(id)}
-          />
-        </Card>
-      </section>
+      {view === "road" && (
+        <section aria-label="Learning path" className="border-b border-line bg-ground px-4 py-5">
+          <Card variant="plain" className="mx-auto w-full max-w-5xl">
+            <LearningPath
+              nodes={pathNodes}
+              ariaLabel="Learning path"
+              onSelect={(id) => setSelectedId(id)}
+            />
+          </Card>
+        </section>
+      )}
 
-      {/* MOBILE TOPOLOGICAL TIER ACCORDION (<768px default) */}
-      <div
-        className={`flex-1 overflow-y-auto p-4 space-y-4 md:hidden ${
-          mobileMode === "accordion" ? "block" : "hidden"
-        }`}
-      >
-        {[0, 1, 2, 3, 4, 5].map((tier) => {
-          const tierNodes = positioned.filter(
-            (p) => p.tier === tier && visibleIds.has(p.node.id),
-          );
-          if (tierNodes.length === 0) return null;
-          return (
-            <section key={tier} className="space-y-2">
-              <div className="type-micro text-ink-muted">
-                Tier {tier + 1} · {tierNodes.length} skills
-              </div>
-              <div className="space-y-2">
-                {tierNodes.map((p) => (
+      {view === "list" && (
+        <div aria-label="Skill list" className="space-y-4 p-4">
+          {(!visibleIds.size ||
+            (tier0Collapsed &&
+              positioned.every((p) => p.tier === 0 || !visibleIds.has(p.node.id)))) && (
+            <p className="m-0 rounded-md border border-line bg-card p-4 text-caption text-ink-soft">
+              No skills match these filters.
+            </p>
+          )}
+          {[0, 1, 2, 3, 4, 5].map((tier) => {
+            const tierNodes = positioned.filter(
+              (p) =>
+                p.tier === tier && visibleIds.has(p.node.id) && !(tier0Collapsed && tier === 0),
+            );
+            if (tierNodes.length === 0) return null;
+            return (
+              <section key={tier} className="space-y-2">
+                <div className="type-micro text-ink-muted">
+                  Tier {tier + 1} · {tierNodes.length} skills
+                </div>
+                <div className="space-y-2">
+                  {tierNodes.map((p) => (
+                    <button
+                      key={p.node.id}
+                      type="button"
+                      onClick={() => openNode(p)}
+                      className={`w-full rounded-sm border p-3 text-left cursor-pointer ${
+                        p.status.kind === "bottleneck"
+                          ? "border-action bg-action-soft"
+                          : "border-line bg-card"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-caption font-semibold text-ink">{p.node.name}</span>
+                        <span className="font-mono text-micro tabular-nums text-ink-soft">
+                          {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : "Not started"}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <CardProgressBar
+                          valuePct={p.pKnown * 100}
+                          tone={
+                            p.status.kind === "mastered"
+                              ? "confirmed"
+                              : p.status.kind === "bottleneck"
+                                ? "brand"
+                                : p.status.kind === "fading"
+                                  ? "provisional"
+                                  : "neutral"
+                          }
+                          label={`${p.node.name} mastery`}
+                        />
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between text-micro text-ink-muted">
+                        <span>{p.status.label}</span>
+                        {p.status.kind === "bottleneck" && (
+                          <span className="font-mono font-semibold text-action-text">
+                            +{p.roiPct.toFixed(1)}% pass odds
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
+
+      {/* The legend is outside the measured, clipped graph viewport. */}
+      {view === "graph" && (
+        <div className="cd-roadmap-graph">
+          <div
+            aria-label={`Skill graph, ${allNodes.length} skills`}
+            onPointerDown={(e) => {
+              if (!(e.target instanceof Element) || e.target.closest("button") || e.button !== 0)
+                return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              draggingRef.current = {
+                startX: e.clientX,
+                startY: e.clientY,
+                origX: pan.x,
+                origY: pan.y,
+              };
+            }}
+            onPointerMove={(e) => {
+              if (!draggingRef.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              setPan({
+                x: draggingRef.current.origX + (e.clientX - draggingRef.current.startX),
+                y: draggingRef.current.origY + (e.clientY - draggingRef.current.startY),
+              });
+            }}
+            onPointerUp={() => {
+              draggingRef.current = null;
+            }}
+            onLostPointerCapture={() => {
+              draggingRef.current = null;
+            }}
+            ref={paneRef}
+            className="cadence-dag-grid cd-roadmap-graph__viewport relative min-w-0 touch-none overflow-hidden cursor-grab active:cursor-grabbing"
+          >
+            {visibleIds.size === 0 && (
+              <p className="absolute inset-x-4 top-4 z-10 m-0 rounded-md border border-line bg-card p-4 text-caption text-ink-soft">
+                No skills match these filters.
+              </p>
+            )}
+            <div
+              style={{
+                width: canvasW,
+                height: canvasH,
+                transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                transformOrigin: "0 0",
+              }}
+              className="relative"
+            >
+              {/* Cubic Bezier Prerequisite Edges */}
+              <svg
+                width={canvasW}
+                height={canvasH}
+                className="pointer-events-none absolute inset-0"
+                aria-hidden="true"
+              >
+                <defs>
+                  <mask
+                    id="roadmap-card-knockout"
+                    maskUnits="userSpaceOnUse"
+                    width={canvasW}
+                    height={canvasH}
+                  >
+                    <rect width={canvasW} height={canvasH} fill="white" />
+                    {positioned
+                      .filter((p) => visibleIds.has(p.node.id) && !(tier0Collapsed && p.tier === 0))
+                      .map((p) => (
+                        <rect
+                          key={p.node.id}
+                          x={p.x}
+                          y={p.y}
+                          width={NODE_W}
+                          height={NODE_H}
+                          fill="black"
+                        />
+                      ))}
+                  </mask>
+                </defs>
+                <g mask="url(#roadmap-card-knockout)">
+                  {positioned.map((target) =>
+                    target.node.prerequisites.map((preId) => {
+                      const src = posById.get(preId);
+                      if (!src) return null;
+                      if (!visibleIds.has(src.node.id) || !visibleIds.has(target.node.id))
+                        return null;
+                      const x1 = src.x + NODE_W;
+                      const y1 = src.y + NODE_H / 2;
+                      const x2 = target.x;
+                      const y2 = target.y + NODE_H / 2;
+                      const cx = (x1 + x2) / 2;
+                      const inChain =
+                        focusChain !== null &&
+                        focusChain.has(src.node.id) &&
+                        focusChain.has(target.node.id);
+                      const dimmed = focusChain !== null && !inChain;
+
+                      return (
+                        <path
+                          key={`${src.node.id}->${target.node.id}`}
+                          d={`M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`}
+                          fill="none"
+                          stroke={inChain ? "var(--text-ink)" : "var(--dag-edge-idle)"}
+                          strokeWidth={inChain ? 1.5 : 1}
+                          opacity={dimmed ? 0.2 : 1}
+                          style={{
+                            transition:
+                              "opacity 150ms var(--ease-out), stroke 150ms var(--ease-out)",
+                          }}
+                        />
+                      );
+                    }),
+                  )}
+                </g>
+              </svg>
+
+              {/* Tier-0 Collapsed Vertical Pill (Delta 04) */}
+              {tier0Collapsed && (
+                <button
+                  type="button"
+                  onClick={() => setTier0Collapsed(false)}
+                  style={{ left: 24, top: 40, width: 48, height: 280 }}
+                  className="absolute flex items-center justify-center rounded-sm border border-action-deep bg-action-soft text-action-text cursor-pointer"
+                  title="Show tier 0"
+                >
+                  <span className="-rotate-90 whitespace-nowrap font-mono text-micro font-semibold">
+                    Tier 0 · foundations, mastered
+                  </span>
+                </button>
+              )}
+
+              {/* Topological skill nodes share the layout and mask geometry. */}
+              {positioned.map((p) => {
+                if (!visibleIds.has(p.node.id)) return null;
+                if (tier0Collapsed && p.tier === 0) return null;
+                const dimmed = focusChain !== null && !focusChain.has(p.node.id);
+                const isSelected = selectedId === p.node.id;
+                const leftBarColor =
+                  p.status.kind === "mastered"
+                    ? "var(--status-confirmed)"
+                    : p.status.kind === "fading"
+                      ? "var(--status-provisional)"
+                      : p.status.kind === "bottleneck"
+                        ? "var(--brand-fill)"
+                        : p.status.kind === "weak"
+                          ? "var(--status-weak)"
+                          : "transparent";
+
+                return (
                   <button
                     key={p.node.id}
                     type="button"
-                    onClick={() => setSelectedId(p.node.id)}
-                    className={`w-full rounded-sm border p-3 text-left cursor-pointer ${
-                      p.status.kind === "bottleneck"
-                        ? "border-action bg-action-soft"
-                        : "border-line bg-card"
+                    onClick={() => openNode(p)}
+                    onMouseEnter={() => setHoveredId(p.node.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    style={{
+                      left: p.x,
+                      top: p.y,
+                      width: NODE_W,
+                      height: NODE_H,
+                      opacity: dimmed ? 0.28 : p.planLocked ? 0.45 : p.locked ? 0.6 : 1,
+                    }}
+                    className={`absolute flex flex-col justify-between gap-1 overflow-hidden rounded-sm border px-2.5 py-2 text-left cursor-pointer shadow-lift-1 transition-colors ${
+                      p.status.kind === "bottleneck" || isSelected
+                        ? "border-action-deep bg-action-soft"
+                        : p.status.kind === "uncalibrated"
+                          ? "border-dashed border-line-strong bg-card"
+                          : "border-line bg-card hover:bg-sunk"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-caption font-semibold text-ink">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="truncate text-caption font-semibold leading-normal text-ink">
                         {p.node.name}
                       </span>
-                      <span className="font-mono text-micro tabular-nums text-ink-soft">
-                        {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : "Not started"}
+                      <span className="shrink-0 font-mono-tabular text-micro text-ink-soft">
+                        {p.locked ? (
+                          <Lock size={11} className="text-ink-muted" />
+                        ) : p.attempts > 0 ? (
+                          `${Math.round(p.pKnown * 100)}%`
+                        ) : (
+                          "0%"
+                        )}
                       </span>
                     </div>
-                    <div className="mt-2">
-                      <CardProgressBar
-                        valuePct={p.pKnown * 100}
-                        tone={
-                          p.status.kind === "mastered"
-                            ? "confirmed"
-                            : p.status.kind === "bottleneck"
-                              ? "brand"
-                              : p.status.kind === "fading"
-                                ? "provisional"
-                                : "neutral"
-                        }
-                        label={`${p.node.name} mastery`}
-                      />
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between text-micro text-ink-muted">
-                      <span>{p.status.label}</span>
-                      {p.status.kind === "bottleneck" && (
-                        <span className="font-mono font-semibold text-action-text">
-                          +{p.roiPct.toFixed(1)}% pass odds
-                        </span>
-                      )}
+                    <div className="space-y-1">
+                      <div className="h-0.5 w-full overflow-hidden bg-line">
+                        <div
+                          className="h-full"
+                          style={{
+                            width: `${Math.max(p.attempts > 0 ? 8 : 0, Math.round(p.pKnown * 100))}%`,
+                            backgroundColor:
+                              leftBarColor !== "transparent" ? leftBarColor : "var(--text-muted)",
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between font-mono-tabular text-micro uppercase text-ink-muted">
+                        <span>{p.node.domain === "core_cs" ? "CS" : p.node.domain}</span>
+                        <span>{p.status.label}</span>
+                      </div>
                     </div>
                   </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Legend and minimap rail */}
+          <aside
+            aria-label="Graph legend and overview"
+            className="hidden min-w-0 flex-col justify-between border-l border-line bg-ground p-3 lg:flex"
+          >
+            <div className="space-y-2">
+              <div className="type-micro border-b border-line pb-1.5">Legend</div>
+              <div className="space-y-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
+                {[
+                  { label: "Mastered", color: "var(--status-confirmed)" },
+                  { label: "Due", color: "var(--status-provisional)" },
+                  { label: "Gap", color: "var(--brand-fill)" },
+                  { label: "Weak", color: "var(--status-weak)" },
+                  { label: "Not started", color: "var(--border-strong)" },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center gap-2">
+                    <span
+                      className="inline-block h-1.5 w-1.5 shrink-0"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span>{item.label}</span>
+                  </div>
                 ))}
               </div>
-            </section>
-          );
-        })}
-      </div>
+            </div>
 
-      {/* The legend is outside the measured, clipped graph viewport. */}
-      <div className="cd-roadmap-graph">
-        <div
-          aria-label={`Skill graph, ${allNodes.length} skills`}
-          onWheel={(e) => {
-            if (e.ctrlKey || e.metaKey) {
-              e.preventDefault();
-              setZoom((z) =>
-                Math.min(1.6, Math.max(GRAPH_MIN_ZOOM, Number((z - e.deltaY * 0.001).toFixed(2)))),
-              );
-            } else {
-              setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }));
-            }
-          }}
-          onMouseDown={(e) => {
-            if ((e.target as HTMLElement).closest("button")) return;
-            draggingRef.current = {
-              startX: e.clientX,
-              startY: e.clientY,
-              origX: pan.x,
-              origY: pan.y,
-            };
-          }}
-          onMouseMove={(e) => {
-            if (!draggingRef.current) return;
-            setPan({
-              x: draggingRef.current.origX + (e.clientX - draggingRef.current.startX),
-              y: draggingRef.current.origY + (e.clientY - draggingRef.current.startY),
-            });
-          }}
-          onMouseUp={() => {
-            draggingRef.current = null;
-          }}
-          onMouseLeave={() => {
-            draggingRef.current = null;
-          }}
-          ref={paneRef}
-          className={`cadence-dag-grid cd-roadmap-graph__viewport relative min-w-0 overflow-hidden cursor-grab active:cursor-grabbing ${
-            mobileMode === "canvas" ? "block" : "hidden md:block"
-          }`}
-        >
-          <div
-            style={{
-              width: canvasW,
-              height: canvasH,
-              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
-              transformOrigin: "0 0",
-            }}
-            className="relative"
-          >
-            {/* Cubic Bezier Prerequisite Edges */}
-            <svg
-              width={canvasW}
-              height={canvasH}
-              className="pointer-events-none absolute inset-0"
-              aria-hidden="true"
-            >
-              <defs>
-                <mask id="roadmap-card-knockout" maskUnits="userSpaceOnUse" width={canvasW} height={canvasH}>
-                  <rect width={canvasW} height={canvasH} fill="white" />
-                  {positioned.filter((p) => visibleIds.has(p.node.id) && !(tier0Collapsed && p.tier === 0)).map((p) => (
-                    <rect key={p.node.id} x={p.x} y={p.y} width={NODE_W} height={NODE_H} fill="black" />
-                  ))}
-                </mask>
-              </defs>
-              <g mask="url(#roadmap-card-knockout)">
-              {positioned.map((target) =>
-                target.node.prerequisites.map((preId) => {
-                  const src = posById.get(preId);
-                  if (!src) return null;
-                  if (!visibleIds.has(src.node.id) || !visibleIds.has(target.node.id)) return null;
-                  const x1 = src.x + NODE_W;
-                  const y1 = src.y + NODE_H / 2;
-                  const x2 = target.x;
-                  const y2 = target.y + NODE_H / 2;
-                  const cx = (x1 + x2) / 2;
-                  const inChain =
-                    focusChain !== null &&
-                    focusChain.has(src.node.id) &&
-                    focusChain.has(target.node.id);
-                  const dimmed = focusChain !== null && !inChain;
-
-                  return (
-                    <path
-                      key={`${src.node.id}->${target.node.id}`}
-                      d={`M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`}
-                      fill="none"
-                      stroke={inChain ? "var(--text-ink)" : "var(--dag-edge-idle)"}
-                      strokeWidth={inChain ? 1.5 : 1}
-                      opacity={dimmed ? 0.2 : 1}
-                      style={{ transition: "opacity 150ms var(--ease-out), stroke 150ms var(--ease-out)" }}
-                    />
-                  );
-                }),
-              )}
-              </g>
-            </svg>
-
-            {/* Tier-0 Collapsed Vertical Pill (Delta 04) */}
-            {tier0Collapsed && (
-              <button
-                type="button"
-                onClick={() => setTier0Collapsed(false)}
-                style={{ left: 24, top: 40, width: 48, height: 280 }}
-                className="absolute flex items-center justify-center rounded-sm border border-action-deep bg-action-soft text-action-text cursor-pointer"
-                title="Show tier 0"
-              >
-                <span className="-rotate-90 whitespace-nowrap font-mono text-micro font-semibold">
-                  Tier 0 · foundations, mastered
-                </span>
-              </button>
-            )}
-
-            {/* Topological skill nodes share the layout and mask geometry. */}
-            {positioned.map((p) => {
-              if (!visibleIds.has(p.node.id)) return null;
-              if (tier0Collapsed && p.tier === 0) return null;
-              const dimmed = focusChain !== null && !focusChain.has(p.node.id);
-              const isSelected = selectedId === p.node.id;
-              const leftBarColor =
-                p.status.kind === "mastered"
-                  ? "var(--status-confirmed)"
-                  : p.status.kind === "fading"
-                    ? "var(--status-provisional)"
-                    : p.status.kind === "bottleneck"
-                      ? "var(--brand-fill)"
-                      : p.status.kind === "weak"
-                        ? "var(--status-weak)"
-                        : "transparent";
-
-              return (
-                <button
-                  key={p.node.id}
-                  type="button"
-                  onClick={() => {
-                    if (p.planLocked) {
-                      setLockedModal({
-                        open: true,
-                        nodeName: p.node.name,
-                        requiredTier: p.requiredTier === "elite" ? "elite" : "pro",
-                      });
-                      return;
-                    }
-                    setSelectedId(p.node.id);
-                  }}
-                  onMouseEnter={() => setHoveredId(p.node.id)}
-                  onMouseLeave={() => setHoveredId(null)}
-                  style={{
-                    left: p.x,
-                    top: p.y,
-                    width: NODE_W,
-                    height: NODE_H,
-                    opacity: dimmed ? 0.28 : p.planLocked ? 0.45 : p.locked ? 0.6 : 1,
-                  }}
-                  className={`absolute flex flex-col justify-between gap-1 overflow-hidden rounded-sm border px-2.5 py-2 text-left cursor-pointer shadow-lift-1 transition-colors ${
-                    p.status.kind === "bottleneck" || isSelected
-                      ? "border-action-deep bg-action-soft"
-                      : p.status.kind === "uncalibrated"
-                        ? "border-dashed border-line-strong bg-card"
-                        : "border-line bg-card hover:bg-sunk"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="truncate text-caption font-semibold leading-normal text-ink">
-                      {p.node.name}
-                    </span>
-                    <span className="shrink-0 font-mono-tabular text-micro text-ink-soft">
-                      {p.locked ? (
-                        <Lock size={11} className="text-ink-muted" />
-                      ) : p.attempts > 0 ? (
-                        `${Math.round(p.pKnown * 100)}%`
-                      ) : (
-                        "0%"
-                      )}
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="h-0.5 w-full overflow-hidden bg-line">
-                      <div
-                        className="h-full"
-                        style={{
-                          width: `${Math.max(p.attempts > 0 ? 8 : 0, Math.round(p.pKnown * 100))}%`,
-                          backgroundColor:
-                            leftBarColor !== "transparent" ? leftBarColor : "var(--text-muted)",
-                        }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between font-mono-tabular text-micro uppercase text-ink-muted">
-                      <span>{p.node.domain === "core_cs" ? "CS" : p.node.domain}</span>
-                      <span>{p.status.label}</span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-        </div>
-
-        {/* Legend and minimap rail */}
-        <aside
-          aria-label="Graph legend and overview"
-          className="hidden min-w-0 flex-col justify-between border-l border-line bg-ground p-3 lg:flex"
-        >
-          <div className="space-y-2">
-            <div className="type-micro border-b border-line pb-1.5">Legend</div>
-            <div className="space-y-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
-              {[
-                { label: "Mastered", color: "var(--status-confirmed)" },
-                { label: "Due", color: "var(--status-provisional)" },
-                { label: "Gap", color: "var(--brand-fill)" },
-                { label: "Weak", color: "var(--status-weak)" },
-                { label: "Not started", color: "var(--border-strong)" },
-              ].map((item) => (
-                <div key={item.label} className="flex items-center gap-2">
+            <div aria-hidden="true" className="border-t border-line pt-2">
+              <div className="type-micro text-micro mb-1.5">
+                {allNodes.length} skills · {Math.round(zoom * 100)}%
+              </div>
+              <div className="relative h-16.5 w-full overflow-hidden border border-line bg-sunk">
+                {positioned.map((p) => (
                   <span
-                    className="inline-block h-1.5 w-1.5 shrink-0"
-                    style={{ backgroundColor: item.color }}
+                    key={p.node.id}
+                    className="absolute"
+                    style={{
+                      left: `${(p.x / canvasW) * 100}%`,
+                      top: `${(p.y / canvasH) * 100}%`,
+                      width: 4,
+                      height: 3,
+                      backgroundColor:
+                        p.status.kind === "bottleneck"
+                          ? "var(--brand-fill)"
+                          : p.status.kind === "mastered"
+                            ? "var(--status-confirmed)"
+                            : "var(--border-strong)",
+                    }}
                   />
-                  <span>{item.label}</span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-
-          <div aria-hidden="true" className="border-t border-line pt-2">
-            <div className="type-micro text-micro mb-1.5">
-              {allNodes.length} skills · {Math.round(zoom * 100)}%
-            </div>
-            <div className="relative h-16.5 w-full overflow-hidden border border-line bg-sunk">
-              {positioned.map((p) => (
-                <span
-                  key={p.node.id}
-                  className="absolute"
-                  style={{
-                    left: `${(p.x / canvasW) * 100}%`,
-                    top: `${(p.y / canvasH) * 100}%`,
-                    width: 4,
-                    height: 3,
-                    backgroundColor:
-                      p.status.kind === "bottleneck"
-                        ? "var(--brand-fill)"
-                        : p.status.kind === "mastered"
-                          ? "var(--status-confirmed)"
-                          : "var(--border-strong)",
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        </aside>
-      </div>
+          </aside>
+        </div>
+      )}
 
       {/* 340px Right-Side Floating Inspector (C10) */}
       <Drawer
@@ -920,9 +972,7 @@ function RoadmapDagInner() {
                         onClick={() => setSelectedId(pid)}
                         className="flex w-full items-center justify-between rounded-sm border border-line bg-sunk px-3 py-2 text-left text-caption hover:border-line-strong cursor-pointer"
                       >
-                        <span className="truncate font-medium text-ink">
-                          {pNode.node.name}
-                        </span>
+                        <span className="truncate font-medium text-ink">{pNode.node.name}</span>
                         <span className="font-mono text-micro text-ink-muted">
                           {Math.round(pNode.pKnown * 100)}%
                         </span>
@@ -935,13 +985,9 @@ function RoadmapDagInner() {
 
             {/* Unlocks */}
             <div className="space-y-2">
-              <div className="type-micro text-ink-muted">
-                Unlocks ({unlockedBySelected.length})
-              </div>
+              <div className="type-micro text-ink-muted">Unlocks ({unlockedBySelected.length})</div>
               {unlockedBySelected.length === 0 ? (
-                <p className="m-0 text-caption text-ink-muted">
-                  Nothing sits above this one.
-                </p>
+                <p className="m-0 text-caption text-ink-muted">Nothing sits above this one.</p>
               ) : (
                 <div className="space-y-1.5">
                   {unlockedBySelected.map((child) => (
@@ -951,9 +997,7 @@ function RoadmapDagInner() {
                       onClick={() => setSelectedId(child.node.id)}
                       className="flex w-full items-center justify-between rounded-sm border border-line bg-sunk px-3 py-2 text-left text-caption hover:border-line-strong cursor-pointer"
                     >
-                      <span className="truncate font-medium text-ink">
-                        {child.node.name}
-                      </span>
+                      <span className="truncate font-medium text-ink">{child.node.name}</span>
                       <span className="font-mono text-micro text-ink-muted">
                         Tier {child.tier + 1}
                       </span>
@@ -980,9 +1024,7 @@ function RoadmapDagInner() {
                       className="flex items-start justify-between gap-2 rounded-sm border border-line bg-sunk px-3 py-2 no-underline hover:border-line-strong transition-colors"
                     >
                       <div className="min-w-0">
-                        <div className="text-caption font-semibold text-ink">
-                          {src.authority}
-                        </div>
+                        <div className="text-caption font-semibold text-ink">{src.authority}</div>
                         <div className="text-micro text-ink-soft">
                           {src.citation} · {src.minutes}m
                         </div>
