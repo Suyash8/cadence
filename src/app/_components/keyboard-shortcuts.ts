@@ -19,22 +19,36 @@ const ROUTE_SHORTCUTS: Record<string, string> = {
   "6": "/settings",
 };
 
-const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+const IGNORED_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A", "SUMMARY"]);
+const IGNORED_ANCESTOR_SELECTORS = [
+  ".cm-editor",
+  "dialog[open]",
+  "[role='button']",
+  "[role='tab']",
+  "[role='link']",
+  "[role='menuitem']",
+  "[role='checkbox']",
+  "[role='radio']",
+] as const;
 
 /**
  * Ensures keyboard shortcuts (`1`-`6`, `/`, `Space`, `T`) never fire while typing in
- * inputs, textareas, contenteditable elements, or CodeMirror 6 editors (§6).
+ * inputs, textareas, contenteditable elements, CodeMirror 6 editors, native interactive
+ * controls, or open modal dialogs (§6).
  */
 export function shouldIgnoreShortcutTarget(target: ShortcutTargetLike | null): boolean {
   if (!target) return false;
   const tag = (target.tagName ?? "").toUpperCase();
-  if (EDITABLE_TAGS.has(tag)) {
+  if (IGNORED_TAGS.has(tag)) {
     return true;
   }
   if (target.isContentEditable) {
     return true;
   }
-  if (typeof target.closest === "function" && target.closest(".cm-editor") !== null) {
+  if (
+    typeof target.closest === "function" &&
+    IGNORED_ANCESTOR_SELECTORS.some((selector) => target.closest!(selector) !== null)
+  ) {
     return true;
   }
   return false;

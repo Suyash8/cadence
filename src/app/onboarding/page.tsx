@@ -120,6 +120,8 @@ export default function OnboardingPage() {
         if (diagRes.data.stepType === "coding_probe") {
           setSourceCode(diagRes.data.probe.starter_templates[authRes.data.profile.target_language]);
         }
+      } else {
+        setError(diagRes.error ?? "Failed to load diagnostic step.");
       }
     })();
     return () => {
@@ -467,6 +469,7 @@ export default function OnboardingPage() {
             </div>
 
             <PhaseTimer
+              key={step.probe.id}
               itemId={step.probe.id}
               onSessionUpdate={(sess, totalMs) => {
                 setTimerSession(sess);
@@ -525,28 +528,42 @@ export default function OnboardingPage() {
               )}
             </div>
           </section>
+        ) : step.stepType === "cooldown" ? (
+          <section className="cadence-card p-5 space-y-4">
+            <h2 className="text-base font-semibold m-0">Diagnostic Retest Cooldown Active</h2>
+            <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
+              Diagnostic retests are spaced by 14 days to prevent practice-effect inflation. Next
+              eligible retest:{" "}
+              <span className="font-mono-tabular" style={{ color: "var(--text-ink)" }}>
+                {new Date(step.nextAllowedAtMs).toLocaleString()}
+              </span>{" "}
+              ({Math.ceil(step.cooldownRemainingMs / 86_400_000)} day(s) remaining).
+            </p>
+            <div>
+              <a
+                href="/today"
+                className="inline-block px-4 py-2 text-xs font-semibold rounded no-underline"
+                style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
+              >
+                Return to Today
+              </a>
+            </div>
+          </section>
         ) : (
           <section className="cadence-card p-5 space-y-4">
-            <h2 className="text-base font-semibold m-0">
-              {step.stepType === "cooldown"
-                ? "Diagnostic Retest Cooldown Active"
-                : "Ready to Synthesize Day 1 Roadmap"}
-            </h2>
-            {step.stepType === "ready_to_synthesize" && (
-              <div
-                className="text-xs font-mono-tabular space-y-1"
-                style={{ color: "var(--text-muted)" }}
-              >
-                {Object.entries(step.domainEstimates).map(([dom, est]) =>
-                  est ? (
-                    <div key={dom}>
-                      {dom}: theta={est.theta.toFixed(2)}, SE={est.se.toFixed(2)} ({est.count}{" "}
-                      items)
-                    </div>
-                  ) : null,
-                )}
-              </div>
-            )}
+            <h2 className="text-base font-semibold m-0">Ready to Synthesize Day 1 Roadmap</h2>
+            <div
+              className="text-xs font-mono-tabular space-y-1"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {Object.entries(step.domainEstimates).map(([dom, est]) =>
+                est ? (
+                  <div key={dom}>
+                    {dom}: theta={est.theta.toFixed(2)}, SE={est.se.toFixed(2)} ({est.count} items)
+                  </div>
+                ) : null,
+              )}
+            </div>
 
             <div
               className="border-t pt-4 space-y-2"

@@ -1,32 +1,51 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { defaultHighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { python } from "@codemirror/lang-python";
-import { cpp } from "@codemirror/lang-cpp";
-import { java } from "@codemirror/lang-java";
-import { go } from "@codemirror/lang-go";
-import { sql } from "@codemirror/lang-sql";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { tags as t } from "@lezer/highlight";
 
 export type EditorLanguage = "python" | "cpp" | "java" | "go" | "sql";
 
-function getLanguageExtension(lang: EditorLanguage) {
+async function loadLanguageExtension(lang: EditorLanguage): Promise<Extension> {
   switch (lang) {
-    case "cpp":
+    case "cpp": {
+      const { cpp } = await import("@codemirror/lang-cpp");
       return cpp();
-    case "java":
+    }
+    case "java": {
+      const { java } = await import("@codemirror/lang-java");
       return java();
-    case "go":
+    }
+    case "go": {
+      const { go } = await import("@codemirror/lang-go");
       return go();
-    case "sql":
+    }
+    case "sql": {
+      const { sql } = await import("@codemirror/lang-sql");
       return sql();
-    default:
+    }
+    default: {
+      const { python } = await import("@codemirror/lang-python");
       return python();
+    }
   }
 }
+
+const cadenceHighlightStyle = HighlightStyle.define([
+  { tag: [t.keyword, t.controlKeyword, t.operatorKeyword], color: "var(--syn-keyword)" },
+  { tag: [t.string, t.special(t.string), t.regexp], color: "var(--syn-string)" },
+  { tag: [t.number, t.bool, t.null, t.atom], color: "var(--syn-number)" },
+  {
+    tag: [t.comment, t.lineComment, t.blockComment],
+    color: "var(--syn-comment)",
+    fontStyle: "italic",
+  },
+  { tag: [t.typeName, t.className, t.namespace], color: "var(--syn-type)" },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "var(--syn-fn)" },
+]);
 
 const cadenceEditorTheme = EditorView.theme({
   "&": {
@@ -68,8 +87,11 @@ export function CodeEditor({
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const langCompartmentRef = useRef(new Compartment());
+  const ariaCompartmentRef = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   const valueRef = useRef(value);
+  const ariaLabelRef = useRef(ariaLabel);
+  const minHeightRef = useRef(minHeight);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -89,11 +111,13 @@ export function CodeEditor({
         lineNumbers(),
         history(),
         keymap.of([...defaultKeymap, ...historyKeymap]),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-        langCompartmentRef.current.of(getLanguageExtension(language)),
+        syntaxHighlighting(cadenceHighlightStyle),
+        langCompartmentRef.current.of([]),
         cadenceEditorTheme,
-        EditorView.theme({ ".cm-content": { minHeight: `${minHeight}px` } }),
-        EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
+        EditorView.theme({ ".cm-content": { minHeight: `${minHeightRef.current}px` } }),
+        ariaCompartmentRef.current.of(
+          EditorView.contentAttributes.of({ "aria-label": ariaLabelRef.current }),
+        ),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             onChangeRef.current(update.state.doc.toString());
@@ -109,16 +133,33 @@ export function CodeEditor({
       view.destroy();
       viewRef.current = null;
     };
-    // Initial mount sets up CodeMirror; subsequent language/value changes run via effects below
   }, []);
 
   useEffect(() => {
+    let active = true;
+    void loadLanguageExtension(language).then((ext) => {
+      if (!active) return;
+      const view = viewRef.current;
+      if (!view) return;
+      view.dispatch({
+        effects: langCompartmentRef.current.reconfigure(ext),
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [language]);
+
+  useEffect(() => {
+    ariaLabelRef.current = ariaLabel;
     const view = viewRef.current;
     if (!view) return;
     view.dispatch({
-      effects: langCompartmentRef.current.reconfigure(getLanguageExtension(language)),
+      effects: ariaCompartmentRef.current.reconfigure(
+        EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
+      ),
     });
-  }, [language]);
+  }, [ariaLabel]);
 
   useEffect(() => {
     const view = viewRef.current;
