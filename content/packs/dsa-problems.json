@@ -13625,6 +13625,299 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.nested-loop-ops",
+      "platform": "cadence",
+      "slug": "nested-loop-ops",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.big_o_complexity",
+      "title": "Operation Count of a Nested Loop",
+      "subskills": ["found.big_o_complexity"],
+      "archetype": "loop_counting",
+      "difficulty_elo": 1050,
+      "par_minutes": 12,
+      "tags": ["big_o", "counting", "loops"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A loop runs `for i in range(n): for j in range(i + 1, n): work()`. Return how many times `work()` runs for a given `n`, which is the exact operation count behind the O(n^2) bound.\n\n### Examples\n- **Input:** `n = 4` -> **Output:** `6`\n- **Input:** `n = 1` -> **Output:** `0`\n- **Input:** `n = 0` -> **Output:** `0`\n\n### Constraints\n- `0 <= n <= 10^9`\n- The answer is `n * (n - 1) / 2`, so it must be computed, not looped: a loop over 10^9 will not finish.\n- The result fits in a 64-bit integer for the given bound.\n\n### Edge cases to handle\n- `n = 0` and `n = 1` both run no iterations.\n- The inner loop starts at `i + 1`, so the count is pairs, not ordered pairs.\n- A loop-based solution times out at large `n`, so use the closed form.\n- The closed form must use integer division, or an odd product loses a count.",
+      "starter_code": {
+        "python": "def count_ops(n: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    long long countOps(long long n) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public long countOps(long n) {\n        return 0L;\n    }\n}\n",
+        "go": "package main\n\nfunc countOps(n int64) int64 {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "count_ops",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [4],
+          "input": "4",
+          "expected": 6,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [1],
+          "input": "1",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [0],
+          "input": "0",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [2],
+          "input": "2",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [5],
+          "input": "5",
+          "expected": 10,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [10],
+          "input": "10",
+          "expected": 45,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [1000000000],
+          "input": "1000000000",
+          "expected": 499999999500000000,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [3],
+          "input": "3",
+          "expected": 3,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.spiral-order",
+      "platform": "cadence",
+      "slug": "spiral-order",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.arrays_memory",
+      "title": "Spiral Order of a Matrix",
+      "subskills": ["found.arrays_memory"],
+      "archetype": "index_bounds",
+      "difficulty_elo": 1300,
+      "par_minutes": 22,
+      "tags": ["matrix", "indexing", "bounds"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a matrix, return its values in spiral order: the top row left to right, the right column top to bottom, the bottom row right to left, the left column bottom to top, then inward. The matrix may be empty or non-square.\n\n### Examples\n- **Input:** `[[1,2,3],[4,5,6],[7,8,9]]` -> **Output:** `[1,2,3,6,9,8,7,4,5]`\n- **Input:** `[[1,2,3,4]]` -> **Output:** `[1,2,3,4]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= rows, cols <= 100`\n- Values fit in a 32-bit integer.\n- Each cell must be visited exactly once, so the four boundaries must be updated after each side.\n\n### Edge cases to handle\n- An empty matrix returns an empty list.\n- A single row or column must not be traversed twice when the bounds cross.\n- A matrix with one element returns that element.\n- After the top and right passes, the bottom and left passes must check that bounds have not crossed.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef spiral_order(matrix: List[List[int]]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> spiralOrder(std::vector<std::vector<int>> matrix) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<Integer> spiralOrder(int[][] matrix) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc spiralOrder(matrix [][]int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "spiral_order",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [1, 2, 3],
+              [4, 5, 6],
+              [7, 8, 9]
+            ]
+          ],
+          "input": "[[1,2,3],[4,5,6],[7,8,9]]",
+          "expected": [1, 2, 3, 6, 9, 8, 7, 4, 5],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[[1, 2, 3, 4]]],
+          "input": "[[1,2,3,4]]",
+          "expected": [1, 2, 3, 4],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[[1], [2], [3]]],
+          "input": "[[1],[2],[3]]",
+          "expected": [1, 2, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[[1]]],
+          "input": "[[1]]",
+          "expected": [1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              [1, 2],
+              [3, 4]
+            ]
+          ],
+          "input": "[[1,2],[3,4]]",
+          "expected": [1, 2, 4, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              [1, 2, 3],
+              [4, 5, 6]
+            ]
+          ],
+          "input": "[[1,2,3],[4,5,6]]",
+          "expected": [1, 2, 3, 6, 5, 4],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [1, 2],
+              [3, 4],
+              [5, 6]
+            ]
+          ],
+          "input": "[[1,2],[3,4],[5,6]]",
+          "expected": [1, 2, 4, 6, 5, 3],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.char-frequency",
+      "platform": "cadence",
+      "slug": "char-frequency",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.strings_utf8",
+      "title": "Character Frequency Table",
+      "subskills": ["found.strings_utf8"],
+      "archetype": "frequency_count",
+      "difficulty_elo": 1000,
+      "par_minutes": 12,
+      "tags": ["string", "counting", "sorting"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a lower-case string, return its character frequencies as a list of `[character, count]` pairs sorted by count descending and then by character ascending. Characters that do not appear are omitted.\n\n### Examples\n- **Input:** `\"aabbbc\"` -> **Output:** `[[\"b\",3],[\"a\",2],[\"c\",1]]`\n- **Input:** `\"z\"` -> **Output:** `[[\"z\",1]]`\n- **Input:** `\"\"` -> **Output:** `[]`\n\n### Constraints\n- `0 <= s.length <= 10^5`\n- Lower-case letters only, so a 26-slot array is enough.\n- The tie break must be deterministic, or the order is unspecified.\n\n### Edge cases to handle\n- An empty string has no characters and returns an empty list.\n- All characters distinct means every count is 1 and the order is alphabetical.\n- A single character repeated returns one pair.\n- Ties must sort by character ascending, not by first appearance.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef char_counts(s: str) -> List[List]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::pair<char,int>> charCounts(std::string s) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<Object[]> charCounts(String s) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc charCounts(s string) [][]any {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "char_counts",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["aabbbc"],
+          "input": "aabbbc",
+          "expected": [
+            ["b", 3],
+            ["a", 2],
+            ["c", 1]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": ["z"],
+          "input": "z",
+          "expected": [["z", 1]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [""],
+          "input": "(empty)",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": ["ba"],
+          "input": "ba",
+          "expected": [
+            ["a", 1],
+            ["b", 1]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": ["aaa"],
+          "input": "aaa",
+          "expected": [["a", 3]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": ["abab"],
+          "input": "abab",
+          "expected": [
+            ["a", 2],
+            ["b", 2]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["ccbbaa"],
+          "input": "ccbbaa",
+          "expected": [
+            ["a", 2],
+            ["b", 2],
+            ["c", 2]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["zyxw"],
+          "input": "zyxw",
+          "expected": [
+            ["w", 1],
+            ["x", 1],
+            ["y", 1],
+            ["z", 1]
+          ],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
