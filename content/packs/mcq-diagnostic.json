@@ -5067,6 +5067,94 @@
       "median_response_time_ms": 45000,
       "verified_at": "2026-12-22T21:00:00Z",
       "source": "cadence-original"
+    },
+    {
+      "id": "mcq.lca2.01",
+      "domain": "dsa",
+      "subskill_id": "staff.heavy_light_lca",
+      "question": "Why must both nodes be lifted by the same power before the final loop in LCA?",
+      "options": [
+        "So they are at equal depth, which is the precondition for lifting them together",
+        "To reduce the table size",
+        "To avoid recursion",
+        "Because the root must be skipped"
+      ],
+      "correct_index": 0,
+      "rationale": "Lifting together only works when both are equidistant from the root; otherwise one overshoots the ancestor.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dinic2.01",
+      "domain": "dsa",
+      "subskill_id": "staff.network_flow_dinic",
+      "question": "A Dinic phase builds a level graph. What does each DFS do?",
+      "options": [
+        "Pushes flow only along edges that go one level deeper",
+        "Scans every edge once",
+        "Ignores capacities",
+        "Reverses all edges"
+      ],
+      "correct_index": 0,
+      "rationale": "Restricting to level+1 edges means every augmenting path in the phase has the same length, which bounds the phase count.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sos2.01",
+      "domain": "dsa",
+      "subskill_id": "staff.bitmask_sos_dp",
+      "question": "Why does sum-over-subsets update the array in place, one bit at a time?",
+      "options": [
+        "Each pass reads the value for the mask with that bit cleared, which must be from before the pass",
+        "It saves memory",
+        "It sorts the masks",
+        "It avoids overflow"
+      ],
+      "correct_index": 0,
+      "rationale": "The in-place order guarantees the read value already contains the sums over the other bits but not this one.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.9,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.obs2.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.observability_otel",
+      "question": "What is tail sampling?",
+      "options": [
+        "Deciding to keep a trace after it finishes, so slow and failed traces can be kept",
+        "Sampling the first span",
+        "Dropping the last span",
+        "Sampling by request size"
+      ],
+      "correct_index": 0,
+      "rationale": "The decision uses the whole trace, which head sampling cannot do because the outcome is unknown at the start.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
     }
   ]
 }
