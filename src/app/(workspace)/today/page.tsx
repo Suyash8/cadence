@@ -441,8 +441,8 @@ function TodayStudioInner() {
   const [itemContent, setItemContent] = useState<Record<string, CatalogItemContent>>({});
   useEffect(() => {
     if (!selectedItemId) return;
-    const base = catalogItemMap.get(selectedItemId);
-    if (!base || base.domain !== "dsa") return;
+    const isCard = catalog?.coreCsCards.some((c) => c.id === selectedItemId);
+    if (!isCard && catalogItemMap.get(selectedItemId)?.domain !== "dsa") return;
     if (itemContent[selectedItemId]) return;
     let alive = true;
     void fetchItemContent(selectedItemId).then((content) => {
@@ -453,7 +453,7 @@ function TodayStudioInner() {
     return () => {
       alive = false;
     };
-  }, [catalogItemMap, fetchItemContent, itemContent, selectedItemId]);
+  }, [catalog?.coreCsCards, catalogItemMap, fetchItemContent, itemContent, selectedItemId]);
 
   const activeCatalogItem = useMemo(() => {
     if (!selectedItemId) return undefined;
@@ -468,11 +468,18 @@ function TodayStudioInner() {
     !activeCatalogItem ||
     activeCatalogItem.domain !== "dsa" ||
     Boolean(selectedItemId && itemContent[selectedItemId]);
-  const activeCoreCsCard = useMemo(
-    () =>
-      selectedItemId ? (catalog?.coreCsCards.find((c) => c.id === selectedItemId) ?? null) : null,
-    [catalog?.coreCsCards, selectedItemId],
-  );
+  const activeCoreCsCard = useMemo(() => {
+    const card = selectedItemId
+      ? catalog?.coreCsCards.find((c) => c.id === selectedItemId)
+      : undefined;
+    if (!card) return null;
+    const extra = itemContent[card.id];
+    return {
+      ...card,
+      answer: extra?.answer ?? "Loading the model answer…",
+      key_points: extra?.key_points ?? [],
+    };
+  }, [catalog?.coreCsCards, itemContent, selectedItemId]);
   const activeSqlDrill = useMemo(
     () =>
       selectedItemId ? (catalog?.sqlDrills.find((d) => d.id === selectedItemId) ?? null) : null,

@@ -94,7 +94,7 @@ describe("catalog index and per-item content", () => {
 
         // Core CS cards keep their answer: the review loop reveals it without a round trip.
         expect(body.coreCsCards.length).toBeGreaterThan(0);
-        expect(body.coreCsCards[0]).toHaveProperty("answer");
+        expect(body.coreCsCards[0]).not.toHaveProperty("answer");
 
         // An unlocked problem's content comes back from the item route, public cases only.
         const unlockedDsaId = body.items.find(

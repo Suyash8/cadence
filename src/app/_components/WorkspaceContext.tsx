@@ -137,6 +137,9 @@ export interface CatalogItemContent {
   starter_code?: Record<string, string>;
   judge_spec?: CatalogItemDto["judge_spec"];
   test_cases?: CatalogItemDto["test_cases"];
+  /** Recall cards only. */
+  answer?: string;
+  key_points?: string[];
 }
 
 // One map for the whole session: selecting back and forth must not refetch a statement.
@@ -160,8 +163,9 @@ export interface CoreCsCardDto {
   language: "any" | "python" | "cpp" | "java" | "go";
   difficulty_elo: number;
   prompt: string;
-  answer: string;
-  key_points: string[];
+  /** Absent from the index; see CatalogItemContent. */
+  answer?: string;
+  key_points?: string[];
   tags: string[];
   verified_at: string | null;
   source: string;

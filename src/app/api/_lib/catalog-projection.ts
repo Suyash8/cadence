@@ -89,6 +89,13 @@ export function projectSqlDrills(
     });
 }
 
+function withoutAnswer<T extends { answer?: unknown; key_points?: unknown }>(card: T) {
+  const slim: Partial<T> = { ...card };
+  delete slim.answer;
+  delete slim.key_points;
+  return slim;
+}
+
 export function projectCoreCsCards(
   catalog: ContentCatalogPort,
   userCards: ReadonlyArray<{
@@ -102,11 +109,10 @@ export function projectCoreCsCards(
   return [
     ...catalog.coreCsCards
       .filter((c) => !flaggedIds.includes(c.id))
-      .map((c) => ({
-        ...c,
-        // P1-1: Always include real model answer and rubric checkpoints on Starter so
-        // learners can verify recall honestly; gate volume/extras instead of withholding
-        // the answer key.
+      .map((card) => ({
+        ...withoutAnswer(card),
+        // The answer and checkpoints come from /api/content/item, on every tier: they were
+        // most of the catalog's weight and only the open card shows them.
         locked: false,
         requiredTier: null,
       })),
@@ -116,8 +122,6 @@ export function projectCoreCsCards(
       language: "any" as const,
       difficulty_elo: 1400,
       prompt: c.prompt,
-      answer: c.answer,
-      key_points: [] as string[],
       tags: ["user-bridge"],
       verified_at: null,
       source: "prompt-bridge",
