@@ -109,12 +109,21 @@ export function createEmptyCard(itemId: string, subskills: string[], nowMs: numb
   };
 }
 
+export function assertFsrsRating(rating: number): asserts rating is FsrsRating {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 4) {
+    throw new RangeError(`FSRS rating must be an integer in [1, 4], received ${rating}.`);
+  }
+}
+
 export function reviewCard(
   card: FsrsCardState,
   rating: FsrsRating,
   nowMs: number,
   requestRetention: number = FSRS_CONSTANTS.REQUEST_RETENTION,
 ): FsrsCardState {
+  // The weights array is indexed by rating; an out-of-range grade silently reads a neighbouring
+  // weight and produces a card that looks healthy but is not.
+  assertFsrsRating(rating);
   const elapsedDays =
     card.state === "New" || card.last_review_ms === null
       ? 0

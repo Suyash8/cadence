@@ -23,6 +23,9 @@ import type {
   UserProfileRecord,
 } from "./ports/repositories";
 
+/** Event types the engine state is rebuilt from. */
+const RECONSTRUCTION_EVENT_TYPES = ["attempt", "leetcode_sync_ac"] as const;
+
 function createDefaultSkill(id: string): SubSkillState {
   return {
     id,
@@ -170,10 +173,20 @@ export async function loadUserEngineStateTx(
   userId: string,
   repos: TxRepositories,
   dag: SkillDag,
-  options: { includeDecisions?: boolean; includeEvents?: boolean } = {},
+  options: {
+    includeDecisions?: boolean;
+    includeEvents?: boolean;
+    /**
+     * Load the attempt events even when the generic event tail is skipped. The recent-failures
+     * list on the Today surface is derived from them, so a read that omits them reports no
+     * failures at all however many misses the learner just logged.
+     */
+    includeAttemptEvents?: boolean;
+  } = {},
 ): Promise<{ profile: UserProfileRecord; state: EngineState }> {
   const includeDecisions = options.includeDecisions ?? true;
   const includeEvents = options.includeEvents ?? true;
+  const includeAttemptEvents = options.includeAttemptEvents ?? includeEvents;
   const profile = await repos.userData.getProfile(userId);
   if (!profile) {
     throw new Error(`User "${userId}" not found.`);
@@ -185,7 +198,11 @@ export async function loadUserEngineStateTx(
     repos.snapshot.getSnapshot(userId),
     includeDecisions ? repos.decisions.listDecisions(userId, 200) : Promise.resolve([]),
     repos.bridge.listRequests(userId),
-    includeEvents ? repos.telemetry.listRecentEvents(userId, 200) : Promise.resolve([]),
+    // Reconstructing attempts and seen items needs attempt events only. Reading the generic tail
+    // pulled plan_build payloads that embed the whole item catalog (~165 KB each).
+    includeEvents || includeAttemptEvents
+      ? repos.telemetry.listRecentEventsOfTypes(userId, RECONSTRUCTION_EVENT_TYPES, 200)
+      : Promise.resolve([]),
   ]);
 
   const state = reconstructEngineStateFromRepos({

@@ -3,6 +3,7 @@ export * from "./ports/repositories";
 export * from "./state-helpers";
 export * from "./use-cases/close-day-rebalance";
 export * from "./use-cases/compile-bridge-prompt";
+export * from "./use-cases/ensure-today-plan";
 export * from "./use-cases/import-content-bundle";
 export * from "./use-cases/log-attempt";
 export * from "./use-cases/pull-forward";

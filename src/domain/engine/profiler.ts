@@ -85,9 +85,12 @@ export function wilsonInterval(successes: number, total: number, z: number): Wil
   const denom = 1 + z2 / total;
   const center = (p + z2 / (2 * total)) / denom;
   const half = (z * Math.sqrt((p * (1 - p)) / total + z2 / (4 * total * total))) / denom;
+  // The Wilson interval always contains the point estimate. At p = 0 or 1 the arithmetic leaves a
+  // residue around 1e-19, which would put the bound on the wrong side of the estimate and read as
+  // "the interval excludes the observed rate". Pin both ends to p.
   return {
-    lower: clamp(center - half, 0, 1),
-    upper: clamp(center + half, 0, 1),
+    lower: clamp(Math.min(center - half, p), 0, 1),
+    upper: clamp(Math.max(center + half, p), 0, 1),
     rate: p,
   };
 }
