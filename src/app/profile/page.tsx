@@ -129,12 +129,7 @@ const AXIS_DEFINITIONS = [
 ] as const;
 
 type SkillSortKey =
-  | "id"
-  | "elo_desc"
-  | "elo_asc"
-  | "sigma_desc"
-  | "mastery_asc"
-  | "retrievability_asc";
+  "id" | "elo_desc" | "elo_asc" | "sigma_desc" | "mastery_asc" | "retrievability_asc";
 
 function statusColor(state: string): string {
   switch (state) {
@@ -661,7 +656,8 @@ export default function ProfilePage() {
                               className="text-[11px] font-mono-tabular"
                               style={{ color: "var(--text-muted)" }}
                             >
-                              Raw {metric.raw !== null ? metric.raw.toFixed(1) : "—"}% · n={metric.n}
+                              Raw {metric.raw !== null ? metric.raw.toFixed(1) : "—"}% · n=
+                              {metric.n}
                             </div>
                           </>
                         ) : (
@@ -776,8 +772,8 @@ export default function ProfilePage() {
 
                   {data.cognitiveProfile.what_works.length === 0 ? (
                     <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                      No separated tactic arms yet. Findings appear once two tactic arms each have
-                      n &gt;= 10 attempts with non-overlapping Wilson 80% confidence intervals.
+                      No separated tactic arms yet. Findings appear once two tactic arms each have n
+                      &gt;= 10 attempts with non-overlapping Wilson 80% confidence intervals.
                     </p>
                   ) : (
                     <ul className="space-y-2 list-none m-0 p-0 text-xs">
@@ -796,8 +792,8 @@ export default function ProfilePage() {
                           <div className="font-mono-tabular" style={{ color: "var(--text-muted)" }}>
                             {finding.better_arm}: {(finding.better_interval.rate * 100).toFixed(0)}%
                             [80% CI {(finding.better_interval.lower * 100).toFixed(0)}%–
-                            {(finding.better_interval.upper * 100).toFixed(0)}%, n={finding.better_n}
-                            ] vs {finding.baseline_arm}:{" "}
+                            {(finding.better_interval.upper * 100).toFixed(0)}%, n=
+                            {finding.better_n}] vs {finding.baseline_arm}:{" "}
                             {(finding.baseline_interval.rate * 100).toFixed(0)}% [80% CI{" "}
                             {(finding.baseline_interval.lower * 100).toFixed(0)}%–
                             {(finding.baseline_interval.upper * 100).toFixed(0)}%, n=
@@ -925,11 +921,7 @@ export default function ProfilePage() {
                       onChange={(e) =>
                         setStateFilter(
                           e.target.value as
-                            | "all"
-                            | "CONFIRMED"
-                            | "PROVISIONAL"
-                            | "DECAYING"
-                            | "UNVERIFIED",
+                            "all" | "CONFIRMED" | "PROVISIONAL" | "DECAYING" | "UNVERIFIED",
                         )
                       }
                       className="px-2 py-1 rounded border"
@@ -1015,10 +1007,7 @@ export default function ProfilePage() {
                             <th scope="row" className="py-1.5 px-2.5 font-normal">
                               <div className="font-mono-tabular font-medium">{sk.id}</div>
                               {meta && (
-                                <div
-                                  className="text-[11px]"
-                                  style={{ color: "var(--text-muted)" }}
-                                >
+                                <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
                                   {meta.name}
                                 </div>
                               )}

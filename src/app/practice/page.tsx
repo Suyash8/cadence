@@ -413,13 +413,22 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
 
         {practice && (
           <div className="flex flex-wrap gap-2 text-xs font-mono-tabular">
-            <span className="px-2 py-1 rounded border" style={{ borderColor: "var(--border-subtle)" }}>
+            <span
+              className="px-2 py-1 rounded border"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
               Due Recall: {practice.stats.dueCount}
             </span>
-            <span className="px-2 py-1 rounded border" style={{ borderColor: "var(--border-subtle)" }}>
+            <span
+              className="px-2 py-1 rounded border"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
               Mistakes: {practice.stats.mistakeCount}
             </span>
-            <span className="px-2 py-1 rounded border" style={{ borderColor: "var(--border-subtle)" }}>
+            <span
+              className="px-2 py-1 rounded border"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
               Reviewed Cards: {practice.stats.reviewedCount}
             </span>
           </div>
@@ -560,7 +569,10 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
                       }}
                     />
                   ) : (
-                    <div className="cadence-card p-4 text-xs" style={{ color: "var(--text-muted)" }}>
+                    <div
+                      className="cadence-card p-4 text-xs"
+                      style={{ color: "var(--text-muted)" }}
+                    >
                       No SQL drills match the current filter.
                     </div>
                   )}
@@ -664,8 +676,8 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
                             >
                               {activeRecallCard.subskills.join(", ")} · S=
                               {activeRecallCard.stability.toFixed(1)}d · D=
-                              {activeRecallCard.difficulty.toFixed(1)} · reps={activeRecallCard.reps}{" "}
-                              · lapses={activeRecallCard.lapses}
+                              {activeRecallCard.difficulty.toFixed(1)} · reps=
+                              {activeRecallCard.reps} · lapses={activeRecallCard.lapses}
                             </div>
                           </div>
                           <span
@@ -946,11 +958,7 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
                               {m.failure_tags.length > 0 ? m.failure_tags.join(", ") : "—"}
                             </td>
                             <td className="py-1.5 px-2.5 font-mono-tabular">
-                              {m.pattern_correct === null
-                                ? "—"
-                                : m.pattern_correct
-                                  ? "YES"
-                                  : "NO"}
+                              {m.pattern_correct === null ? "—" : m.pattern_correct ? "YES" : "NO"}
                             </td>
                           </tr>
                         ))}
@@ -1032,7 +1040,10 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
                               borderColor: active ? "var(--accent-text)" : "var(--border-subtle)",
                             }}
                           >
-                            <div className="font-mono-tabular text-[11px]" style={{ color: "var(--text-muted)" }}>
+                            <div
+                              className="font-mono-tabular text-[11px]"
+                              style={{ color: "var(--text-muted)" }}
+                            >
                               {c.subskill_id} · {c.language} · Elo {c.difficulty_elo}
                             </div>
                             <div className="mt-0.5">{c.prompt.slice(0, 96)}</div>
@@ -1056,7 +1067,10 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
                             void flagCatalogItem(activeCsCard.id, "Flagged from Core CS card study")
                           }
                           className="px-2 py-1 rounded border cursor-pointer"
-                          style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
+                          style={{
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-muted)",
+                          }}
                         >
                           Flag Item
                         </button>
@@ -1095,7 +1109,10 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
                         </div>
                       )}
 
-                      <div className="flex flex-wrap gap-2 text-xs pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                      <div
+                        className="flex flex-wrap gap-2 text-xs pt-2 border-t"
+                        style={{ borderColor: "var(--border-subtle)" }}
+                      >
                         <button
                           type="button"
                           disabled={busyCs}
@@ -1135,7 +1152,10 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
                       </div>
                     </div>
                   ) : (
-                    <div className="cadence-card p-4 text-xs" style={{ color: "var(--text-muted)" }}>
+                    <div
+                      className="cadence-card p-4 text-xs"
+                      style={{ color: "var(--text-muted)" }}
+                    >
                       No Core CS cards match this filter.
                     </div>
                   )}

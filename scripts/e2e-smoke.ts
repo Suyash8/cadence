@@ -175,10 +175,9 @@ async function main(): Promise<void> {
     });
     assert(attRes.status === 200, `POST /api/attempts returned ${attRes.status}`);
 
-    const profRes = await fetch(
-      `${baseUrl}/api/profile?loopProfileId=systems-backend-loop`,
-      { headers: { cookie: cookiePair } },
-    );
+    const profRes = await fetch(`${baseUrl}/api/profile?loopProfileId=systems-backend-loop`, {
+      headers: { cookie: cookiePair },
+    });
     assert(profRes.status === 200, `GET /api/profile returned ${profRes.status}`);
     const profJson = (await profRes.json()) as {
       skills: unknown[];
@@ -222,7 +221,10 @@ async function main(): Promise<void> {
       request: { prompt_id: string };
       prompt: string;
     };
-    assert(compiledJson.prompt.includes(compiledJson.request.prompt_id), "Compiled prompt missing id");
+    assert(
+      compiledJson.prompt.includes(compiledJson.request.prompt_id),
+      "Compiled prompt missing id",
+    );
 
     const bundlePayloadJson = JSON.stringify({
       prompt_id: compiledJson.request.prompt_id,
@@ -259,7 +261,10 @@ async function main(): Promise<void> {
       headers: authHeaders,
       body: JSON.stringify({ mode: "dry_run", payloadJson: bundlePayloadJson }),
     });
-    assert(dryRunRes.status === 200, `POST /api/bridge/import dry_run returned ${dryRunRes.status}`);
+    assert(
+      dryRunRes.status === 200,
+      `POST /api/bridge/import dry_run returned ${dryRunRes.status}`,
+    );
 
     const commitRes = await fetch(`${baseUrl}/api/bridge/import`, {
       method: "POST",

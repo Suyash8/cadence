@@ -69,7 +69,11 @@ describe("In-browser PGlite SQL runner, /api/practice & Bridge import preview", 
       expect(secondDrill).toBeDefined();
 
       // 1. Order-sensitive reference query passes
-      const passRes = await runSqlDrillQuery(executor, orderedDrill!, orderedDrill!.reference_query);
+      const passRes = await runSqlDrillQuery(
+        executor,
+        orderedDrill!,
+        orderedDrill!.reference_query,
+      );
       expect(passRes.ok).toBe(true);
       if (passRes.ok) {
         expect(passRes.matched).toBe(true);

@@ -291,7 +291,8 @@ export default function BridgeHubPage() {
             <h1 className="text-xl font-semibold m-0">Content & Prompt-Bridge Hub</h1>
             <p className="text-xs mt-0.5 mb-0" style={{ color: "var(--text-muted)" }}>
               Zero backend LLM calls. Export anonymized telemetry + JSON Schema to any external AI,
-              preview validated diffs, commit into isolated per-user tables, and review flagged items.
+              preview validated diffs, commit into isolated per-user tables, and review flagged
+              items.
             </p>
           </div>
 
@@ -442,8 +443,8 @@ export default function BridgeHubPage() {
                 <div>
                   <h2 className="text-sm font-semibold m-0">Prompt Compiler (Zero PII)</h2>
                   <p className="text-xs mt-0.5 mb-0" style={{ color: "var(--text-muted)" }}>
-                    Request an uncovered topic or select a trigger manually to emit a copyable prompt
-                    with an active one-time `prompt_id` nonce and Zod-derived JSON Schema.
+                    Request an uncovered topic or select a trigger manually to emit a copyable
+                    prompt with an active one-time `prompt_id` nonce and Zod-derived JSON Schema.
                   </p>
                 </div>
 
@@ -573,7 +574,10 @@ export default function BridgeHubPage() {
                       mutations.
                     </p>
                   </div>
-                  <label className="text-xs cursor-pointer px-2.5 py-1 rounded border" style={{ borderColor: "var(--border-subtle)" }}>
+                  <label
+                    className="text-xs cursor-pointer px-2.5 py-1 rounded border"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
                     <span>Load .json File</span>
                     <input
                       type="file"
