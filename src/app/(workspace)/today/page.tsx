@@ -44,6 +44,7 @@ import {
   type WasmJudgeResponse,
 } from "@/lib/sandbox/wasm-client";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
+import { advanceQueue, resolveDeepLinkedItem } from "@/lib/ux/queueNavigator";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
 import { getPatternPlaybook } from "../../_components/pattern-playbooks";
@@ -154,6 +155,12 @@ function TodayStudioInner() {
   const [strictConfirmOpen, setStrictConfirmOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [peakEndOpen, setPeakEndOpen] = useState(false);
+  const [sessionSummary, setSessionSummary] = useState<{
+    done: number;
+    misses: number;
+    skipped: number;
+    completed: boolean;
+  }>({ done: 0, misses: 0, skipped: 0, completed: false });
   const [pullingBonus, setPullingBonus] = useState(false);
   const [showLessonMode, setShowLessonMode] = useState(false);
   const [skeletonMode, setSkeletonMode] = useState<"skeleton" | "blank">("blank");
@@ -254,31 +261,28 @@ function TodayStudioInner() {
     if (hasSql) void warmBrowserPglite();
   }, [catalogItemMap, planToday?.plan?.items]);
 
-  // Select initial or deep-linked item
+  // Select initial or deep-linked item deterministically
   useEffect(() => {
-    if (requestedItemId) {
-      setSelectedItemId(requestedItemId);
-      return;
-    }
     const items = planToday?.plan?.items ?? [];
-    if (requestedSkillId) {
-      const inPlan = items.find((i) => i.subskills.includes(requestedSkillId));
-      if (inPlan) {
-        setSelectedItemId(inPlan.item_id);
-        return;
-      }
-      const inCatalog = catalog?.items.find((i) => i.subskills.includes(requestedSkillId));
-      if (inCatalog) {
-        setSelectedItemId(inCatalog.id);
-        return;
-      }
+    if (requestedItemId || requestedSkillId) {
+      if (requestedSkillId && !catalog) return;
+      const resolved = resolveDeepLinkedItem({
+        requestedItemId,
+        requestedSkillId,
+        planItems: items,
+        catalogItems: catalog?.items ?? [],
+        coreCsCards: catalog?.coreCsCards ?? [],
+        sqlDrills: catalog?.sqlDrills ?? [],
+      });
+      if (resolved) setSelectedItemId(resolved);
+      return;
     }
     if (items.length === 0) return;
     setSelectedItemId((prev) => {
-      if (prev) return prev;
+      if (prev && items.some((i) => i.item_id === prev)) return prev;
       return items.find((i) => !i.completed)?.item_id ?? items[0]?.item_id ?? null;
     });
-  }, [catalog?.items, planToday?.plan?.items, requestedItemId, requestedSkillId]);
+  }, [catalog, planToday?.plan?.items, requestedItemId, requestedSkillId]);
 
   const plan = planToday?.plan ?? null;
   const planItems = useMemo(() => plan?.items ?? [], [plan]);
@@ -394,9 +398,12 @@ function TodayStudioInner() {
     return () => clearTimeout(t);
   }, [codeBuffer, editorLang, notesBuffer, selectedItemId]);
 
-  // Session timer
+  // Session timer — pauses automatically when tab is hidden
   useEffect(() => {
-    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    const id = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      setElapsedSec((s) => s + 1);
+    }, 1000);
     return () => clearInterval(id);
   }, [selectedItemId]);
 
@@ -798,27 +805,50 @@ function TodayStudioInner() {
         tone: solved ? "success" : "neutral",
       });
 
-      const remaining = planItems.filter((i) => !i.completed && i.item_id !== selectedItemId);
+      setSessionSummary((prev) => ({
+        ...prev,
+        done: prev.done + (solved ? 1 : 0),
+        misses: prev.misses + (solved ? 0 : 1),
+      }));
+
+      const adv = advanceQueue(planItems, selectedItemId, grade);
       await refreshPlan();
-      if (remaining.length > 0) {
-        setSelectedItemId(remaining[0]!.item_id);
-      } else if (totalCount > 0) {
+      if (adv.sessionComplete) {
+        setSessionSummary((prev) => ({ ...prev, completed: true }));
         setPeakEndOpen(true);
+      } else if (adv.nextItemId) {
+        setSelectedItemId(adv.nextItemId);
       }
     },
     [
+      activeCoreCsCard,
+      activeDiffNorm,
+      activeMasteryNorm,
       busy,
+      codeBuffer,
+      editorLang,
       elapsedSec,
       hintsUnlockedCount,
       optimisticCompletePlanItem,
+      pedagogySelection.armIndex,
       planItems,
       pushToast,
       refreshPlan,
+      runOutput.isSubmitRun,
       selectedItemId,
-      strictMode,
-      totalCount,
     ],
   );
+
+  const handleSkipDrill = useCallback(() => {
+    const adv = advanceQueue(planItems, selectedItemId, "skip");
+    setSessionSummary((prev) => ({ ...prev, skipped: prev.skipped + 1 }));
+    if (adv.nextItemId && adv.nextItemId !== selectedItemId) {
+      setSelectedItemId(adv.nextItemId);
+      pushToast({ title: "Skipped for now · moved to next item in queue", tone: "info" });
+    } else {
+      pushToast({ title: "This is the last remaining item in today's queue", tone: "info" });
+    }
+  }, [planItems, pushToast, selectedItemId]);
 
   async function handlePullBonusDrill() {
     setPullingBonus(true);
@@ -970,8 +1000,28 @@ function TodayStudioInner() {
               )}
           </div>
 
-          {/* Right: Micro-Lesson Toggle + Strict Mode Switch */}
+          {/* Right: I don't know / Skip + Micro-Lesson Toggle + Strict Mode Switch */}
           <div className="flex items-center gap-2">
+            {selectedItemId && !sessionSummary.completed && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleCommitFsrs(1)}
+                  className="hidden sm:inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
+                >
+                  I don&apos;t know
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleSkipDrill}
+                  className="hidden sm:inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
+                >
+                  Skip
+                </button>
+              </>
+            )}
             {!strictMode && !activeCoreCsCard && (
               <Button
                 variant={showLessonMode ? "secondary" : "ghost"}
@@ -1011,6 +1061,24 @@ function TodayStudioInner() {
           ratio={progressRatio}
           label={`Today's queue progress: ${completedCount} of ${totalCount} completed`}
         />
+        {sessionSummary.completed && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-[13px]">
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge variant="confirmed">Session Complete</Badge>
+              <span className="text-[var(--text-ink)] font-medium">
+                {sessionSummary.done} drills done · {sessionSummary.misses} misses
+                {sessionSummary.skipped > 0 ? ` · ${sessionSummary.skipped} skipped` : ""}
+              </span>
+              <span className="text-[var(--text-secondary)]">
+                Tomorrow&apos;s queue has been updated with your FSRS-6 review intervals
+                {sessionSummary.misses > 0 ? " and missed-skill reinforcement." : "."}
+              </span>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => void handlePullBonusDrill()}>
+              Pull 1 bonus drill
+            </Button>
+          </div>
+        )}
       </header>
 
       {/* BODY: Micro-Lesson (Delta 01), Route R05 (SQL), Route R06 (Core CS), or Route R04 (DSA IDE) */}
