@@ -3,38 +3,53 @@
 :root {
   color-scheme: light dark;
 
-  --bg-canvas: light-dark(#faf9f6, #0e0f11);
-  --bg-surface: light-dark(#ffffff, #16181c);
-  --bg-elevated: light-dark(#ffffff, #1c1f24);
-  --bg-subtle: light-dark(#f2f0ea, #1f2228);
+  --bg-canvas: light-dark(#ffffff, #09090b);
+  --bg-surface: light-dark(#f7f7f8, #0e0e11);
+  --bg-elevated: light-dark(#ffffff, #141418);
+  --bg-subtle: light-dark(#f1f1f3, #18181b);
 
-  --text-ink: light-dark(#141413, #ecece8);
-  --text-muted: light-dark(#5f5d57, #9ca3af);
-  --border-subtle: light-dark(#e6e4dd, #262930);
-  --border-strong: light-dark(#d4d0c5, #363b45);
+  --text-ink: light-dark(#0a0a0b, #fafafa);
+  --text-muted: light-dark(#62626a, #8e8e98);
+  --border-subtle: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.08));
+  --border-strong: light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.16));
 
-  --accent-text: light-dark(#b8410c, #e8743b);
-  --brand-fill: #c84b11;
-  --brand-fill-hover: #b2410d;
+  --accent-text: light-dark(#c2410c, #f06428);
+  --brand-fill: #c2410c;
+  --brand-fill-hover: #a83709;
   --brand-fill-ink: #ffffff;
-  --brand-soft: light-dark(#fff2eb, #2a1b14);
+  --brand-soft: light-dark(rgb(194 65 12 / 0.07), rgb(240 100 40 / 0.12));
 
-  --status-confirmed: light-dark(#166534, #4fbf7a);
-  --confirmed-soft: light-dark(#edf7f0, #13251a);
-  --status-provisional: light-dark(#9a4706, #e0a13a);
-  --provisional-soft: light-dark(#fef6e7, #272011);
-  --status-weak: light-dark(#b91c1c, #f06a6a);
-  --weak-soft: light-dark(#fef2f2, #2b1617);
+  --status-confirmed: light-dark(#15803d, #4ade80);
+  --confirmed-soft: light-dark(rgb(21 128 61 / 0.07), rgb(74 222 128 / 0.1));
+  --status-provisional: light-dark(#b45309, #fbbf24);
+  --provisional-soft: light-dark(rgb(180 83 9 / 0.07), rgb(251 191 36 / 0.1));
+  --status-weak: light-dark(#b91c1c, #f87171);
+  --weak-soft: light-dark(rgb(185 28 28 / 0.07), rgb(248 113 113 / 0.1));
 
   --syn-keyword: light-dark(#9a3412, #fdba74);
-  --syn-string: light-dark(#166534, #86efac);
+  --syn-string: light-dark(#15803d, #86efac);
   --syn-number: light-dark(#1d4ed8, #93c5fd);
-  --syn-comment: light-dark(#57534e, #a8a29e);
+  --syn-comment: light-dark(#62626a, #8e8e98);
   --syn-type: light-dark(#6b21a8, #d8b4fe);
   --syn-fn: light-dark(#0f766e, #5eead4);
 
-  --shadow-sm: light-dark(0 1px 2px rgb(20 20 19 / 0.05), 0 1px 2px rgb(0 0 0 / 0.35));
-  --shadow-md: light-dark(0 6px 20px rgb(20 20 19 / 0.08), 0 8px 24px rgb(0 0 0 / 0.5));
+  --shadow-modal: light-dark(0 12px 32px rgb(0 0 0 / 0.12), 0 16px 40px rgb(0 0 0 / 0.65));
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-subtle: var(--bg-subtle);
+  --color-ink: var(--text-ink);
+  --color-muted: var(--text-muted);
+  --color-hairline: var(--border-subtle);
+  --color-hairline-strong: var(--border-strong);
+  --color-accent: var(--accent-text);
+  --color-brand: var(--brand-fill);
+  --color-confirmed: var(--status-confirmed);
+  --color-provisional: var(--status-provisional);
+  --color-weak: var(--status-weak);
 }
 
 :root[data-theme="dark"] {
@@ -78,29 +93,37 @@
 }
 
 .cadence-card {
-  background-color: var(--bg-surface);
+  background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  box-shadow: var(--shadow-sm);
+  border-radius: 8px;
 }
 
 .cadence-card-elevated {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  box-shadow: var(--shadow-md);
+  border-radius: 10px;
+  box-shadow: var(--shadow-modal);
+}
+
+.cadence-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
 }
 
 .cadence-btn-primary {
   background-color: var(--brand-fill);
   color: var(--brand-fill-ink);
   border: 1px solid var(--brand-fill);
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: 6px;
+  font-weight: 500;
   cursor: pointer;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
+    transform 100ms ease,
     opacity 150ms ease;
 }
 
@@ -109,21 +132,26 @@
   border-color: var(--brand-fill-hover);
 }
 
+.cadence-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 .cadence-btn-primary:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .cadence-btn-secondary {
-  background-color: var(--bg-surface);
+  background-color: transparent;
   color: var(--text-ink);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: 6px;
   font-weight: 500;
   cursor: pointer;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
+    transform 100ms ease,
     opacity 150ms ease;
 }
 
@@ -132,8 +160,12 @@
   border-color: var(--border-strong);
 }
 
+.cadence-btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 .cadence-btn-secondary:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -142,30 +174,36 @@
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  padding: 0.375rem 0.75rem;
+  padding: 0.3rem 0.65rem;
   font-size: 0.8125rem;
   font-weight: 500;
-  border-radius: 9999px;
+  border-radius: 6px;
   border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  color: var(--text-ink);
+  background-color: transparent;
+  color: var(--text-muted);
   cursor: pointer;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
-    color 150ms ease;
+    color 150ms ease,
+    transform 100ms ease;
 }
 
 .cadence-pill:hover:not(:disabled) {
   background-color: var(--bg-subtle);
+  color: var(--text-ink);
   border-color: var(--border-strong);
+}
+
+.cadence-pill:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .cadence-pill[aria-pressed="true"],
 .cadence-pill[data-active="true"] {
-  background-color: var(--brand-soft);
-  border-color: var(--brand-fill);
-  color: var(--accent-text);
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-ink);
   font-weight: 600;
 }
 
@@ -187,7 +225,7 @@
 
 .cadence-skeleton {
   background-color: var(--bg-subtle);
-  border-radius: 6px;
+  border-radius: 4px;
   animation: cadence-pulse 1.5s ease-in-out infinite;
 }
 
@@ -197,7 +235,7 @@
     opacity: 1;
   }
   50% {
-    opacity: 0.5;
+    opacity: 0.45;
   }
 }
 
@@ -205,15 +243,15 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  font-size: 0.875rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 6px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-muted);
   text-decoration: none;
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .cadence-nav-link:hover {
@@ -222,16 +260,16 @@
 }
 
 .cadence-nav-link[aria-current="page"] {
-  background-color: var(--brand-soft);
-  color: var(--accent-text);
+  background-color: var(--bg-subtle);
+  color: var(--text-ink);
   font-weight: 600;
 }
 
 .cadence-input {
   width: 100%;
-  padding: 0.5rem 0.75rem;
+  padding: 0.45rem 0.7rem;
   font-size: 0.875rem;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-canvas);
   color: var(--text-ink);
@@ -280,7 +318,7 @@
 .cadence-table-wrap thead th {
   position: sticky;
   inset-block-start: 0;
-  background-color: var(--bg-surface);
+  background-color: var(--bg-elevated);
   z-index: 1;
 }
 
@@ -289,8 +327,8 @@ dialog:modal {
   background-color: var(--bg-elevated);
   color: var(--text-ink);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  box-shadow: var(--shadow-md);
+  border-radius: 10px;
+  box-shadow: var(--shadow-modal);
   padding: 0;
   max-width: min(36rem, calc(100vw - 2rem));
   width: 100%;
@@ -300,7 +338,7 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgb(14 15 17 / 0.55);
+  background: rgb(9 9 11 / 0.55);
 }
 
 .cadence-tablist {
@@ -316,8 +354,8 @@ dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.625rem 0.875rem;
-  font-size: 0.875rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   background: transparent;
   border: none;
@@ -331,7 +369,7 @@ dialog::backdrop {
 }
 
 .cadence-tab[aria-selected="true"] {
-  color: var(--accent-text);
+  color: var(--text-ink);
   font-weight: 600;
 }
 
@@ -339,7 +377,7 @@ dialog::backdrop {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  border-block-end: 2px solid var(--accent-text);
+  border-block-end: 2px solid var(--text-ink);
 }
 
 .cadence-copy-status {
@@ -353,7 +391,7 @@ dialog::backdrop {
 
 .cadence-progress-track {
   width: 100%;
-  height: 6px;
+  height: 4px;
   border-radius: 9999px;
   background-color: var(--bg-subtle);
   overflow: hidden;
@@ -373,6 +411,7 @@ dialog::backdrop {
   .cadence-pill,
   .cadence-nav-link {
     transition: none;
+    transform: none !important;
   }
   .cadence-skeleton {
     animation: none;

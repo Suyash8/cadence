@@ -12,29 +12,29 @@ export interface ThemeTokens {
 }
 
 export const LIGHT_TOKENS: ThemeTokens = {
-  canvas: "#FAF9F6",
-  surface: "#FFFFFF",
-  ink: "#141413",
-  muted: "#6B6963",
-  border: "#E6E4DD",
-  accentText: "#B8410C",
-  brandFill: "#C84B11",
-  confirmed: "#166534",
+  canvas: "#FFFFFF",
+  surface: "#F7F7F8",
+  ink: "#0A0A0B",
+  muted: "#62626A",
+  border: "#E5E5E8",
+  accentText: "#C2410C",
+  brandFill: "#C2410C",
+  confirmed: "#15803D",
   provisional: "#B45309",
   weak: "#B91C1C",
 };
 
 export const DARK_TOKENS: ThemeTokens = {
-  canvas: "#0E0F11",
-  surface: "#16181C",
-  ink: "#ECECE8",
-  muted: "#9CA3AF",
-  border: "#262930",
-  accentText: "#E8743B",
-  brandFill: "#C84B11",
-  confirmed: "#4FBF7A",
-  provisional: "#E0A13A",
-  weak: "#F06A6A",
+  canvas: "#09090B",
+  surface: "#0E0E11",
+  ink: "#FAFAFA",
+  muted: "#8E8E98",
+  border: "#222226",
+  accentText: "#F06428",
+  brandFill: "#C2410C",
+  confirmed: "#4ADE80",
+  provisional: "#FBBF24",
+  weak: "#F87171",
 };
 
 function srgbToLinear(channel8Bit: number): number {
