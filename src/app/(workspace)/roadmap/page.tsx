@@ -535,8 +535,8 @@ function RoadmapDagInner() {
               </Badge>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="relative">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="relative min-w-0 flex-1 sm:flex-none">
                 <Search
                   size={13}
                   className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
@@ -549,7 +549,7 @@ function RoadmapDagInner() {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={`Filter ${allNodes.length} skills...`}
                   aria-label="Filter skills"
-                  className="h-8 w-45 rounded-sm border border-line-strong bg-card pl-7 pr-2.5 text-caption text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-ground"
+                  className="h-8 w-full min-w-0 rounded-sm border border-line-strong bg-card pl-7 pr-2.5 text-caption sm:w-45 text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-ground"
                 />
               </div>
 
