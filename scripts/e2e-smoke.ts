@@ -72,8 +72,18 @@ async function main(): Promise<void> {
   try {
     await waitForHealth(baseUrl);
 
-    // 1. Verify SSR pages render HTTP 200 without banned gradients/glassmorphism
-    for (const route of ["/login", "/signup", "/onboarding", "/today", "/roadmap"]) {
+    // 1. Verify all 9 SSR pages render HTTP 200 without banned gradients/glassmorphism
+    for (const route of [
+      "/login",
+      "/signup",
+      "/onboarding",
+      "/today",
+      "/roadmap",
+      "/profile",
+      "/practice",
+      "/bridge",
+      "/settings",
+    ]) {
       const res = await fetch(`${baseUrl}${route}`);
       assert(res.status === 200, `GET ${route} returned ${res.status}`);
       const html = await res.text();
@@ -165,16 +175,130 @@ async function main(): Promise<void> {
     });
     assert(attRes.status === 200, `POST /api/attempts returned ${attRes.status}`);
 
-    const profRes = await fetch(`${baseUrl}/api/profile`, {
-      headers: { cookie: cookiePair },
-    });
+    const profRes = await fetch(
+      `${baseUrl}/api/profile?loopProfileId=systems-backend-loop`,
+      { headers: { cookie: cookiePair } },
+    );
     assert(profRes.status === 200, `GET /api/profile returned ${profRes.status}`);
-    const profJson = (await profRes.json()) as { skills: unknown[]; decisions: unknown[] };
+    const profJson = (await profRes.json()) as {
+      skills: unknown[];
+      decisions: unknown[];
+      simulation: { rounds: unknown[] };
+      sensitivity: unknown[];
+    };
     assert(profJson.skills.length >= 72, `Expected >= 72 skills, got ${profJson.skills.length}`);
     assert(profJson.decisions.length >= 1, "Expected logged engine decisions");
+    assert(profJson.simulation.rounds.length >= 1, "Expected loop simulation rounds");
+    assert(profJson.sensitivity.length >= 1, "Expected sensitivity levers");
+
+    // 3. Practice Lab, Bridge Hub & Settings HTTP checks
+    const pracRes = await fetch(`${baseUrl}/api/practice`, {
+      headers: { cookie: cookiePair },
+    });
+    assert(pracRes.status === 200, `GET /api/practice returned ${pracRes.status}`);
+    const pracJson = (await pracRes.json()) as {
+      mistakes: unknown[];
+      dueRecallItems: unknown[];
+      reviewedCards: unknown[];
+      stats: { totalAttempts: number };
+    };
+    assert(Array.isArray(pracJson.mistakes), "Expected mistakes array");
+    assert(Array.isArray(pracJson.dueRecallItems), "Expected dueRecallItems array");
+    assert(pracJson.reviewedCards.length >= 1, "Expected >= 1 reviewed card in /api/practice");
+    assert(pracJson.stats.totalAttempts >= 1, "Expected >= 1 logged attempt in stats");
+
+    const bridgeGetRes = await fetch(`${baseUrl}/api/bridge`, {
+      headers: { cookie: cookiePair },
+    });
+    assert(bridgeGetRes.status === 200, `GET /api/bridge returned ${bridgeGetRes.status}`);
+
+    const compileRes = await fetch(`${baseUrl}/api/bridge/compile`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ topicQuery: "segment trees" }),
+    });
+    assert(compileRes.status === 200, `POST /api/bridge/compile returned ${compileRes.status}`);
+    const compiledJson = (await compileRes.json()) as {
+      request: { prompt_id: string };
+      prompt: string;
+    };
+    assert(compiledJson.prompt.includes(compiledJson.request.prompt_id), "Compiled prompt missing id");
+
+    const bundlePayloadJson = JSON.stringify({
+      prompt_id: compiledJson.request.prompt_id,
+      nodes: [
+        {
+          id: "user.seg_tree",
+          name: "Segment Trees",
+          domain: "dsa",
+          category: "Trees",
+          prerequisites: ["tr.traversals"],
+          aliases: ["segment tree", "segtree"],
+        },
+      ],
+      edges: [],
+      items: [
+        {
+          id: "user.seg_tree_1",
+          domain: "dsa",
+          title: "Range Sum Query Mutable",
+          url: "https://leetcode.com/problems/range-sum-query-mutable/",
+          subskills: ["user.seg_tree"],
+          archetype: "point_update_range_query",
+          difficulty_elo: 1650,
+          par_minutes: 30,
+          tags: ["segment-tree"],
+        },
+      ],
+      cards: [],
+      plan_hints: [],
+    });
+
+    const dryRunRes = await fetch(`${baseUrl}/api/bridge/import`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ mode: "dry_run", payloadJson: bundlePayloadJson }),
+    });
+    assert(dryRunRes.status === 200, `POST /api/bridge/import dry_run returned ${dryRunRes.status}`);
+
+    const commitRes = await fetch(`${baseUrl}/api/bridge/import`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({
+        mode: "commit",
+        payloadJson: bundlePayloadJson,
+        clientEventId: "e2e-bridge-commit-1",
+      }),
+    });
+    assert(commitRes.status === 200, `POST /api/bridge/import commit returned ${commitRes.status}`);
+
+    const flagRes = await fetch(`${baseUrl}/api/content/flag`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ itemId: firstItemId, reason: "E2E smoke check flag" }),
+    });
+    assert(flagRes.status === 200, `POST /api/content/flag returned ${flagRes.status}`);
+
+    const settingsGetRes = await fetch(`${baseUrl}/api/settings`, {
+      headers: { cookie: cookiePair },
+    });
+    assert(settingsGetRes.status === 200, `GET /api/settings returned ${settingsGetRes.status}`);
+
+    const settingsPatchRes = await fetch(`${baseUrl}/api/settings`, {
+      method: "PATCH",
+      headers: authHeaders,
+      body: JSON.stringify({
+        track_id: "systems-backend",
+        loop_profile_id: "systems-backend-loop",
+      }),
+    });
+    assert(
+      settingsPatchRes.status === 200,
+      `PATCH /api/settings returned ${settingsPatchRes.status}`,
+    );
 
     console.log(
-      `OK: E2E smoke passed on ${baseUrl} (5 SSR pages 200, signup->diagnostic->plan->timer->attempt->profile verified).`,
+      `OK: E2E smoke passed on ${baseUrl} (9 SSR pages 200, diagnostic->plan->timer->attempt->profile->practice->bridge->settings verified).`,
     );
   } catch (err) {
     console.error("E2E smoke failed.\nServer logs:\n", serverLogs);
