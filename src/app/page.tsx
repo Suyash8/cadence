@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { CadenceMark } from "./_components/CadenceMark";
 import {
@@ -109,14 +110,13 @@ export default async function HomePage() {
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        {/* Statement Band (Full measure, no two-column hero) */}
-        <section className="mx-auto max-w-290 px-5 pt-12 pb-10 md:px-8 md:pt-16">
-          <div className="space-y-4">
+        <section aria-labelledby="welcome-title" className="cd-landing-hero mx-auto max-w-290 px-5 md:px-8">
+          <div className="min-w-0 space-y-4">
             <div className="flex items-center gap-2 type-micro">
-              <span aria-hidden="true" className="inline-block h-1.5 w-1.5 bg-ink shrink-0" />
+              <span aria-hidden="true" className="cd-badge__dot shrink-0 text-action" />
               <span>{WORKSPACE_COPY["hero.kicker"]}</span>
             </div>
-            <h1 className="type-hero m-0 l-prose-26 text-ink">
+            <h1 id="welcome-title" className="type-hero m-0 text-ink">
               {WORKSPACE_COPY["hero.h1"]}
             </h1>
             <p className="m-0 l-prose text-body leading-normal text-ink-soft">
@@ -135,50 +135,29 @@ export default async function HomePage() {
                 </Button>
               )}
             </div>
-            <p className="m-0 mt-6 border-t border-line pt-3 font-mono-tabular text-micro uppercase  text-ink-muted">
+            <p className="m-0 mt-6 border-t border-line pt-3 text-caption text-ink-muted">
               {WORKSPACE_COPY["hero.trust"]}
             </p>
           </div>
-        </section>
-
-        {/* The Instrument (Full-measure live preview panel) */}
-        <section className="mx-auto max-w-290 px-5 pb-14 md:px-8">
-          <div className="mb-2 flex items-center justify-between font-mono-tabular text-micro uppercase  text-ink-muted">
-            <span>Fig. 1 — Engine</span>
-            <span>Live preview</span>
-          </div>
-          <div className="min-w-0 border border-line-strong bg-card">
-            <LandingInteractivePreview />
-          </div>
-        </section>
-
-        {/* Specification Table (replaces 4-stat strip) */}
-        <section className="border-t border-line py-12">
-          <div className="mx-auto max-w-290 px-5 md:px-8">
-            <div className="cadence-table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Parameter</th>
-                    <th scope="col" className="num">Value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PROOF_METRICS.map((m) => (
-                    <tr key={m.label}>
-                      <td>
-                        <div className="font-medium text-ink">{m.label}</div>
-                        <div className="text-micro text-ink-muted">{m.sub}</div>
-                      </td>
-                      <td className="num">
-                        <span className="type-kpi text-ink">{m.value}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <Card as="section" aria-label="Interactive practice preview" className="cd-landing-preview" dense>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2">
+              <h2 className="m-0 text-h3 text-ink">Try a sample drill</h2>
+              <span className="text-micro font-bold text-action-text">Live preview</span>
             </div>
-          </div>
+            <LandingInteractivePreview />
+          </Card>
+        </section>
+
+        <section aria-label="Cadence at a glance" className="border-y border-line">
+          <dl className="cd-landing-facts mx-auto max-w-290 px-5 md:px-8">
+            {PROOF_METRICS.map((metric) => (
+              <div key={metric.label}>
+                <dt className="text-caption font-bold text-ink">{metric.label}</dt>
+                <dd className="m-0 text-h3 text-action-text">{metric.value}</dd>
+                <dd className="m-0 text-micro text-ink-muted">{metric.sub}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         {/* Three Plates */}

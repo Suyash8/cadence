@@ -80,7 +80,7 @@ export function LandingInteractivePreview() {
       </div>
 
       {/* Tab Body */}
-      <div className="min-h-86 min-w-0 p-3.5">
+      <div className="min-h-72 min-w-0 p-3.5">
         {tab === "queue" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -222,16 +222,16 @@ export function LandingInteractivePreview() {
             </div>
 
             {/* Monospace SQL Snippet */}
-            <pre className="field m-0 overflow-x-auto p-3 font-mono text-caption leading-normal text-ink">
+            <pre className="m-0 overflow-x-auto rounded-md border border-line bg-sunk p-3 font-mono text-caption leading-normal text-ink">
               <code>
-                <span style={{ color: "var(--syn-keyword)" }}>SELECT</span> dept, emp, salary,{" "}
+                <span style={{ color: "var(--syn-keyword)" }}>SELECT</span> dept, emp, salary,{"\n  "}
                 <span style={{ color: "var(--syn-function)", fontWeight: 600 }}>
                   {useDenseRank ? "DENSE_RANK()" : "RANK()"}
                 </span>{" "}
-                <span style={{ color: "var(--syn-keyword)" }}>OVER</span> (
-                <span style={{ color: "var(--syn-keyword)" }}>PARTITION BY</span> dept{" "}
+                <span style={{ color: "var(--syn-keyword)" }}>OVER</span> ({"\n    "}
+                <span style={{ color: "var(--syn-keyword)" }}>PARTITION BY</span> dept{"\n    "}
                 <span style={{ color: "var(--syn-keyword)" }}>ORDER BY</span> salary{" "}
-                <span style={{ color: "var(--syn-keyword)" }}>DESC</span>) AS rnk{"\n"}
+                <span style={{ color: "var(--syn-keyword)" }}>DESC</span>{"\n  "}) AS rnk{"\n"}
                 <span style={{ color: "var(--syn-keyword)" }}>FROM</span> employees;
               </code>
             </pre>
