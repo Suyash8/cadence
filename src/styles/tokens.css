@@ -60,7 +60,9 @@
   --c-danger-soft: #fdecec;
   --c-on-danger: #ffffff;
 
-  --c-focus: #1b1b1f;
+  /* Focus is the information blue, as the approved plates draw it (img-13,
+   * img-24). The written spec's ink ring was overruled on review. */
+  --c-focus: #38bdf8;
   --c-scrim: rgba(27, 27, 31, 0.42);
   --c-inverse: #ffffff;
 }
@@ -103,7 +105,7 @@
   --c-danger-soft: #3a1f1f;
   --c-on-danger: #ffffff;
 
-  --c-focus: #f4f1ea;
+  --c-focus: #38bdf8;
   --c-scrim: rgba(8, 7, 10, 0.66);
   --c-inverse: #16151a;
 }
@@ -146,7 +148,7 @@
     --c-danger-soft: #3a1f1f;
     --c-on-danger: #ffffff;
 
-    --c-focus: #f4f1ea;
+    --c-focus: #38bdf8;
     --c-scrim: rgba(8, 7, 10, 0.66);
     --c-inverse: #16151a;
   }
