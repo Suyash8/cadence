@@ -7733,6 +7733,679 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.gr.signal-delay",
+      "platform": "cadence",
+      "slug": "signal-delay",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=gr.shortest_path",
+      "title": "Time for a Signal to Reach Every Node",
+      "subskills": ["gr.shortest_path"],
+      "archetype": "dijkstra_single_source",
+      "difficulty_elo": 1500,
+      "par_minutes": 25,
+      "tags": ["dijkstra", "weighted_graph", "shortest_path"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A network has `n` nodes labelled `1..n` and a list of directed edges `[u, v, w]` meaning a signal from `u` reaches `v` after `w` time. A signal starts at node `k`. Return the time at which the last node receives it, or `-1` if some node is unreachable.\n\n### Examples\n- **Input:** `n = 4, edges = [[2,1,1],[2,3,1],[3,4,1]], k = 2` -> **Output:** `2`\n- **Input:** `n = 2, edges = [[1,2,1]], k = 2` -> **Output:** `-1`\n- **Input:** `n = 1, edges = [], k = 1` -> **Output:** `0`\n\n### Constraints\n- `1 <= n <= 1000`\n- `0 <= edges.length <= 10^4`\n- `0 <= w <= 100`, edges are directed, and duplicate edges may appear with different weights.\n- Weights are non-negative, so Dijkstra is valid; Bellman-Ford is also correct but slower here.\n\n### Edge cases to handle\n- A node reachable only through a longer path must still get its true shortest time, so relax every outgoing edge of the settled node.\n- Duplicate edges with different weights must keep the smaller one.\n- A single node with no edges answers `0`, not `-1`.\n- A self-loop adds nothing and must not create a shorter path to itself.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef network_delay(n: int, edges: List[List[int]], k: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int networkDelay(int n, std::vector<std::vector<int>> edges, int k) {\n        return -1;\n    }\n};\n",
+        "java": "class Solution {\n    public int networkDelay(int n, int[][] edges, int k) {\n        return -1;\n    }\n}\n",
+        "go": "package main\n\nfunc networkDelay(n int, edges [][]int, k int) int {\n\treturn -1\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "network_delay",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            4,
+            [
+              [2, 1, 1],
+              [2, 3, 1],
+              [3, 4, 1]
+            ],
+            2
+          ],
+          "input": "n=4, edges=[[2,1,1],[2,3,1],[3,4,1]], k=2",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [2, [[1, 2, 1]], 2],
+          "input": "n=2, edges=[[1,2,1]], k=2",
+          "expected": -1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [1, [], 1],
+          "input": "n=1, edges=[], k=1",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            3,
+            [
+              [1, 2, 5],
+              [1, 3, 1],
+              [3, 2, 1]
+            ],
+            1
+          ],
+          "input": "n=3, edges=[[1,2,5],[1,3,1],[3,2,1]], k=1",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            3,
+            [
+              [1, 2, 0],
+              [2, 3, 0]
+            ],
+            1
+          ],
+          "input": "n=3, edges=[[1,2,0],[2,3,0]], k=1",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            4,
+            [
+              [1, 2, 1],
+              [2, 3, 1],
+              [1, 3, 5],
+              [3, 4, 2]
+            ],
+            1
+          ],
+          "input": "n=4, edges=[[1,2,1],[2,3,1],[1,3,5],[3,4,2]], k=1",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            3,
+            [
+              [1, 1, 1],
+              [1, 2, 4],
+              [2, 3, 4]
+            ],
+            1
+          ],
+          "input": "n=3, edges=[[1,1,1],[1,2,4],[2,3,4]], k=1",
+          "expected": 8,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            5,
+            [
+              [1, 2, 10],
+              [2, 3, 10],
+              [3, 4, 10],
+              [4, 5, 10],
+              [1, 5, 100]
+            ],
+            1
+          ],
+          "input": "n=5, edges=[[1,2,10],[2,3,10],[3,4,10],[4,5,10],[1,5,100]], k=1",
+          "expected": 40,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.dp.equal-sum-partition",
+      "platform": "cadence",
+      "slug": "equal-sum-partition",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=dp.knapsack",
+      "title": "Split the Array Into Two Equal Sums",
+      "subskills": ["dp.knapsack"],
+      "archetype": "subset_sum_boolean",
+      "difficulty_elo": 1500,
+      "par_minutes": 25,
+      "tags": ["dp", "subset_sum", "partition"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given an array of positive integers, decide whether it can be split into two groups whose sums are equal. Every element must go into exactly one group.\n\n### Examples\n- **Input:** `[1,5,11,5]` -> **Output:** `true`\n- **Input:** `[1,2,3,5]` -> **Output:** `false`\n- **Input:** `[2,2]` -> **Output:** `true`\n\n### Constraints\n- `1 <= nums.length <= 200`\n- `1 <= nums[i] <= 100`\n- The total sum is at most 20000, which is the capacity of the subset-sum table.\n\n### Edge cases to handle\n- An odd total sum can never be split, so reject it before building any table.\n- A single element can only be split when its value is 0, which the constraint excludes, so a single element answers `false`.\n- Each element may be used once: update the capacity dimension downward so an element cannot be counted twice.\n- The target is half the sum, so the reachable set only needs capacities up to that half.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef can_partition(nums: List[int]) -> bool:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    bool canPartition(std::vector<int> nums) {\n        return false;\n    }\n};\n",
+        "java": "class Solution {\n    public boolean canPartition(int[] nums) {\n        return false;\n    }\n}\n",
+        "go": "package main\n\nfunc canPartition(nums []int) bool {\n\treturn false\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "can_partition",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 5, 11, 5]],
+          "input": "[1,5,11,5]",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 2, 3, 5]],
+          "input": "[1,2,3,5]",
+          "expected": false,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[2, 2]],
+          "input": "[2,2]",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 1]],
+          "input": "[1,1]",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+              100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100
+            ]
+          ],
+          "input": "[100 repeated 200 times]",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[3, 3, 3, 4, 5]],
+          "input": "[3,3,3,4,5]",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[2, 3, 4, 7]],
+          "input": "[2,3,4,7]",
+          "expected": false,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.gi.merge-overlapping",
+      "platform": "cadence",
+      "slug": "merge-overlapping",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=gi.intervals",
+      "title": "Merge Overlapping Intervals",
+      "subskills": ["gi.intervals"],
+      "archetype": "interval_merge",
+      "difficulty_elo": 1350,
+      "par_minutes": 20,
+      "tags": ["intervals", "sorting", "sweep"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a list of intervals `[start, end]`, merge every pair that overlaps, including pairs that only touch at an endpoint, and return the merged intervals sorted by start.\n\n### Examples\n- **Input:** `[[1,3],[2,6],[8,10],[15,18]]` -> **Output:** `[[1,6],[8,10],[15,18]]`\n- **Input:** `[[1,4],[4,5]]` -> **Output:** `[[1,5]]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= intervals.length <= 10^4`\n- `0 <= start <= end <= 10^4`\n- Intervals may arrive unsorted.\n\n### Edge cases to handle\n- Touching intervals merge: `[1,4]` and `[4,5]` become `[1,5]`.\n- A fully contained interval must not shrink the current merged end, so take the maximum.\n- An empty list returns an empty list.\n- Equal starts must keep a deterministic order, so sort by start and then by end.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef merge_intervals(intervals: List[List[int]]) -> List[List[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::vector<int>> mergeIntervals(std::vector<std::vector<int>> intervals) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[][] mergeIntervals(int[][] intervals) {\n        return new int[][]{};\n    }\n}\n",
+        "go": "package main\n\nfunc mergeIntervals(intervals [][]int) [][]int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "merge_intervals",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [1, 3],
+              [2, 6],
+              [8, 10],
+              [15, 18]
+            ]
+          ],
+          "input": "[[1,3],[2,6],[8,10],[15,18]]",
+          "expected": [
+            [1, 6],
+            [8, 10],
+            [15, 18]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              [1, 4],
+              [4, 5]
+            ]
+          ],
+          "input": "[[1,4],[4,5]]",
+          "expected": [[1, 5]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              [1, 4],
+              [0, 4]
+            ]
+          ],
+          "input": "[[1,4],[0,4]]",
+          "expected": [[0, 4]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            [
+              [1, 4],
+              [2, 3]
+            ]
+          ],
+          "input": "[[1,4],[2,3]]",
+          "expected": [[1, 4]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [
+              [5, 7],
+              [1, 2],
+              [2, 3]
+            ]
+          ],
+          "input": "[[5,7],[1,2],[2,3]]",
+          "expected": [
+            [1, 3],
+            [5, 7]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              [0, 0],
+              [0, 0]
+            ]
+          ],
+          "input": "[[0,0],[0,0]]",
+          "expected": [[0, 0]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [1, 2],
+              [3, 4],
+              [5, 6]
+            ]
+          ],
+          "input": "[[1,2],[3,4],[5,6]]",
+          "expected": [
+            [1, 2],
+            [3, 4],
+            [5, 6]
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.sw.minimum-window",
+      "platform": "cadence",
+      "slug": "minimum-window",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=sw.variable_shortest_cover",
+      "title": "Smallest Window Covering Every Character",
+      "subskills": ["sw.variable_shortest_cover"],
+      "archetype": "minimum_window_cover",
+      "difficulty_elo": 1600,
+      "par_minutes": 30,
+      "tags": ["sliding_window", "hash_map", "minimum"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given strings `s` and `t`, return the shortest substring of `s` that contains every character of `t` with at least the same multiplicity. If no such window exists, return the empty string. When two windows tie on length, return the one that starts first.\n\n### Examples\n- **Input:** `s = \"ADOBECODEBANC\", t = \"ABC\"` -> **Output:** `\"BANC\"`\n- **Input:** `s = \"a\", t = \"a\"` -> **Output:** `\"a\"`\n- **Input:** `s = \"a\", t = \"aa\"` -> **Output:** `\"\"`\n\n### Constraints\n- `1 <= s.length, t.length <= 10^5`\n- Both strings contain upper and lower case English letters only.\n- The window must be found in O(n + m); checking every substring is O(n^2 m) and will time out.\n\n### Edge cases to handle\n- `t` longer than `s` cannot be covered, so return the empty string.\n- Repeated characters in `t` need multiplicities: `t = \"aa\"` is not covered by a single `a`.\n- A tie in length must resolve to the earlier start, which a strict `<` comparison keeps.\n- When `t` is empty, the empty string is the correct answer.",
+      "starter_code": {
+        "python": "def min_window(s: str, t: str) -> str:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::string minWindow(std::string s, std::string t) {\n        return \"\";\n    }\n};\n",
+        "java": "class Solution {\n    public String minWindow(String s, String t) {\n        return \"\";\n    }\n}\n",
+        "go": "package main\n\nfunc minWindow(s string, t string) string {\n\treturn \"\"\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "min_window",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["ADOBECODEBANC", "ABC"],
+          "input": "s=ADOBECODEBANC, t=ABC",
+          "expected": "BANC",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": ["a", "a"],
+          "input": "s=a, t=a",
+          "expected": "a",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": ["a", "aa"],
+          "input": "s=a, t=aa",
+          "expected": "",
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": ["ab", ""],
+          "input": "s=ab, t=(empty)",
+          "expected": "",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": ["aa", "aa"],
+          "input": "s=aa, t=aa",
+          "expected": "aa",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": ["abcabc", "bc"],
+          "input": "s=abcabc, t=bc",
+          "expected": "bc",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["xyz", "abcd"],
+          "input": "s=xyz, t=abcd",
+          "expected": "",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["bba", "ab"],
+          "input": "s=bba, t=ab",
+          "expected": "ba",
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.dp.grid-min-path",
+      "platform": "cadence",
+      "slug": "grid-min-path",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=dp.grid_2d",
+      "title": "Cheapest Path Through a Grid",
+      "subskills": ["dp.grid_2d"],
+      "archetype": "grid_path_dp",
+      "difficulty_elo": 1350,
+      "par_minutes": 20,
+      "tags": ["dp", "grid", "path_sum"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a grid of non-negative costs, find the cheapest path from the top-left cell to the bottom-right cell, moving only right or down. Return the total cost of that path, including both endpoints.\n\n### Examples\n- **Input:** `[[1,3,1],[1,5,1],[4,2,1]]` -> **Output:** `7`\n- **Input:** `[[5]]` -> **Output:** `5`\n- **Input:** `[[1,2],[3,4]]` -> **Output:** `7`\n\n### Constraints\n- `1 <= rows, cols <= 200`\n- `0 <= grid[r][c] <= 100`\n\n### Edge cases to handle\n- A single row or single column has exactly one path, so the answer is the sum of that line.\n- Zero-cost cells are valid and must not be treated as blocked.\n- The first row and first column can only be reached from one direction, so their costs accumulate.\n- The grid is not square; rows and columns must be indexed separately.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef min_path_sum(grid: List[List[int]]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int minPathSum(std::vector<std::vector<int>> grid) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int minPathSum(int[][] grid) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc minPathSum(grid [][]int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "min_path_sum",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [1, 3, 1],
+              [1, 5, 1],
+              [4, 2, 1]
+            ]
+          ],
+          "input": "[[1,3,1],[1,5,1],[4,2,1]]",
+          "expected": 7,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[[5]]],
+          "input": "[[5]]",
+          "expected": 5,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              [1, 2],
+              [3, 4]
+            ]
+          ],
+          "input": "[[1,2],[3,4]]",
+          "expected": 7,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            [
+              [0, 0],
+              [0, 0]
+            ]
+          ],
+          "input": "[[0,0],[0,0]]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[[1, 2, 3, 4]]],
+          "input": "[[1,2,3,4]]",
+          "expected": 10,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[[1], [2], [3]]],
+          "input": "[[1],[2],[3]]",
+          "expected": 6,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              [9, 1, 9],
+              [1, 9, 1],
+              [9, 1, 9]
+            ]
+          ],
+          "input": "[[9,1,9],[1,9,1],[9,1,9]]",
+          "expected": 29,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [1, 2],
+              [1, 1],
+              [5, 1]
+            ]
+          ],
+          "input": "[[1,2],[1,1],[5,1]]",
+          "expected": 4,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.bt.permutations",
+      "platform": "cadence",
+      "slug": "permutations",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=bt.subsets_perms",
+      "title": "All Permutations in Lexicographic Order",
+      "subskills": ["bt.subsets_perms"],
+      "archetype": "permutation_backtracking",
+      "difficulty_elo": 1300,
+      "par_minutes": 20,
+      "tags": ["backtracking", "permutations"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given an array of distinct integers, return every permutation of it in lexicographic order, so the result is deterministic without a comparator on the caller's side.\n\n### Examples\n- **Input:** `[1,2,3]` -> **Output:** `[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]`\n- **Input:** `[1]` -> **Output:** `[[1]]`\n- **Input:** `[0,-1]` -> **Output:** `[[-1,0],[0,-1]]`\n\n### Constraints\n- `1 <= nums.length <= 6`\n- All values are distinct.\n- `n!` results are expected, so the output size is bounded by 720 lists.\n\n### Edge cases to handle\n- A single element yields one permutation, not an empty list.\n- Negative values sort before positives, so the lexicographic order is over the integer values, not their string forms.\n- The path must be copied when it is recorded, or every result ends up pointing at the same mutated list.\n- Each index may be used once per permutation, so the used set must be undone on the way out of the recursion.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef permutations(nums: List[int]) -> List[List[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::vector<int>> permutations(std::vector<int> nums) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<List<Integer>> permutations(int[] nums) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc permutations(nums []int) [][]int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "permutations",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3]],
+          "input": "[1,2,3]",
+          "expected": [
+            [1, 2, 3],
+            [1, 3, 2],
+            [2, 1, 3],
+            [2, 3, 1],
+            [3, 1, 2],
+            [3, 2, 1]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": [[1]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[0, -1]],
+          "input": "[0,-1]",
+          "expected": [
+            [-1, 0],
+            [0, -1]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[2, 1]],
+          "input": "[2,1]",
+          "expected": [
+            [1, 2],
+            [2, 1]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[-2, -1]],
+          "input": "[-2,-1]",
+          "expected": [
+            [-2, -1],
+            [-1, -2]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 2]],
+          "input": "[1,2]",
+          "expected": [
+            [1, 2],
+            [2, 1]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[3, 2, 1]],
+          "input": "[3,2,1]",
+          "expected": [
+            [1, 2, 3],
+            [1, 3, 2],
+            [2, 1, 3],
+            [2, 3, 1],
+            [3, 1, 2],
+            [3, 2, 1]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[0]],
+          "input": "[0]",
+          "expected": [[0]],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
