@@ -36,6 +36,9 @@ interface BillingStatusPayload {
     remoteRunsToday: number;
     remoteRunsLimit: number;
     localOwnerBypass: boolean;
+    trialState: "none" | "active" | "expired";
+    trialEndsAt: number | null;
+    trialDaysRemaining: number;
   };
   invoices: Array<{
     invoiceId: string;
@@ -161,6 +164,14 @@ export default function BillingSettingsPage() {
   // Say what this account's plan actually is. A missing renewal date is not a
   // Starter plan, and an owner account is never billed or renewed.
   const planNote = (() => {
+    // A trial sets a period end too, so the trial line comes first and names the date the
+    // account actually ends on, plus what happens then.
+    if (ent?.trialState === "active" && ent.trialEndsAt) {
+      return `Pro trial · ends ${new Date(ent.trialEndsAt).toLocaleDateString()} · ${ent.trialDaysRemaining} ${ent.trialDaysRemaining === 1 ? "day" : "days"} left. Then Starter: your plan, streak, mastery and review cards all stay.`;
+    }
+    if (ent?.trialState === "expired" && ent.trialEndsAt) {
+      return `Pro trial ended ${new Date(ent.trialEndsAt).toLocaleDateString()}. You are on Starter now, and nothing you built was lost.`;
+    }
     if (ent?.currentPeriodEnd) {
       return `Active until ${new Date(ent.currentPeriodEnd).toLocaleDateString()} · ${ent.billingRail}`;
     }

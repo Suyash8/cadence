@@ -10,6 +10,7 @@ import {
   tryConsumeRemoteRun,
 } from "@/infrastructure/billing/entitlement-service";
 import {
+  executePythonScriptInWasm,
   probeJudgeBackend,
   resolveJudgeBackend,
 } from "@/infrastructure/sandbox/server-judge";
@@ -28,9 +29,21 @@ const PISTON_RUNTIMES: Record<
   "python" | "cpp" | "java" | "go",
   { language: string; version: string; filename: string }
 > = {
-  python: { language: "python", version: process.env.PISTON_PYTHON_VERSION ?? "3.10.0", filename: "main.py" },
-  cpp: { language: "c++", version: process.env.PISTON_CPP_VERSION ?? "10.2.0", filename: "main.cpp" },
-  java: { language: "java", version: process.env.PISTON_JAVA_VERSION ?? "15.0.2", filename: "Main.java" },
+  python: {
+    language: "python",
+    version: process.env.PISTON_PYTHON_VERSION ?? "3.10.0",
+    filename: "main.py",
+  },
+  cpp: {
+    language: "c++",
+    version: process.env.PISTON_CPP_VERSION ?? "10.2.0",
+    filename: "main.cpp",
+  },
+  java: {
+    language: "java",
+    version: process.env.PISTON_JAVA_VERSION ?? "15.0.2",
+    filename: "Main.java",
+  },
   go: { language: "go", version: process.env.PISTON_GO_VERSION ?? "1.16.2", filename: "main.go" },
 };
 
@@ -39,13 +52,12 @@ export function getConfiguredPistonUrl(): string {
   return backend === "disabled" ? "" : url;
 }
 
-let cachedProbe: { value: Awaited<ReturnType<typeof probeJudgeBackend>>; expiresAt: number } | null =
-  null;
+let cachedProbe: {
+  value: Awaited<ReturnType<typeof probeJudgeBackend>>;
+  expiresAt: number;
+} | null = null;
 
-export async function checkPistonAvailability(
-  _pistonBase?: string,
-  timeoutMs = 2000,
-) {
+export async function checkPistonAvailability(_pistonBase?: string, timeoutMs = 2000) {
   const now = Date.now();
   if (cachedProbe && cachedProbe.expiresAt > now) {
     return cachedProbe.value;
@@ -87,8 +99,23 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
+  const { backend } = resolveJudgeBackend();
   const pistonBase = getConfiguredPistonUrl();
-  if (!pistonBase) {
+
+  // The in-process WebAssembly backend has no toolchain, so it can only take Python. Saying so is
+  // better than letting the request fall through to a Piston host that is not there.
+  if (backend === "wasm" && parsed.data.language !== "python") {
+    return NextResponse.json(
+      {
+        code: "SANDBOX_LANGUAGE_UNSUPPORTED",
+        error: `${parsed.data.language === "cpp" ? "C++" : parsed.data.language === "java" ? "Java" : "Go"} needs a Piston host. This deployment runs Python and SQL in WebAssembly.`,
+        languages: ["python"],
+      },
+      { status: 503 },
+    );
+  }
+
+  if (backend !== "wasm" && !pistonBase) {
     return NextResponse.json(
       {
         code: "SANDBOX_NOT_CONFIGURED",
@@ -113,6 +140,22 @@ export async function POST(req: Request): Promise<Response> {
       },
       { status: 402 },
     );
+  }
+
+  if (backend === "wasm") {
+    const run = await executePythonScriptInWasm({
+      code: parsed.data.code,
+      stdin: parsed.data.stdin ?? "",
+      timeoutMs: 2000,
+    });
+    return authedJsonResponse(auth, {
+      ok: run.ok,
+      stdout: run.stdout,
+      stderr: run.stderr,
+      signal: run.signal,
+      usedToday: quota.usedAfter,
+      limitToday: entitlement.remoteRunsLimit,
+    });
   }
 
   const runtime = PISTON_RUNTIMES[parsed.data.language];

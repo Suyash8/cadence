@@ -8,20 +8,20 @@ export function FsrsBar({
   options,
   onRate,
   disabled = false,
+  chosen = null,
 }: {
   options: FsrsPreviewOption[];
   onRate: (g: FsrsGrade) => void;
   disabled?: boolean;
+  /** The grade the learner just pressed, kept lit while the write is in flight. */
+  chosen?: FsrsGrade | null;
 }) {
   const [flashed, setFlashed] = React.useState<FsrsGrade | null>(null);
 
   React.useEffect(() => {
     if (disabled) return;
     const onKey = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLElement &&
-        e.target.closest("input,textarea,select,.cm-editor")
-      ) {
+      if (e.target instanceof HTMLElement && e.target.closest("input,textarea,select,.cm-editor")) {
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -47,7 +47,8 @@ export function FsrsBar({
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {options.map((opt) => {
-          const isFlashed = flashed === opt.grade;
+          const isChosen = chosen === opt.grade;
+          const isFlashed = flashed === opt.grade || isChosen;
           const hoverCls =
             opt.grade === 1
               ? "hover:border-action-deep hover:bg-action-soft"
@@ -58,6 +59,8 @@ export function FsrsBar({
               key={opt.grade}
               type="button"
               disabled={disabled}
+              aria-pressed={isChosen}
+              data-chosen={isChosen ? "true" : undefined}
               onClick={() => onRate(opt.grade)}
               className={`flex h-13 max-sm:h-14 flex-col items-center justify-center rounded-sm border cursor-pointer transition-colors duration-120 disabled:opacity-45 ${
                 isFlashed
@@ -74,9 +77,7 @@ export function FsrsBar({
                 </kbd>
                 {opt.label}
               </span>
-              <span className="font-mono-tabular text-micro opacity-75">
-                {opt.intervalText}
-              </span>
+              <span className="font-mono-tabular text-micro opacity-75">{opt.intervalText}</span>
             </button>
           );
         })}

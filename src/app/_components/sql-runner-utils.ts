@@ -162,3 +162,18 @@ export async function runSqlDrillQuery(
     };
   }
 }
+
+/**
+ * True when the executor can still answer a trivial query. A PGlite instance that hit a WASM
+ * abort or ran out of memory throws on everything afterwards, so a failed run has to be told
+ * apart from a dead one: only a dead instance is thrown away, and the next run then builds a
+ * fresh one instead of the panel staying dead for the rest of the session.
+ */
+export async function sqlExecutorIsAlive(executor: SqlExecutor): Promise<boolean> {
+  try {
+    await executor.query("SELECT 1 AS ok");
+    return true;
+  } catch {
+    return false;
+  }
+}

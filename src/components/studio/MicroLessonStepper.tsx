@@ -137,7 +137,7 @@ export function MicroLessonStepper({
                 <div className="type-micro text-action-text">
                   Worked example ({traceIdx + 1} / {lesson.worked_steps.length})
                 </div>
-                <span className="font-mono text-micro text-ink-muted">
+                <span className="cadence-kbd-desktop font-mono text-micro text-ink-muted">
                   Use <Kbd>←</Kbd> <Kbd>→</Kbd> to scrub
                 </span>
               </div>

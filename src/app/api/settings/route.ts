@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ENGINE_VERSION } from "@/domain/engine";
 import { packSkillStates } from "@/infrastructure/codec/packed-skill-state";
 import { userEngineStateV3 } from "@/infrastructure/db/schema";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth, serverErrorResponse } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const SettingsPatchSchema = z
@@ -52,7 +52,7 @@ export async function GET(req: Request): Promise<Response> {
   });
 }
 
-export async function PATCH(req: Request): Promise<Response> {
+async function handlePatch(req: Request): Promise<Response> {
   const ctx = await resolveAppContext(req);
   const auth = await requireAuth(req, ctx, { mutate: true });
   if (!auth.ok) return auth.response;
@@ -73,6 +73,28 @@ export async function PATCH(req: Request): Promise<Response> {
   }
   if (p.timezone !== undefined && !isValidTimeZone(p.timezone)) {
     return authedJsonResponse(auth, { error: `Invalid IANA timezone "${p.timezone}".` }, 400);
+  }
+
+  // A sprint can be shortened to "ends tomorrow", never ended by accident: the day count already
+  // elapsed is a fact, so the new length has to leave at least one day ahead of it.
+  if (p.sprint_days !== undefined) {
+    const snapshot = await ctx.uow.withTransaction((repos) =>
+      repos.snapshot.getSnapshot(auth.session.userId),
+    );
+    const elapsedDays = snapshot?.sprintDayCounter ?? 0;
+    const earliestAllowed = Math.max(7, elapsedDays + 1);
+    if (p.sprint_days < earliestAllowed) {
+      return authedJsonResponse(
+        auth,
+        {
+          code: "SPRINT_DAYS_TOO_LOW",
+          error: `You are on sprint day ${Math.max(1, elapsedDays)}. The shortest sprint that still has a day ahead of it is ${earliestAllowed} days.`,
+          elapsedDays,
+          earliestAllowed,
+        },
+        400,
+      );
+    }
   }
 
   const nowMs = ctx.clock.nowMs();
@@ -175,5 +197,25 @@ export async function PATCH(req: Request): Promise<Response> {
     }
   }
 
+  // A setting that shapes the plan must show up on today's plan, not tomorrow's.
+  if (p.sprint_days !== undefined) {
+    try {
+      await ctx.ensureTodayPlan.rebuildToday({ userId: auth.session.userId });
+    } catch {
+      // The setting is saved; a stale plan for the rest of today is the old behaviour, not a loss.
+    }
+  }
+
   return authedJsonResponse(auth, { profile: updated });
+}
+
+export async function PATCH(req: Request): Promise<Response> {
+  try {
+    return await handlePatch(req);
+  } catch (err) {
+    return serverErrorResponse(req, err, {
+      code: "SETTINGS_UPDATE_ERROR",
+      publicMessage: "Failed to save your settings.",
+    });
+  }
 }

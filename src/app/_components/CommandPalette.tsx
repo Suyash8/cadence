@@ -21,7 +21,7 @@ import { useWorkspace } from "./WorkspaceContext";
 
 interface CommandEntry {
   id: string;
-  group: "Navigation" | "120 Skills" | "Workspace Actions";
+  group: "Navigation" | "Skills" | "Workspace Actions";
   label: string;
   meta?: string;
   chord?: [string, string];
@@ -62,7 +62,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         id: "nav-roadmap",
         group: "Navigation",
         label: "Skill graph",
-        meta: "120 skills",
+        meta: `${catalog?.dagNodes.length ?? 0} skills`,
         chord: ["G", "R"],
         icon: MapIcon,
         onSelect: () => router.push("/roadmap"),
@@ -132,7 +132,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
     const skillEntries: CommandEntry[] = (catalog?.dagNodes ?? []).map((node) => ({
       id: `skill-${node.id}`,
-      group: "120 Skills",
+      group: "Skills",
       label: node.name,
       meta: `${node.domain === "core_cs" ? "Core CS" : node.domain.toUpperCase()} · ${node.category}`,
       icon: MapIcon,
@@ -253,9 +253,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                         entry.onSelect();
                       }}
                       className={`relative flex h-9.5 w-full items-center justify-between gap-3 rounded-sm px-3 text-left border-0 cursor-pointer ${
-                        active
-                          ? "bg-sunk text-ink"
-                          : "bg-transparent text-ink-soft"
+                        active ? "bg-sunk text-ink" : "bg-transparent text-ink-soft"
                       }`}
                     >
                       {active && (
@@ -267,9 +265,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                       <span className="flex min-w-0 items-center gap-2.5">
                         <Icon
                           size={15}
-                          className={
-                            active ? "text-ink" : "text-ink-muted"
-                          }
+                          className={active ? "text-ink" : "text-ink-muted"}
                           aria-hidden="true"
                         />
                         <span className="truncate text-caption font-medium">{entry.label}</span>
@@ -296,8 +292,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
         {/* 32px Footer Hint Bar */}
         <div className="flex h-8 shrink-0 items-center justify-between border-t border-line bg-sunk px-4 font-mono text-micro text-ink-muted">
-          <span>↑↓ Navigate · ↵ Open · ⌘⇧L Theme · Esc Close</span>
-          <span>120 skills</span>
+          <span className="cadence-kbd-desktop">↑↓ Navigate · ↵ Open · ⌘⇧L Theme · Esc Close</span>
+          <span>{catalog?.dagNodes.length ?? 0} skills</span>
         </div>
       </div>
     </div>

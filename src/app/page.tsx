@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import { SKILL_COUNT, SKILL_COUNT_BY_DOMAIN, SQL_DRILL_COUNT } from "@/lib/copy/skill-count";
 import { CadenceMark } from "./_components/CadenceMark";
 import {
   LandingEditorialShowcase,
@@ -13,8 +14,16 @@ import {
 import { ThemeToggle } from "./_components/ThemeToggle";
 
 const PROOF_METRICS = [
-  { value: "120", label: WORKSPACE_COPY["proof.stat1"], sub: "61 DSA · 15 SQL · 44 Core CS" },
-  { value: "43", label: WORKSPACE_COPY["proof.stat2"], sub: "PostgreSQL 16, no install" },
+  {
+    value: String(SKILL_COUNT),
+    label: WORKSPACE_COPY["proof.stat1"],
+    sub: `${SKILL_COUNT_BY_DOMAIN.dsa} DSA · ${SKILL_COUNT_BY_DOMAIN.sql} SQL · ${SKILL_COUNT_BY_DOMAIN.coreCs} Core CS`,
+  },
+  {
+    value: String(SQL_DRILL_COUNT),
+    label: WORKSPACE_COPY["proof.stat2"],
+    sub: "PostgreSQL 16, no install",
+  },
   { value: "1,000", label: WORKSPACE_COPY["proof.stat3"], sub: "seeded, repeatable" },
   { value: "3", label: WORKSPACE_COPY["proof.stat4"], sub: "Starter, Pro, Elite. UPI or card." },
 ] as const;
@@ -28,10 +37,7 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen flex flex-col bg-ground text-ink">
       {/* Title Block (Masthead) */}
-      <header
-        role="banner"
-        className="sticky top-0 z-sticky h-12 border-b border-line bg-ground"
-      >
+      <header role="banner" className="sticky top-0 z-sticky h-12 border-b border-line bg-ground">
         <div className="mx-auto flex h-full max-w-290 items-center justify-between gap-4 px-5 md:px-8">
           <div className="flex items-center gap-6">
             <Link
@@ -40,9 +46,7 @@ export default async function HomePage() {
             >
               <CadenceMark size={14} />
               <span>{WORKSPACE_COPY["nav.logo"]}</span>
-              <span className="font-mono-tabular text-micro font-normal text-ink-muted">
-                v4.1
-              </span>
+              <span className="font-mono-tabular text-micro font-normal text-ink-muted">v4.1</span>
             </Link>
 
             <nav aria-label="Page sections" className="hidden md:flex items-center gap-5">
@@ -55,7 +59,7 @@ export default async function HomePage() {
                 <a
                   key={item.href}
                   href={item.href}
-                  className="font-mono-tabular text-micro uppercase  text-ink-muted hover:text-ink no-underline transition-colors"
+                  className="text-micro  text-ink-muted hover:text-ink no-underline transition-colors"
                 >
                   {item.label}
                 </a>
@@ -65,19 +69,59 @@ export default async function HomePage() {
 
           <div className="flex items-center gap-2.5">
             <details className="relative md:hidden">
-              <summary className="list-none inline-flex h-7 items-center rounded-sm border border-line-strong px-2 font-mono-tabular text-micro uppercase  text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer">
+              <summary className="list-none inline-flex h-7 items-center rounded-sm border border-line-strong px-2 text-micro  text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer">
                 Index
               </summary>
               <div className="absolute right-0 mt-1.5 w-44 rounded-sm border border-line-strong bg-card p-1 z-50 flex flex-col divide-y divide-line text-caption">
-                <a href="#engine" className="px-2.5 py-1.5 font-mono-tabular text-micro uppercase  text-ink-soft hover:bg-sunk no-underline">How it works</a>
-                <a href="#skill-graph" className="px-2.5 py-1.5 font-mono-tabular text-micro uppercase  text-ink-soft hover:bg-sunk no-underline">Skill graph</a>
-                <a href="#sql-sandbox" className="px-2.5 py-1.5 font-mono-tabular text-micro uppercase  text-ink-soft hover:bg-sunk no-underline">SQL sandbox</a>
-                <Link href="/pricing" className="px-2.5 py-1.5 font-mono-tabular text-micro uppercase  text-ink-soft hover:bg-sunk no-underline">Pricing</Link>
-                <Link href="/terms" className="px-2.5 py-1.5 font-mono-tabular text-micro uppercase  text-ink-soft hover:bg-sunk no-underline">Terms</Link>
-                <Link href="/privacy" className="px-2.5 py-1.5 font-mono-tabular text-micro uppercase  text-ink-soft hover:bg-sunk no-underline">Privacy</Link>
-                <Link href="/refund" className="px-2.5 py-1.5 font-mono-tabular text-micro uppercase  text-ink-soft hover:bg-sunk no-underline">Refunds</Link>
+                <a
+                  href="#engine"
+                  className="px-2.5 py-1.5 text-micro  text-ink-soft hover:bg-sunk no-underline"
+                >
+                  How it works
+                </a>
+                <a
+                  href="#skill-graph"
+                  className="px-2.5 py-1.5 text-micro  text-ink-soft hover:bg-sunk no-underline"
+                >
+                  Skill graph
+                </a>
+                <a
+                  href="#sql-sandbox"
+                  className="px-2.5 py-1.5 text-micro  text-ink-soft hover:bg-sunk no-underline"
+                >
+                  SQL sandbox
+                </a>
+                <Link
+                  href="/pricing"
+                  className="px-2.5 py-1.5 text-micro  text-ink-soft hover:bg-sunk no-underline"
+                >
+                  Pricing
+                </Link>
+                <Link
+                  href="/terms"
+                  className="px-2.5 py-1.5 text-micro  text-ink-soft hover:bg-sunk no-underline"
+                >
+                  Terms
+                </Link>
+                <Link
+                  href="/privacy"
+                  className="px-2.5 py-1.5 text-micro  text-ink-soft hover:bg-sunk no-underline"
+                >
+                  Privacy
+                </Link>
+                <Link
+                  href="/refund"
+                  className="px-2.5 py-1.5 text-micro  text-ink-soft hover:bg-sunk no-underline"
+                >
+                  Refunds
+                </Link>
                 {!hasSession && (
-                  <Link href="/login" className="px-2.5 py-1.5 font-mono-tabular text-micro uppercase  font-medium text-ink hover:bg-sunk no-underline">Sign in</Link>
+                  <Link
+                    href="/login"
+                    className="px-2.5 py-1.5 text-micro  font-medium text-ink hover:bg-sunk no-underline"
+                  >
+                    Sign in
+                  </Link>
                 )}
               </div>
             </details>
@@ -93,7 +137,7 @@ export default async function HomePage() {
               <>
                 <Link
                   href="/login"
-                  className="hidden sm:inline-flex h-7 items-center px-2 font-mono-tabular text-micro uppercase  text-ink-muted hover:text-ink no-underline transition-colors"
+                  className="hidden sm:inline-flex h-7 items-center px-2 text-micro  text-ink-muted hover:text-ink no-underline transition-colors"
                 >
                   {WORKSPACE_COPY["nav.signin"]}
                 </Link>
@@ -110,7 +154,10 @@ export default async function HomePage() {
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section aria-labelledby="welcome-title" className="cd-landing-hero mx-auto max-w-290 px-5 md:px-8">
+        <section
+          aria-labelledby="welcome-title"
+          className="cd-landing-hero mx-auto max-w-290 px-5 md:px-8"
+        >
           <div className="min-w-0 space-y-4">
             <div className="flex items-center gap-2 type-micro">
               <span aria-hidden="true" className="cd-badge__dot shrink-0 text-action" />
@@ -139,7 +186,12 @@ export default async function HomePage() {
               {WORKSPACE_COPY["hero.trust"]}
             </p>
           </div>
-          <Card as="section" aria-label="Interactive practice preview" className="cd-landing-preview" dense>
+          <Card
+            as="section"
+            aria-label="Interactive practice preview"
+            className="cd-landing-preview"
+            dense
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2">
               <h2 className="m-0 text-h3 text-ink">Try a sample drill</h2>
               <span className="text-micro font-bold text-action-text">Live preview</span>
@@ -171,10 +223,7 @@ export default async function HomePage() {
         <LandingPricingSection hasSession={hasSession} />
       </main>
 
-      <footer
-        role="contentinfo"
-        className="border-t border-line bg-ground py-7"
-      >
+      <footer role="contentinfo" className="border-t border-line bg-ground py-7">
         <div className="mx-auto flex max-w-290 flex-wrap items-center justify-between gap-4 px-5 md:px-8">
           <div className="flex items-center gap-3 text-caption text-ink-muted">
             <span className="inline-flex items-center gap-2 font-medium text-ink">
@@ -183,7 +232,7 @@ export default async function HomePage() {
             </span>
             <span>Interview practice for software engineers</span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 font-mono-tabular text-micro uppercase ">
+          <div className="flex flex-wrap items-center gap-4 text-micro ">
             <a href="#engine" className="text-ink-muted hover:text-ink no-underline">
               How it works
             </a>

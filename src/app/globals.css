@@ -315,10 +315,6 @@
   max-width: 68ch;
 }
 
-.l-prose-26 {
-  max-width: 26ch;
-}
-
 .l-safe-bottom-lg {
   padding-bottom: max(var(--s-3), env(safe-area-inset-bottom));
 }
@@ -524,15 +520,6 @@
 
 .cadence-shake {
   animation: cadence-shake var(--d-3) var(--e-out);
-}
-
-.cadence-copy-status {
-  opacity: 0;
-  transition: opacity var(--d-1) var(--e-out);
-}
-
-.cadence-copy-status[data-visible="true"] {
-  opacity: 1;
 }
 
 /* The skill graph's dot field: a paper grid under the nodes. */

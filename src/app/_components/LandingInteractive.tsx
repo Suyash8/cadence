@@ -10,6 +10,7 @@ import { PLAN_CATALOG } from "@/domain/engine/entitlements";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { getDisplayPrice } from "@/lib/ux/pricingDisplay";
 import { Button } from "@/components/ui/Button";
+import { SKILL_COUNT } from "../../lib/copy/skill-count";
 
 type WorkbenchTab = "queue" | "dag" | "sql";
 
@@ -43,7 +44,14 @@ const DEMO_QUEUE = [
 const DEMO_DAG_NODES = [
   { id: "n1", label: "Arrays & Hashing", pct: 94, tier: 1, status: "confirmed" as const },
   { id: "n2", label: "Graph BFS & DFS", pct: 84, tier: 2, status: "confirmed" as const },
-  { id: "n3", label: "Topological Sort", pct: 42, tier: 3, status: "bottleneck" as const, roi: "+6.4%" },
+  {
+    id: "n3",
+    label: "Topological Sort",
+    pct: 42,
+    tier: 3,
+    status: "bottleneck" as const,
+    roi: "+6.4%",
+  },
   { id: "n4", label: "Tarjan SCC & Bridges", pct: 0, tier: 4, status: "neutral" as const },
 ];
 
@@ -67,15 +75,19 @@ export function LandingInteractivePreview() {
           ariaLabel="Interactive engine preview"
           value={tab}
           onChange={(v) => setTab(v as WorkbenchTab)}
-          className="border-b-0"
+          className="border-b-0 cd-tabs--wrap"
           tabs={[
             { id: "queue", label: WORKSPACE_COPY["workbench.tab1"] },
             { id: "dag", label: WORKSPACE_COPY["workbench.tab2"] },
             { id: "sql", label: WORKSPACE_COPY["workbench.tab3"] },
           ]}
         />
-        <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
-          {tab === "sql" ? "PostgreSQL 16" : tab === "dag" ? "120 skills · 6 tiers" : "3 drills a day"}
+        <span className="text-micro  text-ink-muted">
+          {tab === "sql"
+            ? "PostgreSQL 16"
+            : tab === "dag"
+              ? `${SKILL_COUNT} skills · 6 tiers`
+              : "3 drills a day"}
         </span>
       </div>
 
@@ -119,9 +131,7 @@ export function LandingInteractivePreview() {
                         >
                           {item.title}
                         </div>
-                        <div className="mt-0.5 text-micro text-ink-muted">
-                          {item.meta}
-                        </div>
+                        <div className="mt-0.5 text-micro text-ink-muted">{item.meta}</div>
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2.5">
@@ -188,12 +198,10 @@ export function LandingInteractivePreview() {
                           }}
                         />
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between font-mono-tabular text-micro uppercase text-ink-muted">
+                      <div className="mt-1.5 flex items-center justify-between text-micro text-ink-muted">
                         <span>Tier {node.tier}</span>
                         {node.roi ? (
-                          <span className="text-action-text">
-                            {node.roi} pass odds
-                          </span>
+                          <span className="text-action-text">{node.roi} pass odds</span>
                         ) : (
                           <span>{node.pct >= 80 ? "mastered" : "locked"}</span>
                         )}
@@ -205,9 +213,9 @@ export function LandingInteractivePreview() {
             </div>
 
             <div className="border-t border-line pt-2 text-caption text-ink-soft">
-              Solving <strong className="text-ink">Topological Sort</strong> also
-              counts toward <strong className="text-ink">Graph BFS and DFS</strong>,
-              and unlocks <strong className="text-ink">Tarjan SCC</strong>.
+              Solving <strong className="text-ink">Topological Sort</strong> also counts toward{" "}
+              <strong className="text-ink">Graph BFS and DFS</strong>, and unlocks{" "}
+              <strong className="text-ink">Tarjan SCC</strong>.
             </div>
           </div>
         )}
@@ -224,14 +232,16 @@ export function LandingInteractivePreview() {
             {/* Monospace SQL Snippet */}
             <pre className="m-0 overflow-x-auto rounded-md border border-line bg-sunk p-3 font-mono text-caption leading-normal text-ink">
               <code>
-                <span style={{ color: "var(--syn-keyword)" }}>SELECT</span> dept, emp, salary,{"\n  "}
+                <span style={{ color: "var(--syn-keyword)" }}>SELECT</span> dept, emp, salary,
+                {"\n  "}
                 <span style={{ color: "var(--syn-function)", fontWeight: 600 }}>
                   {useDenseRank ? "DENSE_RANK()" : "RANK()"}
                 </span>{" "}
                 <span style={{ color: "var(--syn-keyword)" }}>OVER</span> ({"\n    "}
                 <span style={{ color: "var(--syn-keyword)" }}>PARTITION BY</span> dept{"\n    "}
                 <span style={{ color: "var(--syn-keyword)" }}>ORDER BY</span> salary{" "}
-                <span style={{ color: "var(--syn-keyword)" }}>DESC</span>{"\n  "}) AS rnk{"\n"}
+                <span style={{ color: "var(--syn-keyword)" }}>DESC</span>
+                {"\n  "}) AS rnk{"\n"}
                 <span style={{ color: "var(--syn-keyword)" }}>FROM</span> employees;
               </code>
             </pre>
@@ -243,9 +253,7 @@ export function LandingInteractivePreview() {
                   ? "Match. 4 rows, 4 columns."
                   : "2 cells differ. RANK() skipped rank 2 after the tie. DENSE_RANK() does not."}
               </span>
-              <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
-                PostgreSQL 16
-              </span>
+              <span className="text-micro  text-ink-muted">PostgreSQL 16</span>
             </div>
 
             {/* Cell-Level Diff Table */}
@@ -254,7 +262,11 @@ export function LandingInteractivePreview() {
                 <thead>
                   <tr>
                     {["dept", "emp", "salary", "rnk"].map((col) => (
-                      <th key={col} scope="col" className={col === "salary" || col === "rnk" ? "num" : ""}>
+                      <th
+                        key={col}
+                        scope="col"
+                        className={col === "salary" || col === "rnk" ? "num" : ""}
+                      >
                         {col}
                       </th>
                     ))}
@@ -282,12 +294,8 @@ export function LandingInteractivePreview() {
                         >
                           {mismatch ? (
                             <span className="inline-flex items-center gap-1.5">
-                              <span className="line-through text-action-text">
-                                {row.actual}
-                              </span>
-                              <span className="font-medium text-ink">
-                                {row.expected}
-                              </span>
+                              <span className="line-through text-action-text">{row.actual}</span>
+                              <span className="font-medium text-ink">{row.expected}</span>
                             </span>
                           ) : (
                             row.expected
@@ -368,10 +376,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
   const [currency, setCurrency] = useState<"USD" | "INR">("INR");
 
   return (
-    <section
-      id="pricing"
-      className="scroll-mt-16 border-t border-line bg-ground py-14 md:py-18"
-    >
+    <section id="pricing" className="scroll-mt-16 border-t border-line bg-ground py-14 md:py-18">
       <div className="mx-auto max-w-290 px-5 md:px-8 space-y-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl space-y-2">
@@ -393,10 +398,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                 { id: "USD", label: "USD (card)" },
               ]}
             />
-            <Link
-              href="/pricing"
-              className="font-mono-tabular text-micro uppercase  text-ink hover:underline no-underline"
-            >
+            <Link href="/pricing" className="text-micro  text-ink hover:underline no-underline">
               Compare all three plans
             </Link>
           </div>
@@ -410,16 +412,17 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                 <th scope="col" className="l-bar-34 align-bottom py-4">
                   Plan
                 </th>
-                <th scope="col" className="l-bar-22 align-top py-4 normal-case tracking-normal font-sans">
+                <th
+                  scope="col"
+                  className="l-bar-22 align-top py-4 normal-case tracking-normal font-sans"
+                >
                   <div className="text-caption font-semibold text-ink">
                     {WORKSPACE_COPY["pricing.free.title"]}
                   </div>
                   <div className="mt-1 type-kpi-xl text-ink">
                     {currency === "INR" ? "₹0" : "$0"}
                   </div>
-                  <div className="mt-0.5 font-mono-tabular text-micro text-ink-muted">
-                    / mo
-                  </div>
+                  <div className="mt-0.5 font-mono-tabular text-micro text-ink-muted">/ mo</div>
                   <div className="mt-3">
                     <Button asChild variant="secondary" size="sm" full>
                       <Link href={hasSession ? "/today" : "/signup"}>
@@ -454,7 +457,10 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                     </Button>
                   </div>
                 </th>
-                <th scope="col" className="l-bar-22 align-top py-4 normal-case tracking-normal font-sans">
+                <th
+                  scope="col"
+                  className="l-bar-22 align-top py-4 normal-case tracking-normal font-sans"
+                >
                   <div className="flex items-center gap-2">
                     <span className="text-caption font-semibold text-ink">Elite</span>
                     <Badge variant="neutral">For staff-level loops</Badge>
@@ -523,7 +529,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
             {
               key: "elite",
               name: "Elite",
-              sub: "All 120 skills, 150 generated drills a month, company sprints and a transcript PDF.",
+              sub: `All ${SKILL_COUNT} skills, 150 generated drills a month, company sprints and a transcript PDF`,
               price: getDisplayPrice("elite", currency, "monthly").formatted,
               suffix: `/ mo · ${getDisplayPrice("elite", currency, "sprint_90d").formatted} / 90d`,
               features: PLAN_CATALOG.elite.highlights,
@@ -539,9 +545,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
               }`}
             >
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
-                  {plan.name}
-                </span>
+                <span className="text-micro  text-ink-muted">{plan.name}</span>
                 <div className="text-right">
                   <span className="type-kpi text-ink">{plan.price}</span>
                   <span className="ml-1.5 font-mono-tabular text-micro text-ink-muted">
@@ -577,7 +581,7 @@ export function LandingEditorialShowcase() {
     {
       id: "skill-graph",
       kicker: "01 · Skill graph",
-      title: "120 skills, wired to their prerequisites",
+      title: `${SKILL_COUNT} skills, wired to their prerequisites`,
       body: "A flat problem list cannot tell you why graph problems stall you. Cadence puts 61 algorithms, 15 SQL and 44 core CS skills into 6 tiers, so a hard solve also counts toward the skills underneath it.",
       spec: ["6 tiers", "Prerequisite chain on hover", "Fixed node positions"],
       codeTitle: "Sample output",
@@ -606,7 +610,11 @@ export function LandingEditorialShowcase() {
       kicker: "03 · Pass odds and the prompt bridge",
       title: "1,000 simulated loops, and a bridge to your own model",
       body: "Pick a loop: 4 rounds for general SWE, backend-heavy, or a 2-round startup loop. Pass odds recalculate in the browser. When you want drills we do not have, compile a prompt for Claude, ChatGPT or Gemini and import the JSON back.",
-      spec: ["1,000 seeded loops", "Next review interval, before you rate", "Any model, validated on import"],
+      spec: [
+        "1,000 seeded loops",
+        "Next review interval, before you rate",
+        "Any model, validated on import",
+      ],
       codeTitle: "Keyboard",
       codeLines: [
         "G then T  Today           ⌘↵   Run",
@@ -627,14 +635,12 @@ export function LandingEditorialShowcase() {
           <div className={`space-y-4 lg:col-span-6 ${idx % 2 === 1 ? "lg:order-2" : ""}`}>
             <div className="type-micro border-b border-line pb-2">{row.kicker}</div>
             <h2 className="type-h1 m-0 text-ink">{row.title}</h2>
-            <p className="m-0 l-prose text-body leading-normal text-ink-soft">
-              {row.body}
-            </p>
+            <p className="m-0 l-prose text-body leading-normal text-ink-soft">{row.body}</p>
             <ul className="m-0 list-none border-t border-line p-0">
               {row.spec.map((item) => (
                 <li
                   key={item}
-                  className="flex items-center gap-2 border-b border-line py-1.5 font-mono-tabular text-micro uppercase  text-ink-soft"
+                  className="flex items-center gap-2 border-b border-line py-1.5 text-micro  text-ink-soft"
                 >
                   <span aria-hidden="true" className="inline-block h-1 w-1 shrink-0 bg-ink" />
                   <span>{item}</span>
@@ -646,9 +652,7 @@ export function LandingEditorialShowcase() {
           <div className={`min-w-0 lg:col-span-6 ${idx % 2 === 1 ? "lg:order-1" : ""}`}>
             <div className="border border-line-strong bg-card">
               <div className="flex h-8 items-center justify-between border-b border-line bg-ground px-3">
-                <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
-                  {row.codeTitle}
-                </span>
+                <span className="text-micro  text-ink-muted">{row.codeTitle}</span>
                 <Kbd>⌘K</Kbd>
               </div>
               <div className="feed-stock font-mono-tabular text-micro leading-normal text-ink">

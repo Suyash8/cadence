@@ -217,3 +217,28 @@
 .cd-icon-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--surface-sunk);
 }
+
+/* ============================================================ touch targets
+ * A finger needs 44px. The token heights (--h-sm: 36px) are tuned for a mouse,
+ * so on a touch-first pointer the small controls grow to the minimum without
+ * changing any desktop layout: min-height only ever adds, never shrinks.
+ */
+@media (pointer: coarse) {
+  .cd-tab,
+  .cd-icon-btn,
+  .cd-btn--sm,
+  .cadence-pill,
+  .cd-tap-target {
+    min-height: 44px;
+  }
+
+  .cd-icon-btn,
+  .cd-tap-target {
+    min-width: 44px;
+  }
+
+  .cd-tap-target {
+    display: inline-flex;
+    align-items: center;
+  }
+}

@@ -1,19 +1,25 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { EvidenceTier } from "@/domain/engine";
+import { allowedSubskillsForTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
 import {
   getUserEntitlement,
   refundDailyDrill,
   tryConsumeDailyDrill,
 } from "@/infrastructure/billing/entitlement-service";
 import { syncAttemptToEngineV3 } from "@/infrastructure/db/engine-v3-sync";
-import { flaggedItems, judgeSubmissions, telemetryEvents, userContentItems } from "@/infrastructure/db/schema";
+import {
+  flaggedItems,
+  judgeSubmissions,
+  telemetryEvents,
+  userContentItems,
+} from "@/infrastructure/db/schema";
 import {
   formatTodayPlanPayloadFromState,
   persistTodayPlanCompact,
 } from "@/infrastructure/db/today-plan-compact";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth, serverErrorResponse } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 import { ServerTiming } from "../_lib/timing";
 
@@ -61,10 +67,13 @@ const LogAttemptBodySchema = z
     sessionId: z.string().min(1).nullable().optional(),
     sessionElapsedMinutes: z.number().min(0).nullable().optional(),
     isProbeAttempt: z.boolean().optional(),
+    // The learner's own rating when it is a miss. It can only ever downgrade a stored PASS to a
+    // miss, never upgrade a failed submission to a pass, so it cannot forge evidence.
+    selfAssessedMiss: z.boolean().optional(),
   })
   .strict();
 
-export async function POST(req: Request): Promise<Response> {
+async function handlePost(req: Request): Promise<Response> {
   const timing = new ServerTiming();
   const endSession = timing.start("session");
   const ctx = await resolveAppContext(req);
@@ -132,7 +141,8 @@ export async function POST(req: Request): Promise<Response> {
       userItems,
       flaggedRows.map((f) => f.itemId),
     );
-    if (!effectiveItems.some((it) => it.id === b.itemId)) {
+    const attemptedItem = effectiveItems.find((it) => it.id === b.itemId);
+    if (!attemptedItem) {
       endPreflight();
       return timing.apply(
         NextResponse.json(
@@ -144,21 +154,99 @@ export async function POST(req: Request): Promise<Response> {
         ),
       );
     }
+    // The plan is scoped to the plan tier (0518); the attempt path has to refuse the same items, or
+    // a hand-crafted POST records evidence for a drill the learner cannot open. The judge grants a
+    // Starter one full loop before gating, so the same grace applies here.
+    const allowedNodes = allowedSubskillsForTier(ctx.catalog.dag, entitlement.tier);
+    const blockedNode = attemptedItem.subskills.find((s) => !allowedNodes.has(s));
+    const isFirstDrillGrace = entitlement.tier === "starter" && entitlement.drillsToday === 0;
+    if (blockedNode !== undefined && !isFirstDrillGrace) {
+      const nodeTier =
+        (ctx.catalog.dag.nodes.find((n) => n.id === blockedNode) as { tier?: number } | undefined)
+          ?.tier ?? 0;
+      endPreflight();
+      return timing.apply(
+        NextResponse.json(
+          {
+            code: "ENTITLEMENT_REQUIRED",
+            requiredTier: requiredTierForNodeTier(nodeTier) ?? "pro",
+            message: "This drill is part of the Pro curriculum.",
+          },
+          { status: 402 },
+        ),
+      );
+    }
+
     submission = unconsumed[0];
   }
 
-  // Derive solved, hintsUsed, timed, and evidence tier strictly server-side
-  const solved = submission ? submission.verdict === "PASS" : false;
+  // Derive solved, hintsUsed, timed, and evidence tier strictly server-side. A learner who rated
+  // the drill a miss (grade 1) records a miss even when the stored submission passed: the rating
+  // is the learner's own assessment of recall, and a pass they did not claim must not be written
+  // over it. The flag only downgrades, so it can never forge a pass.
+  const selfAssessedMiss = b.selfAssessedMiss === true;
+  const solved = submission ? submission.verdict === "PASS" && !selfAssessedMiss : false;
   const hintsUsed = submission ? submission.hintsUsed : 0;
   const timed = submission ? submission.timed : false;
-  const serverVerified = submission ? submission.verified : false;
-  const derivedTier: EvidenceTier =
-    !solved || !serverVerified ? "T3" : hintsUsed > 0 ? "T2" : "T1";
+  const serverVerified = submission ? submission.verified && !selfAssessedMiss : false;
+  const derivedTier: EvidenceTier = !solved || !serverVerified ? "T3" : hintsUsed > 0 ? "T2" : "T1";
   const recorded: "miss" | "verified-pass" | "unverified-pass" = !solved
     ? "miss"
     : serverVerified
       ? "verified-pass"
       : "unverified-pass";
+
+  // A repeat submission for an item whose judged submission is already bound to an earlier attempt
+  // (a double click, or a retry after a timeout with a fresh clientEventId) has no new evidence to
+  // record. Reading the consumed submission as "no submission" would derive solved=false and write
+  // a phantom failure against the learner's skill state.
+  if (!existingDuplicate && !submission) {
+    const [bound] = await ctx.db.orm
+      .select()
+      .from(judgeSubmissions)
+      .where(
+        and(
+          eq(judgeSubmissions.userId, auth.session.userId),
+          eq(judgeSubmissions.itemId, b.itemId),
+          isNotNull(judgeSubmissions.attemptEventId),
+        ),
+      )
+      .orderBy(desc(judgeSubmissions.createdAt))
+      .limit(1);
+    const priorEventId = bound?.attemptEventId ?? null;
+    if (bound && priorEventId) {
+      const [priorRow] = await ctx.db.orm
+        .select({ payloadJson: telemetryEvents.payloadJson })
+        .from(telemetryEvents)
+        .where(
+          and(
+            eq(telemetryEvents.userId, auth.session.userId),
+            eq(telemetryEvents.clientEventId, priorEventId),
+          ),
+        )
+        .limit(1);
+      const priorAttempt = (
+        priorRow?.payloadJson as
+          { attempt?: Awaited<ReturnType<typeof ctx.logAttempt.execute>>["attempt"] } | undefined
+      )?.attempt;
+      if (priorAttempt) {
+        const priorTier: EvidenceTier =
+          bound.verdict !== "PASS" || !bound.verified ? "T3" : bound.hintsUsed > 0 ? "T2" : "T1";
+        const priorRecorded: "miss" | "verified-pass" | "unverified-pass" =
+          bound.verdict !== "PASS" ? "miss" : bound.verified ? "verified-pass" : "unverified-pass";
+        return timing.apply(
+          authedJsonResponse(auth, {
+            duplicate: true,
+            attempt: priorAttempt,
+            decisions: [],
+            openedBridgeRequests: [],
+            evidenceTier: priorTier,
+            recorded: priorRecorded,
+          }),
+        );
+      }
+    }
+  }
 
   // Track daily drill usage across every tier; cap at 3/day UTC for Starter only.
   let consumedDailyDrill = false;
@@ -305,4 +393,15 @@ export async function POST(req: Request): Promise<Response> {
       ...(engineV3Sync ? { engineV3: engineV3Sync } : {}),
     }),
   );
+}
+
+export async function POST(req: Request): Promise<Response> {
+  try {
+    return await handlePost(req);
+  } catch (err) {
+    return serverErrorResponse(req, err, {
+      code: "ATTEMPT_LOG_ERROR",
+      publicMessage: "Failed to record the attempt.",
+    });
+  }
 }

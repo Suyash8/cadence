@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { reconstructTimerSessionFromEvents } from "@/application";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import {
+  authedJsonResponse,
+  parseJsonBody,
+  requireAuth,
+  serverErrorResponse,
+} from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const TimerPhasePostSchema = z
@@ -14,7 +19,7 @@ const TimerPhasePostSchema = z
   })
   .strict();
 
-export async function GET(req: Request): Promise<Response> {
+async function handleGet(req: Request): Promise<Response> {
   const ctx = await resolveAppContext(req);
   const auth = await requireAuth(req, ctx, { mutate: false });
   if (!auth.ok) return auth.response;
@@ -44,7 +49,7 @@ export async function GET(req: Request): Promise<Response> {
   });
 }
 
-export async function POST(req: Request): Promise<Response> {
+async function handlePost(req: Request): Promise<Response> {
   const ctx = await resolveAppContext(req);
   const auth = await requireAuth(req, ctx, { mutate: true });
   if (!auth.ok) return auth.response;
@@ -64,4 +69,26 @@ export async function POST(req: Request): Promise<Response> {
   });
 
   return authedJsonResponse(auth, result);
+}
+
+export async function GET(req: Request): Promise<Response> {
+  try {
+    return await handleGet(req);
+  } catch (err) {
+    return serverErrorResponse(req, err, {
+      code: "TIMER_SESSION_ERROR",
+      publicMessage: "Failed to load the timer session.",
+    });
+  }
+}
+
+export async function POST(req: Request): Promise<Response> {
+  try {
+    return await handlePost(req);
+  } catch (err) {
+    return serverErrorResponse(req, err, {
+      code: "TIMER_PHASE_ERROR",
+      publicMessage: "Failed to record the timer phase.",
+    });
+  }
 }

@@ -44,11 +44,41 @@ import { ToastProvider, useToast } from "../_components/ToastProvider";
 import { useWorkspace, WorkspaceProvider } from "../_components/WorkspaceContext";
 
 const PRIMARY_NAV = [
-  { href: "/today", label: "Today", shortLabel: "Today", chord: ["G", "T"] as [string, string], icon: Target },
-  { href: "/roadmap", label: "Skill graph", shortLabel: "Graph", chord: ["G", "R"] as [string, string], icon: Map },
-  { href: "/practice", label: "Practice", shortLabel: "Practice", chord: ["G", "P"] as [string, string], icon: FlaskConical },
-  { href: "/profile", label: "Readiness", shortLabel: "Readiness", chord: ["G", "M"] as [string, string], icon: BarChart3 },
-  { href: "/bridge", label: "AI bridge", shortLabel: "Bridge", chord: ["G", "B"] as [string, string], icon: ArrowLeftRight },
+  {
+    href: "/today",
+    label: "Today",
+    shortLabel: "Today",
+    chord: ["G", "T"] as [string, string],
+    icon: Target,
+  },
+  {
+    href: "/roadmap",
+    label: "Skill graph",
+    shortLabel: "Graph",
+    chord: ["G", "R"] as [string, string],
+    icon: Map,
+  },
+  {
+    href: "/practice",
+    label: "Practice",
+    shortLabel: "Practice",
+    chord: ["G", "P"] as [string, string],
+    icon: FlaskConical,
+  },
+  {
+    href: "/profile",
+    label: "Readiness",
+    shortLabel: "Readiness",
+    chord: ["G", "M"] as [string, string],
+    icon: BarChart3,
+  },
+  {
+    href: "/bridge",
+    label: "AI bridge",
+    shortLabel: "Bridge",
+    chord: ["G", "B"] as [string, string],
+    icon: ArrowLeftRight,
+  },
 ] as const;
 
 const RAIL_STORAGE_KEY = "cadence-rail-collapsed";
@@ -284,9 +314,7 @@ function WorkspaceChrome({
     return new Date(earliest).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   })();
   const readoutRows: Array<{ label: string; value: string }> = [
-    ...(totalCount > 0
-      ? [{ label: "Queue", value: `${completedCount} / ${totalCount}` }]
-      : []),
+    ...(totalCount > 0 ? [{ label: "Queue", value: `${completedCount} / ${totalCount}` }] : []),
     ...(plannedMinutes > 0 ? [{ label: "Planned", value: `${plannedMinutes}m` }] : []),
     ...(catalog?.dagNodes?.length
       ? [{ label: "Skills", value: String(catalog.dagNodes.length) }]
@@ -353,7 +381,6 @@ function WorkspaceChrome({
                   />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
-
               </Link>
             );
           })}
@@ -526,15 +553,13 @@ function WorkspaceChrome({
             {readoutRows.map((row) => (
               <div key={row.label} className="flex items-baseline gap-2">
                 <span className="type-micro">{row.label}</span>
-                <span className="font-mono-tabular text-caption text-ink">
-                  {row.value}
-                </span>
+                <span className="font-mono-tabular text-caption text-ink">{row.value}</span>
               </div>
             ))}
           </div>
         )}
 
-        <div className="flex flex-1 min-w-0">
+        <div className="flex flex-1 min-w-0 justify-center">
           <div key={pathname} className="flex-1 min-w-0 flex flex-col">
             <main
               id="main-content"
@@ -551,24 +576,18 @@ function WorkspaceChrome({
 
           {/* Control Room Right-Hand Readout Column (280px on xl+, non-fullBleed pages) */}
           {!fullBleed && readoutRows.length > 0 && (
-            <aside
-              aria-label="Daily readout"
-              className="hidden xl:flex w-60 2xl:w-72 shrink-0 flex-col border-l border-line bg-ground px-5 py-6"
-            >
-              <div className="type-micro border-b border-line pb-2">Readout</div>
-              <dl className="m-0 divide-y divide-line">
-                {readoutRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex items-baseline justify-between gap-2 py-2.5"
-                  >
-                    <dt className="type-micro">{row.label}</dt>
-                    <dd className="m-0 font-mono-tabular text-caption text-ink">
-                      {row.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+            <aside aria-label="Daily readout" className="hidden xl:block w-64 shrink-0 px-4 py-6">
+              <div className="sticky top-6 rounded-lg border border-line bg-card px-5 py-4">
+                <div className="type-micro">Readout</div>
+                <dl className="m-0 mt-1 divide-y divide-line">
+                  {readoutRows.map((row) => (
+                    <div key={row.label} className="flex items-baseline justify-between gap-2 py-2">
+                      <dt className="type-micro">{row.label}</dt>
+                      <dd className="m-0 font-mono-tabular text-caption text-ink">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </aside>
           )}
         </div>
@@ -581,8 +600,12 @@ function WorkspaceChrome({
           aria-live="polite"
           className="fixed bottom-4 left-16 z-toast flex items-center gap-2 rounded-sm border border-line-strong bg-card px-2.5 py-1 font-mono-tabular text-micro text-ink"
         >
-          <Kbd active hideOnTouch={false}>G</Kbd>
-          <span className="text-ink-muted">T Today · R Graph · P Practice · M Readiness · B Bridge · S Settings</span>
+          <Kbd active hideOnTouch={false}>
+            G
+          </Kbd>
+          <span className="text-ink-muted">
+            T Today · R Graph · P Practice · M Readiness · B Bridge · S Settings
+          </span>
         </div>
       )}
 

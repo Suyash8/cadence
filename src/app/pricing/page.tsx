@@ -1,7 +1,7 @@
 // src/app/pricing/page.tsx — Geo-aware Commercial Pricing Page (INR ₹ UPI + Global USD $)
 import { headers } from "next/headers";
 import Link from "next/link";
-import type { CurrencyCode } from "@/domain/engine/entitlements";
+import { type CurrencyCode, isSignupTrialEnabled } from "@/domain/engine/entitlements";
 import { isAiConfigured, isTranscriptConfigured } from "@/infrastructure/ai/provider";
 import { getPaymentCapabilities } from "../api/capabilities/route";
 import { CadenceMark } from "../_components/CadenceMark";
@@ -20,6 +20,7 @@ export default async function PricingPage() {
   const aiConfigured = isAiConfigured();
   const transcriptConfigured = isTranscriptConfigured();
   const payments = getPaymentCapabilities();
+  const trialEnabled = isSignupTrialEnabled(process.env.TRIAL_SIGNUP_ENABLED);
 
   return (
     <div className="min-h-screen flex flex-col bg-ground text-ink">
@@ -49,6 +50,7 @@ export default async function PricingPage() {
           razorpayConfigured={payments.razorpayConfigured}
           stripeConfigured={payments.stripeConfigured}
           gstinConfigured={payments.gstinConfigured}
+          trialEnabled={trialEnabled}
         />
       </main>
     </div>

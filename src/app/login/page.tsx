@@ -10,6 +10,7 @@ import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { apiFetch, setCsrfToken } from "../_components/api-client";
 import { CadenceMark } from "../_components/CadenceMark";
 import { ThemeToggle } from "../_components/ThemeToggle";
+import { SKILL_COUNT } from "@/lib/copy/skill-count";
 
 interface AuthResponse {
   userId: string;
@@ -94,9 +95,7 @@ function LoginForm() {
                 <span className="type-micro">Sign in</span>
               </div>
               <h1 className="type-h1 m-0 text-ink">{WORKSPACE_COPY["login.h1"]}</h1>
-              <p className="m-0 text-body text-ink-soft">
-                {WORKSPACE_COPY["login.sub"]}
-              </p>
+              <p className="m-0 text-body text-ink-soft">{WORKSPACE_COPY["login.sub"]}</p>
             </div>
 
             {error && (
@@ -162,10 +161,7 @@ function LoginForm() {
             <div className="flex items-center justify-between border-t border-line pt-4 text-caption text-ink-muted">
               <span>
                 No account yet?{" "}
-                <Link
-                  href="/signup"
-                  className="font-medium text-ink no-underline hover:underline"
-                >
+                <Link href="/signup" className="font-medium text-ink no-underline hover:underline">
                   Create one
                 </Link>
               </span>
@@ -178,8 +174,8 @@ function LoginForm() {
             </div>
           </div>
 
-          <p className="m-0 font-mono-tabular text-micro uppercase  text-ink-muted">
-            120 skills · SQL in the browser · spaced review
+          <p className="m-0 text-micro  text-ink-muted">
+            {SKILL_COUNT} skills · SQL in the browser · spaced review
           </p>
         </div>
       </main>

@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  ArrowRight,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ExternalLink,
@@ -31,14 +33,10 @@ import { Modal } from "@/components/ui/Modal";
 import { MasteryRing } from "@/components/ui/Progress";
 import { SimpleMarkdown } from "@/components/ui/SimpleMarkdown";
 import { SegmentedTabs, UnderlineTabs } from "@/components/ui/Tabs";
-import {
-  createPedagogyBanditArms,
-  selectPedagogyArm,
-  updateLinUcbArm,
-} from "@/domain/engine/pedagogy-bandit";
-import { classifyStruggleMicroMl } from "@/domain/engine/wheel-spinning-ml";
-import { getMicroLessonForSkill } from "@/lib/content/microLessonsSeed";
+import { createPedagogyBanditArms, updateLinUcbArm } from "@/domain/engine/pedagogy-bandit";
 import { getPrimarySourcesForSkill } from "@/lib/content/readingMap";
+import type { MicroLessonV3 } from "@/lib/schemas/content-v3";
+import { computeStudioSignals, fatigueFromElapsed } from "@/lib/ux/studio-signals";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import {
   consumeStarterWasmRunIfLimited,
@@ -48,16 +46,17 @@ import {
 } from "@/lib/sandbox/wasm-client";
 import { buildDatedPlanSummary } from "@/lib/ux/datedPlanSummary";
 import { deriveConsoleState, type ConsoleState } from "@/lib/ux/console-state";
-import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
+import { computeFsrsPreviews, type FsrsGrade, type FsrsPreviewOption } from "@/lib/ux/fsrsPreview";
 import { advanceQueue, resolveDeepLinkedItem } from "@/lib/ux/queueNavigator";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
 import { getPatternPlaybook } from "../../_components/pattern-playbooks";
+import { SessionClock } from "../../_components/SessionClock";
 import { StudioSkeleton } from "../../_components/Skeleton";
 import { SqlDrillRunner, warmBrowserPglite } from "../../_components/SqlDrillRunner";
 import { useToast } from "../../_components/ToastProvider";
 import { explainPlanItemReason, formatNextReview } from "../../_components/ui-labels";
-import { useWorkspace } from "../../_components/WorkspaceContext";
+import { useWorkspace, type CatalogItemContent } from "../../_components/WorkspaceContext";
 import { Card } from "@/components/ui/Card";
 
 interface AttemptFeedbackPayload {
@@ -119,11 +118,13 @@ function TodayStudioInner() {
     planToday,
     planLoading,
     refreshCatalog,
+    fetchItemContent,
     refreshPlan,
     optimisticCompletePlanItem,
+    revertOptimisticCompletePlanItem,
     optimisticFlagItem,
   } = useWorkspace();
-  const { pushToast } = useToast();
+  const { pushToast, updateToast } = useToast();
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   // One graded attempt per drill per visit: the miss/rate controls stay disabled once the
@@ -136,14 +137,21 @@ function TodayStudioInner() {
   const [customLang, setCustomLang] = useState<EditorLanguage | null>(null);
   const [availableLangs, setAvailableLangs] = useState<EditorLanguage[]>(["python"]);
   const [sandboxConfigured, setSandboxConfigured] = useState<boolean>(false);
+  const [sandboxBackend, setSandboxBackend] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    apiFetch<{ configured?: boolean; reachable?: boolean; availableLanguages?: EditorLanguage[] }>("/api/execute")
+    apiFetch<{
+      backend?: string;
+      configured?: boolean;
+      reachable?: boolean;
+      availableLanguages?: EditorLanguage[];
+    }>("/api/execute")
       .then((res) => {
         if (!active || !res.ok || !res.data) return;
         const ready = Boolean(res.data.configured && res.data.reachable);
         setSandboxConfigured(ready);
+        setSandboxBackend(typeof res.data.backend === "string" ? res.data.backend : null);
         const langs = Array.isArray(res.data.availableLanguages) ? res.data.availableLanguages : [];
         setAvailableLangs(langs.length > 0 ? langs : ["python"]);
       })
@@ -184,15 +192,36 @@ function TodayStudioInner() {
   const [selectedCaseIdx, setSelectedCaseIdx] = useState(0);
   const sessionStartMasteryRef = useRef<number | null>(null);
   useEffect(() => {
-    if (sessionStartMasteryRef.current === null && typeof planToday?.summary?.overallMasteryPct === "number") {
+    if (
+      sessionStartMasteryRef.current === null &&
+      typeof planToday?.summary?.overallMasteryPct === "number"
+    ) {
       sessionStartMasteryRef.current = planToday.summary.overallMasteryPct;
     }
   }, [planToday?.summary?.overallMasteryPct]);
   const [showFsrs, setShowFsrs] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The grade the learner just pressed. It keeps the bar showing the choice they made while
+  // the write is in flight, instead of leaving the bar looking untouched for a round trip.
+  const [pendingGrade, setPendingGrade] = useState<{ itemId: string; grade: FsrsGrade } | null>(
+    null,
+  );
+  // The bar the learner pressed, held on screen with their choice lit until the write settles.
+  // The card advances at once, so without this the bar would unmount in the same commit that
+  // lights it and the mark would never be seen.
+  const [frozenFsrs, setFrozenFsrs] = useState<{
+    options: FsrsPreviewOption[];
+    grade: FsrsGrade;
+  } | null>(null);
+  const pendingGradeRef = useRef(false);
   const [autopsyBusy, setAutopsyBusy] = useState(false);
   const [autopsySaving, setAutopsySaving] = useState(false);
   const [autopsyDrawerOpen, setAutopsyDrawerOpen] = useState(false);
+  // The autopsy is a generated document and can take seconds. The drawer opens on the press with
+  // this receipt, so the press produces a visible state immediately and the result replaces it.
+  const [autopsyWriting, setAutopsyWriting] = useState<{ skillName: string; topic: string } | null>(
+    null,
+  );
   // Entry point state: the most recent miss (so an autopsy can be run from any surface
   // after grading a card "Again"), plus the picker that makes the feature discoverable.
   const [autopsyMiss, setAutopsyMiss] = useState<AutopsyMiss | null>(null);
@@ -234,8 +263,9 @@ function TodayStudioInner() {
   const [skeletonMode, setSkeletonMode] = useState<"skeleton" | "blank">("blank");
   const [consecutiveMisses, setConsecutiveMisses] = useState(0);
 
-  // Elapsed timer + real keystroke idle tracking (BUG-11)
-  const [elapsedSec, setElapsedSec] = useState(0);
+  // Elapsed time lives in a ref, written by the clock leaf (SessionClock). A tick must not
+  // re-render the studio; event handlers read the ref when they need the current reading.
+  const elapsedSecRef = useRef(0);
   const [idlePauseSecMax, setIdlePauseSecMax] = useState(0);
   const lastKeystrokeAtRef = useRef<number>(Date.now());
   const [dailyLimitModal, setDailyLimitModal] = useState<{ open: boolean; message: string }>({
@@ -276,34 +306,53 @@ function TodayStudioInner() {
     ((selectedItemId ? catalogItemMap.get(selectedItemId)?.par_minutes : undefined) ?? 15) * 60,
   );
 
-  const struggleAssessment = useMemo(() => {
-    return classifyStruggleMicroMl({
-      elapsedSec,
-      parCompetentSec: activeParSec,
-      idlePauseSecMax,
-      consecutiveSameErrorRuns: consecutiveMisses,
-      astEditOscillationScore: consecutiveMisses >= 2 ? 0.65 : 0.1,
-      testPassRatioSlope: runOutput.status === "passed" ? 0.5 : 0,
-      hintHoverCount: hintsUnlockedCount,
-    });
-  }, [
-    activeParSec,
-    consecutiveMisses,
-    elapsedSec,
-    hintsUnlockedCount,
-    idlePauseSecMax,
-    runOutput.status,
-  ]);
+  // Bumped after the bandit arm is updated on a grade, so the arm reading refreshes without
+  // waiting for the next event.
+  const [signalsEpoch, setSignalsEpoch] = useState(0);
 
-  const activeMasteryNorm = Math.min(1, Math.max(0, (planToday?.summary?.overallMasteryPct ?? 50) / 100));
+  const activeMasteryNorm = Math.min(
+    1,
+    Math.max(0, (planToday?.summary?.overallMasteryPct ?? 50) / 100),
+  );
   const activeDiffNorm = Math.min(
     1,
-    Math.max(0, (((selectedItemId ? catalogItemMap.get(selectedItemId)?.difficulty_elo : undefined) ?? 1300) - 900) / 1100),
+    Math.max(
+      0,
+      (((selectedItemId ? catalogItemMap.get(selectedItemId)?.difficulty_elo : undefined) ?? 1300) -
+        900) /
+        1100,
+    ),
   );
-  const pedagogySelection = useMemo(() => {
-    const fatigue = Math.min(1, elapsedSec / 2700);
-    return selectPedagogyArm(banditArmsRef.current, [1, activeMasteryNorm, activeDiffNorm, fatigue], 0.65);
-  }, [activeDiffNorm, activeMasteryNorm, elapsedSec]);
+  // Both engine readings are recomputed on events, never on the clock: a hint opened, a run
+  // finished, a miss recorded, a drill selected, a grade committed. The clock reading is taken
+  // from its ref at that moment. See src/lib/ux/studio-signals.ts.
+  const signals = useMemo(
+    () =>
+      computeStudioSignals({
+        elapsedSec: elapsedSecRef.current,
+        parCompetentSec: activeParSec,
+        idlePauseSecMax,
+        consecutiveMisses,
+        lastRunPassed: runOutput.status === "passed",
+        hintsUnlocked: hintsUnlockedCount,
+        masteryNorm: activeMasteryNorm,
+        difficultyNorm: activeDiffNorm,
+        arms: banditArmsRef.current,
+      }),
+    [
+      activeParSec,
+      consecutiveMisses,
+      hintsUnlockedCount,
+      idlePauseSecMax,
+      runOutput.status,
+      activeMasteryNorm,
+      activeDiffNorm,
+      signalsEpoch,
+      selectedItemId,
+    ],
+  );
+  const struggleAssessment = signals.struggle;
+  const pedagogySelection = signals.pedagogy;
 
   const queueMenuRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
@@ -321,13 +370,13 @@ function TodayStudioInner() {
     }
   }, []);
 
-  // Pre-warm PGlite worker if queue has any SQL drill
+  // Pre-warm PGlite only when the drill on screen is a SQL drill. Warming it
+  // because some other drill in the queue happens to be SQL meant every learner
+  // downloaded the whole engine (about 9.6 MB of wasm and data) on page load.
   useEffect(() => {
-    const hasSql = (planToday?.plan?.items ?? []).some(
-      (i) => catalogItemMap.get(i.item_id)?.domain === "sql",
-    );
-    if (hasSql) void warmBrowserPglite();
-  }, [catalogItemMap, planToday?.plan?.items]);
+    if (!selectedItemId) return;
+    if (catalogItemMap.get(selectedItemId)?.domain === "sql") void warmBrowserPglite();
+  }, [catalogItemMap, selectedItemId]);
 
   // Select initial or deep-linked item deterministically. A deep link selects once per
   // link, so a plan refresh after an attempt cannot drag the queue back to it.
@@ -370,14 +419,44 @@ function TodayStudioInner() {
   // The counter names the card on screen, so it moves with the queue instead of sitting on
   // completed+1 while a skip or a miss shows a different drill.
   const queuePosition = useMemo(() => {
-    const idx = selectedItemId
-      ? planItems.findIndex((i) => i.item_id === selectedItemId)
-      : -1;
+    const idx = selectedItemId ? planItems.findIndex((i) => i.item_id === selectedItemId) : -1;
     if (idx >= 0) return idx + 1;
     return Math.min(completedCount + 1, Math.max(1, totalCount));
   }, [completedCount, planItems, selectedItemId, totalCount]);
 
-  const activeCatalogItem = selectedItemId ? catalogItemMap.get(selectedItemId) : undefined;
+  // The catalog carries the index; the selected DSA problem's statement, hints, starter code
+  // and public tests arrive from /api/content/item. Everything below keeps reading one merged
+  // object, so no consumer had to learn about the split.
+  const [itemContent, setItemContent] = useState<Record<string, CatalogItemContent>>({});
+  useEffect(() => {
+    if (!selectedItemId) return;
+    const base = catalogItemMap.get(selectedItemId);
+    if (!base || base.domain !== "dsa") return;
+    if (itemContent[selectedItemId]) return;
+    let alive = true;
+    void fetchItemContent(selectedItemId).then((content) => {
+      if (alive && content) {
+        setItemContent((prev) => ({ ...prev, [selectedItemId]: content }));
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [catalogItemMap, fetchItemContent, itemContent, selectedItemId]);
+
+  const activeCatalogItem = useMemo(() => {
+    if (!selectedItemId) return undefined;
+    const base = catalogItemMap.get(selectedItemId);
+    if (!base) return undefined;
+    const extra = itemContent[selectedItemId];
+    return extra ? { ...base, ...extra } : base;
+  }, [catalogItemMap, itemContent, selectedItemId]);
+  // DSA items wait for their statement before the editor is initialised, so the real starter
+  // code is in place at first paint instead of being overwritten a moment later.
+  const itemContentReady =
+    !activeCatalogItem ||
+    activeCatalogItem.domain !== "dsa" ||
+    Boolean(selectedItemId && itemContent[selectedItemId]);
   const activeCoreCsCard = useMemo(
     () =>
       selectedItemId ? (catalog?.coreCsCards.find((c) => c.id === selectedItemId) ?? null) : null,
@@ -417,25 +496,59 @@ function TodayStudioInner() {
   const editorLang: EditorLanguage =
     rawEditorLang === "sql" || availableLangs.includes(rawEditorLang) ? rawEditorLang : "python";
 
+  // A judge that only runs some languages has to say so on the control, not fail after the click.
+  // SQL drills are graded by the SQL judge on every backend, so they are always supported.
+  const judgeLanguageSupported =
+    !sandboxConfigured || editorLang === "sql" || availableLangs.includes(editorLang);
+  const judgeLanguageLabel =
+    editorLang === "cpp"
+      ? "C++"
+      : editorLang === "java"
+        ? "Java"
+        : editorLang === "go"
+          ? "Go"
+          : "Python";
+  const submitButtonLabel = !sandboxConfigured
+    ? "Rate without running"
+    : judgeLanguageSupported
+      ? "Run hidden tests"
+      : `No ${judgeLanguageLabel} judge`;
+  const submitButtonDisabled =
+    Boolean(activeCatalogItem?.locked) || (sandboxConfigured && !judgeLanguageSupported);
+  const submitButtonTitle = activeCatalogItem?.locked
+    ? "This problem is in a paid tier"
+    : !sandboxConfigured
+      ? "Code execution is off on this deployment, so nothing can be run or verified. Press to rate yourself honestly and record the outcome."
+      : !judgeLanguageSupported
+        ? `${judgeLanguageLabel} needs a server compiler, which this deployment does not have. This judge runs ${sandboxBackend === "wasm" ? "Python and SQL in WebAssembly" : "Python and SQL only"}. Switch the editor to Python to submit.`
+        : "Run the hidden tests on our server";
+
   const primarySkillId = activeCatalogItem?.subskills[0] ?? activePlanItem?.subskills[0] ?? "";
   const primarySkillName = skillNameMap.get(primarySkillId) ?? "Core Skill";
-  const activeMicroLesson = useMemo(
-    () =>
-      getMicroLessonForSkill(
-        primarySkillId || "sliding_window",
-        primarySkillName,
-        activeCatalogItem?.domain ?? "dsa",
-      ),
-    [activeCatalogItem?.domain, primarySkillId, primarySkillName],
-  );
+  // The lesson pack is 193 KB of JSON. It is imported when a skill is selected, not shipped
+  // with the route: the studio only needs it once the lesson stepper opens.
+  const [activeMicroLesson, setActiveMicroLesson] = useState<MicroLessonV3 | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const skill = primarySkillId || "sliding_window";
+    const domain = activeCatalogItem?.domain ?? "dsa";
+    void import("@/lib/content/microLessonsSeed")
+      .then((mod) => {
+        if (alive)
+          setActiveMicroLesson(mod.getMicroLessonForSkill(skill, primarySkillName, domain));
+      })
+      .catch(() => {
+        if (alive) setActiveMicroLesson(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [activeCatalogItem?.domain, primarySkillId, primarySkillName]);
   const plateauReading = useMemo(
     () => getPrimarySourcesForSkill(primarySkillId, activeCatalogItem?.domain ?? "dsa")[0] ?? null,
     [activeCatalogItem?.domain, primarySkillId],
   );
-  const playbook = useMemo(
-    () => getPatternPlaybook(primarySkillId),
-    [primarySkillId],
-  );
+  const playbook = useMemo(() => getPatternPlaybook(primarySkillId), [primarySkillId]);
 
   const hintsList = useMemo<HintItem[]>(() => {
     const itemHints = activeCatalogItem?.hints;
@@ -465,12 +578,13 @@ function TodayStudioInner() {
     ];
   }, [activeCatalogItem?.hints, playbook]);
 
-  const activeFsrsCard = selectedItemId ? planToday?.cards?.[selectedItemId] ?? null : null;
+  const activeFsrsCard = selectedItemId ? (planToday?.cards?.[selectedItemId] ?? null) : null;
   const fsrsOptions = useMemo(
     () =>
       computeFsrsPreviews({
         stability: activeFsrsCard && activeFsrsCard.stability > 0 ? activeFsrsCard.stability : 0.5,
-        difficulty: activeFsrsCard && activeFsrsCard.difficulty > 0 ? activeFsrsCard.difficulty : 5.0,
+        difficulty:
+          activeFsrsCard && activeFsrsCard.difficulty > 0 ? activeFsrsCard.difficulty : 5.0,
         reps: activeFsrsCard?.reps ?? 0,
         lapses: activeFsrsCard?.lapses ?? 0,
       }),
@@ -493,6 +607,7 @@ function TodayStudioInner() {
   // Load saved localStorage code & notes whenever item/lang changes
   useEffect(() => {
     if (!selectedItemId) return;
+    if (!itemContentReady) return;
     setHasRunOnce(false);
     setHintsUnlockedCount(0);
     setRunOutput({
@@ -505,10 +620,12 @@ function TodayStudioInner() {
       judgeResult: null,
       isSubmitRun: false,
     });
-    setShowFsrs(false);
+    // Keep the rated bar on screen while its write is in flight: it is the only place that says
+    // which grade was pressed.
+    if (!pendingGradeRef.current) setShowFsrs(false);
     setShowLessonMode(false);
     setConsecutiveMisses(0);
-    setElapsedSec(0);
+    elapsedSecRef.current = 0;
 
     const defaultStarter =
       activeCatalogItem?.starter_code?.[editorLang] ??
@@ -529,8 +646,16 @@ function TodayStudioInner() {
     activeCatalogItem?.starter_code,
     activeCatalogItem?.title,
     editorLang,
+    itemContentReady,
     selectedItemId,
   ]);
+
+  // A DSA item carries its problem statement. Open on the Problem tab so the
+  // question is on screen at first paint instead of one tab away behind the playbook.
+  const itemHasStatement = Boolean(activeCatalogItem?.statement_md);
+  useEffect(() => {
+    if (itemHasStatement) setLeftTab("problem");
+  }, [selectedItemId, itemHasStatement]);
 
   // 400ms debounced autosave for code & notes
   useEffect(() => {
@@ -547,15 +672,6 @@ function TodayStudioInner() {
     return () => clearTimeout(t);
   }, [codeBuffer, editorLang, notesBuffer, selectedItemId]);
 
-  // Session timer — pauses automatically when tab is hidden
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (typeof document !== "undefined" && document.hidden) return;
-      setElapsedSec((s) => s + 1);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [selectedItemId]);
-
   // Close queue switcher on outside click
   useEffect(() => {
     if (!queueMenuOpen) return;
@@ -564,8 +680,15 @@ function TodayStudioInner() {
         setQueueMenuOpen(false);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setQueueMenuOpen(false);
+    };
     document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [queueMenuOpen]);
 
   // DSA Cmd+Enter Run & Cmd+Shift+Enter Submit (BUG-13 Pyodide WASM + BUG-14 /api/execute)
@@ -596,13 +719,12 @@ function TodayStudioInner() {
       if (!consumeStarterWasmRunIfLimited(tier).allowed) {
         setDailyLimitModal({
           open: true,
-          message:
-            "Starter includes 15 browser runs a day. Pro removes the cap.",
+          message: "Starter includes 15 browser runs a day. Pro removes the cap.",
         });
         return false;
       }
-      const publicCases = (activeCatalogItem?.test_cases ?? []).filter(
-        (tc) => Array.isArray(tc.args),
+      const publicCases = (activeCatalogItem?.test_cases ?? []).filter((tc) =>
+        Array.isArray(tc.args),
       );
       if (activeCatalogItem?.judge_spec && publicCases.length > 0) {
         setRunOutput({
@@ -761,7 +883,10 @@ function TodayStudioInner() {
         status: "unavailable",
         judged: false,
         badgeLabel: "Not graded",
-        message: execRes.data?.stderr ?? execRes.error ?? "The sandbox did not return a result. Try again.",
+        message:
+          execRes.data?.stderr ??
+          execRes.error ??
+          "The sandbox did not return a result. Try again.",
         showFixPrompt: false,
         latencyMs: elapsedMs,
         judgeResult: null,
@@ -776,7 +901,11 @@ function TodayStudioInner() {
     setMobilePane("output");
 
     if (!sandboxConfigured) {
-      setShowFsrs(false);
+      // No judge on this deployment: nothing can be run or verified, but the drill still has to
+      // be completable and honest. The rating bar opens with a plain statement that the code was
+      // never run; a rating records a self-assessed outcome through the same attempt path a
+      // judged solve uses, so the queue and mastery still move.
+      setShowFsrs(true);
       setRunOutput({
         ...deriveConsoleState({
           sandboxConfigured: false,
@@ -785,6 +914,28 @@ function TodayStudioInner() {
           httpStatus: null,
           serverCode: null,
           verdict: null,
+        }),
+        message:
+          "Nothing was run. Code execution is off on this deployment, so this drill cannot be judged here. Rate yourself below: 2 or above records an unverified solve, 1 records a miss. Either one moves your queue and your mastery the way a judged attempt would.",
+        latencyMs: 0,
+        judgeResult: null,
+        isSubmitRun: true,
+      });
+      return;
+    }
+
+    if (!judgeLanguageSupported) {
+      // The button is disabled for this state, but the keyboard shortcut can still reach it.
+      setShowFsrs(false);
+      setRunOutput({
+        ...deriveConsoleState({
+          sandboxConfigured: true,
+          hasJudgeSpec: true,
+          submitAttempted: true,
+          httpStatus: 503,
+          serverCode: "SANDBOX_LANGUAGE_UNSUPPORTED",
+          verdict: null,
+          message: `${judgeLanguageLabel} cannot be judged on this deployment. It runs Python and SQL only. Switch the editor to Python to submit.`,
         }),
         latencyMs: 0,
         judgeResult: null,
@@ -848,9 +999,7 @@ function TodayStudioInner() {
         if (submitRes.status === 402) {
           setDailyLimitModal({
             open: true,
-            message:
-              submitRes.data?.message ??
-              "Server judging is included in Pro and Elite.",
+            message: submitRes.data?.message ?? "Server judging is included in Pro and Elite.",
           });
         }
         setShowFsrs(false);
@@ -875,8 +1024,13 @@ function TodayStudioInner() {
         return;
       }
 
-      const { verdict, passedCases = 0, totalCases = 0, runtimeMs = 0, failureSummary } =
-        submitRes.data;
+      const {
+        verdict,
+        passedCases = 0,
+        totalCases = 0,
+        runtimeMs = 0,
+        failureSummary,
+      } = submitRes.data;
 
       if (verdict === "PASS") {
         setConsecutiveMisses(0);
@@ -920,7 +1074,17 @@ function TodayStudioInner() {
     // Fallback for items without judge_spec: run local/remote check
     const remoteOk = await handleRunLocalCheck();
     setShowFsrs(remoteOk);
-  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, hintsUnlockedCount, sandboxConfigured, selectedItemId]);
+  }, [
+    activeCatalogItem,
+    codeBuffer,
+    editorLang,
+    handleRunLocalCheck,
+    hintsUnlockedCount,
+    judgeLanguageLabel,
+    judgeLanguageSupported,
+    sandboxConfigured,
+    selectedItemId,
+  ]);
 
   useEffect(() => {
     if (activeSqlDrill || activeCoreCsCard) return;
@@ -980,6 +1144,10 @@ function TodayStudioInner() {
       }
 
       setAutopsyBusy(true);
+      setAutopsyResult(null);
+      setAutopsyWriting({ skillName, topic: topicName });
+      setAutopsyDrawerOpen(true);
+      setAutopsyPickerOpen(false);
       const res = await apiFetch<{
         ok?: boolean;
         code?: string;
@@ -1013,6 +1181,7 @@ function TodayStudioInner() {
         },
       });
       setAutopsyBusy(false);
+      setAutopsyWriting(null);
 
       if (res.status === 402) {
         setDailyLimitModal({
@@ -1050,7 +1219,15 @@ function TodayStudioInner() {
       setAutopsyPickerOpen(false);
       setAutopsyDrawerOpen(true);
     },
-    [activeCatalogItem, autopsyBusy, codeBuffer, editorLang, primarySkillId, primarySkillName, pushToast],
+    [
+      activeCatalogItem,
+      autopsyBusy,
+      codeBuffer,
+      editorLang,
+      primarySkillId,
+      primarySkillName,
+      pushToast,
+    ],
   );
 
   const handleAddAutopsyToPractice = useCallback(async () => {
@@ -1084,15 +1261,75 @@ function TodayStudioInner() {
   const handleCommitFsrs = useCallback(
     async (grade: FsrsGrade) => {
       if (!selectedItemId || busy || recordedItemId === selectedItemId) return;
-      setBusy(true);
+      const itemId = selectedItemId;
       const solved = grade >= 2;
+      const adv = advanceQueue(planItems, itemId, grade);
+      const gradeLabel =
+        grade === 1 ? "Again" : grade === 2 ? "Hard" : grade === 3 ? "Good" : "Easy";
+      // The rating bar keeps the choice on screen while the write is in flight, so a press made
+      // there is already acknowledged; a press made from "I don't know" with the bar closed is
+      // not, so that one gets an immediate toast. Either way one toast carries the outcome, and
+      // the ack toast is rewritten rather than stacked on.
+      const ackToastId = showFsrs
+        ? null
+        : pushToast({
+            title: `Rated ${gradeLabel}. Saving...`,
+            description: "Recording your rating.",
+            tone: "neutral",
+          });
+      const settleToast = (toast: Parameters<typeof pushToast>[0]) => {
+        if (ackToastId) updateToast(ackToastId, toast);
+        else pushToast(toast);
+      };
+
+      // Everything the press already determines is applied now, before any network call: the
+      // choice is marked on the bar, the card advances, the counters move. The writes below
+      // reconcile it, and a failed write puts all of it back with a reason on screen.
+      setPendingGrade({ itemId, grade });
+      pendingGradeRef.current = true;
+      setFrozenFsrs({ options: fsrsOptions, grade });
+      setBusy(true);
+      if (solved) optimisticCompletePlanItem(itemId);
+      setSessionSummary((prev) => ({
+        ...prev,
+        done: prev.done + (solved ? 1 : 0),
+        misses: prev.misses + (solved ? 0 : 1),
+        completed: adv.sessionComplete,
+      }));
+      if (adv.sessionComplete) {
+        setPeakEndOpen(true);
+      } else if (adv.nextItemId) {
+        setSelectedItemId(adv.nextItemId);
+      }
+
+      const rollback = (message: string) => {
+        pendingGradeRef.current = false;
+        setFrozenFsrs(null);
+        setShowFsrs(false);
+        setPendingGrade(null);
+        setSelectedItemId(itemId);
+        if (solved) revertOptimisticCompletePlanItem(itemId);
+        setSessionSummary((prev) => ({
+          ...prev,
+          done: Math.max(0, prev.done - (solved ? 1 : 0)),
+          misses: Math.max(0, prev.misses - (solved ? 0 : 1)),
+          completed: false,
+        }));
+        if (adv.sessionComplete) setPeakEndOpen(false);
+        settleToast({
+          title: "Attempt not saved",
+          description: message,
+          tone: "error",
+        });
+        void refreshPlan();
+      };
 
       // For Core CS flashcards, record a server-side unverified recall submission first (T3)
       if (activeCoreCsCard) {
         await apiFetch("/api/judge/submit", {
           method: "POST",
           body: {
-            itemId: selectedItemId,
+            itemId,
             language: "core_cs",
             code: "self-recall",
             hintsUsed: Math.min(2, hintsUnlockedCount),
@@ -1104,16 +1341,31 @@ function TodayStudioInner() {
         await apiFetch("/api/judge/submit", {
           method: "POST",
           body: {
-            itemId: selectedItemId,
+            itemId,
             language: editorLang,
             code: codeBuffer || "# incomplete",
             hintsUsed: Math.min(2, hintsUnlockedCount),
           },
         });
+      } else if (!sandboxConfigured && editorLang !== "sql") {
+        // No judge here, so the rating on the bar is the only evidence there will be. It has to be
+        // recorded as a submission or /api/attempts derives a miss from its absence and writes a
+        // failure against a drill the learner just said they solved. Server stores it unverified,
+        // so it can only ever be T3 evidence.
+        await apiFetch("/api/judge/submit", {
+          method: "POST",
+          body: {
+            itemId,
+            language: editorLang,
+            code: codeBuffer || "# not run",
+            hintsUsed: Math.min(2, hintsUnlockedCount),
+            selfReportedPassed: solved,
+          },
+        });
       }
 
       // Optimistic queue progress update
-      if (solved) optimisticCompletePlanItem(selectedItemId);
+      if (solved) optimisticCompletePlanItem(itemId);
 
       const res = await apiFetch<
         AttemptFeedbackPayload & {
@@ -1125,15 +1377,23 @@ function TodayStudioInner() {
         method: "POST",
         body: {
           clientEventId: makeClientEventId("studio"),
-          itemId: selectedItemId,
-          elapsedMinutes: Math.max(1, Math.round(elapsedSec / 60)),
+          itemId,
+          elapsedMinutes: Math.max(1, Math.round(elapsedSecRef.current / 60)),
           tacticArm: `linucb_arm_${pedagogySelection.armIndex}`,
           failureTags: solved ? [] : ["wrong_pattern"],
+          // Rating a code drill a miss is the learner's own call, and it has to be recorded even
+          // when a stored submission for the drill passed: without this the server reads the
+          // submission and writes a pass, so the miss never reaches the review queue.
+          selfAssessedMiss: !solved,
         },
       });
       setBusy(false);
 
       if (res.status === 402) {
+        rollback(
+          res.data?.message ??
+            "Starter includes 3 drills a day, resetting at 00:00 UTC. Pro removes the cap.",
+        );
         setDailyLimitModal({
           open: true,
           message:
@@ -1147,8 +1407,12 @@ function TodayStudioInner() {
       const reward = solved ? Math.max(0.2, 1 - hintsUnlockedCount * 0.25) : 0;
       const arm = banditArmsRef.current[pedagogySelection.armIndex];
       if (arm) {
-        const fatigue = Math.min(1, elapsedSec / 2700);
-        updateLinUcbArm(arm, [1, activeMasteryNorm, activeDiffNorm, fatigue], reward);
+        updateLinUcbArm(
+          arm,
+          [1, activeMasteryNorm, activeDiffNorm, fatigueFromElapsed(elapsedSecRef.current)],
+          reward,
+        );
+        setSignalsEpoch((n) => n + 1);
         try {
           window.localStorage.setItem(
             "cadence-bandit-arms-v1",
@@ -1165,37 +1429,40 @@ function TodayStudioInner() {
       }
 
       if (!res.ok) {
-        pushToast({
-          title: "Attempt not saved",
-          description: res.error ?? "The server did not record this attempt. Rate it again.",
-          tone: "error",
-        });
+        rollback(res.error ?? "The server did not record this attempt. Rate it again.");
         return;
       }
 
       const nextReviewDays = res.data?.feedback?.nextReviewDays;
       const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Review scheduled";
-      const gradeLabel = grade === 1 ? "Again" : grade === 2 ? "Hard" : grade === 3 ? "Good" : "Easy";
-      setRecordedItemId(selectedItemId);
+      setRecordedItemId(itemId);
+      pendingGradeRef.current = false;
+      setFrozenFsrs(null);
+      if (adv.nextItemId || adv.sessionComplete) setShowFsrs(false);
+      setPendingGrade(null);
 
       if (res.data?.recorded === "miss") {
-        pushToast({
+        settleToast({
           title: "Recorded as a miss. Not server-verified.",
           description: nextText ?? "Review scheduled",
           tone: "neutral",
         });
+      } else if (res.data?.recorded === "unverified-pass" || !sandboxConfigured) {
+        // Self-assessed: say so in the same breath as the rating, so a solve is never read as
+        // a verified pass.
+        settleToast({
+          title: `Rated ${gradeLabel}. Self-assessed, not verified.`,
+          description: nextText ?? "Review scheduled",
+          tone: "neutral",
+        });
       } else {
-        pushToast({
+        settleToast({
           title: `Rated ${gradeLabel}. ${nextText}`,
           tone: solved ? "success" : "neutral",
         });
       }
 
-      setSessionSummary((prev) => ({
-        ...prev,
-        done: prev.done + (solved ? 1 : 0),
-        misses: prev.misses + (solved ? 0 : 1),
-      }));
+      setSessionSummary((prev) => ({ ...prev, completed: adv.sessionComplete }));
 
       // A recorded miss keeps a door to the AI Mistake Autopsy visible, even after the
       // queue advances to the next item.
@@ -1223,14 +1490,7 @@ function TodayStudioInner() {
         setAutopsyMissDismissed(false);
       }
 
-      const adv = advanceQueue(planItems, selectedItemId, grade);
       await refreshPlan();
-      if (adv.sessionComplete) {
-        setSessionSummary((prev) => ({ ...prev, completed: true }));
-        setPeakEndOpen(true);
-      } else if (adv.nextItemId) {
-        setSelectedItemId(adv.nextItemId);
-      }
     },
     [
       activeCatalogItem,
@@ -1240,15 +1500,17 @@ function TodayStudioInner() {
       busy,
       codeBuffer,
       editorLang,
-      elapsedSec,
       hintsUnlockedCount,
       optimisticCompletePlanItem,
+      revertOptimisticCompletePlanItem,
       pedagogySelection.armIndex,
       planItems,
       primarySkillId,
       primarySkillName,
       pushToast,
+      updateToast,
       recordedItemId,
+      showFsrs,
       refreshPlan,
       runOutput.isSubmitRun,
       sandboxConfigured,
@@ -1269,15 +1531,27 @@ function TodayStudioInner() {
   }, [planItems, pushToast, selectedItemId]);
 
   async function handlePullBonusDrill() {
+    if (pullingBonus) return;
     setPullingBonus(true);
+    // Pull-forward is a write that rebuilds the plan, so it gets a receipt on the press and the
+    // same toast carries the outcome.
+    const receiptId = pushToast({
+      title: "Adding a bonus drill...",
+      description: "Finding a spare drill for today.",
+      tone: "neutral",
+    });
     const res = await apiFetch("/api/plan/pull-forward", { method: "POST", body: {} });
     setPullingBonus(false);
     setPeakEndOpen(false);
     if (res.ok) {
-      pushToast({ title: "Added one drill to today's queue.", tone: "success" });
+      updateToast(receiptId, {
+        title: "Added one drill to today's queue.",
+        description: "",
+        tone: "success",
+      });
       await refreshPlan();
     } else {
-      pushToast({
+      updateToast(receiptId, {
         title: "No spare drill to add right now.",
         description: res.error ?? undefined,
         tone: "info",
@@ -1285,18 +1559,10 @@ function TodayStudioInner() {
     }
   }
 
-  const plannedSubskillCount = useMemo(() => {
-    const s = new Set<string>();
-    for (const p of planToday?.plans ?? []) {
-      for (const it of p.items) {
-        for (const sub of it.subskills) s.add(sub);
-      }
-    }
-    for (const it of planItems) {
-      for (const sub of it.subskills) s.add(sub);
-    }
-    return s.size || Math.min(23, planToday?.summary?.totalSkills ?? 120);
-  }, [planItems, planToday?.plans, planToday?.summary?.totalSkills]);
+  // Counted on the server (summary.plannedSkillCount): this used to walk all 30 days of plan
+  // history on every boot to produce one number.
+  const plannedSubskillCount =
+    planToday?.summary?.plannedSkillCount ?? Math.min(23, planToday?.summary?.totalSkills ?? 140);
 
   // Skills with a recorded miss, newest first: the discoverable list behind "Mistake Autopsy".
   const recentMissSkills = useMemo(() => {
@@ -1336,8 +1602,20 @@ function TodayStudioInner() {
   }
 
   const nextItemId = planItems.find((item) => !item.completed)?.item_id ?? null;
-  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
-  const ss = String(elapsedSec % 60).padStart(2, "0");
+
+  // The two or three drills after this one, for the strip under the drill card.
+  const upNextItems = planItems
+    .filter((item) => !item.completed && item.item_id !== selectedItemId)
+    .slice(0, 3)
+    .map((item) => ({
+      id: item.item_id,
+      title: catalogItemMap.get(item.item_id)?.title ?? item.item_id,
+      subskill: item.subskills[0]
+        ? (skillNameMap.get(item.subskills[0]) ?? item.subskills[0])
+        : null,
+      difficultyElo: item.difficulty_elo,
+      minutes: item.expected_minutes,
+    }));
   const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
   const displayTitle = strictMode
     ? `${activeCatalogItem?.domain?.toUpperCase() ?? "DSA"} problem, strict mode`
@@ -1347,15 +1625,15 @@ function TodayStudioInner() {
     <div className="flex l-viewport-rail md:h-screen flex-col bg-ground text-ink overflow-hidden">
       {/* 48px Top Studio Bar + 2px Progress Hairline */}
       <header className="shrink-0 bg-ground border-b border-line z-sticky">
-        <div className="flex h-10 items-center justify-between gap-3 px-4">
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-1.5">
           {/* Left: Queue Switcher + Skill Link */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex min-w-0 shrink-0 items-center gap-2.5">
             <div className="relative" ref={queueMenuRef}>
               <button
                 type="button"
                 onClick={() => setQueueMenuOpen((o) => !o)}
                 aria-expanded={queueMenuOpen}
-                className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-strong bg-card px-2.5 font-mono text-caption font-semibold tabular-nums text-ink hover:bg-sunk cursor-pointer"
+                className="cd-tap-target inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-strong bg-card px-2.5 font-mono text-caption font-semibold tabular-nums text-ink hover:bg-sunk cursor-pointer"
               >
                 <span>
                   Queue {totalCount === 0 ? 0 : queuePosition} of {totalCount}
@@ -1365,7 +1643,8 @@ function TodayStudioInner() {
 
               {queueMenuOpen && (
                 <div
-                  role="menu"
+                  role="group"
+                  aria-label="Today's queue"
                   className="absolute left-0 top-full z-popover mt-1 w-75 rounded-sm border border-line bg-card p-1.5 shadow-lift-1"
                 >
                   {planItems.length === 0 ? (
@@ -1380,7 +1659,7 @@ function TodayStudioInner() {
                         <button
                           key={it.item_id}
                           type="button"
-                          role="menuitem"
+                          aria-current={isSel ? "true" : undefined}
                           onClick={() => {
                             setSelectedItemId(it.item_id);
                             setQueueMenuOpen(false);
@@ -1393,10 +1672,7 @@ function TodayStudioInner() {
                         >
                           <span className="flex items-center gap-2 min-w-0">
                             {it.completed ? (
-                              <CheckCircle2
-                                size={14}
-                                className="shrink-0 text-action-text"
-                              />
+                              <CheckCircle2 size={14} className="shrink-0 text-action-text" />
                             ) : (
                               <span className="font-mono text-micro text-ink-muted">
                                 {(it.position ?? idx) + 1}.
@@ -1420,6 +1696,7 @@ function TodayStudioInner() {
                   <div className="mt-1 border-t border-line pt-1">
                     <button
                       type="button"
+                      disabled={pullingBonus}
                       onClick={() => {
                         setQueueMenuOpen(false);
                         void handlePullBonusDrill();
@@ -1452,17 +1729,17 @@ function TodayStudioInner() {
                 : "text-ink-muted opacity-55 hover:opacity-100"
             }`}
           >
-            <span>
-              {mm}:{ss}
-            </span>
+            <SessionClock
+              resetKey={selectedItemId}
+              onTick={(sec) => {
+                elapsedSecRef.current = sec;
+              }}
+            />
             {strictMode && <Badge variant="bottleneck">Strict</Badge>}
             {!strictMode &&
               (struggleAssessment.state === "WHEEL_SPINNING" ||
                 struggleAssessment.state === "FRUSTRATION_RISK") && (
-                <Badge
-                  variant="provisional"
-                  title="Suggestion based on your last few attempts"
-                >
+                <Badge variant="provisional" title="Suggestion based on your last few attempts">
                   {struggleAssessment.intervention === "INJECT_PREREQ_BRIDGE"
                     ? "Open the lesson"
                     : "Worked example ready"}
@@ -1471,7 +1748,7 @@ function TodayStudioInner() {
           </div>
 
           {/* Right: I don't know / Skip + Micro-Lesson Toggle + Strict Mode Switch */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             {selectedItemId && !sessionSummary.completed && (
               <>
                 <button
@@ -1483,7 +1760,7 @@ function TodayStudioInner() {
                       ? "This drill is already recorded for this visit"
                       : "Records this item as a miss and offers an AI Mistake Autopsy"
                   }
-                  className="inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
+                  className="cd-tap-target inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
                 >
                   {activeCoreCsCard ? "Record a miss" : "I don't know"}
                 </button>
@@ -1491,7 +1768,7 @@ function TodayStudioInner() {
                   type="button"
                   disabled={busy}
                   onClick={handleSkipDrill}
-                  className="hidden sm:inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
+                  className="cd-tap-target inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
                 >
                   Skip
                 </button>
@@ -1501,7 +1778,7 @@ function TodayStudioInner() {
               type="button"
               onClick={() => setAutopsyPickerOpen(true)}
               title="Turn something you missed into a targeted fix drill"
-              className="inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
+              className="cd-tap-target inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
             >
               <Stethoscope size={12} />
               <span className="hidden sm:inline">Mistake Autopsy</span>
@@ -1530,14 +1807,14 @@ function TodayStudioInner() {
                   setStrictConfirmOpen(true);
                 }
               }}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-sm border px-2.5 text-caption font-medium cursor-pointer transition-colors ${
+              className={`cd-tap-target inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 text-caption font-medium cursor-pointer transition-colors ${
                 strictMode
                   ? "border-action bg-action-soft text-action-text"
                   : "border-line-strong bg-card text-ink-soft hover:text-ink"
               }`}
             >
               {strictMode ? <Lock size={12} /> : <ShieldAlert size={12} />}
-              <span>Strict mode</span>
+              <span className="whitespace-nowrap">Strict mode</span>
             </button>
           </div>
         </div>
@@ -1571,11 +1848,7 @@ function TodayStudioInner() {
                 Open the full skill graph
               </Link>
               {nextItemId && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setSelectedItemId(nextItemId)}
-                >
+                <Button variant="primary" size="sm" onClick={() => setSelectedItemId(nextItemId)}>
                   Continue
                 </Button>
               )}
@@ -1594,7 +1867,12 @@ function TodayStudioInner() {
                 Tomorrow&apos;s queue is built from these results.
               </span>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => void handlePullBonusDrill()}>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={pullingBonus}
+              onClick={() => void handlePullBonusDrill()}
+            >
               Add a bonus drill
             </Button>
           </div>
@@ -1635,7 +1913,7 @@ function TodayStudioInner() {
       </header>
 
       {/* BODY: Micro-Lesson (Delta 01), Route R05 (SQL), Route R06 (Core CS), or Route R04 (DSA IDE) */}
-      {showLessonMode && !strictMode ? (
+      {showLessonMode && !strictMode && activeMicroLesson ? (
         <MicroLessonStepper
           lesson={activeMicroLesson}
           onStartDrill={() => {
@@ -1668,7 +1946,51 @@ function TodayStudioInner() {
           fsrsOptions={fsrsOptions}
           busy={busy}
           onRate={(g) => void handleCommitFsrs(g)}
+          upNext={upNextItems}
+          onSelectUpNext={(id) => setSelectedItemId(id)}
         />
+      ) : activeCatalogItem?.locked ? (
+        /* A locked problem stops here. Rendering the studio behind a paywall gave the learner a
+           filled playbook, an empty editor and a dead Run button: it read as a broken app rather
+           than a paid one. No editor is mounted at all; the card says what the tier opens. */
+        <div className="flex flex-1 min-h-0 items-start justify-center overflow-auto bg-ground px-4 py-8 md:items-center md:py-14">
+          <div className="w-full max-w-xl rounded-sm border border-line bg-card p-6 md:p-7">
+            <div className="flex items-center gap-2 type-micro font-bold text-action-text">
+              <Lock size={13} />
+              {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} problem
+            </div>
+            <h2 className="m-0 mt-3 text-h2 text-ink">{displayTitle}</h2>
+            <p className="m-0 mt-1 text-caption text-ink-muted">{primarySkillName}</p>
+            <p className="m-0 mt-4 text-body leading-normal text-ink-soft">
+              This problem is in the {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"}{" "}
+              set, so it stays closed on your current plan. Upgrading opens it here, with nothing
+              else to set up.
+            </p>
+            <ul className="m-0 mt-4 list-none space-y-2 p-0 text-body leading-normal text-ink-soft">
+              {[
+                "The full statement and the worked examples",
+                "The editor, the hidden tests and the run output",
+                `Every ${activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} skill in the graph`,
+              ].map((line) => (
+                <li key={line} className="flex items-start gap-2">
+                  <Check size={14} className="mt-1 shrink-0 text-action" aria-hidden="true" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <Button asChild variant="primary">
+                <Link href={`/pricing?plan=${activeCatalogItem.requiredTier ?? "pro"}`}>
+                  See plans
+                  <ArrowRight size={15} />
+                </Link>
+              </Button>
+              <span className="text-caption text-ink-muted">
+                Your free drills are still in the queue.
+              </span>
+            </div>
+          </div>
+        </div>
       ) : (
         /* Route R04: Focus Studio — DSA IDE Mode (42/58 Resizable Split Pane) */
         <div className="flex flex-1 min-h-0 flex-col">
@@ -1684,8 +2006,14 @@ function TodayStudioInner() {
                 { id: "output", label: "Output" },
               ]}
             />
-            <Button variant="primary" size="sm" onClick={handleSubmitDsa}>
-              Run hidden tests
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={submitButtonDisabled}
+              title={submitButtonTitle}
+              onClick={handleSubmitDsa}
+            >
+              {submitButtonLabel}
             </Button>
           </div>
 
@@ -1700,7 +2028,11 @@ function TodayStudioInner() {
             >
               <UnderlineTabs
                 ariaLabel="Problem tabs"
-                value={strictMode && (leftTab === "playbook" || leftTab === "hints") ? "problem" : leftTab}
+                value={
+                  strictMode && (leftTab === "playbook" || leftTab === "hints")
+                    ? "problem"
+                    : leftTab
+                }
                 onChange={(v) => setLeftTab(v as "playbook" | "problem" | "hints" | "notes")}
                 tabs={[
                   {
@@ -1751,7 +2083,8 @@ function TodayStudioInner() {
                   <PatternPlaybookView playbook={playbook} strictMode={strictMode} />
                 )}
 
-                {(leftTab === "problem" || (strictMode && (leftTab === "playbook" || leftTab === "hints"))) && (
+                {(leftTab === "problem" ||
+                  (strictMode && (leftTab === "playbook" || leftTab === "hints"))) && (
                   <div className="space-y-4">
                     {activeCatalogItem?.locked ? (
                       <div className="border-l-2 border-action pl-4 py-1 space-y-2.5">
@@ -1781,8 +2114,8 @@ function TodayStudioInner() {
                           <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
                         ) : (
                           <p className="m-0">
-                            Solve <strong className="text-ink">{displayTitle}</strong>
-                            . Check the edge cases and the time limit before you run it.
+                            Solve <strong className="text-ink">{displayTitle}</strong>. Check the
+                            edge cases and the time limit before you run it.
                           </p>
                         )}
                         {activeCatalogItem?.judge_spec?.entry_fn && (
@@ -1819,10 +2152,7 @@ function TodayStudioInner() {
 
                 {leftTab === "notes" && (
                   <div className="space-y-2">
-                    <label
-                      htmlFor="studio-notes"
-                      className="block type-micro text-ink-muted"
-                    >
+                    <label htmlFor="studio-notes" className="block type-micro text-ink-muted">
                       Notes
                     </label>
                     <textarea
@@ -1863,33 +2193,35 @@ function TodayStudioInner() {
                     aria-label="Language"
                     value={editorLang}
                     onChange={(e) => setCustomLang(e.target.value as EditorLanguage)}
-                    className="h-7 shrink-0 rounded-sm border border-line-strong bg-card px-2 text-caption font-medium text-ink cursor-pointer"
+                    className="cd-tap-target h-7 shrink-0 rounded-sm border border-line-strong bg-card px-2 text-caption font-medium text-ink cursor-pointer"
                   >
                     {availableLangs.includes("python") && <option value="python">Python 3</option>}
                     {availableLangs.includes("cpp") && <option value="cpp">C++</option>}
                     {availableLangs.includes("java") && <option value="java">Java</option>}
                     {availableLangs.includes("go") && <option value="go">Go</option>}
                   </select>
-                  {!strictMode && activeMicroLesson.guided_skeleton_python && editorLang === "python" && (
-                    <SegmentedTabs
-                      ariaLabel="Starter code"
-                      value={skeletonMode}
-                      onChange={(next) => {
-                        const modeVal = next as "skeleton" | "blank";
-                        setSkeletonMode(modeVal);
-                        setCodeBuffer(
-                          modeVal === "skeleton"
-                            ? (activeMicroLesson.guided_skeleton_python ?? "")
-                            : getStarterCode(editorLang, activeCatalogItem?.title ?? "Drill"),
-                        );
-                      }}
-                      tabs={[
-                        { id: "skeleton", label: "Starter code" },
-                        { id: "blank", label: "Empty file" },
-                      ]}
-                      className="h-7"
-                    />
-                  )}
+                  {!strictMode &&
+                    activeMicroLesson?.guided_skeleton_python &&
+                    editorLang === "python" && (
+                      <SegmentedTabs
+                        ariaLabel="Starter code"
+                        value={skeletonMode}
+                        onChange={(next) => {
+                          const modeVal = next as "skeleton" | "blank";
+                          setSkeletonMode(modeVal);
+                          setCodeBuffer(
+                            modeVal === "skeleton"
+                              ? (activeMicroLesson.guided_skeleton_python ?? "")
+                              : getStarterCode(editorLang, activeCatalogItem?.title ?? "Drill"),
+                          );
+                        }}
+                        tabs={[
+                          { id: "skeleton", label: "Starter code" },
+                          { id: "blank", label: "Empty file" },
+                        ]}
+                        className="h-7"
+                      />
+                    )}
                   {savedIndicator && (
                     <span className="hidden min-w-0 truncate whitespace-nowrap font-mono text-micro text-ink-muted sm:inline">
                       Saved in this browser
@@ -1910,19 +2242,13 @@ function TodayStudioInner() {
                   <Button
                     variant="primary"
                     size="sm"
-                    disabled={!sandboxConfigured || Boolean(activeCatalogItem?.locked)}
-                    title={
-                      activeCatalogItem?.locked
-                        ? "This problem is in a paid tier"
-                        : !sandboxConfigured
-                          ? "No code sandbox is configured here, so submissions cannot be graded. Use Run for a browser check, or log the attempt as a miss."
-                          : "Run the hidden tests on our server"
-                    }
+                    disabled={submitButtonDisabled}
+                    title={submitButtonTitle}
                     onClick={() => void handleSubmitDsa()}
                   >
-                    {sandboxConfigured ? "Run hidden tests" : "Judging not set up"}
-                    {sandboxConfigured && (
-                      <Kbd className="bg-white/15 border-white/25 text-white">⌘⇧↵</Kbd>
+                    {submitButtonLabel}
+                    {sandboxConfigured && judgeLanguageSupported && (
+                      <Kbd className="bg-on-action/15 border-on-action/30 text-on-action">⌘⇧↵</Kbd>
                     )}
                   </Button>
                 </div>
@@ -1956,22 +2282,24 @@ function TodayStudioInner() {
               >
                 <div className="flex h-9 items-center justify-between px-3 border-b border-line">
                   <span className="type-micro text-ink-muted">Test output</span>
-                  {runOutput.status !== "idle" && runOutput.badgeLabel && !runOutput.verifiedPass && (
-                    <Badge
-                      variant={
-                        runOutput.status === "passed"
-                          ? "confirmed"
-                          : runOutput.status === "unavailable"
-                            ? "neutral"
-                            : "provisional"
-                      }
-                    >
-                      {runOutput.judgeResult
-                        ? `${runOutput.judgeResult.verdict} · ${runOutput.judgeResult.passedCount}/${runOutput.judgeResult.totalCount}`
-                        : runOutput.badgeLabel}
-                      {runOutput.judged ? ` · ${runOutput.latencyMs}ms` : ""}
-                    </Badge>
-                  )}
+                  {runOutput.status !== "idle" &&
+                    runOutput.badgeLabel &&
+                    !runOutput.verifiedPass && (
+                      <Badge
+                        variant={
+                          runOutput.status === "passed"
+                            ? "confirmed"
+                            : runOutput.status === "unavailable"
+                              ? "neutral"
+                              : "provisional"
+                        }
+                      >
+                        {runOutput.judgeResult
+                          ? `${runOutput.judgeResult.verdict} · ${runOutput.judgeResult.passedCount}/${runOutput.judgeResult.totalCount}`
+                          : runOutput.badgeLabel}
+                        {runOutput.judged ? ` · ${runOutput.latencyMs}ms` : ""}
+                      </Badge>
+                    )}
                 </div>
                 <div
                   role="status"
@@ -1985,8 +2313,7 @@ function TodayStudioInner() {
                     />
                   ) : (
                     <div>
-                      {runOutput.message ||
-                        "⌘↵ runs the public tests. ⌘⇧↵ runs the hidden ones."}
+                      {runOutput.message || "⌘↵ runs the public tests. ⌘⇧↵ runs the hidden ones."}
                     </div>
                   )}
                   {runOutput.judgeResult && runOutput.judgeResult.cases.length > 0 && (
@@ -2032,8 +2359,12 @@ function TodayStudioInner() {
                                     : "text-danger-text font-semibold"
                                 }
                               >
-                                {activeCase.passed ? "Passed" : activeCase.error ? "Error" : "Wrong answer"} ·{" "}
-                                {activeCase.ms}ms
+                                {activeCase.passed
+                                  ? "Passed"
+                                  : activeCase.error
+                                    ? "Error"
+                                    : "Wrong answer"}{" "}
+                                · {activeCase.ms}ms
                               </span>
                             </div>
                             {!activeCase.id.startsWith("hidden_") ? (
@@ -2055,9 +2386,7 @@ function TodayStudioInner() {
                                     <span className="text-ink-muted">Actual: </span>
                                     <span
                                       className={
-                                        activeCase.passed
-                                          ? "text-ink"
-                                          : "text-danger-text"
+                                        activeCase.passed ? "text-ink" : "text-danger-text"
                                       }
                                     >
                                       {JSON.stringify(activeCase.actual)}
@@ -2148,7 +2477,8 @@ function TodayStudioInner() {
                     <div className="flex items-center justify-between gap-2 rounded-sm border border-line bg-card px-3 py-2 font-sans text-caption text-ink-soft">
                       <span>
                         Missed <strong className="text-ink">{primarySkillName}</strong> twice.{" "}
-                        {plateauReading.authority} covers it in {plateauReading.minutes} min ({plateauReading.citation}).
+                        {plateauReading.authority} covers it in {plateauReading.minutes} min (
+                        {plateauReading.citation}).
                       </span>
                       <a
                         href={plateauReading.url}
@@ -2165,13 +2495,51 @@ function TodayStudioInner() {
 
                 {showFsrs && (
                   <div className="space-y-1.5">
-                    <FsrsBar
-                      options={fsrsOptions}
-                      disabled={busy}
-                      onRate={(g) => void handleCommitFsrs(g)}
-                    />
+                    {!sandboxConfigured && !activeCoreCsCard && (
+                      <p
+                        role="note"
+                        className="m-0 flex items-start gap-1.5 rounded-sm border border-line-strong bg-sunk px-2.5 py-2 text-micro text-ink-soft"
+                      >
+                        <ShieldAlert size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          <strong className="text-ink">Not run, not verified.</strong> Code
+                          execution is off on this deployment. This rating is your own assessment
+                          and is recorded as an unverified attempt.
+                        </span>
+                      </p>
+                    )}
+                    {frozenFsrs ? (
+                      <div className="space-y-1">
+                        <FsrsBar
+                          options={frozenFsrs.options}
+                          disabled
+                          chosen={frozenFsrs.grade}
+                          onRate={() => {}}
+                        />
+                        <p role="status" className="m-0 text-micro text-ink-muted">
+                          Saving your{" "}
+                          {frozenFsrs.grade === 1
+                            ? "Again"
+                            : frozenFsrs.grade === 2
+                              ? "Hard"
+                              : frozenFsrs.grade === 3
+                                ? "Good"
+                                : "Easy"}{" "}
+                          rating...
+                        </p>
+                      </div>
+                    ) : (
+                      <FsrsBar
+                        options={fsrsOptions}
+                        disabled={busy}
+                        chosen={pendingGrade?.grade ?? null}
+                        onRate={(g) => void handleCommitFsrs(g)}
+                      />
+                    )}
                     <p className="m-0 text-micro text-ink-muted">
-                      These intervals come from the drill&apos;s review history, capped at 180 days. A skill counts as confirmed again only after a clean solve inside the time limit.
+                      These intervals come from the drill&apos;s review history, capped at 180 days.
+                      A skill counts as confirmed again only after a clean solve inside the time
+                      limit.
                     </p>
                   </div>
                 )}
@@ -2221,9 +2589,7 @@ function TodayStudioInner() {
             <Button
               variant="destructive"
               onClick={() => {
-                setCodeBuffer(
-                  getStarterCode(editorLang, activeCatalogItem?.title ?? "Drill"),
-                );
+                setCodeBuffer(getStarterCode(editorLang, activeCatalogItem?.title ?? "Drill"));
                 setResetConfirmOpen(false);
               }}
             >
@@ -2271,10 +2637,8 @@ function TodayStudioInner() {
           </p>
           {autopsyMiss ? (
             <div className="space-y-2 rounded-sm border border-action bg-sunk p-3">
-              <div className="type-micro text-action-text">JUST MISSED</div>
-              <div className="text-caption font-semibold text-ink">
-                {autopsyMiss.itemTitle}
-              </div>
+              <div className="type-micro text-action-text">Just missed</div>
+              <div className="text-caption font-semibold text-ink">{autopsyMiss.itemTitle}</div>
               <div className="text-caption text-ink-muted">{autopsyMiss.skillName}</div>
               <Button
                 variant="primary"
@@ -2289,7 +2653,7 @@ function TodayStudioInner() {
           ) : null}
           {recentMissSkills.length > 0 ? (
             <div className="space-y-2">
-              <div className="type-micro text-ink-muted">RECENT MISSES</div>
+              <div className="type-micro text-ink-muted">Recent misses</div>
               {recentMissSkills.map((row) => (
                 <button
                   key={row.skillId}
@@ -2303,21 +2667,23 @@ function TodayStudioInner() {
                   }
                   className="flex w-full items-center justify-between gap-2 rounded-sm border border-line bg-sunk px-3 py-2 text-left hover:border-line-strong hover:bg-sunk cursor-pointer"
                 >
-                  <span className="min-w-0 truncate font-medium text-ink">
-                    {row.skillName}
-                  </span>
+                  <span className="min-w-0 truncate font-medium text-ink">{row.skillName}</span>
                   <span className="shrink-0 font-mono text-micro text-ink-muted">
-                    {row.tag.replace(/_/g, " ")} · {row.daysAgo === 0 ? "today" : `${row.daysAgo}d ago`}
+                    {row.tag.replace(/_/g, " ")} ·{" "}
+                    {row.daysAgo === 0 ? "today" : `${row.daysAgo}d ago`}
                   </span>
                 </button>
               ))}
             </div>
           ) : null}
           {!autopsyMiss && recentMissSkills.length === 0 ? (
-            <p className="m-0 text-caption text-ink-muted">
-              No misses recorded yet. Grade any drill or recall card <strong>Again</strong> (or tap
-              &quot;I don&apos;t know&quot;) and it lands here.
-            </p>
+            <div className="rounded-md border border-line bg-sunk px-4 py-4">
+              <p className="m-0 text-caption font-semibold text-ink">Nothing to autopsy yet</p>
+              <p className="m-0 mt-1 text-caption leading-normal text-ink-soft">
+                Grade a drill or a recall card <strong>Again</strong>, or tap &quot;I don&apos;t
+                know&quot;, and it shows up here.
+              </p>
+            </div>
           ) : null}
           <p className="m-0 text-micro text-ink-muted">
             Mistake autopsies are included in Pro, 40 a month, and Elite, 150 a month.
@@ -2345,6 +2711,23 @@ function TodayStudioInner() {
           </Button>
         }
       >
+        {autopsyWriting && (
+          <div aria-busy="true" className="space-y-3">
+            <span role="status" className="sr-only">
+              Writing your autopsy for {autopsyWriting.skillName}
+            </span>
+            <p className="m-0 text-caption font-medium text-ink">
+              Writing your autopsy for {autopsyWriting.skillName}...
+            </p>
+            <p className="m-0 text-micro text-ink-muted">
+              {autopsyWriting.topic}. This takes a few seconds.
+            </p>
+            <div className="cadence-skeleton h-4 w-4/5" />
+            <div className="cadence-skeleton h-4 w-3/5" />
+            <div className="cadence-skeleton h-20 w-full" />
+            <div className="cadence-skeleton h-4 w-2/3" />
+          </div>
+        )}
         {autopsyResult?.bundle.dsa_problems[0] && (
           <div className="space-y-4 text-caption leading-normal text-ink-soft">
             <SimpleMarkdown markdown={autopsyResult.bundle.dsa_problems[0].statement_md} />

@@ -1,5 +1,6 @@
 /**
- * Rounded burnt-orange C emblem for Cadence.
+ * Rounded green C emblem for Cadence. The stroke is the on-action colour, so
+ * the mark reads the same way the primary button label does in either theme.
  */
 export function CadenceMark({ size = 20, className = "" }: { size?: number; className?: string }) {
   return (
@@ -8,7 +9,7 @@ export function CadenceMark({ size = 20, className = "" }: { size?: number; clas
       <path
         d="M21.5 11.2a7 7 0 1 0 0 9.6"
         fill="none"
-        stroke="#ffffff"
+        stroke="var(--on-action)"
         strokeWidth="3.2"
         strokeLinecap="round"
       />
