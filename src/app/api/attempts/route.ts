@@ -1,10 +1,13 @@
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   getUserEntitlement,
+  refundDailyDrill,
   tryConsumeDailyDrill,
 } from "@/infrastructure/billing/entitlement-service";
 import { syncAttemptToEngineV3 } from "@/infrastructure/db/engine-v3-sync";
+import { telemetryEvents } from "@/infrastructure/db/schema";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -59,27 +62,41 @@ export async function POST(req: Request): Promise<Response> {
   const parsed = await parseJsonBody(req, LogAttemptBodySchema);
   if (!parsed.ok) return parsed.response;
 
-  // BUG-09: Enforce Starter 3 drills/day UTC cap atomically on server
-  const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
-  if (entitlement.tier === "starter") {
-    const drillQuota = await tryConsumeDailyDrill(ctx.db.orm, auth.session.userId, 3);
-    if (!drillQuota.allowed) {
-      return NextResponse.json(
-        {
-          code: "DAILY_DRILL_LIMIT",
-          requiredTier: "pro",
-          resetsAtIso: drillQuota.resetsAtIso,
-          message:
-            "Starter accounts include 3 logged drills per UTC day. Upgrade to Pro for unlimited daily drills.",
-          upgradeUrl: "/pricing",
-        },
-        { status: 402 },
-      );
+  const b = parsed.data;
+
+  // Check idempotency BEFORE consuming Starter daily drill quota so retries never burn quota
+  const existingRows = await ctx.db.orm
+    .select({ id: telemetryEvents.id })
+    .from(telemetryEvents)
+    .where(and(eq(telemetryEvents.userId, auth.session.userId), eq(telemetryEvents.clientEventId, b.clientEventId)))
+    .limit(1);
+  const existingDuplicate = existingRows.length > 0;
+
+  // Enforce Starter 3 drills/day UTC cap atomically on server (only for fresh attempts)
+  let consumedStarterDrill = false;
+  if (!existingDuplicate) {
+    const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
+    if (entitlement.tier === "starter") {
+      const drillQuota = await tryConsumeDailyDrill(ctx.db.orm, auth.session.userId, 3);
+      consumedStarterDrill = drillQuota.allowed;
+      if (!drillQuota.allowed) {
+        return NextResponse.json(
+          {
+            code: "DAILY_DRILL_LIMIT",
+            requiredTier: "pro",
+            resetsAtIso: drillQuota.resetsAtIso,
+            message:
+              "Starter accounts include 3 logged drills per UTC day. Upgrade to Pro for unlimited daily drills.",
+            upgradeUrl: "/pricing",
+          },
+          { status: 402 },
+        );
+      }
     }
   }
-
-  const b = parsed.data;
-  const result = await ctx.logAttempt.execute({
+  let result: Awaited<ReturnType<typeof ctx.logAttempt.execute>>;
+  try {
+    result = await ctx.logAttempt.execute({
     userId: auth.session.userId,
     clientEventId: b.clientEventId,
     itemId: b.itemId,
@@ -107,7 +124,13 @@ export async function POST(req: Request): Promise<Response> {
       ? { sessionElapsedMinutes: b.sessionElapsedMinutes }
       : {}),
     ...(b.isProbeAttempt !== undefined ? { isProbeAttempt: b.isProbeAttempt } : {}),
-  });
+    });
+  } catch (err) {
+    if (consumedStarterDrill) {
+      await refundDailyDrill(ctx.db.orm, auth.session.userId);
+    }
+    throw err;
+  }
 
   let engineV3Sync: {
     synced: boolean;
