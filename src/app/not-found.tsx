@@ -1,28 +1,33 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 
 export default function NotFound() {
   return (
-    <main
-      id="main-content"
-      className="min-h-screen flex items-center justify-center px-4 py-12"
-      style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-ink)" }}
-    >
-      <div className="cadence-card p-6 max-w-md w-full space-y-4">
-        <p className="text-xs font-mono-tabular m-0" style={{ color: "var(--text-muted)" }}>
-          404 · NOT FOUND
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] px-4">
+      <div className="w-full max-w-[440px] rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-card)] space-y-4">
+        <div className="type-micro text-[var(--brand-text)]">404 · UNMAPPED NODE</div>
+        <h1 className="type-h1 m-0 text-[var(--text-ink)]">Dead edge in the graph</h1>
+        <p className="m-0 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
+          {WORKSPACE_COPY["err.notFound"]}
         </p>
-        <h1 className="text-lg font-semibold m-0">Page not found</h1>
-        <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-          The page you requested does not exist or may have moved.
-        </p>
-        <Link
-          href="/today"
-          className="inline-block px-4 py-1.5 text-xs font-semibold rounded no-underline"
-          style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
-        >
-          Go to Today
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 pt-2">
+          <Link
+            href="/today"
+            data-cta="primary"
+            className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px] no-underline"
+          >
+            Go to Today&apos;s Queue
+            <ArrowRight size={14} />
+          </Link>
+          <Link
+            href="/roadmap"
+            className="cadence-btn-secondary inline-flex h-9 items-center px-3.5 text-[13px] no-underline"
+          >
+            Open Skill DAG
+          </Link>
+        </div>
       </div>
-    </main>
+    </div>
   );
 }
