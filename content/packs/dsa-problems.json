@@ -13220,6 +13220,280 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.staff.kmp-occurrences",
+      "platform": "cadence",
+      "slug": "kmp-occurrences",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.suffix_automaton_kmp",
+      "title": "All Occurrences With KMP",
+      "subskills": ["staff.suffix_automaton_kmp"],
+      "archetype": "string_matching",
+      "difficulty_elo": 1750,
+      "par_minutes": 30,
+      "tags": ["kmp", "string_matching", "prefix_function"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a text and a pattern, return the starting indices of every occurrence of the pattern in the text, ascending. The search must be O(n + m): build the failure table and never move the text pointer backwards. An empty pattern matches at every index from 0 to `len(text)`.\n\n### Examples\n- **Input:** `text = \"ababab\", pattern = \"ab\"` -> **Output:** `[0,2,4]`\n- **Input:** `text = \"abc\", pattern = \"d\"` -> **Output:** `[]`\n- **Input:** `text = \"aa\", pattern = \"aa\"` -> **Output:** `[0]`\n\n### Constraints\n- `0 <= text.length, pattern.length <= 10^5`\n- Lower-case letters only.\n- Overlapping occurrences must all be reported, so after a match the scan continues from the failure link, not from the next index.\n\n### Edge cases to handle\n- A pattern longer than the text has no occurrences.\n- An empty pattern matches at every position including the end.\n- Overlapping matches such as `\"aa\"` in `\"aaa\"` must report both 0 and 1.\n- A mismatch at the first pattern character must not advance the failure index below zero.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef find_occurrences(text: str, pattern: str) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> findOccurrences(std::string text, std::string pattern) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<Integer> findOccurrences(String text, String pattern) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc findOccurrences(text string, pattern string) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "find_occurrences",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["ababab", "ab"],
+          "input": "text=ababab, pattern=ab",
+          "expected": [0, 2, 4],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": ["abc", "d"],
+          "input": "text=abc, pattern=d",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": ["aa", "aa"],
+          "input": "text=aa, pattern=aa",
+          "expected": [0],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": ["aaa", "aa"],
+          "input": "text=aaa, pattern=aa",
+          "expected": [0, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": ["", "a"],
+          "input": "text=(empty), pattern=a",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": ["abc", ""],
+          "input": "text=abc, pattern=(empty)",
+          "expected": [0, 1, 2, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["aabaabaa", "aabaa"],
+          "input": "text=aabaabaa, pattern=aabaa",
+          "expected": [0, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["xyz", "xyz"],
+          "input": "text=xyz, pattern=xyz",
+          "expected": [0],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.lca-queries",
+      "platform": "cadence",
+      "slug": "lca-queries",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.heavy_light_lca",
+      "title": "Lowest Common Ancestor Queries",
+      "subskills": ["staff.heavy_light_lca"],
+      "archetype": "binary_lifting_lca",
+      "difficulty_elo": 1850,
+      "par_minutes": 35,
+      "tags": ["tree", "binary_lifting", "lca"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A rooted tree has `n` nodes labelled `0..n-1` with node 0 as the root. `parents[i]` is the parent of node `i`, with `parents[0] = -1`. Given a list of pairs, return the lowest common ancestor for each pair. Each query must be O(log n), so precompute a binary-lifting table rather than walking up.\n\n### Examples\n- **Input:** `parents = [-1,0,0,1,1], queries = [[3,4],[3,0],[2,4]]` -> **Output:** `[1,0,0]`\n- **Input:** `parents = [-1], queries = [[0,0]]` -> **Output:** `[0]`\n- **Input:** `parents = [-1,0,1], queries = [[2,1]]` -> **Output:** `[1]`\n\n### Constraints\n- `1 <= n <= 10^4`, `0 <= queries.length <= 10^4`\n- The parent array describes a valid tree rooted at 0.\n\n### Edge cases to handle\n- A node queried with itself is its own ancestor.\n- A node that is an ancestor of the other must be returned directly, so equalising depth first matters.\n- The root is the answer when the paths only meet there.\n- The jump table must stop at the root rather than walking past it.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef lca_queries(parents: List[int], queries: List[List[int]]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> lcaQueries(std::vector<int> parents, std::vector<std::vector<int>> queries) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] lcaQueries(int[] parents, int[][] queries) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc lcaQueries(parents []int, queries [][]int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "lca_queries",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [-1, 0, 0, 1, 1],
+            [
+              [3, 4],
+              [3, 0],
+              [2, 4]
+            ]
+          ],
+          "input": "parents=[-1,0,0,1,1], queries=[[3,4],[3,0],[2,4]]",
+          "expected": [1, 0, 0],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[-1], [[0, 0]]],
+          "input": "parents=[-1], queries=[[0,0]]",
+          "expected": [0],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[-1, 0, 1], [[2, 1]]],
+          "input": "parents=[-1,0,1], queries=[[2,1]]",
+          "expected": [1],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[-1, 0, 1], [[0, 2]]],
+          "input": "parents=[-1,0,1], queries=[[0,2]]",
+          "expected": [0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[-1, 0, 0], [[1, 2]]],
+          "input": "parents=[-1,0,0], queries=[[1,2]]",
+          "expected": [0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[-1, 0, 1, 2], [[3, 3]]],
+          "input": "parents=[-1,0,1,2], queries=[[3,3]]",
+          "expected": [3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[-1, 0, 0, 1, 3], [[4, 2]]],
+          "input": "parents=[-1,0,0,1,3], queries=[[4,2]]",
+          "expected": [0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [-1, 0, 0, 1, 3],
+            [
+              [4, 3],
+              [2, 1]
+            ]
+          ],
+          "input": "parents=[-1,0,0,1,3], queries=[[4,3],[2,1]]",
+          "expected": [3, 0],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.inverted-index-and",
+      "platform": "cadence",
+      "slug": "inverted-index-and",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.search_inverted_index",
+      "title": "Inverted Index With AND Queries",
+      "subskills": ["staff.search_inverted_index"],
+      "archetype": "inverted_index",
+      "difficulty_elo": 1700,
+      "par_minutes": 30,
+      "tags": ["inverted_index", "search", "intersection"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Build an inverted index over a list of documents (each a space-separated set of lower-case words) and answer AND queries: for each query, return the document indices that contain every query term, ascending. A query with no terms matches every document.\n\n### Examples\n- **Input:** `docs = [\"the cat sat\",\"the dog sat\",\"a cat ran\"], queries = [[\"cat\"],[\"cat\",\"sat\"],[\"dog\",\"cat\"]]` -> **Output:** `[[0,2],[0],[0]]`\n- **Input:** `docs = [\"a\"], queries = [[]]` -> **Output:** `[[0]]`\n- **Input:** `docs = [], queries = [[\"a\"]]` -> **Output:** `[[]]`\n\n### Constraints\n- `0 <= docs.length <= 1000`, `0 <= queries.length <= 1000`\n- A document has at most 200 words.\n- Postings must be sorted, so an intersection can walk them once.\n\n### Edge cases to handle\n- A term that appears in no document makes its query empty, even if other terms match.\n- An empty query matches every document index.\n- A repeated term in one query must not change the result.\n- An empty document list answers every query with an empty result.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef search_and(docs: List[str], queries: List[List[str]]) -> List[List[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::vector<int>> searchAnd(std::vector<std::string> docs, std::vector<std::vector<std::string>> queries) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<List<Integer>> searchAnd(String[] docs, List<List<String>> queries) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc searchAnd(docs []string, queries [][]string) [][]int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "search_and",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            ["the cat sat", "the dog sat", "a cat ran"],
+            [["cat"], ["cat", "sat"], ["dog", "cat"]]
+          ],
+          "input": "docs=[the cat sat, the dog sat, a cat ran], queries=[[cat],[cat,sat],[dog,cat]]",
+          "expected": [[0, 2], [0], []],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [["a"], [[]]],
+          "input": "docs=[a], queries=[[]]",
+          "expected": [[0]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[], [["a"]]],
+          "input": "docs=[], queries=[[a]]",
+          "expected": [[]],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            ["a b", "a"],
+            [["a"], ["b"]]
+          ],
+          "input": "docs=[a b, a], queries=[[a],[b]]",
+          "expected": [[0, 1], [0]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [["x"], [["y"]]],
+          "input": "docs=[x], queries=[[y]]",
+          "expected": [[]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [["a a a"], [["a"]]],
+          "input": "docs=[a a a], queries=[[a]]",
+          "expected": [[0]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [["a", "b"], [["a", "a"]]],
+          "input": "docs=[a, b], queries=[[a,a]]",
+          "expected": [[0]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            ["p q", "p", "q"],
+            [["p", "q"], []]
+          ],
+          "input": "docs=[p q, p, q], queries=[[p,q],[]]",
+          "expected": [[0], [0, 1, 2]],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
