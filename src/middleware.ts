@@ -1,9 +1,22 @@
-// src/middleware.ts — BUG-15: Edge Rate Limiter via Upstash Redis REST API (Zero Supabase DB Writes)
-// Automatically bypasses /api/webhooks/* so Razorpay & Stripe payment callbacks are never rate-limited.
-import { type NextRequest, NextResponse } from "next/server";
+// src/middleware.ts — Edge Rate Limiter via Upstash Redis REST API (True Sliding Window + Zero DB Writes)
+import { NextRequest, NextResponse } from "next/server";
 
 const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
 const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+const TRUSTED_PROXY_HOPS = Math.max(0, Number(process.env.TRUSTED_PROXY_HOPS ?? "1") || 1);
+
+function extractClientIp(req: NextRequest): string {
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const parts = xff.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) {
+      // Pick the right-most untrusted hop (prevents client-spoofed leading XFF values)
+      const idx = Math.max(0, parts.length - TRUSTED_PROXY_HOPS);
+      return parts[idx] ?? parts[parts.length - 1] ?? "127.0.0.1";
+    }
+  }
+  return req.headers.get("x-real-ip")?.trim() || "127.0.0.1";
+}
 
 async function checkUpstashSlidingWindow(
   key: string,
@@ -11,8 +24,11 @@ async function checkUpstashSlidingWindow(
   windowSec: number,
 ): Promise<{ allowed: boolean; retryAfterMs: number }> {
   if (!UPSTASH_URL || !UPSTASH_TOKEN) return { allowed: true, retryAfterMs: 0 };
-  const bucket = Math.floor(Date.now() / (windowSec * 1000));
-  const fullKey = `${key}:${bucket}`;
+
+  const nowMs = Date.now();
+  const windowStartMs = nowMs - windowSec * 1000;
+  const member = `${nowMs}:${Math.random().toString(36).slice(2, 10)}`;
+
   try {
     const res = await fetch(`${UPSTASH_URL.replace(/\/$/, "")}/pipeline`, {
       method: "POST",
@@ -21,39 +37,44 @@ async function checkUpstashSlidingWindow(
         "Content-Type": "application/json",
       },
       body: JSON.stringify([
-        ["INCR", fullKey],
-        ["EXPIRE", fullKey, String(windowSec + 5)],
+        ["ZREMRANGEBYSCORE", key, "0", String(windowStartMs)],
+        ["ZADD", key, String(nowMs), member],
+        ["ZCARD", key],
+        ["EXPIRE", key, String(windowSec + 5)],
       ]),
+      signal: AbortSignal.timeout(800),
     });
+
     if (!res.ok) return { allowed: true, retryAfterMs: 0 };
     const data = (await res.json()) as Array<{ result?: number }>;
-    const count = Number(data?.[0]?.result ?? 0);
+    const count = Number(data?.[2]?.result ?? 1);
     if (count > limit) {
-      const nextBucketMs = (bucket + 1) * windowSec * 1000;
-      return { allowed: false, retryAfterMs: Math.max(1000, nextBucketMs - Date.now()) };
+      return { allowed: false, retryAfterMs: windowSec * 1000 };
     }
     return { allowed: true, retryAfterMs: 0 };
   } catch {
-    // Fail-open on transient Upstash network error so paying users aren't locked out
     return { allowed: true, retryAfterMs: 0 };
   }
 }
 
-export async function middleware(req: NextRequest): Promise<NextResponse> {
+export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
   if (!UPSTASH_URL || !UPSTASH_TOKEN || path.startsWith("/api/webhooks/")) {
     return NextResponse.next();
   }
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "127.0.0.1";
+  const ip = extractClientIp(req);
   let prefix = "rl:api";
   let limit = 120;
   if (path.startsWith("/api/auth/")) {
     prefix = "rl:auth";
-    limit = 10;
+    limit = 15;
   } else if (path.startsWith("/api/ai/")) {
     prefix = "rl:ai";
     limit = 12;
+  } else if (path.startsWith("/api/execute")) {
+    prefix = "rl:exec";
+    limit = 20;
   }
 
   const { allowed, retryAfterMs } = await checkUpstashSlidingWindow(`${prefix}:${ip}`, limit, 60);

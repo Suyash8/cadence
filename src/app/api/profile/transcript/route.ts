@@ -36,7 +36,13 @@ export async function GET(req: Request): Promise<Response> {
       : 0;
 
   const issuedIso = new Date().toISOString();
-  const signingSecret = process.env.SESSION_SECRET ?? "cadence-transcript-attestation";
+  const signingSecret = process.env.TRANSCRIPT_SIGNING_SECRET ?? process.env.SESSION_SECRET;
+  if (!signingSecret) {
+    return NextResponse.json(
+      { error: "Transcript signing secret is not configured." },
+      { status: 503 },
+    );
+  }
   const payload = `${auth.session.userId}|${confirmed.length}|${avgPct}|${issuedIso.slice(0, 10)}`;
   const verificationCode = createHmac("sha256", signingSecret)
     .update(payload)
@@ -62,7 +68,7 @@ export async function GET(req: Request): Promise<Response> {
     "Top Verified Competencies:",
     ...topSkills,
     "================================================================",
-    "Cryptographically signed by Cadence Labs Adaptive Engine v3.",
+    "Cryptographically signed by Cadence Labs Adaptive Engine.",
   ]);
 
   return new Response(Buffer.from(pdfBytes), {
