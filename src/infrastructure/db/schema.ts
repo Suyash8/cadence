@@ -1,15 +1,24 @@
 import {
   bigint,
+  bigserial,
   boolean,
+  customType,
   doublePrecision,
   index,
   integer,
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
 import type {
   FailureTag,
   FsrsCardPhase,
@@ -328,5 +337,45 @@ export const timerSessions = pgTable(
   (t) => [
     index("timer_sessions_user_id_idx").on(t.userId, t.id),
     index("timer_sessions_user_item_idx").on(t.userId, t.itemId),
+  ],
+);
+
+
+export const userEngineStateV3 = pgTable("user_engine_state_v3", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  stateVersion: integer("state_version").notNull().default(1),
+  skillBlob3840b: bytea("skill_blob_3840b").notNull(),
+  mlWeightsBlob: bytea("ml_weights_blob").notNull(),
+  streakDays: smallint("streak_days").notNull().default(0),
+  confirmedCount: smallint("confirmed_count").notNull().default(0),
+  overallMasteryBp: smallint("overall_mastery_bp").notNull().default(0),
+  startingFloorBand: smallint("starting_floor_band").notNull().default(2),
+  explanationDepth: smallint("explanation_depth").notNull().default(1),
+  targetCompanyCode: smallint("target_company_code").notNull().default(0),
+  todayPlanCompact: jsonb("today_plan_compact").$type<Record<string, unknown>>().notNull(),
+  recentFailuresTop8: jsonb("recent_failures_top8").$type<Record<string, unknown>>().notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const attemptLedgerV3 = pgTable(
+  "attempt_ledger_v3",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clientEventId: text("client_event_id").notNull(),
+    nodeSlot: smallint("node_slot").notNull(),
+    itemHash: integer("item_hash").notNull(),
+    outcomeFlags: smallint("outcome_flags").notNull(),
+    elapsedSec: smallint("elapsed_sec").notNull(),
+    prePredBp: smallint("pre_pred_bp").notNull(),
+    occurredAt: bigint("occurred_at", { mode: "number" }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("attempt_ledger_v3_user_event_idx").on(t.userId, t.clientEventId),
+    index("idx_attempt_ledger_user_time").on(t.userId, t.occurredAt),
   ],
 );

@@ -100,16 +100,13 @@ const globalForCadence = globalThis as typeof globalThis & {
   __cadenceDefaultCtxPromise?: Promise<AppContext> | null;
 };
 
+// Cache singleton on globalThis in BOTH development and production (fixes PERF-05 cold-start bug)
 let defaultCtxPromise: Promise<AppContext> | null =
-  process.env["NODE_ENV"] === "development"
-    ? (globalForCadence.__cadenceDefaultCtxPromise ?? null)
-    : null;
+  globalForCadence.__cadenceDefaultCtxPromise ?? null;
 
 function setDefaultCtxPromise(p: Promise<AppContext> | null): void {
   defaultCtxPromise = p;
-  if (process.env["NODE_ENV"] === "development") {
-    globalForCadence.__cadenceDefaultCtxPromise = p;
-  }
+  globalForCadence.__cadenceDefaultCtxPromise = p;
 }
 
 export async function getDefaultAppContext(): Promise<AppContext> {
