@@ -1,0 +1,247 @@
+"use client";
+
+import { ArrowRight, Check, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { SegmentedTabs } from "@/components/ui/Tabs";
+import {
+  type BillingCycle,
+  type CurrencyCode,
+  computeGstBreakdown,
+  formatMinorCurrency,
+  getPlanPriceMinor,
+  PLAN_CATALOG,
+  type PlanTier,
+} from "@/domain/engine/entitlements";
+import { apiFetch } from "../_components/api-client";
+
+interface CheckoutStatus {
+  tier: PlanTier;
+  message: string;
+}
+
+export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCode }) {
+  const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
+  const [cycle, setCycle] = useState<BillingCycle>("sprint_90d");
+  const [busyTier, setBusyTier] = useState<PlanTier | null>(null);
+  const [status, setStatus] = useState<CheckoutStatus | null>(null);
+
+  async function handleCheckout(tier: "pro" | "elite") {
+    setBusyTier(tier);
+    setStatus(null);
+    if (currency === "INR") {
+      const res = await apiFetch<{
+        mode: "live" | "preview";
+        orderId: string;
+        amountMinor: number;
+        message?: string;
+      }>("/api/billing/razorpay/create", {
+        method: "POST",
+        body: { tier, billingCycle: cycle },
+      });
+      setBusyTier(null);
+      if (!res.ok) {
+        setStatus({
+          tier,
+          message: "Please sign in first to start UPI checkout.",
+        });
+        return;
+      }
+      setStatus({
+        tier,
+        message:
+          res.data?.message ??
+          `Razorpay UPI Order ${res.data?.orderId ?? ""} initialized. Complete payment in UPI modal.`,
+      });
+    } else {
+      const res = await apiFetch<{
+        mode: "live" | "preview";
+        checkoutUrl: string | null;
+        message?: string;
+      }>("/api/billing/stripe/checkout", {
+        method: "POST",
+        body: { tier, billingCycle: cycle },
+      });
+      setBusyTier(null);
+      if (!res.ok) {
+        setStatus({
+          tier,
+          message: "Please sign in first to start Stripe Checkout.",
+        });
+        return;
+      }
+      if (res.data?.checkoutUrl) {
+        window.location.href = res.data.checkoutUrl;
+        return;
+      }
+      setStatus({
+        tier,
+        message: res.data?.message ?? "Stripe Checkout session prepared.",
+      });
+    }
+  }
+
+  const cycleLabel =
+    cycle === "monthly" ? "/ month" : cycle === "sprint_90d" ? "/ 90-day pass" : "/ year";
+
+  const tiers: PlanTier[] = ["starter", "pro", "elite"];
+
+  return (
+    <div className="space-y-10">
+      <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="max-w-2xl space-y-2">
+          <div className="type-micro text-[var(--brand-text)]">CADENCE 4.0 COMMERCIAL PLANS</div>
+          <h1 className="type-h1 m-0 text-[var(--text-ink)]">
+            Fair, transparent plans for every stage of your prep.
+          </h1>
+          <p className="m-0 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
+            Zero-loss downgrades, prepaid 90-day UPI Sprint Passes with no auto-renew, and instant
+            GST-compliant invoices (SAC 999293).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedTabs
+            ariaLabel="Currency"
+            value={currency}
+            onChange={(v) => setCurrency(v as CurrencyCode)}
+            tabs={[
+              { id: "INR", label: "INR ₹ (UPI)" },
+              { id: "USD", label: "USD $ (Global)" },
+            ]}
+          />
+          <SegmentedTabs
+            ariaLabel="Billing cycle"
+            value={cycle}
+            onChange={(v) => setCycle(v as BillingCycle)}
+            tabs={[
+              { id: "monthly", label: "Monthly" },
+              { id: "sprint_90d", label: "90-Day Sprint" },
+              { id: "yearly", label: "Yearly" },
+            ]}
+          />
+        </div>
+      </div>
+
+      {status && (
+        <div
+          role="status"
+          className="rounded-[8px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-4 py-3 text-[13px] text-[var(--text-ink)]"
+        >
+          {status.message}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {tiers.map((tierKey) => {
+          const plan = PLAN_CATALOG[tierKey];
+          const priceMinor = getPlanPriceMinor(tierKey, currency, cycle);
+          const gst = computeGstBreakdown(priceMinor, currency);
+          const isPro = tierKey === "pro";
+
+          return (
+            <section
+              key={tierKey}
+              className={`cadence-card-elevated flex flex-col justify-between gap-6 p-6 ${
+                isPro ? "border-[var(--brand-border)]" : ""
+              }`}
+            >
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="type-h3 m-0 text-[var(--text-ink)]">{plan.name}</h2>
+                      {isPro && <Badge variant="bottleneck">Most Popular</Badge>}
+                      {tierKey === "elite" && <Badge variant="confirmed">Staff / L5</Badge>}
+                    </div>
+                    <p className="mt-1 mb-0 text-[12.5px] text-[var(--text-muted)]">
+                      {plan.tagline}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="border-t border-[var(--border-hairline)] pt-4">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="type-kpi-xl text-[var(--text-ink)]">
+                      {formatMinorCurrency(priceMinor, currency)}
+                    </span>
+                    <span className="font-mono text-[12px] text-[var(--text-muted)]">
+                      {priceMinor === 0 ? "/ forever free" : cycleLabel}
+                    </span>
+                  </div>
+                  {currency === "INR" && priceMinor > 0 && (
+                    <div className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
+                      Incl. 18% GST ({formatMinorCurrency(gst.gstMinor, "INR")}) · SAC {gst.sacCode}
+                    </div>
+                  )}
+                </div>
+
+                <ul className="m-0 list-none space-y-2.5 p-0">
+                  {plan.highlights.map((h) => (
+                    <li
+                      key={h}
+                      className="flex items-start gap-2 text-[13px] text-[var(--text-secondary)]"
+                    >
+                      <Check
+                        size={14}
+                        className={`mt-0.5 shrink-0 ${
+                          isPro ? "text-[var(--brand-text)]" : "text-[var(--status-confirmed)]"
+                        }`}
+                      />
+                      <span>{h}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {tierKey === "starter" ? (
+                <Link
+                  href="/signup"
+                  className="cadence-btn-secondary inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] no-underline"
+                >
+                  Start free on Starter
+                  <ArrowRight size={14} />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busyTier === tierKey}
+                  onClick={() => void handleCheckout(tierKey)}
+                  data-cta={isPro ? "primary" : undefined}
+                  className={`${
+                    isPro ? "cadence-btn-primary" : "cadence-btn-secondary"
+                  } inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] cursor-pointer disabled:opacity-60`}
+                >
+                  {tierKey === "pro" ? <Zap size={14} /> : <Sparkles size={14} />}
+                  {busyTier === tierKey
+                    ? "Preparing checkout..."
+                    : currency === "INR"
+                      ? `Pay with UPI · ${plan.name}`
+                      : `Subscribe with Card · ${plan.name}`}
+                </button>
+              )}
+            </section>
+          );
+        })}
+      </div>
+
+      <div className="cadence-card flex flex-wrap items-center justify-between gap-4 p-5">
+        <div className="flex items-center gap-3">
+          <ShieldCheck size={18} className="text-[var(--status-confirmed)] shrink-0" />
+          <div className="text-[13px] text-[var(--text-secondary)]">
+            <strong className="text-[var(--text-ink)]">Zero-loss guarantee:</strong> Your solved
+            history, FSRS decay curves, and JSON snapshots remain yours even if you pause or
+            downgrade to Starter.
+          </div>
+        </div>
+        <Link
+          href="/settings/billing"
+          className="text-[12.5px] font-medium text-[var(--brand-text)] hover:underline no-underline"
+        >
+          Manage existing subscription →
+        </Link>
+      </div>
+    </div>
+  );
+}
