@@ -1394,9 +1394,9 @@ function TodayStudioInner() {
             {!strictMode && primarySkillId && (
               <Link
                 href={`/roadmap?skill=${encodeURIComponent(primarySkillId)}`}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-sm border border-line bg-sunk px-2 py-0.5 text-micro font-medium text-ink-soft hover:text-ink no-underline truncate max-w-50"
+                className="hidden sm:inline-flex min-w-0 max-w-50 items-center gap-1.5 rounded-sm border border-line bg-sunk px-2 py-0.5 text-micro font-medium text-ink-soft no-underline hover:text-ink"
               >
-                {primarySkillName}
+                <span className="truncate">{primarySkillName}</span>
               </Link>
             )}
           </div>
