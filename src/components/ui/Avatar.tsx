@@ -50,11 +50,7 @@ export function Avatar({ id, name, src, size = "md", className }: AvatarProps) {
       aria-hidden={src ? undefined : true}
       title={name}
     >
-      {src ? (
-        <img src={src} alt={name} className="cd-avatar__img" />
-      ) : (
-        avatarInitials(name)
-      )}
+      {src ? <img src={src} alt={name} className="cd-avatar__img" /> : avatarInitials(name)}
     </span>
   );
 }

@@ -71,7 +71,10 @@ function ResetPasswordInner() {
         </div>
 
         {error && (
-          <div role="alert" className="border-l-2 border-action pl-3 py-1 text-caption text-action-text">
+          <div
+            role="alert"
+            className="border-l-2 border-action pl-3 py-1 text-caption text-action-text"
+          >
             {error}
           </div>
         )}

@@ -1,10 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  bindRequestContext,
-  createAppContext,
-  type AppContext,
-} from "@/app/api/_lib/runtime";
+import { bindRequestContext, createAppContext, type AppContext } from "@/app/api/_lib/runtime";
 import { POST as aiGeneratePostHandler } from "@/app/api/ai/generate/route";
 import { POST as signupPostHandler } from "@/app/api/auth/signup/route";
 import { POST as bridgeImportPostHandler } from "@/app/api/bridge/import/route";
@@ -113,7 +109,11 @@ describe("Item 2: Generate -> validate -> commit -> catalog round-trip", () => {
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "gencommit@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "gencommit@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);

@@ -114,9 +114,7 @@ export async function getUserEntitlement(
   userId: string,
   nowMs = Date.now(),
 ): Promise<ResolvedEntitlement> {
-  if (
-    isLocalOwnerEliteBypassAllowed(process.env.NODE_ENV, process.env.LOCAL_OWNER_ELITE_BYPASS)
-  ) {
+  if (isLocalOwnerEliteBypassAllowed(process.env.NODE_ENV, process.env.LOCAL_OWNER_ELITE_BYPASS)) {
     const elitePlan = PLAN_CATALOG.elite;
     return {
       userId,
@@ -295,10 +293,7 @@ export async function grantSignupTrial(
     .update(userEntitlements)
     .set(trialValues)
     .where(
-      and(
-        eq(userEntitlements.userId, params.userId),
-        isNull(userEntitlements.trialConsumedAt),
-      ),
+      and(eq(userEntitlements.userId, params.userId), isNull(userEntitlements.trialConsumedAt)),
     )
     .returning();
 
@@ -327,11 +322,7 @@ export async function listUserInvoices(orm: DrizzleDb, userId: string) {
   }
 }
 
-export async function getInvoiceByIdForUser(
-  orm: DrizzleDb,
-  invoiceId: string,
-  userId: string,
-) {
+export async function getInvoiceByIdForUser(orm: DrizzleDb, invoiceId: string, userId: string) {
   try {
     const [row] = await orm
       .select()
@@ -457,12 +448,10 @@ export async function activatePaidEntitlement(
   const periodEnd = isPrepaidPass
     ? computePrepaidStackedPeriodEnd(existing?.currentPeriodEnd ?? null, nowMs, params.billingCycle)
     : (params.providerPeriodEndMs ??
-        nowMs + getCycleDurationDays(params.billingCycle) * MS_PER_DAY_BILLING);
+      nowMs + getCycleDurationDays(params.billingCycle) * MS_PER_DAY_BILLING);
 
   const periodRolled =
-    !existing ||
-    existing.currentPeriodEnd === null ||
-    periodEnd > existing.currentPeriodEnd;
+    !existing || existing.currentPeriodEnd === null || periodEnd > existing.currentPeriodEnd;
 
   const plan = PLAN_CATALOG[params.tier];
 
@@ -518,7 +507,10 @@ export async function activatePaidEntitlement(
         gstRatePct: 0,
         sacCode: "999293",
       };
-  const invoiceId = `INV-${params.provider.toUpperCase().slice(0, 3)}-${params.providerPaymentId.replace(/[^a-zA-Z0-9]/g, "").slice(-16).toUpperCase()}`;
+  const invoiceId = `INV-${params.provider.toUpperCase().slice(0, 3)}-${params.providerPaymentId
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(-16)
+    .toUpperCase()}`;
 
   await orm
     .insert(billingInvoices)
@@ -838,7 +830,6 @@ export async function incrementAiUsage(
     // Non-blocking if 0005 migration hasn't run on an older DB
   }
 }
-
 
 export async function refundRemoteRun(
   orm: DrizzleDb,

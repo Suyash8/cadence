@@ -121,9 +121,7 @@ describe("Signup trial: 14 days of Pro, no card, degrading to Starter", () => {
       expect(ent.remoteRunsLimit).toBe(PLAN_CATALOG.pro.remoteSandboxDailyLimit);
 
       // Same end date reaches the paywall and settings through the existing billing payload.
-      const statusRes = await billingStatusGet(
-        makeReq(ctx, "/api/billing/status", { cookie }),
-      );
+      const statusRes = await billingStatusGet(makeReq(ctx, "/api/billing/status", { cookie }));
       expect(statusRes.status).toBe(200);
       const payload = (await statusRes.json()) as {
         entitlement: { tier: string; trialState: string; trialEndsAt: number | null };
@@ -282,9 +280,7 @@ describe("Signup trial: 14 days of Pro, no card, degrading to Starter", () => {
       expect(ent.trialConsumedAt).toBeNull();
       expect(ent.aiGenerationsLimit).toBe(PLAN_CATALOG.starter.directAiMonthlyLimit);
 
-      const statusRes = await billingStatusGet(
-        makeReq(ctx, "/api/billing/status", { cookie }),
-      );
+      const statusRes = await billingStatusGet(makeReq(ctx, "/api/billing/status", { cookie }));
       const payload = (await statusRes.json()) as {
         entitlement: { tier: string; trialState: string; trialEndsAt: number | null };
       };

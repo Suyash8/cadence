@@ -147,7 +147,9 @@ export default function BridgePage() {
 
   const sprintSkillCount = useMemo(
     () =>
-      sprintSkillGroups.dsa.length + sprintSkillGroups.sql.length + sprintSkillGroups.core_cs.length,
+      sprintSkillGroups.dsa.length +
+      sprintSkillGroups.sql.length +
+      sprintSkillGroups.core_cs.length,
     [sprintSkillGroups],
   );
 
@@ -161,7 +163,13 @@ export default function BridgePage() {
       recurringTraps: [],
       validSkillIds: validSkillIds.slice(0, 18),
     }),
-    [companyArchetype, explanationStyle, me?.profile.loop_profile_id, me?.profile.target_language, validSkillIds],
+    [
+      companyArchetype,
+      explanationStyle,
+      me?.profile.loop_profile_id,
+      me?.profile.target_language,
+      validSkillIds,
+    ],
   );
 
   const contextPacketPreview = useMemo(
@@ -180,9 +188,10 @@ export default function BridgePage() {
         body: { topicQuery: scope },
       });
       setBusy(false);
-      const promptId = res.ok && res.data?.request?.prompt_id
-        ? res.data.request.prompt_id
-        : makeClientEventId("bridge-v2");
+      const promptId =
+        res.ok && res.data?.request?.prompt_id
+          ? res.data.request.prompt_id
+          : makeClientEventId("bridge-v2");
 
       setActivePromptId(promptId);
       const prompt = compileBridgeV2Prompt({
@@ -546,9 +555,9 @@ export default function BridgePage() {
           </Button>
           {!aiConfigured && (
             <p className="m-0 w-full text-caption text-ink-muted">
-              This deployment has no AI provider configured, so generation is off. Build the
-              prompt below, paste it into any model, and bring the JSON back in step 2. That path
-              needs no key.
+              This deployment has no AI provider configured, so generation is off. Build the prompt
+              below, paste it into any model, and bring the JSON back in step 2. That path needs no
+              key.
             </p>
           )}
           <div className="lg:hidden">
@@ -575,10 +584,7 @@ export default function BridgePage() {
       />
 
       {generateError && (
-        <div
-          role="alert"
-          className="rounded-sm border border-danger bg-danger-soft p-3.5"
-        >
+        <div role="alert" className="rounded-sm border border-danger bg-danger-soft p-3.5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <div className="text-caption font-semibold text-danger-text">
@@ -649,9 +655,7 @@ export default function BridgePage() {
                       : "border-line bg-sunk hover:border-line-strong"
                   }`}
                 >
-                  <span className="text-caption font-semibold text-ink">
-                    {tpl.shortLabel}
-                  </span>
+                  <span className="text-caption font-semibold text-ink">{tpl.shortLabel}</span>
                   <span className="text-micro leading-normal text-ink-muted line-clamp-2">
                     {tpl.outputs}
                   </span>
@@ -661,10 +665,7 @@ export default function BridgePage() {
           </div>
 
           {/* Topic / Target Input */}
-          <form
-            onSubmit={(e) => void handleCompile(e)}
-            className="flex flex-col gap-2.5"
-          >
+          <form onSubmit={(e) => void handleCompile(e)} className="flex flex-col gap-2.5">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
               <div className="flex-1">
                 <Input
@@ -861,67 +862,42 @@ export default function BridgePage() {
             parsedBundle && (
               <div className="space-y-2 max-h-75 overflow-y-auto border-t border-line pt-3">
                 {parsedBundle.micro_lessons.map((l) => (
-                  <div
-                    key={l.id}
-                    className="field p-3 space-y-1"
-                  >
+                  <div key={l.id} className="field p-3 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-caption font-semibold text-ink">
-                        {l.title}
-                      </span>
+                      <span className="text-caption font-semibold text-ink">{l.title}</span>
                       <Badge variant="confirmed">Lesson · tier {l.tier}</Badge>
                     </div>
                     <p className="m-0 text-caption text-ink-soft">{l.mental_model}</p>
                   </div>
                 ))}
                 {parsedBundle.dsa_problems.map((p) => (
-                  <div
-                    key={p.id}
-                    className="field p-3 space-y-1"
-                  >
+                  <div key={p.id} className="field p-3 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-caption font-semibold text-ink">
-                        {p.title}
-                      </span>
+                      <span className="text-caption font-semibold text-ink">{p.title}</span>
                       <Badge variant="neutral">{p.test_cases.length} tests</Badge>
                     </div>
                   </div>
                 ))}
                 {parsedBundle.sql_drills.map((s) => (
-                  <div
-                    key={s.id}
-                    className="field p-3 space-y-1"
-                  >
+                  <div key={s.id} className="field p-3 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-caption font-semibold text-ink">
-                        {s.title}
-                      </span>
+                      <span className="text-caption font-semibold text-ink">{s.title}</span>
                       <Badge variant="confirmed">SQL, checked</Badge>
                     </div>
                   </div>
                 ))}
                 {parsedBundle.core_cs_cards.map((c) => (
-                  <div
-                    key={c.id}
-                    className="field p-3 space-y-1"
-                  >
+                  <div key={c.id} className="field p-3 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-caption font-semibold text-ink">
-                        {c.title}
-                      </span>
+                      <span className="text-caption font-semibold text-ink">{c.title}</span>
                       <Badge variant="info">Core CS card</Badge>
                     </div>
                   </div>
                 ))}
                 {parsedBundle.plan_hints.map((h) => (
-                  <div
-                    key={h.id}
-                    className="field p-3 space-y-1"
-                  >
+                  <div key={h.id} className="field p-3 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-caption font-semibold text-ink">
-                        {h.reason}
-                      </span>
+                      <span className="text-caption font-semibold text-ink">{h.reason}</span>
                       <Badge variant="provisional">Plan hint</Badge>
                     </div>
                   </div>
@@ -937,9 +913,7 @@ export default function BridgePage() {
                 <Wrench size={13} />
                 <span>Fixed {autoFixes.length + warnings.length} formatting problems</span>
               </div>
-              <div className="text-micro opacity-90">
-                {[...autoFixes, ...warnings].join(" · ")}
-              </div>
+              <div className="text-micro opacity-90">{[...autoFixes, ...warnings].join(" · ")}</div>
             </div>
           )}
 
@@ -954,7 +928,8 @@ export default function BridgePage() {
             >
               <span className="flex items-center gap-1.5">
                 <Database size={13} />
-                Ran {pgliteStatus.passed} of {pgliteStatus.checked} SQL drills against a real database
+                Ran {pgliteStatus.passed} of {pgliteStatus.checked} SQL drills against a real
+                database
               </span>
               <span className="font-mono text-micro">PostgreSQL 16</span>
             </div>
@@ -1006,9 +981,7 @@ export default function BridgePage() {
           <div className="flex flex-col items-end gap-2">
             {issues.length > 0 && (
               <div className="w-full rounded-sm border border-line bg-sunk px-3 py-2 text-caption text-ink-soft space-y-1">
-                <div className="font-medium text-ink">
-                  Fix the problems above before importing.
-                </div>
+                <div className="font-medium text-ink">Fix the problems above before importing.</div>
                 <ul className="m-0 list-disc pl-4 font-mono text-micro text-danger-text">
                   {issues.slice(0, 3).map((iss, idx) => (
                     <li key={`commit-err-${iss.path}-${idx}`}>

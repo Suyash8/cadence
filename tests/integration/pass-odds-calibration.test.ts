@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
-import { GET as diagnosticGetHandler, POST as diagnosticPostHandler } from "../../src/app/api/diagnostic/route";
+import {
+  GET as diagnosticGetHandler,
+  POST as diagnosticPostHandler,
+} from "../../src/app/api/diagnostic/route";
 import { GET as profileGetHandler } from "../../src/app/api/profile/route";
 import { parseEnv } from "../../src/infrastructure/config/env";
 import { createPgliteDb } from "../../src/infrastructure/db/client";
@@ -48,7 +55,11 @@ describe("P0-4: Evidence-gated pass odds and diagnostic calibration", () => {
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "odds-test@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "odds-test@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);

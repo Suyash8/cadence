@@ -49,11 +49,17 @@ let sharedSab: SharedArrayBuffer | null = null;
 let sharedIntView: Int32Array | null = null;
 let reqSeq = 1;
 
-function getOrSpawnWorker(): { worker: Worker; sab: SharedArrayBuffer | null; view: Int32Array | null } {
+function getOrSpawnWorker(): {
+  worker: Worker;
+  sab: SharedArrayBuffer | null;
+  view: Int32Array | null;
+} {
   if (!sharedWorker) {
     sharedWorker = new Worker("/workers/pyodide-runner.worker.js");
     sharedSab =
-      typeof SharedArrayBuffer !== "undefined" && typeof self !== "undefined" && self.crossOriginIsolated
+      typeof SharedArrayBuffer !== "undefined" &&
+      typeof self !== "undefined" &&
+      self.crossOriginIsolated
         ? new SharedArrayBuffer(4)
         : null;
     sharedIntView = sharedSab ? new Int32Array(sharedSab) : null;
@@ -176,10 +182,7 @@ export async function runPythonJudgeInWasm(
   });
 }
 
-export async function runPythonInWasm(
-  code: string,
-  timeoutMs = 3000,
-): Promise<WasmRunResponse> {
+export async function runPythonInWasm(code: string, timeoutMs = 3000): Promise<WasmRunResponse> {
   const { worker, sab, view } = getOrSpawnWorker();
   const id = reqSeq++;
   if (view) Atomics.store(view, 0, 0);
@@ -284,7 +287,6 @@ export function recordStarterWasmRun(): number {
     return 1;
   }
 }
-
 
 export function consumeStarterWasmRunIfLimited(
   tier: string | boolean,

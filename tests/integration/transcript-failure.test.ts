@@ -1,10 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  bindRequestContext,
-  createAppContext,
-  type AppContext,
-} from "@/app/api/_lib/runtime";
+import { bindRequestContext, createAppContext, type AppContext } from "@/app/api/_lib/runtime";
 import { POST as signupPostHandler } from "@/app/api/auth/signup/route";
 import { GET as transcriptGetHandler } from "@/app/api/profile/transcript/route";
 import { GET as verifyGetHandler } from "@/app/api/profile/transcript/verify/route";
@@ -105,7 +101,9 @@ describe("Item 7B: Transcript PDF failure handling and stateless verifier", () =
         .slice(verifyLineIdx, verifyLineIdx + 3)
         .join("")
         .replace(/\s+/g, "");
-      const urlMatch = joinedVerify.match(/\/api\/profile\/transcript\/verify\?u=[^&]+&d=\d{4}-\d{2}-\d{2}&n=\d+&m=\d+&c=CAD-[A-F0-9]{16}/);
+      const urlMatch = joinedVerify.match(
+        /\/api\/profile\/transcript\/verify\?u=[^&]+&d=\d{4}-\d{2}-\d{2}&n=\d+&m=\d+&c=CAD-[A-F0-9]{16}/,
+      );
       expect(urlMatch).not.toBeNull();
       const verifyPath = urlMatch![0]!;
 
@@ -135,7 +133,9 @@ describe("Item 7B: Transcript PDF failure handling and stateless verifier", () =
 
       // 5. Stubbed projection throw -> 500 JSON with TRANSCRIPT_FAILED and requestId
       vi.spyOn(ctx.uow, "withTransaction").mockRejectedValueOnce(new Error("boom projection read"));
-      const failRes = await transcriptGetHandler(makeReq(ctx, "/api/profile/transcript", { cookie }));
+      const failRes = await transcriptGetHandler(
+        makeReq(ctx, "/api/profile/transcript", { cookie }),
+      );
       expect(failRes.status).toBe(500);
       expect(failRes.headers.get("content-type")).toContain("application/json");
       const failJson = (await failRes.json()) as { code: string; requestId: string };

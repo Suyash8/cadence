@@ -1,10 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  bindRequestContext,
-  createAppContext,
-  type AppContext,
-} from "@/app/api/_lib/runtime";
+import { bindRequestContext, createAppContext, type AppContext } from "@/app/api/_lib/runtime";
 import { POST as aiGeneratePostHandler } from "@/app/api/ai/generate/route";
 import { POST as signupPostHandler } from "@/app/api/auth/signup/route";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
@@ -69,7 +65,10 @@ describe("Item 3: JD Sprint API route", () => {
                   title: "Stripe Payment Idempotency Drill",
                   prompt:
                     "Design an idempotent payment retry queue handling concurrent duplicate requests cleanly. Each request is described by its key, and the drill returns ok once the request is accepted.",
-                  hints: ["Use idempotency keys with unique constraints.", "Persist response payloads."],
+                  hints: [
+                    "Use idempotency keys with unique constraints.",
+                    "Persist response payloads.",
+                  ],
                   archetype: "jd_sprint",
                   difficulty_elo: 1600,
                   par_minutes: 25,
@@ -113,7 +112,11 @@ describe("Item 3: JD Sprint API route", () => {
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "jdsprint@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "jdsprint@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);
@@ -155,7 +158,8 @@ describe("Item 3: JD Sprint API route", () => {
             mode: "jd_sprint",
             topicName: "Senior Backend Engineer",
             subskillId: validSkillId,
-            jobDescription: "We are hiring a Senior Backend Engineer to build low-latency payment ledgers, distributed queues, and PostgreSQL pipelines at massive global scale.",
+            jobDescription:
+              "We are hiring a Senior Backend Engineer to build low-latency payment ledgers, distributed queues, and PostgreSQL pipelines at massive global scale.",
           },
         }),
       );

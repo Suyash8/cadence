@@ -18,7 +18,11 @@ export async function GET(req: Request): Promise<Response> {
     repos.userData.exportAllUserData(auth.session.userId, ctx.clock.nowMs()),
   );
   if (!data) {
-    return authedJsonResponse(auth, { error: "This account no longer exists. Sign in again." }, 404);
+    return authedJsonResponse(
+      auth,
+      { error: "This account no longer exists. Sign in again." },
+      404,
+    );
   }
   return authedJsonResponse(auth, data, 200, {
     "content-disposition": 'attachment; filename="cadence-export.json"',

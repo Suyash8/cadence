@@ -11,7 +11,10 @@ const TRUSTED_PROXY_HOPS = Math.max(
 function extractClientIp(req: NextRequest): string {
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {
-    const parts = xff.split(",").map((s) => s.trim()).filter(Boolean);
+    const parts = xff
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     if (parts.length > 0) {
       // Pick the right-most untrusted hop (prevents client-spoofed leading XFF values)
       const idx = Math.max(0, parts.length - TRUSTED_PROXY_HOPS);

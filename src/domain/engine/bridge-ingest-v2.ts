@@ -99,7 +99,8 @@ export function extractAndHealJson(rawInput: string): ExtractJsonResult {
   if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
     return {
       ok: false,
-      error: "No JSON object found in pasted text. Include the object exactly as the prompt asked for it.",
+      error:
+        "No JSON object found in pasted text. Include the object exactly as the prompt asked for it.",
     };
   }
   if (firstBrace > 0 || lastBrace < text.length - 1) {

@@ -7,10 +7,7 @@
 // spec, public test cases) is not in it: at 240 DSA problems that was 402 KB of the
 // 1,033 KB /api/catalog body, and no surface but the one selected drill ever reads it.
 // /api/content/item serves it for a single id through the same lock rules.
-import {
-  canAccessNodeTier,
-  requiredTierForNodeTier,
-} from "@/domain/engine/entitlements";
+import { canAccessNodeTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
 import type { ContentCatalogPort } from "@/application";
 import type {
   UserContentEdgeRecord,

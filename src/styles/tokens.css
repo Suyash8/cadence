@@ -337,8 +337,8 @@
  */
 :root {
   --font-stack: var(--font-sans, "Nunito"), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono-stack: var(--font-mono, "Roboto Mono"), ui-monospace, SFMono-Regular, Menlo,
-    monospace;
+  --font-mono-stack:
+    var(--font-mono, "Roboto Mono"), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --t-display: 800 44px / 1.12 var(--font-stack);
   --t-h1: 800 32px / 1.18 var(--font-stack);

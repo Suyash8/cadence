@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as attemptsPostHandler } from "../../src/app/api/attempts/route";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
 import { POST as judgePostHandler } from "../../src/app/api/judge/route";
@@ -55,10 +59,24 @@ describe("P0-1: Server-side judging and tamper-proof attempts", () => {
         const total = payload.cases?.length ?? 8;
         const isCorrect = Boolean(payload.code?.includes("target - x in seen"));
         const result = isCorrect
-          ? { verdict: "PASS", passedCases: total, totalCases: total, runtimeMs: 12, failureSummary: null }
-          : { verdict: "WA", passedCases: 0, totalCases: total, runtimeMs: 9, failureSummary: "Wrong Answer on public test case 'public_case_1'." };
+          ? {
+              verdict: "PASS",
+              passedCases: total,
+              totalCases: total,
+              runtimeMs: 12,
+              failureSummary: null,
+            }
+          : {
+              verdict: "WA",
+              passedCases: 0,
+              totalCases: total,
+              runtimeMs: 9,
+              failureSummary: "Wrong Answer on public test case 'public_case_1'.",
+            };
         return new Response(
-          JSON.stringify({ run: { stdout: JSON.stringify(result), stderr: "", code: 0, signal: null } }),
+          JSON.stringify({
+            run: { stdout: JSON.stringify(result), stderr: "", code: 0, signal: null },
+          }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
       });
@@ -84,7 +102,11 @@ describe("P0-1: Server-side judging and tamper-proof attempts", () => {
         const signupRes = await signupPostHandler(
           makeReq(ctx, "/api/auth/signup", {
             method: "POST",
-            body: { email: "judge-test@example.com", password: "correct-horse-battery", timezone: "UTC" },
+            body: {
+              email: "judge-test@example.com",
+              password: "correct-horse-battery",
+              timezone: "UTC",
+            },
           }),
         );
         expect(signupRes.status).toBe(201);

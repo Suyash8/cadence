@@ -410,9 +410,7 @@ export function WorkspaceProvider({
             if (fresh && boot.catalogVersion) {
               // The size budget and the failure path live in catalog-cache: a write that is
               // skipped or refused now says so instead of disappearing into a catch.
-              reportCatalogCacheMiss(
-                writeCatalogCache(boot.userId, boot.catalogVersion, fresh),
-              );
+              reportCatalogCacheMiss(writeCatalogCache(boot.userId, boot.catalogVersion, fresh));
             }
           }),
         );

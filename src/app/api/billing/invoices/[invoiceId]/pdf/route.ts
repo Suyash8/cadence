@@ -81,9 +81,7 @@ export async function GET(
         "Computer-generated payment receipt / bill of supply.",
       ];
 
-  const title = sellerGstin
-    ? "CADENCE LABS - TAX INVOICE"
-    : "CADENCE LABS - PAYMENT RECEIPT";
+  const title = sellerGstin ? "CADENCE LABS - TAX INVOICE" : "CADENCE LABS - PAYMENT RECEIPT";
   const pdfBytes = buildSinglePagePdf(title, lines);
 
   const safeFilename = invoice.invoiceId.replace(/[^a-zA-Z0-9_-]/g, "_");

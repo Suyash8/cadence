@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
 import { GET as catalogGetHandler } from "../../src/app/api/catalog/route";
 import { parseEnv } from "../../src/infrastructure/config/env";
@@ -39,7 +43,11 @@ describe("P1-1: Starter tier receives real model answers and rubric checkpoints"
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "starter-ans@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "starter-ans@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);

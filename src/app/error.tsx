@@ -50,14 +50,9 @@ export default function GlobalError({
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-ground px-4">
-      <div
-        role="alert"
-        className="w-full max-w-110 border-t-2 border-action pt-5 space-y-3"
-      >
+      <div role="alert" className="w-full max-w-110 border-t-2 border-action pt-5 space-y-3">
         <div className="type-micro text-action-text">ERR · Something broke</div>
-        <h1 className="type-h2 m-0 text-ink">
-          {pageLabel} did not load
-        </h1>
+        <h1 className="type-h2 m-0 text-ink">{pageLabel} did not load</h1>
         <p className="m-0 text-caption leading-normal text-ink-soft">
           {WORKSPACE_COPY["err.crashBoundary"]}
         </p>

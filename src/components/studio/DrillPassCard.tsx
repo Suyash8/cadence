@@ -29,7 +29,9 @@ export function DrillPassCard({ title, passedCases, totalCases, runtimeMs }: Dri
       <dl>
         <div>
           <dt>Server tests passed</dt>
-          <dd>{passedCases}/{totalCases}</dd>
+          <dd>
+            {passedCases}/{totalCases}
+          </dd>
         </div>
         <div>
           <dt>Server runtime</dt>

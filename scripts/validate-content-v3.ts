@@ -86,9 +86,24 @@ const CANONICAL_DSA_CANARY: DsaProblemV3 = {
     return []`,
   },
   test_cases: [
-    { id: "tc1", input_json: '{"nums":[2,7,11,15],"target":9}', expected_json: "[0,1]", is_sample: true },
-    { id: "tc2", input_json: '{"nums":[3,2,4],"target":6}', expected_json: "[1,2]", is_sample: true },
-    { id: "tc3", input_json: '{"nums":[3,3],"target":6}', expected_json: "[0,1]", is_sample: false },
+    {
+      id: "tc1",
+      input_json: '{"nums":[2,7,11,15],"target":9}',
+      expected_json: "[0,1]",
+      is_sample: true,
+    },
+    {
+      id: "tc2",
+      input_json: '{"nums":[3,2,4],"target":6}',
+      expected_json: "[1,2]",
+      is_sample: true,
+    },
+    {
+      id: "tc3",
+      input_json: '{"nums":[3,3],"target":6}',
+      expected_json: "[0,1]",
+      is_sample: false,
+    },
   ],
 };
 
@@ -103,7 +118,8 @@ const CANONICAL_SQL_CANARY: SqlDrillV3 = {
   prompt_md: "Rank unique salaries per department without skipping ranks on ties.",
   schema_sql: "CREATE TABLE emp (name TEXT, salary INT);",
   seed_sql: "INSERT INTO emp VALUES ('Ava',100),('Ben',100),('Cal',90);",
-  reference_query: "SELECT name, DENSE_RANK() OVER (ORDER BY salary DESC)::INT AS rnk FROM emp ORDER BY rnk, name;",
+  reference_query:
+    "SELECT name, DENSE_RANK() OVER (ORDER BY salary DESC)::INT AS rnk FROM emp ORDER BY rnk, name;",
   expected_columns: ["name", "rnk"],
   expected_rows: [
     { name: "Ava", rnk: 1 },
@@ -116,7 +132,8 @@ const CANONICAL_SQL_CANARY: SqlDrillV3 = {
       id: "trap-rank",
       pattern_regex: "\\bRANK\\s*\\(",
       diagnosis: "RANK() skips rank 2 on ties; swap in DENSE_RANK().",
-      buggy_sql_fixture: "SELECT name, RANK() OVER (ORDER BY salary DESC)::INT AS rnk FROM emp ORDER BY rnk, name;",
+      buggy_sql_fixture:
+        "SELECT name, RANK() OVER (ORDER BY salary DESC)::INT AS rnk FROM emp ORDER BY rnk, name;",
     },
   ],
 };

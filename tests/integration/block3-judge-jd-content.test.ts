@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
 import { GET as catalogGetHandler } from "../../src/app/api/catalog/route";
 import { POST as diagnosticPostHandler } from "../../src/app/api/diagnostic/route";
@@ -78,7 +82,11 @@ describe("Block 3: Env-driven judge backend, 120-node coverage, planner entitlem
           method: "POST",
           cookie,
           csrf: csrfToken,
-          body: { itemId: "dsa.two-sum", language: "python", code: "def two_sum(a,b): return [0,1]" },
+          body: {
+            itemId: "dsa.two-sum",
+            language: "python",
+            code: "def two_sum(a,b): return [0,1]",
+          },
         }),
       );
       expect(subRes.status).toBe(503);
@@ -90,7 +98,12 @@ describe("Block 3: Env-driven judge backend, 120-node coverage, planner entitlem
           method: "POST",
           cookie,
           csrf: csrfToken,
-          body: { action: "complete", skippedDomains: [], skipCoding: true, clientEventId: "b3-comp-1" },
+          body: {
+            action: "complete",
+            skippedDomains: [],
+            skipCoding: true,
+            clientEventId: "b3-comp-1",
+          },
         }),
       );
       expect(completeRes.status).toBe(200);
@@ -117,7 +130,14 @@ describe("Block 3: Env-driven judge backend, 120-node coverage, planner entitlem
       const cat = (await catRes.json()) as {
         dagNodes: Array<{ id: string }>;
         items: Array<{ subskills: string[] }>;
-        sqlDrills: Array<{ id: string; subskills: string[]; prompt: string; schema_sql: string; locked?: boolean; reference_query: string }>;
+        sqlDrills: Array<{
+          id: string;
+          subskills: string[];
+          prompt: string;
+          schema_sql: string;
+          locked?: boolean;
+          reference_query: string;
+        }>;
         coreCsCards: Array<{ subskill_id: string }>;
       };
       const covered = new Set<string>();

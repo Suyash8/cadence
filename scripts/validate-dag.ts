@@ -267,9 +267,7 @@ function main(): void {
         );
       }
     } else if (node.prerequisites.length > 3) {
-      fail(
-        `Node "${node.id}" must have at most 3 prerequisites, got ${node.prerequisites.length}`,
-      );
+      fail(`Node "${node.id}" must have at most 3 prerequisites, got ${node.prerequisites.length}`);
     }
     const seenPrereqs = new Set<string>();
     for (const prereq of node.prerequisites) {

@@ -88,7 +88,9 @@ export async function POST(req: Request): Promise<Response> {
       );
     }
     // Keep status active through currentPeriodEnd when cancel_at_cycle_end: 1 succeeded
-    const periodEndIso = row.currentPeriodEnd ? new Date(row.currentPeriodEnd).toISOString().slice(0, 10) : "end of billing cycle";
+    const periodEndIso = row.currentPeriodEnd
+      ? new Date(row.currentPeriodEnd).toISOString().slice(0, 10)
+      : "end of billing cycle";
     return authedJsonResponse(auth, {
       ok: true,
       action: "cancel_scheduled",

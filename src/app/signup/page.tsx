@@ -106,16 +106,12 @@ export default function SignupPage() {
                 <span className="type-micro">Create account</span>
               </div>
               <h1 className="type-h1 m-0 text-ink">{WORKSPACE_COPY["signup.h1"]}</h1>
-              <p className="m-0 text-body text-ink-soft">
-                {WORKSPACE_COPY["signup.sub"]}
-              </p>
+              <p className="m-0 text-body text-ink-soft">{WORKSPACE_COPY["signup.sub"]}</p>
             </div>
 
             {trialDays !== null && (
               <div className="border border-line bg-sunk px-3 py-2 text-caption leading-normal text-ink-soft">
-                <span className="font-medium text-ink">
-                  {trialDays} days of Pro. No card.
-                </span>{" "}
+                <span className="font-medium text-ink">{trialDays} days of Pro. No card.</span>{" "}
                 Starts when you create this account and ends on{" "}
                 <span className="font-medium text-ink">
                   {new Date(Date.now() + trialDays * MS_PER_DAY_BILLING).toLocaleDateString(
@@ -205,10 +201,7 @@ export default function SignupPage() {
 
             <p className="m-0 border-t border-line pt-4 text-caption text-ink-muted">
               Already have an account?{" "}
-              <Link
-                href="/login"
-                className="font-medium text-ink no-underline hover:underline"
-              >
+              <Link href="/login" className="font-medium text-ink no-underline hover:underline">
                 Sign in
               </Link>
             </p>

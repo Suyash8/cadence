@@ -42,7 +42,10 @@ export default async function PricingPage() {
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto w-full max-w-290 flex-1 px-5 py-12 md:px-8 md:py-16">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-290 flex-1 px-5 py-12 md:px-8 md:py-16"
+      >
         <PricingClient
           initialCurrency={initialCurrency}
           aiConfigured={aiConfigured}

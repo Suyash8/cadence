@@ -21,7 +21,14 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   radius?: SkeletonRadius;
 }
 
-export function Skeleton({ height, width, radius = "sm", className, style, ...props }: SkeletonProps) {
+export function Skeleton({
+  height,
+  width,
+  radius = "sm",
+  className,
+  style,
+  ...props
+}: SkeletonProps) {
   return (
     <div
       aria-hidden="true"

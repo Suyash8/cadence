@@ -1,11 +1,26 @@
 // src/domain/engine/fsrs6.ts — Production 21-Parameter FSRS-6 DSR Engine (Zero Dependencies)
 
 export const FSRS6_DEFAULT_WEIGHTS: readonly number[] = [
-  0.212, 1.2931, 2.3065, 8.2956, // w0..w3: Initial stability S0(1..4)
-  6.4133, 0.8334, 3.0194, 0.001, // w4..w7: Initial difficulty & mean reversion
-  1.8722, 0.1666, 0.796, 1.4835, // w8..w11: Recall & forget stability exponents
-  0.0614, 0.2629, 1.6483, 0.6014, // w12..w15: Lapse D/S scaling & Hard penalty
-  1.8729, 0.5425, 0.0912, 0.0658, // w16..w19: Easy bonus & Same-day short-term stability
+  0.212,
+  1.2931,
+  2.3065,
+  8.2956, // w0..w3: Initial stability S0(1..4)
+  6.4133,
+  0.8334,
+  3.0194,
+  0.001, // w4..w7: Initial difficulty & mean reversion
+  1.8722,
+  0.1666,
+  0.796,
+  1.4835, // w8..w11: Recall & forget stability exponents
+  0.0614,
+  0.2629,
+  1.6483,
+  0.6014, // w12..w15: Lapse D/S scaling & Hard penalty
+  1.8729,
+  0.5425,
+  0.0912,
+  0.0658, // w16..w19: Easy bonus & Same-day short-term stability
   0.1542, // w20: Power-law forgetting decay exponent (-w20)
 ] as const;
 
@@ -121,9 +136,6 @@ export function fsrs6NextForgetStability(
   const safeD = Math.min(10, Math.max(1, d));
   const safeR = Math.min(1, Math.max(0.01, r));
   const raw =
-    w11 *
-    Math.pow(safeD, -w12) *
-    (Math.pow(safeS + 1, w13) - 1) *
-    Math.exp(w14 * (1 - safeR));
+    w11 * Math.pow(safeD, -w12) * (Math.pow(safeS + 1, w13) - 1) * Math.exp(w14 * (1 - safeR));
   return Math.max(0.05, Math.min(safeS, Number.isFinite(raw) ? raw : 0.05));
 }

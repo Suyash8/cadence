@@ -146,9 +146,7 @@ export async function GET(req: Request): Promise<Response> {
       if (userCard && !flaggedIds.has(userCard.cardId)) {
         return {
           title:
-            userCard.prompt.length > 72
-              ? `${userCard.prompt.slice(0, 69)}...`
-              : userCard.prompt,
+            userCard.prompt.length > 72 ? `${userCard.prompt.slice(0, 69)}...` : userCard.prompt,
           domain: nodeDomainMap.get(userCard.subskillId) ?? "core_cs",
           url: null,
           verified_at: null,

@@ -357,9 +357,7 @@ function RoadmapDagInner() {
     return [...byTier.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(([tier, items]): LearningPathGroup => {
-        const categories = [...new Set(items.map((p) => p.node.category))]
-          .slice(0, 2)
-          .join(", ");
+        const categories = [...new Set(items.map((p) => p.node.category))].slice(0, 2).join(", ");
         return {
           id: `tier-${tier}`,
           title: `Tier ${tier} · ${items.length} ${items.length === 1 ? "skill" : "skills"}${categories ? ` · ${categories}` : ""}`,
@@ -948,8 +946,7 @@ function RoadmapDagInner() {
                         <span className="flex min-w-0 items-center gap-1">
                           {p.locked && <Lock size={10} className="shrink-0 text-ink-muted" />}
                           <span className="truncate">
-                            {p.node.domain === "core_cs" ? "CS" : p.node.domain} ·{" "}
-                            {p.masteryPct}%
+                            {p.node.domain === "core_cs" ? "CS" : p.node.domain} · {p.masteryPct}%
                           </span>
                         </span>
                         <span className="shrink-0">{p.status.label}</span>

@@ -77,17 +77,13 @@ export function SimpleMarkdown({ markdown }: { markdown: string }) {
     }
 
     if (/^###\s+/.test(line)) {
-      blocks.push(
-        <h4 key={`h4-${i}`}>{renderInline(line.replace(/^###\s+/, ""), `h4-${i}`)}</h4>,
-      );
+      blocks.push(<h4 key={`h4-${i}`}>{renderInline(line.replace(/^###\s+/, ""), `h4-${i}`)}</h4>);
       i++;
       continue;
     }
 
     if (/^#\s+/.test(line)) {
-      blocks.push(
-        <h2 key={`h2-${i}`}>{renderInline(line.replace(/^#\s+/, ""), `h2-${i}`)}</h2>,
-      );
+      blocks.push(<h2 key={`h2-${i}`}>{renderInline(line.replace(/^#\s+/, ""), `h2-${i}`)}</h2>);
       i++;
       continue;
     }
@@ -105,9 +101,7 @@ export function SimpleMarkdown({ markdown }: { markdown: string }) {
     }
 
     if (/^##\s+/.test(line)) {
-      blocks.push(
-        <h3 key={`h3-${i}`}>{renderInline(line.replace(/^##\s+/, ""), `h3-${i}`)}</h3>,
-      );
+      blocks.push(<h3 key={`h3-${i}`}>{renderInline(line.replace(/^##\s+/, ""), `h3-${i}`)}</h3>);
       i++;
       continue;
     }

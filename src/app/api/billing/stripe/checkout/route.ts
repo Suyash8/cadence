@@ -61,8 +61,8 @@ export async function POST(req: Request): Promise<Response> {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: params.toString(),
-    signal: AbortSignal.timeout(10_000),
-});
+      signal: AbortSignal.timeout(10_000),
+    });
 
     if (!res.ok) {
       return NextResponse.json(

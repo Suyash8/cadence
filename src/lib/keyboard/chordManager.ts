@@ -29,10 +29,7 @@ export function isEditableTarget(el: EditableTargetLike | EventTarget | null): b
 }
 
 export type ChordEventResult =
-  | { kind: "none" }
-  | { kind: "armed" }
-  | { kind: "disarmed" }
-  | { kind: "navigate"; path: string };
+  { kind: "none" } | { kind: "armed" } | { kind: "disarmed" } | { kind: "navigate"; path: string };
 
 export class ChordStateMachine {
   private armedAtMs: number | null = null;

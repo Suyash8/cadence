@@ -74,8 +74,8 @@ export function computeDiagnosticPriorRange(
   priorRangePct: [number, number] | null;
   progressText: string;
 } {
-  const active = Object.values(domainEstimates).filter(
-    (v): v is { theta: number; count: number } => Boolean(v && v.count > 0),
+  const active = Object.values(domainEstimates).filter((v): v is { theta: number; count: number } =>
+    Boolean(v && v.count > 0),
   );
   const answeredCount = active.reduce((acc, v) => acc + v.count, 0);
   if (active.length === 0) {

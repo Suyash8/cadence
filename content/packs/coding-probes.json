@@ -4,9 +4,7 @@
     {
       "id": "probe.ah.two_sum_indices",
       "probe_group": "arrays_hashing",
-      "subskills": [
-        "ah.frequency_maps"
-      ],
+      "subskills": ["ah.frequency_maps"],
       "archetype": "complement_lookup",
       "difficulty_elo": 1200,
       "par_minutes": 12,
@@ -67,9 +65,7 @@
     {
       "id": "probe.ah.subarray_sum_count",
       "probe_group": "arrays_hashing",
-      "subskills": [
-        "ah.prefix_sums"
-      ],
+      "subskills": ["ah.prefix_sums"],
       "archetype": "prefix_hash_count",
       "difficulty_elo": 1450,
       "par_minutes": 12,
@@ -130,9 +126,7 @@
     {
       "id": "probe.sw.longest_unique_substring",
       "probe_group": "sliding_window_binary_search",
-      "subskills": [
-        "sw.variable_longest"
-      ],
+      "subskills": ["sw.variable_longest"],
       "archetype": "last_seen_expand_shrink",
       "difficulty_elo": 1400,
       "par_minutes": 12,
@@ -193,9 +187,7 @@
     {
       "id": "probe.bs.first_true_boundary",
       "probe_group": "sliding_window_binary_search",
-      "subskills": [
-        "bs.classic_boundaries"
-      ],
+      "subskills": ["bs.classic_boundaries"],
       "archetype": "lower_bound_predicate",
       "difficulty_elo": 1200,
       "par_minutes": 12,
@@ -256,9 +248,7 @@
     {
       "id": "probe.gr.island_count_grid",
       "probe_group": "recursion_graph_basics",
-      "subskills": [
-        "gr.traversal_grid"
-      ],
+      "subskills": ["gr.traversal_grid"],
       "archetype": "grid_flood_fill",
       "difficulty_elo": 1450,
       "par_minutes": 12,
@@ -319,9 +309,7 @@
     {
       "id": "probe.gr.dag_topo_check",
       "probe_group": "recursion_graph_basics",
-      "subskills": [
-        "gr.topo_sort"
-      ],
+      "subskills": ["gr.topo_sort"],
       "archetype": "kahn_indegree_bfs",
       "difficulty_elo": 1550,
       "par_minutes": 12,

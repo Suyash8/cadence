@@ -101,9 +101,7 @@ describe("catalog index and per-item content", () => {
           (i) => i["domain"] === "dsa" && i["locked"] === false,
         )!["id"] as string;
         const heaviest = catalog.dsaProblems.find((p) => p.id === unlockedDsaId)!;
-        const heaviestStatement = (
-          heaviest as unknown as { statement_md?: string }
-        ).statement_md;
+        const heaviestStatement = (heaviest as unknown as { statement_md?: string }).statement_md;
         const itemRes = await itemGetHandler(
           makeReq(ctx, `/api/content/item?id=${encodeURIComponent(heaviest.id)}`, { cookie }),
         );

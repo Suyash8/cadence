@@ -196,8 +196,10 @@ export async function syncAttemptToEngineV3(
   for (const subId of attempt.subskills) {
     const slot = resolveSkillSlotIndex(subId, orderedNodeIds);
     const cur = nodes[slot]!;
-    const elapsedDays = cur.lastEpochMin > 0 ? Math.max(0, (epochMin - cur.lastEpochMin) / 1440) : 0;
-    const rNow = cur.reps > 0 ? fsrs6Retrievability(elapsedDays, cur.fsrsS, FSRS6_DEFAULT_WEIGHTS) : 0.85;
+    const elapsedDays =
+      cur.lastEpochMin > 0 ? Math.max(0, (epochMin - cur.lastEpochMin) / 1440) : 0;
+    const rNow =
+      cur.reps > 0 ? fsrs6Retrievability(elapsedDays, cur.fsrsS, FSRS6_DEFAULT_WEIGHTS) : 0.85;
 
     const nextS =
       cur.reps === 0
@@ -215,7 +217,13 @@ export async function syncAttemptToEngineV3(
 
     // Online DAS3H knowledge tracing update
     const winCorrect = [attempt.solved ? 1 : 0, cur.reps, cur.reps, cur.reps, cur.reps];
-    const winAttempt = [1, cur.reps + cur.lapses, cur.reps + cur.lapses, cur.reps + cur.lapses, cur.reps + cur.lapses];
+    const winAttempt = [
+      1,
+      cur.reps + cur.lapses,
+      cur.reps + cur.lapses,
+      cur.reps + cur.lapses,
+      cur.reps + cur.lapses,
+    ];
     lastDas3hProb = predictDas3h(
       das3h,
       (attempt.difficulty_elo - 1400) / 400,

@@ -17,7 +17,10 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ id, label, optionalTag, helperText, errorText, successText, className, rows = 4, ...props }, ref) => {
+  (
+    { id, label, optionalTag, helperText, errorText, successText, className, rows = 4, ...props },
+    ref,
+  ) => {
     const autoId = React.useId();
     const fieldId = id ?? autoId;
     const invalid = Boolean(errorText);
@@ -46,7 +49,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           />
         </div>
         {invalid ? (
-          <p id={`${fieldId}-error`} role="alert" className="cd-field__message cd-field__message--error">
+          <p
+            id={`${fieldId}-error`}
+            role="alert"
+            className="cd-field__message cd-field__message--error"
+          >
             <AlertCircle size={14} aria-hidden="true" />
             <span>{errorText}</span>
           </p>

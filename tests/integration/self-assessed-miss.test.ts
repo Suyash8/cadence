@@ -55,7 +55,11 @@ describe("a self-assessed miss is recorded over a stored pass", () => {
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "selfmiss@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "selfmiss@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);

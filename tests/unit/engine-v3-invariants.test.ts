@@ -1,8 +1,16 @@
 // tests/unit/engine-v3-invariants.test.ts — 15 Property-Based Mathematical Invariant Gates (Section 7.2)
 import { describe, expect, it } from "vitest";
 import { computeBaldEig, FLOOR_PRIORS } from "@/domain/engine/bald-diagnostic";
-import { DOMAIN_CHOLESKY_L, rankTopKFrontierSensitivity, sampleCorrelatedNodeElos } from "@/domain/engine/copula-simulator";
-import { createDas3hUserWeights, predictDas3h, updateDas3hFtrl } from "@/domain/engine/das3h-online";
+import {
+  DOMAIN_CHOLESKY_L,
+  rankTopKFrontierSensitivity,
+  sampleCorrelatedNodeElos,
+} from "@/domain/engine/copula-simulator";
+import {
+  createDas3hUserWeights,
+  predictDas3h,
+  updateDas3hFtrl,
+} from "@/domain/engine/das3h-online";
 import { propagateFireCredit } from "@/domain/engine/fire-propagation";
 import {
   FSRS6_DEFAULT_WEIGHTS,

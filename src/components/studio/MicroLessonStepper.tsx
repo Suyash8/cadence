@@ -95,9 +95,7 @@ export function MicroLessonStepper({
                   />
                   <span
                     className={`font-mono text-micro truncate ${
-                      active
-                        ? "font-semibold text-ink"
-                        : "text-ink-muted"
+                      active ? "font-semibold text-ink" : "text-ink-muted"
                     }`}
                   >
                     {s.label}
@@ -113,9 +111,7 @@ export function MicroLessonStepper({
           {stage === 0 && (
             <div className="space-y-3">
               <div className="type-micro text-action-text">Why this pattern exists</div>
-              <p className="m-0 text-body leading-relaxed text-ink">
-                {lesson.hook_md}
-              </p>
+              <p className="m-0 text-body leading-relaxed text-ink">{lesson.hook_md}</p>
             </div>
           )}
 
@@ -183,9 +179,7 @@ export function MicroLessonStepper({
           {stage === 3 && check && (
             <div className="space-y-4">
               <div className="type-micro text-action-text">30-second check</div>
-              <p className="m-0 text-body font-medium leading-normal text-ink">
-                {check.prompt_md}
-              </p>
+              <p className="m-0 text-body font-medium leading-normal text-ink">{check.prompt_md}</p>
 
               {check.code_snippet && (
                 <pre className="m-0 overflow-x-auto rounded-sm border border-line bg-sunk p-3 font-mono text-caption text-ink">

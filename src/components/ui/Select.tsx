@@ -48,7 +48,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           </span>
         </div>
         {invalid ? (
-          <p id={`${fieldId}-error`} role="alert" className="cd-field__message cd-field__message--error">
+          <p
+            id={`${fieldId}-error`}
+            role="alert"
+            className="cd-field__message cd-field__message--error"
+          >
             <AlertCircle size={14} aria-hidden="true" />
             <span>{errorText}</span>
           </p>

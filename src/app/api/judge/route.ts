@@ -5,12 +5,7 @@ import { z } from "zod";
 import { canAccessNodeTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
-import {
-  authedJsonResponse,
-  enforceApiRateLimit,
-  parseJsonBody,
-  requireAuth,
-} from "../_lib/http";
+import { authedJsonResponse, enforceApiRateLimit, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const JudgeFetchSchema = z.object({

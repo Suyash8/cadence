@@ -1,10 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  bindRequestContext,
-  createAppContext,
-  type AppContext,
-} from "@/app/api/_lib/runtime";
+import { bindRequestContext, createAppContext, type AppContext } from "@/app/api/_lib/runtime";
 import { POST as aiGeneratePostHandler } from "@/app/api/ai/generate/route";
 import { POST as signupPostHandler } from "@/app/api/auth/signup/route";
 import { parseEnv } from "@/infrastructure/config/env";
@@ -69,7 +65,10 @@ describe("Item 4: AI Mistake Autopsy route and gating", () => {
                   title: "Off-By-One Window Fix Drill",
                   prompt:
                     "Your sliding window returned one element too early. Fix the right-pointer boundary condition and handle empty arrays. The inputs are nums, the array of integers, and target, the window sum to reach.",
-                  hints: ["Shrink while sum >= target.", "Update best length inside the while loop."],
+                  hints: [
+                    "Shrink while sum >= target.",
+                    "Update best length inside the while loop.",
+                  ],
                   archetype: "mistake_autopsy",
                   difficulty_elo: 1400,
                   par_minutes: 15,
@@ -113,7 +112,11 @@ describe("Item 4: AI Mistake Autopsy route and gating", () => {
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "autopsy@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "autopsy@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);

@@ -1,9 +1,5 @@
 // src/domain/engine/fire-propagation.ts — Bidirectional FIRe (Fractional Implicit Repetition)
-import {
-  FSRS6_DEFAULT_WEIGHTS,
-  fsrs6NextRecallStability,
-  fsrs6Retrievability,
-} from "./fsrs6";
+import { FSRS6_DEFAULT_WEIGHTS, fsrs6NextRecallStability, fsrs6Retrievability } from "./fsrs6";
 
 export interface EncompassingEdge {
   readonly childId: string;

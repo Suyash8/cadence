@@ -82,8 +82,7 @@ export async function POST(req: Request): Promise<Response> {
   const order = parsed.payload?.order?.entity;
   const refund = parsed.payload?.refund?.entity;
   const subscription = parsed.payload?.subscription?.entity;
-  const activeNotes =
-    payment?.notes ?? order?.notes ?? subscription?.notes ?? refund?.notes ?? {};
+  const activeNotes = payment?.notes ?? order?.notes ?? subscription?.notes ?? refund?.notes ?? {};
   const resolvedUserId = activeNotes.user_id ?? activeNotes.userId ?? null;
   const eventId = eventIdHeader ?? `rzp_${sha256Hex(rawBody).slice(0, 32)}`;
 
@@ -91,8 +90,7 @@ export async function POST(req: Request): Promise<Response> {
   const cycleRaw = activeNotes.billing_cycle ?? activeNotes.billingCycle ?? "sprint_90d";
   const billingCycle: BillingCycle =
     cycleRaw === "monthly" || cycleRaw === "yearly" ? cycleRaw : "sprint_90d";
-  const currency: CurrencyCode =
-    (payment?.currency ?? order?.currency) === "USD" ? "USD" : "INR";
+  const currency: CurrencyCode = (payment?.currency ?? order?.currency) === "USD" ? "USD" : "INR";
 
   if (
     resolvedUserId &&
@@ -131,7 +129,9 @@ export async function POST(req: Request): Promise<Response> {
         }
         const refundUserId =
           resolvedUserId ??
-          (refundPaymentId ? await findInvoiceUserByPaymentId(tx, "razorpay", refundPaymentId) : null);
+          (refundPaymentId
+            ? await findInvoiceUserByPaymentId(tx, "razorpay", refundPaymentId)
+            : null);
         if (refundUserId) {
           await markEntitlementRefunded(tx, refundUserId);
         }

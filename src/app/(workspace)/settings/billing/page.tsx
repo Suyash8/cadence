@@ -14,7 +14,11 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CardProgressBar } from "@/components/ui/Progress";
-import { formatMinorCurrency, type CurrencyCode, type PlanTier } from "@/domain/engine/entitlements";
+import {
+  formatMinorCurrency,
+  type CurrencyCode,
+  type PlanTier,
+} from "@/domain/engine/entitlements";
 import { apiFetch } from "../../../_components/api-client";
 import { WorkspaceSkeleton } from "../../../_components/Skeleton";
 import { useToast } from "../../../_components/ToastProvider";
@@ -140,7 +144,7 @@ export default function BillingSettingsPage() {
     }
     pushToast({
       title: res.ok
-        ? res.data?.message ?? "Subscription updated"
+        ? (res.data?.message ?? "Subscription updated")
         : "Could not open the subscription page. Try again.",
       durationMs: 3200,
     });
@@ -218,11 +222,9 @@ export default function BillingSettingsPage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <CreditCard size={15} className="text-ink-muted" />
-              <h2 className="type-h3 m-0 text-ink capitalize">
-                {tier} plan
-              </h2>
+              <h2 className="type-h3 m-0 text-ink capitalize">{tier} plan</h2>
               <Badge variant={tier === "starter" ? "neutral" : "confirmed"}>
-                {ent?.localOwnerBypass ? "Local owner" : ent?.status ?? "active"}
+                {ent?.localOwnerBypass ? "Local owner" : (ent?.status ?? "active")}
               </Badge>
             </div>
             <p className="m-0 text-caption text-ink-muted">{planNote}</p>
@@ -311,30 +313,32 @@ export default function BillingSettingsPage() {
                   <th scope="col">Invoice</th>
                   <th scope="col">Date</th>
                   <th scope="col">Plan</th>
-                  <th scope="col" className="num">Subtotal</th>
-                  <th scope="col" className="num">GST</th>
-                  <th scope="col" className="num">Total</th>
-                  <th scope="col" className="num">Receipt</th>
+                  <th scope="col" className="num">
+                    Subtotal
+                  </th>
+                  <th scope="col" className="num">
+                    GST
+                  </th>
+                  <th scope="col" className="num">
+                    Total
+                  </th>
+                  <th scope="col" className="num">
+                    Receipt
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {invoices.map((inv) => (
                   <tr key={inv.invoiceId}>
-                    <td className="font-mono-tabular text-micro text-ink">
-                      {inv.invoiceId}
-                    </td>
+                    <td className="font-mono-tabular text-micro text-ink">{inv.invoiceId}</td>
                     <td className="font-mono-tabular text-ink-soft">
                       {new Date(inv.issuedAt).toLocaleDateString()}
                     </td>
                     <td className="capitalize text-ink">
                       {inv.tier} ({inv.billingCycle})
                     </td>
-                    <td className="num">
-                      {formatMinorCurrency(inv.subtotalMinor, inv.currency)}
-                    </td>
-                    <td className="num">
-                      {formatMinorCurrency(inv.gstMinor, inv.currency)}
-                    </td>
+                    <td className="num">{formatMinorCurrency(inv.subtotalMinor, inv.currency)}</td>
+                    <td className="num">{formatMinorCurrency(inv.gstMinor, inv.currency)}</td>
                     <td className="num font-medium text-ink">
                       {formatMinorCurrency(inv.totalMinor, inv.currency)}
                     </td>

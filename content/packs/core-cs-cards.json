@@ -6014,11 +6014,7 @@
         "Concurrency, not throughput, sizes pools and per-connection memory",
         "Doubling latency doubles the concurrency needed for the same rate"
       ],
-      "tags": [
-        "capacity",
-        "little-law",
-        "concurrency"
-      ],
+      "tags": ["capacity", "little-law", "concurrency"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6034,11 +6030,7 @@
         "Retries compound per hop, not once per user request",
         "Per-hop latency budgets shrink as fan-out grows"
       ],
-      "tags": [
-        "capacity",
-        "fan-out",
-        "retries"
-      ],
+      "tags": ["capacity", "fan-out", "retries"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6054,11 +6046,7 @@
         "A backlog near capacity never drains, however large the fleet",
         "Scale consumers or increase parallelism per consumer, and check partition count first"
       ],
-      "tags": [
-        "capacity",
-        "queues",
-        "backlog"
-      ],
+      "tags": ["capacity", "queues", "backlog"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6074,11 +6062,7 @@
         "Storage grows with retention x replication x index overhead",
         "Egress is often the largest line for read-heavy services"
       ],
-      "tags": [
-        "capacity",
-        "cost",
-        "unit-economics"
-      ],
+      "tags": ["capacity", "cost", "unit-economics"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6094,11 +6078,7 @@
         "File descriptor and accept-queue limits bite before RAM",
         "Idle connections still cost memory, which is why keepalive tuning matters"
       ],
-      "tags": [
-        "capacity",
-        "connections",
-        "memory"
-      ],
+      "tags": ["capacity", "connections", "memory"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6114,11 +6094,7 @@
         "422 = payload is wrong, retrying cannot help",
         "The status code is the retry contract, not just a label"
       ],
-      "tags": [
-        "api",
-        "status-codes",
-        "retries"
-      ],
+      "tags": ["api", "status-codes", "retries"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6134,11 +6110,7 @@
         "Additive changes are the only safe evolution path",
         "Strict parsing of responses turns additions into outages"
       ],
-      "tags": [
-        "api",
-        "evolution",
-        "json"
-      ],
+      "tags": ["api", "evolution", "json"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6154,11 +6126,7 @@
         "Clients that cannot see the budget retry in lockstep",
         "Per-key limits must be visible per key, not as one global number"
       ],
-      "tags": [
-        "api",
-        "rate-limiting",
-        "headers"
-      ],
+      "tags": ["api", "rate-limiting", "headers"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6174,11 +6142,7 @@
         "A stable event id is what makes deduplication possible",
         "Signature plus timestamp lets the receiver reject replays"
       ],
-      "tags": [
-        "api",
-        "webhooks",
-        "delivery"
-      ],
+      "tags": ["api", "webhooks", "delivery"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6194,11 +6158,7 @@
         "Array merge semantics (replace versus append) need the same decision",
         "Ambiguity here produces silent data loss that looks like a client bug"
       ],
-      "tags": [
-        "api",
-        "patch",
-        "semantics"
-      ],
+      "tags": ["api", "patch", "semantics"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6214,11 +6174,7 @@
         "Coalesce recomputation behind a single flight",
         "Jitter TTLs so expiries do not synchronise"
       ],
-      "tags": [
-        "caching",
-        "stampede",
-        "ttl"
-      ],
+      "tags": ["caching", "stampede", "ttl"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6234,11 +6190,7 @@
         "A create after a cached miss can read its own absence",
         "Negative entries need shorter TTLs and write-path invalidation"
       ],
-      "tags": [
-        "caching",
-        "negative-cache",
-        "invalidation"
-      ],
+      "tags": ["caching", "negative-cache", "invalidation"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6254,11 +6206,7 @@
         "Key splitting trades read cost for distribution",
         "A local tier absorbs the hottest keys without a network hop"
       ],
-      "tags": [
-        "caching",
-        "hot-key",
-        "sharding"
-      ],
+      "tags": ["caching", "hot-key", "sharding"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6274,11 +6222,7 @@
         "A Bloom filter rejects definitely-absent keys in constant space",
         "Pair the filter with a short negative TTL for keys it cannot reject"
       ],
-      "tags": [
-        "caching",
-        "bloom-filter",
-        "penetration"
-      ],
+      "tags": ["caching", "bloom-filter", "penetration"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6294,11 +6238,7 @@
         "Delete after commit leaves only the commit-to-delete gap",
         "Version stamps or delayed double-delete close the remaining race"
       ],
-      "tags": [
-        "caching",
-        "invalidation",
-        "races"
-      ],
+      "tags": ["caching", "invalidation", "races"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6314,11 +6254,7 @@
         "stale-if-error turns an origin outage into stale-but-served",
         "Both trade freshness for latency, and both need a maximum stale bound"
       ],
-      "tags": [
-        "cdn",
-        "caching",
-        "freshness"
-      ],
+      "tags": ["cdn", "caching", "freshness"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6334,11 +6270,7 @@
         "Accept-Encoding is small and safe; User-Agent is effectively unique",
         "Vary on Cookie or Authorization usually means the object should not be public at all"
       ],
-      "tags": [
-        "cdn",
-        "vary",
-        "cache-key"
-      ],
+      "tags": ["cdn", "vary", "cache-key"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6354,11 +6286,7 @@
         "Cache-Control: private keeps it in the browser only; no-store keeps it nowhere",
         "Any Vary on Cookie or Authorization is a sign the object is not shareable"
       ],
-      "tags": [
-        "cdn",
-        "privacy",
-        "cache-control"
-      ],
+      "tags": ["cdn", "privacy", "cache-control"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6374,11 +6302,7 @@
         "Request hit ratio per content type reflects user experience",
         "Origin request rate is the metric that predicts overload"
       ],
-      "tags": [
-        "cdn",
-        "metrics",
-        "hit-ratio"
-      ],
+      "tags": ["cdn", "metrics", "hit-ratio"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6394,11 +6318,7 @@
         "TTL expiry does not mean the object changed",
         "Weak ETags compare semantically, strong ETags byte-for-byte"
       ],
-      "tags": [
-        "cdn",
-        "etag",
-        "revalidation"
-      ],
+      "tags": ["cdn", "etag", "revalidation"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6414,11 +6334,7 @@
         "DLQ entries need payload, error, attempts and origin",
         "Blocking a partition to preserve order is a choice, not a default"
       ],
-      "tags": [
-        "queues",
-        "dlq",
-        "poison-message"
-      ],
+      "tags": ["queues", "dlq", "poison-message"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6434,11 +6350,7 @@
         "Parallelism inside a partition reorders effects",
         "The fix is a finer partition key or a commutative effect"
       ],
-      "tags": [
-        "queues",
-        "ordering",
-        "concurrency"
-      ],
+      "tags": ["queues", "ordering", "concurrency"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6454,11 +6366,7 @@
         "Timeout shorter than the work means concurrent duplicate processing",
         "Heartbeat or extend the timeout for long handlers"
       ],
-      "tags": [
-        "queues",
-        "visibility-timeout",
-        "duplicates"
-      ],
+      "tags": ["queues", "visibility-timeout", "duplicates"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6474,11 +6382,7 @@
         "Consumer count above partition count adds no throughput",
         "Partition count is the real scaling lever, and it is hard to raise later"
       ],
-      "tags": [
-        "queues",
-        "partitions",
-        "scaling"
-      ],
+      "tags": ["queues", "partitions", "scaling"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6494,11 +6398,7 @@
         "Offset commits from the old owner can land after the new owner's",
         "Deduplication on a stable key is what makes the overlap survivable"
       ],
-      "tags": [
-        "queues",
-        "rebalance",
-        "consumer-groups"
-      ],
+      "tags": ["queues", "rebalance", "consumer-groups"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6514,11 +6414,7 @@
         "The damage is the wait multiplied by concurrency",
         "Use async DNS and file APIs, or offload to a thread pool"
       ],
-      "tags": [
-        "async",
-        "event-loop",
-        "blocking"
-      ],
+      "tags": ["async", "event-loop", "blocking"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6534,11 +6430,7 @@
         "An error cancels siblings instead of leaving them running",
         "Prevents task leaks and writes to abandoned requests"
       ],
-      "tags": [
-        "async",
-        "structured-concurrency",
-        "cancellation"
-      ],
+      "tags": ["async", "structured-concurrency", "cancellation"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6554,11 +6446,7 @@
         "High lag at low CPU means blocking or starving callbacks",
         "Average CPU hides a stalled loop"
       ],
-      "tags": [
-        "async",
-        "metrics",
-        "latency"
-      ],
+      "tags": ["async", "metrics", "latency"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6574,11 +6462,7 @@
         "Other requests wait for the whole duration",
         "CPU work goes to a worker pool or process pool"
       ],
-      "tags": [
-        "async",
-        "cpu-bound",
-        "workers"
-      ],
+      "tags": ["async", "cpu-bound", "workers"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6594,11 +6478,7 @@
         "Nested per-call timeouts multiply the worst-case latency",
         "Cancellation must reach children or work continues for nobody"
       ],
-      "tags": [
-        "async",
-        "timeouts",
-        "cancellation"
-      ],
+      "tags": ["async", "timeouts", "cancellation"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6614,11 +6494,7 @@
         "Bucket or salt the prefix to spread writes",
         "Range queries then need a merge across buckets"
       ],
-      "tags": [
-        "sharding",
-        "hot-shard",
-        "time-series"
-      ],
+      "tags": ["sharding", "hot-shard", "time-series"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6634,11 +6510,7 @@
         "Saga: available, compensating, eventually consistent",
         "Choosing a shard key that co-locates the data avoids both"
       ],
-      "tags": [
-        "sharding",
-        "transactions",
-        "saga"
-      ],
+      "tags": ["sharding", "transactions", "saga"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6654,11 +6526,7 @@
         "Shadow reads are the step that makes the flip safe",
         "Keep the old path writable until the new one is proven"
       ],
-      "tags": [
-        "sharding",
-        "migration",
-        "rollout"
-      ],
+      "tags": ["sharding", "migration", "rollout"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6674,11 +6542,7 @@
         "Directory routing: flexible placement, extra lookup and dependency",
         "Directories are usually cached with a short TTL to avoid a hop per query"
       ],
-      "tags": [
-        "sharding",
-        "routing",
-        "metadata"
-      ],
+      "tags": ["sharding", "routing", "metadata"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6694,11 +6558,7 @@
         "Global index: single-shard reads, cross-shard writes",
         "Global indexes are usually maintained asynchronously"
       ],
-      "tags": [
-        "sharding",
-        "indexes",
-        "tradeoffs"
-      ],
+      "tags": ["sharding", "indexes", "tradeoffs"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6714,11 +6574,7 @@
         "Overlap gives freshness, not a total order",
         "Sloppy quorums and hinted handoff weaken even that"
       ],
-      "tags": [
-        "consistency",
-        "quorums",
-        "replication"
-      ],
+      "tags": ["consistency", "quorums", "replication"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6734,11 +6590,7 @@
         "Serializability: many objects, some serial order",
         "Strict serializability is both together"
       ],
-      "tags": [
-        "consistency",
-        "linearizability",
-        "transactions"
-      ],
+      "tags": ["consistency", "linearizability", "transactions"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6754,11 +6606,7 @@
         "Only keys that get read are repaired",
         "Background anti-entropy covers the cold data"
       ],
-      "tags": [
-        "consistency",
-        "read-repair",
-        "anti-entropy"
-      ],
+      "tags": ["consistency", "read-repair", "anti-entropy"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6774,11 +6622,7 @@
         "Cross-device freshness needs an explicit token or leader reads",
         "Sticky routing alone does not help across devices"
       ],
-      "tags": [
-        "consistency",
-        "sessions",
-        "cross-device"
-      ],
+      "tags": ["consistency", "sessions", "cross-device"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6794,11 +6638,7 @@
         "Fencing epochs let storage reject the stale leader",
         "The check must live at the resource, not in the leader"
       ],
-      "tags": [
-        "consistency",
-        "leases",
-        "fencing"
-      ],
+      "tags": ["consistency", "leases", "fencing"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6814,11 +6654,7 @@
         "Clock skew and GC pauses break lease expiry in practice",
         "Fencing at the resource is the only check the stale holder cannot bypass"
       ],
-      "tags": [
-        "locking",
-        "fencing",
-        "distributed"
-      ],
+      "tags": ["locking", "fencing", "distributed"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6834,11 +6670,7 @@
         "Fine-grained locks raise lock traffic and deadlock risk",
         "Choose the smallest scope that protects the invariant"
       ],
-      "tags": [
-        "locking",
-        "granularity",
-        "throughput"
-      ],
+      "tags": ["locking", "granularity", "throughput"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6854,11 +6686,7 @@
         "A global ordering of lock names removes the cycle",
         "Bounded hold times convert a deadlock into a retry"
       ],
-      "tags": [
-        "locking",
-        "deadlock",
-        "ordering"
-      ],
+      "tags": ["locking", "deadlock", "ordering"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6874,11 +6702,7 @@
         "Lock: short critical sections, any worker may take it",
         "Lease length trades churn against failover time"
       ],
-      "tags": [
-        "locking",
-        "election",
-        "failover"
-      ],
+      "tags": ["locking", "election", "failover"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6894,11 +6718,7 @@
         "Assert that a stale holder's write is rejected",
         "A lock that only works without GC pauses is not a lock"
       ],
-      "tags": [
-        "locking",
-        "testing",
-        "faults"
-      ],
+      "tags": ["locking", "testing", "faults"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6914,11 +6734,7 @@
         "Three levels of two retries is 27 attempts",
         "One layer retries, others fail fast, plus a budget"
       ],
-      "tags": [
-        "retries",
-        "amplification",
-        "backoff"
-      ],
+      "tags": ["retries", "amplification", "backoff"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6934,11 +6750,7 @@
         "Half-open admits limited probes",
         "Closing needs a success threshold, not one success"
       ],
-      "tags": [
-        "retries",
-        "circuit-breaker",
-        "resilience"
-      ],
+      "tags": ["retries", "circuit-breaker", "resilience"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6954,11 +6766,7 @@
         "Jitter plus a retry budget caps the rate",
         "Server-side admission control with retry hints"
       ],
-      "tags": [
-        "retries",
-        "thundering-herd",
-        "recovery"
-      ],
+      "tags": ["retries", "thundering-herd", "recovery"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6974,11 +6782,7 @@
         "A write needs a stored idempotency key to qualify",
         "Transport-level retries of non-idempotent writes duplicate effects"
       ],
-      "tags": [
-        "retries",
-        "idempotency",
-        "safety"
-      ],
+      "tags": ["retries", "idempotency", "safety"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -6994,11 +6798,7 @@
         "Work after the deadline is wasted and still costs capacity",
         "Propagate cancellation so abandoned attempts stop"
       ],
-      "tags": [
-        "retries",
-        "deadlines",
-        "cancellation"
-      ],
+      "tags": ["retries", "deadlines", "cancellation"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7014,11 +6814,7 @@
         "Pages when both burn rates exceed their thresholds",
         "Multi-window pairs cut both false positives and detection delay"
       ],
-      "tags": [
-        "slo",
-        "alerting",
-        "burn-rate"
-      ],
+      "tags": ["slo", "alerting", "burn-rate"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7034,11 +6830,7 @@
         "Freeze risky releases and fund reliability work",
         "Exceptions are explicit and recorded"
       ],
-      "tags": [
-        "slo",
-        "policy",
-        "reliability"
-      ],
+      "tags": ["slo", "policy", "reliability"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7054,11 +6846,7 @@
         "Client-side measurement includes network and retries",
         "Server-side numbers are for diagnosis, not for the SLO"
       ],
-      "tags": [
-        "slo",
-        "sli",
-        "measurement"
-      ],
+      "tags": ["slo", "sli", "measurement"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7074,11 +6862,7 @@
         "Aggregate histograms or sketches, then compute",
         "Averaging p99s hides the slowest instance"
       ],
-      "tags": [
-        "slo",
-        "percentiles",
-        "aggregation"
-      ],
+      "tags": ["slo", "percentiles", "aggregation"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7094,11 +6878,7 @@
         "Five 99.9% dependencies is about 99.5% end to end",
         "Redundancy or degradation breaks the serial chain"
       ],
-      "tags": [
-        "slo",
-        "dependencies",
-        "availability"
-      ],
+      "tags": ["slo", "dependencies", "availability"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7114,11 +6894,7 @@
         "Same commit must produce the same artifact",
         "Reproducibility is what makes caching and bisection sound"
       ],
-      "tags": [
-        "ci",
-        "builds",
-        "reproducibility"
-      ],
+      "tags": ["ci", "builds", "reproducibility"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7134,11 +6910,7 @@
         "Retrying silently trains people to ignore failures",
         "Track flake rate so quarantine does not become deletion"
       ],
-      "tags": [
-        "ci",
-        "flaky-tests",
-        "process"
-      ],
+      "tags": ["ci", "flaky-tests", "process"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7154,11 +6926,7 @@
         "OIDC federation mints per-job credentials with no stored secret",
         "Scope the trust to repository, branch and environment"
       ],
-      "tags": [
-        "ci",
-        "secrets",
-        "oidc"
-      ],
+      "tags": ["ci", "secrets", "oidc"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7174,11 +6942,7 @@
         "Unit tests cannot see production traffic shape",
         "Automate the widen-or-rollback decision so it is not a judgement call at 3am"
       ],
-      "tags": [
-        "ci",
-        "deploy",
-        "gates"
-      ],
+      "tags": ["ci", "deploy", "gates"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7194,11 +6958,7 @@
         "A PR that edits its own pipeline weakens the guarantee",
         "Admin bypass and workflow-file permissions are part of the control"
       ],
-      "tags": [
-        "ci",
-        "governance",
-        "branch-protection"
-      ],
+      "tags": ["ci", "governance", "branch-protection"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7214,11 +6974,7 @@
         "Response comparison catches behaviour drift a canary cannot",
         "Costs double capacity and must not write to shared state"
       ],
-      "tags": [
-        "deploy",
-        "shadow",
-        "comparison"
-      ],
+      "tags": ["deploy", "shadow", "comparison"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7234,11 +6990,7 @@
         "Expand and contract keeps both versions readable",
         "Dropping a column is a one-way door"
       ],
-      "tags": [
-        "deploy",
-        "rollback",
-        "migrations"
-      ],
+      "tags": ["deploy", "rollback", "migrations"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7254,11 +7006,7 @@
         "Bake time at each step is what makes the metrics meaningful",
         "Widen on evidence, not on a timer alone"
       ],
-      "tags": [
-        "deploy",
-        "canary",
-        "metrics"
-      ],
+      "tags": ["deploy", "canary", "metrics"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7274,11 +7022,7 @@
         "Decoupling allows instant revert without redeploying",
         "Requires flags to be well-tested paths, not dead code"
       ],
-      "tags": [
-        "deploy",
-        "release",
-        "feature-flags"
-      ],
+      "tags": ["deploy", "release", "feature-flags"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7294,11 +7038,7 @@
         "Add and deprecate; never remove or retype in one release",
         "Message consumers must tolerate unknown fields"
       ],
-      "tags": [
-        "deploy",
-        "compatibility",
-        "rolling"
-      ],
+      "tags": ["deploy", "compatibility", "rolling"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7314,11 +7054,7 @@
         "Contracts are verified by both sides",
         "Drift between mock and reality is invisible without a contract"
       ],
-      "tags": [
-        "testing",
-        "contracts",
-        "mocks"
-      ],
+      "tags": ["testing", "contracts", "mocks"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7334,11 +7070,7 @@
         "A survivor is a hole in the assertions, not the coverage",
         "Coverage measures execution, mutation measures detection"
       ],
-      "tags": [
-        "testing",
-        "mutation",
-        "coverage"
-      ],
+      "tags": ["testing", "mutation", "coverage"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7354,11 +7086,7 @@
         "Advance a fake clock to cross boundaries instantly",
         "Deterministic tests catch the boundary the real clock hides"
       ],
-      "tags": [
-        "testing",
-        "time",
-        "determinism"
-      ],
+      "tags": ["testing", "time", "determinism"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7374,11 +7102,7 @@
         "Closed-loop users self-throttle and hide overload",
         "Measure latency percentiles at each rate until they diverge"
       ],
-      "tags": [
-        "testing",
-        "load",
-        "queueing"
-      ],
+      "tags": ["testing", "load", "queueing"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7394,11 +7118,7 @@
         "Failure doubles cover timeouts, errors and slowness",
         "Test the degradation path, not just the success path"
       ],
-      "tags": [
-        "testing",
-        "faults",
-        "resilience"
-      ],
+      "tags": ["testing", "faults", "resilience"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7414,11 +7134,7 @@
         "The browser executes what looks like markup",
         "Context-correct output encoding is the control"
       ],
-      "tags": [
-        "security",
-        "xss",
-        "encoding"
-      ],
+      "tags": ["security", "xss", "encoding"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7434,11 +7150,7 @@
         "SameSite blocks most cross-site requests",
         "A token proves origin even when cookies travel"
       ],
-      "tags": [
-        "security",
-        "csrf",
-        "cookies"
-      ],
+      "tags": ["security", "csrf", "cookies"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7454,11 +7166,7 @@
         "Store outside the web root with execution disabled",
         "Serve from a separate origin and cap size"
       ],
-      "tags": [
-        "security",
-        "uploads",
-        "validation"
-      ],
+      "tags": ["security", "uploads", "validation"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7474,11 +7182,7 @@
         "Allowlist redirect targets rather than validating shape",
         "OAuth redirect URI matching must be exact, not prefix-based"
       ],
-      "tags": [
-        "security",
-        "redirects",
-        "phishing"
-      ],
+      "tags": ["security", "redirects", "phishing"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7494,11 +7198,7 @@
         "Allowlist the shape of valid input",
         "Structural handling beats character filtering"
       ],
-      "tags": [
-        "security",
-        "validation",
-        "allowlist"
-      ],
+      "tags": ["security", "validation", "allowlist"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7514,11 +7214,7 @@
         "Platform workload identity avoids shipping a static key",
         "Everything downstream can be short-lived once identity exists"
       ],
-      "tags": [
-        "security",
-        "secrets",
-        "identity"
-      ],
+      "tags": ["security", "secrets", "identity"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7534,11 +7230,7 @@
         "Consumers must reload or accept both",
         "Revoke only after the last consumer has moved"
       ],
-      "tags": [
-        "security",
-        "secrets",
-        "rotation"
-      ],
+      "tags": ["security", "secrets", "rotation"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7554,11 +7246,7 @@
         "Exposure requires rotation, not just deletion",
         "Redact at the logging boundary"
       ],
-      "tags": [
-        "security",
-        "secrets",
-        "logging"
-      ],
+      "tags": ["security", "secrets", "logging"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7574,11 +7262,7 @@
         "A shared user destroys attribution in the audit trail",
         "Rotation of a shared secret becomes a coordinated outage"
       ],
-      "tags": [
-        "security",
-        "least-privilege",
-        "database"
-      ],
+      "tags": ["security", "least-privilege", "database"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7594,11 +7278,7 @@
         "Field-level encryption protects against readers of the data",
         "It moves key management and query limits into the design"
       ],
-      "tags": [
-        "security",
-        "encryption",
-        "threat-model"
-      ],
+      "tags": ["security", "encryption", "threat-model"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7614,11 +7294,7 @@
         "Instrumentation: exact counts, distorted timing",
         "Sampling answers where time goes, instrumentation answers how often"
       ],
-      "tags": [
-        "profiling",
-        "sampling",
-        "overhead"
-      ],
+      "tags": ["profiling", "sampling", "overhead"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7634,11 +7310,7 @@
         "Blocked time is invisible in an on-CPU flame graph",
         "Off-CPU or wall-clock profiling shows the waits"
       ],
-      "tags": [
-        "profiling",
-        "off-cpu",
-        "latency"
-      ],
+      "tags": ["profiling", "off-cpu", "latency"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7654,11 +7326,7 @@
         "Coordinated omission hides stalls and inflates good percentiles",
         "Measure at a fixed arrival rate to include the queueing"
       ],
-      "tags": [
-        "profiling",
-        "benchmarking",
-        "latency"
-      ],
+      "tags": ["profiling", "benchmarking", "latency"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7674,11 +7342,7 @@
         "A hotspot sits in application frames with flat memory",
         "Allocation profiling names the site allocating too much"
       ],
-      "tags": [
-        "profiling",
-        "gc",
-        "memory"
-      ],
+      "tags": ["profiling", "gc", "memory"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7694,11 +7358,7 @@
         "Version-to-version comparison localises a regression",
         "Costs overhead, storage, and a sampling policy"
       ],
-      "tags": [
-        "profiling",
-        "production",
-        "regressions"
-      ],
+      "tags": ["profiling", "production", "regressions"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7714,11 +7374,7 @@
         "Sliding: overlapping, more state and output",
         "Session: gap-defined, variable length"
       ],
-      "tags": [
-        "streaming",
-        "windows",
-        "state"
-      ],
+      "tags": ["streaming", "windows", "state"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7734,11 +7390,7 @@
         "Recovery replays from the checkpointed offset",
         "External effects since the checkpoint need idempotent sinks"
       ],
-      "tags": [
-        "streaming",
-        "checkpointing",
-        "recovery"
-      ],
+      "tags": ["streaming", "checkpointing", "recovery"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7754,11 +7406,7 @@
         "Retractions move correctness work downstream",
         "The allowed lateness bound is a product decision"
       ],
-      "tags": [
-        "streaming",
-        "late-data",
-        "correctness"
-      ],
+      "tags": ["streaming", "late-data", "correctness"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7774,11 +7422,7 @@
         "Unmatched rows grow state without limit",
         "Interval bounds plus TTL cap the state"
       ],
-      "tags": [
-        "streaming",
-        "joins",
-        "state"
-      ],
+      "tags": ["streaming", "joins", "state"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7794,11 +7438,7 @@
         "Kappa: one pipeline, corrections by replay",
         "Replayable logs and faster streaming engines made kappa practical"
       ],
-      "tags": [
-        "streaming",
-        "architecture",
-        "backfill"
-      ],
+      "tags": ["streaming", "architecture", "backfill"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7814,11 +7454,7 @@
         "Clustering sorts within a partition for block pruning",
         "Both only help if the query filters on those columns"
       ],
-      "tags": [
-        "olap",
-        "partitioning",
-        "pruning"
-      ],
+      "tags": ["olap", "partitioning", "pruning"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7834,11 +7470,7 @@
         "Costs freshness and rebuild effort",
         "A different grain means no benefit"
       ],
-      "tags": [
-        "olap",
-        "pre-aggregation",
-        "cost"
-      ],
+      "tags": ["olap", "pre-aggregation", "cost"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7854,11 +7486,7 @@
         "High cardinality means huge shuffle state",
         "Approximate sketches trade exactness for tractability"
       ],
-      "tags": [
-        "olap",
-        "cardinality",
-        "aggregation"
-      ],
+      "tags": ["olap", "cardinality", "aggregation"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7874,11 +7502,7 @@
         "Weighting prevents double counting",
         "Fanning out rows inflates every additive measure"
       ],
-      "tags": [
-        "olap",
-        "schema",
-        "many-to-many"
-      ],
+      "tags": ["olap", "schema", "many-to-many"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     },
@@ -7894,11 +7518,7 @@
         "Salting splits a hot key across partitions",
         "Costs extra replication and a second aggregation step"
       ],
-      "tags": [
-        "olap",
-        "skew",
-        "joins"
-      ],
+      "tags": ["olap", "skew", "joins"],
       "verified_at": "2026-12-23T11:30:00Z",
       "source": "cadence-original"
     }

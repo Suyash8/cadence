@@ -76,9 +76,7 @@ export function PeakEndModal({
               <CheckCircle2 size={16} className="text-action-text" />
               <span>{reinforcedCount} today</span>
             </div>
-            <div className="mt-0.5 text-micro text-ink-muted">
-              Saved to your review schedule
-            </div>
+            <div className="mt-0.5 text-micro text-ink-muted">Saved to your review schedule</div>
           </div>
 
           <div className="rounded-sm border border-line bg-sunk p-3.5">

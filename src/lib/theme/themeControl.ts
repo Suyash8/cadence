@@ -53,9 +53,7 @@ export function applyThemePreference(pref: ThemePreference): ResolvedTheme {
       root.classList.remove("cadence-theme-switching");
     });
 
-    window.dispatchEvent(
-      new CustomEvent("cadence:theme-change", { detail: { pref, resolved } }),
-    );
+    window.dispatchEvent(new CustomEvent("cadence:theme-change", { detail: { pref, resolved } }));
   }
   return resolved;
 }

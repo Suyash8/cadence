@@ -27,11 +27,7 @@ export function Stat({ value, label, size = "md", tone = "ink", className }: Sta
   return (
     <div className={cn("cd-stat", className)}>
       <span
-        className={cn(
-          "cd-stat__value",
-          size === "lg" && "cd-stat__value--lg",
-          TONE_CLASS[tone],
-        )}
+        className={cn("cd-stat__value", size === "lg" && "cd-stat__value--lg", TONE_CLASS[tone])}
       >
         {value}
       </span>

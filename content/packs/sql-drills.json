@@ -1648,9 +1648,7 @@
     },
     {
       "id": "sql.dml.upsert-returning",
-      "subskills": [
-        "sql.dml_constraints"
-      ],
+      "subskills": ["sql.dml_constraints"],
       "archetype": "upsert_returning",
       "difficulty_elo": 1350,
       "par_minutes": 10,
@@ -1666,18 +1664,13 @@
         }
       ],
       "order_sensitive": false,
-      "tags": [
-        "upsert",
-        "returning"
-      ],
+      "tags": ["upsert", "returning"],
       "verified_at": "2026-12-23T12:00:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.dml.check-rejected-rows",
-      "subskills": [
-        "sql.dml_constraints"
-      ],
+      "subskills": ["sql.dml_constraints"],
       "archetype": "constraint_rejection_scan",
       "difficulty_elo": 1300,
       "par_minutes": 10,
@@ -1697,18 +1690,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "check",
-        "filter"
-      ],
+      "tags": ["check", "filter"],
       "verified_at": "2026-12-23T12:00:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.recent-per-user",
-      "subskills": [
-        "sql.indexing_plans"
-      ],
+      "subskills": ["sql.indexing_plans"],
       "archetype": "composite_prefix_order",
       "difficulty_elo": 1350,
       "par_minutes": 10,
@@ -1728,18 +1716,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "composite-index",
-        "limit"
-      ],
+      "tags": ["composite-index", "limit"],
       "verified_at": "2026-12-23T12:00:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.idx.range-count",
-      "subskills": [
-        "sql.indexing_plans"
-      ],
+      "subskills": ["sql.indexing_plans"],
       "archetype": "range_predicate_count",
       "difficulty_elo": 1300,
       "par_minutes": 8,
@@ -1754,18 +1737,13 @@
         }
       ],
       "order_sensitive": false,
-      "tags": [
-        "range-scan",
-        "count"
-      ],
+      "tags": ["range-scan", "count"],
       "verified_at": "2026-12-23T12:00:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.filter.in-with-null",
-      "subskills": [
-        "sql.select_filter"
-      ],
+      "subskills": ["sql.select_filter"],
       "archetype": "in_list_null_semantics",
       "difficulty_elo": 1250,
       "par_minutes": 8,
@@ -1783,18 +1761,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "in",
-        "null"
-      ],
+      "tags": ["in", "null"],
       "verified_at": "2026-12-23T12:00:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.filter.between-order",
-      "subskills": [
-        "sql.select_filter"
-      ],
+      "subskills": ["sql.select_filter"],
       "archetype": "range_filter_order",
       "difficulty_elo": 1200,
       "par_minutes": 8,
@@ -1822,18 +1795,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "between",
-        "order"
-      ],
+      "tags": ["between", "order"],
       "verified_at": "2026-12-23T12:00:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.union-dup-count",
-      "subskills": [
-        "sql.set_ops_null"
-      ],
+      "subskills": ["sql.set_ops_null"],
       "archetype": "union_vs_union_all",
       "difficulty_elo": 1250,
       "par_minutes": 10,
@@ -1854,18 +1822,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "union",
-        "distinct"
-      ],
+      "tags": ["union", "distinct"],
       "verified_at": "2026-12-23T12:00:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.set.except-null-rows",
-      "subskills": [
-        "sql.set_ops_null"
-      ],
+      "subskills": ["sql.set_ops_null"],
       "archetype": "except_null_equality",
       "difficulty_elo": 1400,
       "par_minutes": 12,
@@ -1883,18 +1846,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "except",
-        "null"
-      ],
+      "tags": ["except", "null"],
       "verified_at": "2026-12-23T12:00:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.jn.full-outer-symdiff",
-      "subskills": [
-        "sql.joins"
-      ],
+      "subskills": ["sql.joins"],
       "archetype": "full_outer_symdiff",
       "difficulty_elo": 1500,
       "par_minutes": 12,
@@ -1918,18 +1876,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "full-outer-join",
-        "symmetric-difference"
-      ],
+      "tags": ["full-outer-join", "symmetric-difference"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.ag.group-two-columns",
-      "subskills": [
-        "sql.aggregation_groupby"
-      ],
+      "subskills": ["sql.aggregation_groupby"],
       "archetype": "composite_group_by",
       "difficulty_elo": 1350,
       "par_minutes": 10,
@@ -1951,18 +1904,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "group-by",
-        "having"
-      ],
+      "tags": ["group-by", "having"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.mvcc.xid-wraparound-budget",
-      "subskills": [
-        "staff.postgres_mvcc_vacuum"
-      ],
+      "subskills": ["staff.postgres_mvcc_vacuum"],
       "archetype": "xid_age_wraparound",
       "difficulty_elo": 1750,
       "par_minutes": 12,
@@ -1984,18 +1932,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "vacuum",
-        "wraparound"
-      ],
+      "tags": ["vacuum", "wraparound"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.mvcc.stale-autovacuum",
-      "subskills": [
-        "staff.postgres_mvcc_vacuum"
-      ],
+      "subskills": ["staff.postgres_mvcc_vacuum"],
       "archetype": "autovacuum_staleness",
       "difficulty_elo": 1700,
       "par_minutes": 12,
@@ -2015,18 +1958,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "vacuum",
-        "staleness"
-      ],
+      "tags": ["vacuum", "staleness"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.planner.worst-row-loss",
-      "subskills": [
-        "staff.postgres_query_planner"
-      ],
+      "subskills": ["staff.postgres_query_planner"],
       "archetype": "plan_row_loss",
       "difficulty_elo": 1700,
       "par_minutes": 12,
@@ -2050,18 +1988,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "planner",
-        "plan-analysis"
-      ],
+      "tags": ["planner", "plan-analysis"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.planner.unused-large-index",
-      "subskills": [
-        "staff.postgres_query_planner"
-      ],
+      "subskills": ["staff.postgres_query_planner"],
       "archetype": "index_usage_stats",
       "difficulty_elo": 1650,
       "par_minutes": 10,
@@ -2076,18 +2009,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "indexes",
-        "unused"
-      ],
+      "tags": ["indexes", "unused"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.pgpart.default-partition-rows",
-      "subskills": [
-        "staff.postgres_partitioning"
-      ],
+      "subskills": ["staff.postgres_partitioning"],
       "archetype": "default_partition_rows",
       "difficulty_elo": 1650,
       "par_minutes": 10,
@@ -2102,18 +2030,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "partitioning",
-        "default-partition"
-      ],
+      "tags": ["partitioning", "default-partition"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.pgpart.partition-size-skew",
-      "subskills": [
-        "staff.postgres_partitioning"
-      ],
+      "subskills": ["staff.postgres_partitioning"],
       "archetype": "partition_size_skew",
       "difficulty_elo": 1700,
       "par_minutes": 12,
@@ -2129,18 +2052,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "partitioning",
-        "skew"
-      ],
+      "tags": ["partitioning", "skew"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.pgrepl.replay-conflict-totals",
-      "subskills": [
-        "staff.postgres_replication"
-      ],
+      "subskills": ["staff.postgres_replication"],
       "archetype": "replay_conflict_totals",
       "difficulty_elo": 1700,
       "par_minutes": 12,
@@ -2160,18 +2078,13 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "replication",
-        "conflicts"
-      ],
+      "tags": ["replication", "conflicts"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     },
     {
       "id": "sql.pgrepl.sync-standby-not-streaming",
-      "subskills": [
-        "staff.postgres_replication"
-      ],
+      "subskills": ["staff.postgres_replication"],
       "archetype": "sync_quorum_config",
       "difficulty_elo": 1650,
       "par_minutes": 10,
@@ -2186,10 +2099,7 @@
         }
       ],
       "order_sensitive": true,
-      "tags": [
-        "replication",
-        "synchronous"
-      ],
+      "tags": ["replication", "synchronous"],
       "verified_at": "2026-12-23T12:30:00Z",
       "source": "cadence-sql"
     }

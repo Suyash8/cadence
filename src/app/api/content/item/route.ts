@@ -39,11 +39,7 @@ export async function GET(req: Request): Promise<Response> {
     const { lockMap } = buildNodeLockMap(ctx.catalog, userNodes, userEdges, entitlement.tier);
     const lock = lockMap.get(primarySubskill);
     if (lock?.locked) {
-      return authedJsonResponse(
-        auth,
-        { error: "locked", requiredTier: lock.requiredTier },
-        403,
-      );
+      return authedJsonResponse(auth, { error: "locked", requiredTier: lock.requiredTier }, 403);
     }
   }
 

@@ -69,9 +69,7 @@ export function rankTopKFrontierSensitivity(
     .map((s, idx) => ({
       s,
       idx,
-      proxy: s.prereqsMet
-        ? s.loopWeight * s.rd * (1 / (1 + Math.exp((s.elo - 1550) / 180)))
-        : 0,
+      proxy: s.prereqsMet ? s.loopWeight * s.rd * (1 / (1 + Math.exp((s.elo - 1550) / 180))) : 0,
     }))
     .filter((c) => c.proxy > 0)
     .sort((a, b) => b.proxy - a.proxy)

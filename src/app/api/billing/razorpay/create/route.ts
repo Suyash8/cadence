@@ -43,7 +43,10 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
-  const apiBase = (process.env.RAZORPAY_API_BASE_URL ?? "https://api.razorpay.com").replace(/\/+$/, "");
+  const apiBase = (process.env.RAZORPAY_API_BASE_URL ?? "https://api.razorpay.com").replace(
+    /\/+$/,
+    "",
+  );
 
   try {
     // Monthly INR plans use Razorpay /v1/subscriptions (UPI Autopay e-Mandate)

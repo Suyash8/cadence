@@ -8,12 +8,7 @@ import { GET as planTodayHandler } from "@/app/api/plan/today/route";
 import { GET as profileHandler } from "@/app/api/profile/route";
 import { GET as transcriptHandler } from "@/app/api/profile/transcript/route";
 import { PATCH as settingsPatchHandler } from "@/app/api/settings/route";
-import {
-  FSRS_CONSTANTS,
-  createEmptyCard,
-  isCleanCountedSolve,
-  reviewCard,
-} from "@/domain/engine";
+import { FSRS_CONSTANTS, createEmptyCard, isCleanCountedSolve, reviewCard } from "@/domain/engine";
 import { parseEnv } from "@/infrastructure/config/env";
 import { createPgliteDb } from "@/infrastructure/db/client";
 import { runMigrations } from "@/infrastructure/db/migrate";
@@ -56,8 +51,18 @@ describe("Block 4: Measurement, evidence integrity, queue interleaving, FSRS cap
       expect(card.scheduled_days).toBeLessThanOrEqual(180);
       now += Math.max(1, card.scheduled_days) * 24 * 3600 * 1000;
     }
-    const newPreviews = computeFsrsPreviews({ stability: 0.5, difficulty: 5.0, reps: 0, lapses: 0 });
-    const strongPreviews = computeFsrsPreviews({ stability: 25, difficulty: 4.0, reps: 6, lapses: 0 });
+    const newPreviews = computeFsrsPreviews({
+      stability: 0.5,
+      difficulty: 5.0,
+      reps: 0,
+      lapses: 0,
+    });
+    const strongPreviews = computeFsrsPreviews({
+      stability: 25,
+      difficulty: 4.0,
+      reps: 6,
+      lapses: 0,
+    });
     expect(newPreviews[2]!.intervalText).not.toBe(strongPreviews[2]!.intervalText);
     for (const p of computeFsrsPreviews({ stability: 500, difficulty: 2.0, reps: 20, lapses: 0 })) {
       expect(p.nextStabilityDays).toBeLessThanOrEqual(180);

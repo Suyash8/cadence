@@ -24,11 +24,7 @@ export async function GET(req: Request): Promise<Response> {
     req.headers.get("x-real-ip")?.trim() ||
     "direct";
 
-  const limited = await enforceApiRateLimit(
-    ctx,
-    buildApiRateLimitKey("transcript_verify", ip),
-    30,
-  );
+  const limited = await enforceApiRateLimit(ctx, buildApiRateLimitKey("transcript_verify", ip), 30);
   if (limited) return limited;
 
   const url = new URL(req.url);
@@ -38,7 +34,13 @@ export async function GET(req: Request): Promise<Response> {
   const mRaw = url.searchParams.get("m") ?? "";
   const c = url.searchParams.get("c") ?? "";
 
-  if (!UUID_RX.test(u) || !isValidIsoDate(d) || !INT_RX.test(nRaw) || !INT_RX.test(mRaw) || !CODE_RX.test(c)) {
+  if (
+    !UUID_RX.test(u) ||
+    !isValidIsoDate(d) ||
+    !INT_RX.test(nRaw) ||
+    !INT_RX.test(mRaw) ||
+    !CODE_RX.test(c)
+  ) {
     return NextResponse.json(
       { valid: false, error: "Invalid verification parameters." },
       { status: 400 },

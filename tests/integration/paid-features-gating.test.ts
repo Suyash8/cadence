@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bindRequestContext, createAppContext, type AppContext } from "../../src/app/api/_lib/runtime";
+import {
+  bindRequestContext,
+  createAppContext,
+  type AppContext,
+} from "../../src/app/api/_lib/runtime";
 import { POST as aiGeneratePostHandler } from "../../src/app/api/ai/generate/route";
 import { POST as signupPostHandler } from "../../src/app/api/auth/signup/route";
 import { GET as capabilitiesGetHandler } from "../../src/app/api/capabilities/route";
@@ -86,7 +90,11 @@ describe("P0-3: Paid feature gating, switchable AI provider, and transcript sign
       const signupRes = await signupPostHandler(
         makeReq(ctx, "/api/auth/signup", {
           method: "POST",
-          body: { email: "paid-gate@example.com", password: "correct-horse-battery", timezone: "UTC" },
+          body: {
+            email: "paid-gate@example.com",
+            password: "correct-horse-battery",
+            timezone: "UTC",
+          },
         }),
       );
       expect(signupRes.status).toBe(201);
@@ -170,8 +178,12 @@ describe("P0-3: Paid feature gating, switchable AI provider, and transcript sign
                 message: {
                   content: JSON.stringify({
                     title: "Sliding Window Max Sum",
-                    prompt: "Given an integer array nums and an integer k, find the maximum subarray sum of size k in nums.",
-                    hints: ["Use a running window sum", "Slide by subtracting left and adding right"],
+                    prompt:
+                      "Given an integer array nums and an integer k, find the maximum subarray sum of size k in nums.",
+                    hints: [
+                      "Use a running window sum",
+                      "Slide by subtracting left and adding right",
+                    ],
                     archetype: "fixed_window",
                     difficulty_elo: 1350,
                     par_minutes: 15,

@@ -50,10 +50,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className={cn(
-          "cd-modal__panel m-card-enter",
-          size === "wide" && "cd-modal__panel--wide",
-        )}
+        className={cn("cd-modal__panel m-card-enter", size === "wide" && "cd-modal__panel--wide")}
       >
         <div className="cd-modal__header">
           <div className="min-w-0">

@@ -129,7 +129,10 @@ async function main(): Promise<void> {
     const preBootRes = await fetch(`${baseUrl}/api/bootstrap`, {
       headers: { cookie: cookiePair },
     });
-    assert(preBootRes.status === 200, `Pre-onboarding /api/bootstrap returned ${preBootRes.status}`);
+    assert(
+      preBootRes.status === 200,
+      `Pre-onboarding /api/bootstrap returned ${preBootRes.status}`,
+    );
     const preBootJson = (await preBootRes.json()) as { plan: unknown; reason?: string };
     assert(
       preBootJson.plan === null && preBootJson.reason === "onboarding_incomplete",
@@ -139,7 +142,10 @@ async function main(): Promise<void> {
     const preTodayRes = await fetch(`${baseUrl}/api/plan/today`, {
       headers: { cookie: cookiePair },
     });
-    assert(preTodayRes.status === 200, `Pre-onboarding /api/plan/today returned ${preTodayRes.status}`);
+    assert(
+      preTodayRes.status === 200,
+      `Pre-onboarding /api/plan/today returned ${preTodayRes.status}`,
+    );
     const preTodayJson = (await preTodayRes.json()) as { plan: unknown; reason?: string };
     assert(
       preTodayJson.plan === null && preTodayJson.reason === "onboarding_incomplete",
@@ -219,7 +225,10 @@ async function main(): Promise<void> {
       decisions: unknown[];
       evidenceStatus: string;
     };
-    assert(profJson.skills.length === 120, `Expected exactly 120 skills, got ${profJson.skills.length}`);
+    assert(
+      profJson.skills.length === 120,
+      `Expected exactly 120 skills, got ${profJson.skills.length}`,
+    );
     assert(profJson.decisions.length >= 1, "Expected logged engine decisions");
     assert(
       profJson.evidenceStatus === "insufficient_signal" || profJson.evidenceStatus === "calibrated",
@@ -237,13 +246,19 @@ async function main(): Promise<void> {
       sqlDrills: Array<{ subskills: string[] }>;
       coreCsCards: Array<{ subskill_id: string }>;
     };
-    assert(catJson.dagNodes.length === 120, `Expected 120 DAG nodes, got ${catJson.dagNodes.length}`);
+    assert(
+      catJson.dagNodes.length === 120,
+      `Expected 120 DAG nodes, got ${catJson.dagNodes.length}`,
+    );
     const covered = new Set<string>();
     for (const it of catJson.items) for (const s of it.subskills) covered.add(s);
     for (const d of catJson.sqlDrills) for (const s of d.subskills) covered.add(s);
     for (const c of catJson.coreCsCards) covered.add(c.subskill_id);
     const uncovered = catJson.dagNodes.filter((n) => !covered.has(n.id)).map((n) => n.id);
-    assert(uncovered.length === 0, `Empty DAG nodes without content: ${uncovered.slice(0, 5).join(", ")}`);
+    assert(
+      uncovered.length === 0,
+      `Empty DAG nodes without content: ${uncovered.slice(0, 5).join(", ")}`,
+    );
 
     // 3. Practice Lab, Bridge Hub & Settings HTTP checks
     const pracRes = await fetch(`${baseUrl}/api/practice`, {

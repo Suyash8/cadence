@@ -84,7 +84,15 @@ export function solveSspMmcPolicy(
     }
   }
 
-  return { dBins, sBins, sTargetDays: maxS, optimalR: optR, expectedCost: J, iterations, converged };
+  return {
+    dBins,
+    sBins,
+    sTargetDays: maxS,
+    optimalR: optR,
+    expectedCost: J,
+    iterations,
+    converged,
+  };
 }
 
 export function lookupSspMmcRetention(table: SspMmcPolicyTable, d: number, s: number): number {

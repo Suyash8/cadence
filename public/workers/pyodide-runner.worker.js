@@ -222,8 +222,16 @@ self.onmessage = async (event) => {
     let stderr = "";
     try {
       const py = await ensurePyodide(sab);
-      py.setStdout({ batched: (line) => { stdout += line + "\n"; } });
-      py.setStderr({ batched: (line) => { stderr += line + "\n"; } });
+      py.setStdout({
+        batched: (line) => {
+          stdout += line + "\n";
+        },
+      });
+      py.setStderr({
+        batched: (line) => {
+          stderr += line + "\n";
+        },
+      });
       await py.runPythonAsync(String(code || ""));
       self.postMessage({
         id,

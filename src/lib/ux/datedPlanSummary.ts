@@ -10,7 +10,10 @@ export interface DatedPlanSummary {
   headline: string;
 }
 
-export function computeSprintDaysFromDate(targetDateIso: string, nowMs = Date.now()): number | null {
+export function computeSprintDaysFromDate(
+  targetDateIso: string,
+  nowMs = Date.now(),
+): number | null {
   if (!targetDateIso) return null;
   const targetMs = Date.parse(`${targetDateIso}T23:59:59Z`);
   if (!Number.isFinite(targetMs)) return null;

@@ -88,17 +88,14 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const tier: "pro" | "elite" =
-    meta.tier === "elite" ? "elite" : meta.tier === "pro" ? "pro" : fallbackTier ?? "pro";
+    meta.tier === "elite" ? "elite" : meta.tier === "pro" ? "pro" : (fallbackTier ?? "pro");
   const cycleRaw = meta.billing_cycle ?? meta.billingCycle ?? fallbackCycle ?? "monthly";
   const billingCycle: BillingCycle =
     cycleRaw === "sprint_90d" || cycleRaw === "yearly" ? cycleRaw : "monthly";
   const currency: CurrencyCode = obj?.currency?.toUpperCase() === "INR" ? "INR" : "USD";
   const paidMinor = obj?.amount_total ?? obj?.amount_paid ?? 0;
 
-  if (
-    userId &&
-    (eventType === "checkout.session.completed" || eventType === "invoice.paid")
-  ) {
+  if (userId && (eventType === "checkout.session.completed" || eventType === "invoice.paid")) {
     const expectedMinor = getPlanPriceMinor(tier, currency, billingCycle);
     if (paidMinor < expectedMinor) {
       return NextResponse.json(
