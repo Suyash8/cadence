@@ -1,0 +1,27 @@
+{
+  "data": {
+    "matchedUser": {
+      "username": "cadence_tester"
+    },
+    "recentAcSubmissionList": [
+      {
+        "id": "9001001",
+        "title": "Two Sum",
+        "titleSlug": "two-sum",
+        "timestamp": "1767261600"
+      },
+      {
+        "id": "9001002",
+        "title": "Group Anagrams",
+        "titleSlug": "group-anagrams",
+        "timestamp": "1767265200"
+      },
+      {
+        "id": "9001003",
+        "title": "Nonexistent Custom Problem",
+        "titleSlug": "unmapped-custom-problem-slug",
+        "timestamp": "1767268800"
+      }
+    ]
+  }
+}
