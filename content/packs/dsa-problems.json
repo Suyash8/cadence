@@ -8667,6 +8667,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.dominant-degree",
+      "platform": "cadence",
+      "slug": "dominant-degree",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.big_o_complexity",
+      "title": "Which Term Dominates as n Grows",
+      "subskills": ["found.big_o_complexity"],
+      "archetype": "asymptotic_dominance",
+      "difficulty_elo": 1000,
+      "par_minutes": 10,
+      "tags": ["big_o", "asymptotics"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A runtime is given as polynomial coefficients, lowest degree first: index `i` holds the coefficient of `n^i`. Return the degree of the term that dominates as `n` grows without bound, which is the highest degree with a non-zero coefficient. Return `-1` when every coefficient is zero.\n\n### Examples\n- **Input:** `[7, 0, 3]` -> **Output:** `2`  (the `3n^2` term dominates)\n- **Input:** `[5]` -> **Output:** `0`  (a constant)\n- **Input:** `[0, 0, 0]` -> **Output:** `-1`\n\n### Constraints\n- `0 <= coefficients.length <= 100`\n- `-10^9 <= coefficient <= 10^9`\n- A negative leading coefficient still dominates: magnitude does not change which term grows fastest.\n\n### Edge cases to handle\n- All-zero coefficients describe no work, so the answer is `-1`.\n- Trailing zeros must be skipped: `[1, 2, 0, 0]` is degree 1, not degree 3.\n- A negative leading coefficient still dominates, so do not filter on positivity.\n- An empty list has no terms and returns `-1`.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef dominant_degree(coefficients: List[int]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int dominantDegree(std::vector<long long> coefficients) {\n        return -1;\n    }\n};\n",
+        "java": "class Solution {\n    public int dominantDegree(long[] coefficients) {\n        return -1;\n    }\n}\n",
+        "go": "package main\n\nfunc dominantDegree(coefficients []int) int {\n\treturn -1\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "dominant_degree",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[7, 0, 3]],
+          "input": "[7,0,3]",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[5]],
+          "input": "[5]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[0, 0, 0]],
+          "input": "[0,0,0]",
+          "expected": -1,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[]],
+          "input": "[]",
+          "expected": -1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, 0, 0]],
+          "input": "[1,2,0,0]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[0, -4]],
+          "input": "[0,-4]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[0, 0, 1]],
+          "input": "[0,0,1]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[-1, -2, -3]],
+          "input": "[-1,-2,-3]",
+          "expected": 2,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.rotate-right-k",
+      "platform": "cadence",
+      "slug": "rotate-right-k",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.arrays_memory",
+      "title": "Rotate an Array Right by k",
+      "subskills": ["found.arrays_memory"],
+      "archetype": "index_arithmetic",
+      "difficulty_elo": 1100,
+      "par_minutes": 18,
+      "tags": ["array", "rotation", "indexing"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Rotate an array of integers to the right by `k` positions and return the result. `k` may be larger than the array length, and the rotation must be done in place in O(n) time with O(1) extra space before the result is read back.\n\n### Examples\n- **Input:** `nums = [1,2,3,4,5,6,7], k = 3` -> **Output:** `[5,6,7,1,2,3,4]`\n- **Input:** `nums = [-1,-100,3,99], k = 2` -> **Output:** `[3,99,-1,-100]`\n- **Input:** `nums = [1], k = 0` -> **Output:** `[1]`\n\n### Constraints\n- `0 <= nums.length <= 10^5`\n- `0 <= k <= 10^9`\n- Building a new array is not allowed: use the three-reversal trick or a cyclic permutation.\n\n### Edge cases to handle\n- `k` larger than the length must be reduced modulo the length, or the index arithmetic goes out of range.\n- `k` equal to 0 or to a multiple of the length leaves the array unchanged.\n- An empty array returns empty, and taking a modulo by its length would divide by zero.\n- A single element is unchanged for any `k`.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef rotate_right(nums: List[int], k: int) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> rotateRight(std::vector<int> nums, int k) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] rotateRight(int[] nums, int k) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc rotateRight(nums []int, k int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "rotate_right",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 4, 5, 6, 7], 3],
+          "input": "nums=[1,2,3,4,5,6,7], k=3",
+          "expected": [5, 6, 7, 1, 2, 3, 4],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[-1, -100, 3, 99], 2],
+          "input": "nums=[-1,-100,3,99], k=2",
+          "expected": [3, 99, -1, -100],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1], 0],
+          "input": "nums=[1], k=0",
+          "expected": [1],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[], 5],
+          "input": "nums=[], k=5",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2], 4],
+          "input": "nums=[1,2], k=4",
+          "expected": [1, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 2], 1],
+          "input": "nums=[1,2], k=1",
+          "expected": [2, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[1, 2, 3], 1000000000],
+          "input": "nums=[1,2,3], k=1000000000",
+          "expected": [3, 1, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[0, 0, 1], 2],
+          "input": "nums=[0,0,1], k=2",
+          "expected": [0, 1, 0],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.palindrome-alnum",
+      "platform": "cadence",
+      "slug": "palindrome-alnum",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.strings_utf8",
+      "title": "Palindrome Ignoring Everything but Letters and Digits",
+      "subskills": ["found.strings_utf8"],
+      "archetype": "two_pointer_string",
+      "difficulty_elo": 1100,
+      "par_minutes": 15,
+      "tags": ["string", "two_pointers", "normalisation"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A phrase is a palindrome if, after lower-casing and removing every character that is not a letter or a digit, it reads the same forwards and backwards. Given a string, return whether it is.\n\n### Examples\n- **Input:** `\"A man, a plan, a canal: Panama\"` -> **Output:** `true`\n- **Input:** `\"race a car\"` -> **Output:** `false`\n- **Input:** `\" \"` -> **Output:** `true`\n\n### Constraints\n- `0 <= s.length <= 2 * 10^5`\n- `s` may contain letters, digits, punctuation, spaces and symbols.\n- Compare in one pass with two pointers rather than building a filtered copy if memory matters.\n\n### Edge cases to handle\n- A string with no letters or digits at all is empty after filtering, and the empty string is a palindrome.\n- Case must be ignored: `\"Aa\"` is a palindrome.\n- Digits count as content: `\"0P\"` is not a palindrome, but `\"0p0\"` is.\n- Punctuation between characters must be skipped on both ends, not just at the start.",
+      "starter_code": {
+        "python": "def is_palindrome(s: str) -> bool:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    bool isPalindrome(std::string s) {\n        return false;\n    }\n};\n",
+        "java": "class Solution {\n    public boolean isPalindrome(String s) {\n        return false;\n    }\n}\n",
+        "go": "package main\n\nfunc isPalindrome(s string) bool {\n\treturn false\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "is_palindrome",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["A man, a plan, a canal: Panama"],
+          "input": "A man, a plan, a canal: Panama",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": ["race a car"],
+          "input": "race a car",
+          "expected": false,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [" "],
+          "input": "(single space)",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [""],
+          "input": "(empty)",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": ["Aa"],
+          "input": "Aa",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": ["0P"],
+          "input": "0P",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["0p0"],
+          "input": "0p0",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["a.b,a"],
+          "input": "a.b,a",
+          "expected": true,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
