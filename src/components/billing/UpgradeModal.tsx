@@ -36,29 +36,29 @@ export function UpgradeModal({
             <Lock size={11} className="mr-1 inline" />
             {tierLabel}
           </Badge>
-          <span className="font-mono text-[11.5px] text-[var(--text-muted)]">
+          <span className="font-mono text-micro text-ink-muted">
             {inrPrice} · {usdPrice}
           </span>
         </div>
 
-        <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">{message}</p>
+        <p className="m-0 text-body leading-normal text-ink-soft">{message}</p>
 
         {choppedPromptPreview && (
           <div className="field p-3 space-y-1.5">
             <div className="type-micro">
               STARTER GENERIC PROMPT PREVIEW
             </div>
-            <pre className="m-0 whitespace-pre-wrap font-mono text-[11.5px] leading-[1.55] text-[var(--text-secondary)]">
+            <pre className="m-0 whitespace-pre-wrap font-mono text-micro leading-normal text-ink-soft">
               {choppedPromptPreview}
             </pre>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--rule-ink)] pt-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
           <button
             type="button"
             onClick={onClose}
-            className="cadence-btn-secondary h-8 px-3 text-[12.5px] cursor-pointer"
+            className="cadence-btn-secondary h-8 px-3 text-caption cursor-pointer"
           >
             Not now
           </button>
@@ -66,7 +66,7 @@ export function UpgradeModal({
             href={`/pricing?plan=${requiredTier}`}
             onClick={onClose}
             data-cta="primary"
-            className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3.5 text-[12.5px] no-underline"
+            className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3.5 text-caption no-underline"
           >
             <Sparkles size={13} />
             Unlock {tierLabel}

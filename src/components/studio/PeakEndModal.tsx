@@ -49,7 +49,7 @@ export function PeakEndModal({
           <Link
             href="/roadmap"
             onClick={onClose}
-            className="cadence-btn-secondary inline-flex h-9 items-center px-3.5 text-[13px] no-underline"
+            className="cadence-btn-secondary inline-flex h-9 items-center px-3.5 text-caption no-underline"
           >
             {WORKSPACE_COPY["peakend.cta2"]}
           </Link>
@@ -62,33 +62,33 @@ export function PeakEndModal({
     >
       <div className="space-y-3 pt-1">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <div className="type-micro text-[var(--text-muted)]">Mastery</div>
-            <div className="mt-1.5 font-mono text-[18px] font-bold tabular-nums text-[var(--text-ink)]">
+          <div className="rounded-sm border border-line bg-sunk p-3.5">
+            <div className="type-micro text-ink-muted">Mastery</div>
+            <div className="mt-1.5 font-mono text-h3 font-bold tabular-nums text-ink">
               {masteryBefore.toFixed(1)}% → {masteryAfter.toFixed(1)}%
             </div>
-            <div className="mt-0.5 font-mono text-[11.5px] font-semibold tabular-nums text-[var(--status-confirmed)]">
+            <div className="mt-0.5 font-mono text-micro font-semibold tabular-nums text-action-text">
               {delta >= 0 ? `+${delta.toFixed(1)}%` : `${delta.toFixed(1)}%`} today
             </div>
           </div>
 
-          <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <div className="type-micro text-[var(--text-muted)]">Drills</div>
-            <div className="mt-1.5 flex items-center gap-1.5 font-mono text-[18px] font-bold tabular-nums text-[var(--text-ink)]">
-              <CheckCircle2 size={16} className="text-[var(--status-confirmed)]" />
+          <div className="rounded-sm border border-line bg-sunk p-3.5">
+            <div className="type-micro text-ink-muted">Drills</div>
+            <div className="mt-1.5 flex items-center gap-1.5 font-mono text-h3 font-bold tabular-nums text-ink">
+              <CheckCircle2 size={16} className="text-action-text" />
               <span>{reinforcedCount} today</span>
             </div>
-            <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+            <div className="mt-0.5 text-micro text-ink-muted">
               Saved to your review schedule
             </div>
           </div>
 
-          <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <div className="type-micro text-[var(--text-muted)]">Next review</div>
-            <div className="mt-1.5 font-mono text-[15px] font-bold tabular-nums text-[var(--text-ink)]">
+          <div className="rounded-sm border border-line bg-sunk p-3.5">
+            <div className="type-micro text-ink-muted">Next review</div>
+            <div className="mt-1.5 font-mono text-body font-bold tabular-nums text-ink">
               {nextReviewDisplay}
             </div>
-            <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+            <div className="mt-0.5 text-micro text-ink-muted">
               Scheduled from your earliest due card
             </div>
           </div>

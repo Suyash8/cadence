@@ -17,14 +17,14 @@ function useDebouncedVisibility(delayMs = 120): boolean {
 
 export function WorkspaceSkeleton({ label = "Loading" }: { label?: string }) {
   const visible = useDebouncedVisibility(120);
-  if (!visible) return <div aria-busy="true" className="min-h-[60vh]" />;
+  if (!visible) return <div aria-busy="true" className="l-min-60" />;
 
   return (
     <div aria-busy="true" className="space-y-5 p-6">
       <span role="status" className="sr-only">
         {label}
       </span>
-      <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
+      <div className="flex items-center justify-between border-b border-line pb-4">
         <div className="space-y-2">
           <div className="cadence-skeleton h-3 w-28" />
           <div className="cadence-skeleton h-7 w-64" />
@@ -45,14 +45,14 @@ export function WorkspaceSkeleton({ label = "Loading" }: { label?: string }) {
 
 export function StudioSkeleton() {
   const visible = useDebouncedVisibility(120);
-  if (!visible) return <div aria-busy="true" className="h-[calc(100vh-48px)]" />;
+  if (!visible) return <div aria-busy="true" className="l-viewport-rail" />;
 
   return (
-    <div aria-busy="true" className="flex h-[calc(100vh-1px)] flex-col">
+    <div aria-busy="true" className="flex l-viewport flex-col">
       <span role="status" className="sr-only">
         Loading today&apos;s queue...
       </span>
-      <div className="flex h-12 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4">
+      <div className="flex h-12 items-center justify-between border-b border-line bg-sunk px-4">
         <div className="flex items-center gap-3">
           <div className="cadence-skeleton h-6 w-28" />
           <div className="cadence-skeleton h-5 w-36" />
@@ -63,8 +63,8 @@ export function StudioSkeleton() {
         </div>
       </div>
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-12">
-        <div className="border-r border-[var(--border-hairline)] p-5 space-y-4 lg:col-span-5">
-          <div className="flex gap-4 border-b border-[var(--border-hairline)] pb-3">
+        <div className="border-r border-line p-5 space-y-4 lg:col-span-5">
+          <div className="flex gap-4 border-b border-line pb-3">
             <div className="cadence-skeleton h-4 w-24" />
             <div className="cadence-skeleton h-4 w-16" />
             <div className="cadence-skeleton h-4 w-16" />
@@ -74,7 +74,7 @@ export function StudioSkeleton() {
           <div className="cadence-skeleton h-24 w-full" />
         </div>
         <div className="flex flex-col lg:col-span-7">
-          <div className="flex h-10 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
+          <div className="flex h-10 items-center justify-between border-b border-line bg-sunk px-3">
             <div className="cadence-skeleton h-6 w-24" />
             <div className="flex gap-2">
               <div className="cadence-skeleton h-7 w-20" />

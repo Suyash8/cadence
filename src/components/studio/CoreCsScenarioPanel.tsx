@@ -17,7 +17,7 @@ function renderInlineMarkdown(text: string) {
       return (
         <code
           key={i}
-          className="rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[0.88em] text-[var(--text-ink)]"
+          className="rounded-sm bg-sunk px-1.5 py-0.5 font-mono text-caption text-ink"
         >
           {part.slice(1, -1)}
         </code>
@@ -70,22 +70,22 @@ export function CoreCsScenarioPanel({
 
   return (
     <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6">
-      <div className="mx-auto max-w-[1040px] border-t-2 border-[var(--text-ink)] pt-5">
+      <div className="mx-auto max-w-260 border-t-2 border-ink pt-5">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-8">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="info">Core CS · recall</Badge>
-              <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">{skillName}</span>
+              <span className="font-mono-tabular text-micro text-ink-muted">{skillName}</span>
             </div>
 
-            <h1 className="type-h2 m-0 text-[var(--text-ink)] leading-[1.45]">
+            <h1 className="type-h2 m-0 text-ink leading-normal">
               {renderInlineMarkdown(card.prompt)}
             </h1>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="cs-recall-anchor"
-                className="block text-[12px] font-medium text-[var(--text-muted)]"
+                className="block text-caption font-medium text-ink-muted"
               >
                 One sentence to remember it by (optional)
               </label>
@@ -98,7 +98,7 @@ export function CoreCsScenarioPanel({
                   if (e.key === "Escape") e.currentTarget.blur();
                 }}
                 placeholder="Esc leaves the box. Space reveals the answer."
-                className="w-full rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-[13.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-ink)] focus:bg-[var(--bg-canvas)]"
+                className="w-full rounded-sm border border-line-strong bg-card px-3 py-2 text-body text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-ground"
               />
             </div>
 
@@ -110,13 +110,13 @@ export function CoreCsScenarioPanel({
                 onClick={() => setRevealed(true)}
               >
                 Reveal answer
-                <Kbd className="border-[var(--bg-canvas)]/30 text-[var(--bg-canvas)]">Space</Kbd>
+                <Kbd className="border-ground/30 text-ground">Space</Kbd>
               </Button>
             ) : (
-              <div className="space-y-4 border-t border-[var(--rule-ink)] pt-5">
+              <div className="space-y-4 border-t border-line pt-5">
                 <div className="space-y-1.5">
                   <div className="type-micro">What a good answer covers</div>
-                  <p className="m-0 text-[13.5px] leading-[1.62] text-[var(--text-secondary)]">
+                  <p className="m-0 text-body leading-normal text-ink-soft">
                     {renderInlineMarkdown(card.answer)}
                   </p>
                 </div>
@@ -126,7 +126,7 @@ export function CoreCsScenarioPanel({
                     <div className="type-micro">
                       Key points ({checkedPoints.length}/{card.key_points.length})
                     </div>
-                    <div className="border-t border-[var(--rule-ink)]">
+                    <div className="border-t border-line">
                       {card.key_points.map((pt, idx) => {
                         const isChecked = checkedPoints.includes(idx);
                         return (
@@ -138,17 +138,17 @@ export function CoreCsScenarioPanel({
                                 prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx],
                               )
                             }
-                            className={`flex w-full items-start gap-2.5 border-0 border-b border-b-[var(--border-subtle)] px-3 py-2.5 text-left text-[13px] cursor-pointer transition-colors ${
+                            className={`flex w-full items-start gap-2.5 border-0 border-b border-b-line px-3 py-2.5 text-left text-caption cursor-pointer transition-colors ${
                               isChecked
-                                ? "border-l-2 border-l-[var(--text-ink)] bg-[var(--bg-surface)] text-[var(--text-ink)]"
-                                : "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]"
+                                ? "border-l-2 border-l-ink bg-sunk text-ink"
+                                : "bg-transparent text-ink-soft hover:bg-sunk"
                             }`}
                           >
                             <span
-                              className={`mt-0.5 flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-[2px] border ${
+                              className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${
                                 isChecked
-                                  ? "border-[var(--text-ink)] bg-[var(--text-ink)] text-[var(--bg-canvas)]"
-                                  : "border-[var(--border-strong)] bg-transparent"
+                                  ? "border-ink bg-ink text-ground"
+                                  : "border-line-strong bg-transparent"
                               }`}
                             >
                               {isChecked && <Check size={10} strokeWidth={2.5} />}
@@ -165,24 +165,24 @@ export function CoreCsScenarioPanel({
           </div>
 
           {/* Right Column: Instrument Facts Table */}
-          <aside className="lg:col-span-4 lg:border-l lg:border-[var(--rule-ink)] lg:pl-6">
-            <div className="type-micro border-b border-[var(--rule-ink)] pb-2">Facts</div>
-            <dl className="m-0 divide-y divide-[var(--border-subtle)]">
+          <aside className="lg:col-span-4 lg:border-l lg:border-line lg:pl-6">
+            <div className="type-micro border-b border-line pb-2">Facts</div>
+            <dl className="m-0 divide-y divide-line">
               <div className="flex items-baseline justify-between gap-2 py-2">
                 <dt className="type-micro">Skill</dt>
-                <dd className="m-0 font-mono-tabular text-[12px] text-[var(--text-ink)] text-right">
+                <dd className="m-0 font-mono-tabular text-caption text-ink text-right">
                   {skillName}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-2 py-2">
                 <dt className="type-micro">Domain</dt>
-                <dd className="m-0 font-mono-tabular text-[12px] text-[var(--text-ink)]">
+                <dd className="m-0 font-mono-tabular text-caption text-ink">
                   Core CS
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-2 py-2">
                 <dt className="type-micro">Checkpoints</dt>
-                <dd className="m-0 font-mono-tabular text-[12px] text-[var(--text-ink)]">
+                <dd className="m-0 font-mono-tabular text-caption text-ink">
                   {card.key_points.length}
                 </dd>
               </div>

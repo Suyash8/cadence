@@ -60,14 +60,14 @@ export function ShortcutCheatsheet({ open, onClose }: { open: boolean; onClose: 
       <div className="space-y-6">
         {SHORTCUT_GROUPS.map((group) => (
           <section key={group.title} className="space-y-2">
-            <h3 className="type-micro m-0 text-[var(--text-muted)]">{group.title}</h3>
-            <div className="divide-y divide-[var(--border-subtle)] rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <h3 className="type-micro m-0 text-ink-muted">{group.title}</h3>
+            <div className="divide-y divide-line rounded-sm border border-line bg-sunk">
               {group.items.map((item) => (
                 <div
                   key={item.label}
-                  className="flex min-h-[38px] items-center justify-between gap-3 px-3 py-1.5"
+                  className="flex min-h-9.5 items-center justify-between gap-3 px-3 py-1.5"
                 >
-                  <span className="text-[13px] text-[var(--text-ink)]">{item.label}</span>
+                  <span className="text-caption text-ink">{item.label}</span>
                   <span className="flex shrink-0 items-center gap-1">
                     {item.chord ? (
                       <KeyChord keys={item.chord} />
