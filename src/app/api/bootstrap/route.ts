@@ -38,6 +38,41 @@ export async function GET(req: Request): Promise<Response> {
   ]);
   const userRow = userRows[0];
 
+  // Fast-path for pre-onboarding users: return a defined empty state immediately without touching v3 blobs
+  if (!userRow?.onboarding_completed) {
+    return authedJsonResponse(auth, {
+      userId,
+      email: userRow?.email ?? null,
+      csrfToken: auth.session.csrfToken,
+      profile: userRow ?? null,
+      plan: null,
+      reason: "onboarding_incomplete",
+      entitlementSummary: {
+        tier: entitlement.tier,
+        aiUsed: entitlement.aiGenerationsUsed,
+        aiLimit: entitlement.aiGenerationsLimit,
+        drillsToday: entitlement.drillsToday,
+      },
+      stateVersion: 1,
+      skillBlobBase64: null,
+      mlWeightsBase64: null,
+      learningProfile: {
+        startingFloorBand: 2,
+        explanationDepth: "step_by_step",
+        targetCompanyCode: 0,
+      },
+      dashboard: {
+        streakDays: 0,
+        confirmedCount: 0,
+        overallMasteryPct: 0,
+        todayPlan: null,
+        reason: "onboarding_incomplete",
+        recentFailures: {},
+      },
+      catalogVersion: `${CATALOG_VERSION_BASE}:${entitlement.tier}`,
+    });
+  }
+
   let stateRow: {
     stateVersion: number;
     skillBlob3840b: Buffer | Uint8Array | null;

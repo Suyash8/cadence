@@ -336,23 +336,30 @@ export default function OnboardingPage() {
   }
 
   async function handleSynthesizePlan(): Promise<void> {
+    if (busy) return;
     setBusy(true);
     setError(null);
-    const res = await apiFetch("/api/diagnostic", {
-      method: "POST",
-      body: {
-        action: "complete",
-        skippedDomains,
-        skipCoding,
-        clientEventId: makeClientEventId("complete"),
-      },
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error ?? "Failed to initialize Today's Queue.");
-      return;
+    try {
+      const res = await apiFetch("/api/diagnostic", {
+        method: "POST",
+        body: {
+          action: "complete",
+          skippedDomains,
+          skipCoding,
+          clientEventId: makeClientEventId("complete"),
+        },
+      });
+      if (!res.ok) {
+        setError(res.error ?? "Failed to initialize Today's Queue.");
+        setBusy(false);
+        return;
+      }
+      router.replace("/today");
+      router.refresh();
+    } catch {
+      setError("Network error while initializing Today's Queue. Please retry.");
+      setBusy(false);
     }
-    router.replace("/today");
   }
 
   // Keyboard grammar on Step 2: 1-4 selects, Enter confirms, S skips topic safely

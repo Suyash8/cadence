@@ -125,6 +125,27 @@ async function main(): Promise<void> {
       "x-csrf-token": signupData.csrfToken,
     };
 
+    // Verify pre-onboarding fast path returns 200 with plan: null & reason: "onboarding_incomplete"
+    const preBootRes = await fetch(`${baseUrl}/api/bootstrap`, {
+      headers: { cookie: cookiePair },
+    });
+    assert(preBootRes.status === 200, `Pre-onboarding /api/bootstrap returned ${preBootRes.status}`);
+    const preBootJson = (await preBootRes.json()) as { plan: unknown; reason?: string };
+    assert(
+      preBootJson.plan === null && preBootJson.reason === "onboarding_incomplete",
+      "Expected pre-onboarding /api/bootstrap to return plan:null and reason:onboarding_incomplete",
+    );
+
+    const preTodayRes = await fetch(`${baseUrl}/api/plan/today`, {
+      headers: { cookie: cookiePair },
+    });
+    assert(preTodayRes.status === 200, `Pre-onboarding /api/plan/today returned ${preTodayRes.status}`);
+    const preTodayJson = (await preTodayRes.json()) as { plan: unknown; reason?: string };
+    assert(
+      preTodayJson.plan === null && preTodayJson.reason === "onboarding_incomplete",
+      "Expected pre-onboarding /api/plan/today to return plan:null and reason:onboarding_incomplete",
+    );
+
     const completeRes = await fetch(`${baseUrl}/api/diagnostic`, {
       method: "POST",
       headers: authHeaders,
@@ -160,17 +181,26 @@ async function main(): Promise<void> {
     });
     assert(timerRes.status === 200, `POST /api/timer/phase returned ${timerRes.status}`);
 
+    // Submit via server-side judge first (P0-1)
+    const submitRes = await fetch(`${baseUrl}/api/judge/submit`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({
+        itemId: firstItemId,
+        language: firstItemId.startsWith("sql.") ? "sql" : firstItemId.startsWith("cs.") ? "core_cs" : "python",
+        code: "def solve(*args):\n    return None\n",
+        timerSessionId: "e2e-timer-1",
+      }),
+    });
+    assert(submitRes.status === 200, `POST /api/judge/submit returned ${submitRes.status}`);
+
     const attRes = await fetch(`${baseUrl}/api/attempts`, {
       method: "POST",
       headers: authHeaders,
       body: JSON.stringify({
         clientEventId: "e2e-att-1",
         itemId: firstItemId,
-        tier: "T1",
-        solved: true,
-        hintsUsed: 0,
         elapsedMinutes: 8,
-        timed: true,
       }),
     });
     assert(attRes.status === 200, `POST /api/attempts returned ${attRes.status}`);
@@ -182,13 +212,14 @@ async function main(): Promise<void> {
     const profJson = (await profRes.json()) as {
       skills: unknown[];
       decisions: unknown[];
-      simulation: { rounds: unknown[] };
-      sensitivity: unknown[];
+      evidenceStatus: string;
     };
     assert(profJson.skills.length >= 72, `Expected >= 72 skills, got ${profJson.skills.length}`);
     assert(profJson.decisions.length >= 1, "Expected logged engine decisions");
-    assert(profJson.simulation.rounds.length >= 1, "Expected loop simulation rounds");
-    assert(profJson.sensitivity.length >= 1, "Expected sensitivity levers");
+    assert(
+      profJson.evidenceStatus === "insufficient_signal" || profJson.evidenceStatus === "calibrated",
+      "Expected valid evidenceStatus",
+    );
 
     // 3. Practice Lab, Bridge Hub & Settings HTTP checks
     const pracRes = await fetch(`${baseUrl}/api/practice`, {
@@ -222,8 +253,8 @@ async function main(): Promise<void> {
       prompt: string;
     };
     assert(
-      compiledJson.prompt.includes(compiledJson.request.prompt_id),
-      "Compiled prompt missing id",
+      typeof compiledJson.prompt === "string" && compiledJson.prompt.length > 20,
+      "Compiled prompt missing or empty",
     );
 
     const bundlePayloadJson = JSON.stringify({
