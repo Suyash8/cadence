@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -36,44 +37,56 @@ export default function LoginPage() {
       return;
     }
     setCsrfToken(res.data.csrfToken);
-    router.replace("/");
+    router.replace("/today");
   }
 
   return (
     <div className="min-h-screen flex flex-col">
       <header
-        className="border-b px-4 py-2.5 flex items-center justify-between"
+        className="border-b px-4 md:px-8 h-16 flex items-center justify-between"
         style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
       >
-        <span className="font-semibold text-sm tracking-tight">CADENCE</span>
+        <Link
+          href="/"
+          className="flex items-center gap-2 no-underline font-semibold text-base tracking-tight"
+          style={{ color: "var(--text-ink)" }}
+        >
+          <span
+            className="w-7 h-7 rounded-md inline-flex items-center justify-center text-xs font-bold"
+            style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
+          >
+            C
+          </span>
+          <span>Cadence</span>
+        </Link>
         <ThemeToggle />
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center p-4">
-        <div className="cadence-card p-6 w-full max-w-md space-y-5">
-          <div>
-            <h1 className="text-xl font-semibold m-0">Sign in to Cadence</h1>
-            <p className="text-xs mt-1 mb-0" style={{ color: "var(--text-muted)" }}>
-              Deterministic adaptive interview training workspace.
+        <div className="cadence-card-elevated p-7 w-full max-w-md space-y-5">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight m-0">Welcome back</h1>
+            <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
+              Sign in to continue your personalized interview sprint.
             </p>
           </div>
 
           {error && (
             <div
               role="alert"
-              className="p-3 rounded border text-xs font-medium"
+              className="p-3 rounded-lg border text-xs font-medium"
               style={{
                 borderColor: "var(--status-weak)",
                 color: "var(--status-weak)",
-                backgroundColor: "var(--bg-canvas)",
+                backgroundColor: "var(--weak-soft)",
               }}
             >
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1">
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+            <div className="space-y-1.5">
               <label htmlFor="login-email" className="block text-xs font-medium">
                 Email address
               </label>
@@ -87,16 +100,11 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded border"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-ink)",
-                }}
+                className="cadence-input"
               />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="login-password" className="block text-xs font-medium">
                   Password
@@ -104,10 +112,10 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="text-xs underline cursor-pointer bg-transparent border-0 p-0"
+                  className="text-xs font-medium cursor-pointer bg-transparent border-0 p-0"
                   style={{ color: "var(--accent-text)" }}
                 >
-                  {showPassword ? "Hide password" : "Show password"}
+                  {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
               <input
@@ -119,32 +127,28 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded border"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-ink)",
-                }}
+                className="cadence-input"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2 px-4 rounded text-sm font-semibold cursor-pointer"
-              style={{
-                backgroundColor: "var(--brand-fill)",
-                color: "var(--brand-fill-ink)",
-              }}
+              className="cadence-btn-primary w-full py-2.5 px-4 text-sm inline-flex items-center justify-center gap-1.5"
             >
-              {submitting ? "Signing In..." : "Sign In"}
+              {submitting ? "Signing in..." : "Sign In"}
+              <ArrowRight size={15} />
             </button>
           </form>
 
-          <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-            Need an account?{" "}
-            <Link href="/signup" className="underline" style={{ color: "var(--accent-text)" }}>
-              Create account
+          <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
+            New to Cadence?{" "}
+            <Link
+              href="/signup"
+              className="font-semibold no-underline"
+              style={{ color: "var(--accent-text)" }}
+            >
+              Create a free account
             </Link>
           </p>
         </div>

@@ -12,6 +12,7 @@ import {
   type EngineDecision,
   type EvidenceTier,
   type FailureTag,
+  type VerificationState,
 } from "@/domain/engine";
 import type { ContentCatalogPort, IdGenerator } from "../ports/adapters";
 import type { UnitOfWork } from "../ports/repositories";
@@ -48,11 +49,26 @@ export interface LogAttemptInput {
   isProbeAttempt?: boolean;
 }
 
+export interface AttemptSkillDelta {
+  subskillId: string;
+  eloBefore: number;
+  eloAfter: number;
+  masteryBefore: number;
+  masteryAfter: number;
+  stateBefore: VerificationState;
+  stateAfter: VerificationState;
+  newlyConfirmed: boolean;
+}
+
 export interface LogAttemptOutput {
   duplicate: boolean;
   attempt: AttemptEvent;
   decisions: EngineDecision[];
   openedBridgeRequests: BridgeRequest[];
+  feedback?: {
+    skillDeltas: AttemptSkillDelta[];
+    nextReviewDays: number | null;
+  };
 }
 
 export class LogAttemptUseCase {
@@ -263,11 +279,45 @@ export class LogAttemptUseCase {
 
         await persistEngineStateToRepos(input.userId, repos, state, nextState, newDecisions, nowMs);
 
+        const skillDeltas: AttemptSkillDelta[] = attemptEvent.subskills
+          .map((subId) => {
+            const before = state.skills[subId];
+            const after = nextState.skills[subId];
+            if (!after) return null;
+            const eloBefore = before?.elo ?? after.elo;
+            const masteryBefore = before?.p_mastery ?? after.p_mastery;
+            const stateBefore = before?.verification_state ?? after.verification_state;
+            return {
+              subskillId: subId,
+              eloBefore: Math.round(eloBefore),
+              eloAfter: Math.round(after.elo),
+              masteryBefore,
+              masteryAfter: after.p_mastery,
+              stateBefore,
+              stateAfter: after.verification_state,
+              newlyConfirmed:
+                stateBefore !== "CONFIRMED" && after.verification_state === "CONFIRMED",
+            };
+          })
+          .filter((d): d is AttemptSkillDelta => d !== null);
+
+        const card = nextState.cards[attemptEvent.item_id];
+        const nextReviewDays =
+          card && card.due_ms > nowMs
+            ? Math.max(1, Math.round((card.due_ms - nowMs) / MS_PER_DAY))
+            : card && card.scheduled_days > 0
+              ? card.scheduled_days
+              : null;
+
         return {
           duplicate: false,
           attempt: attemptEvent,
           decisions: newDecisions,
           openedBridgeRequests,
+          feedback: {
+            skillDeltas,
+            nextReviewDays,
+          },
         };
       },
       { lockUserId: input.userId },

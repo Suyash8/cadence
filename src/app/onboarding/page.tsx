@@ -295,13 +295,60 @@ export default function OnboardingPage() {
         tabIndex={-1}
         className="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-5"
       >
-        <div className="cadence-card p-4 space-y-1.5">
-          <h1 className="text-xl font-semibold m-0">Test-First Baseline Diagnostic</h1>
-          <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-            No self-ratings. Session A (Adaptive MCQ, ~20 min) + Session B (3 Coding Probes, ~35
-            min) = ~55 min total. Any skipped domain starts UNVERIFIED at max uncertainty (sigma =
-            300).
-          </p>
+        <div className="cadence-card p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-xl font-semibold m-0">
+              {step?.stepType === "ready_to_synthesize"
+                ? "Your Diagnostic Report"
+                : step?.stepType === "coding_probe"
+                  ? "Step 2 of 2 · Optional Coding Probes"
+                  : "Step 1 of 2 · Adaptive Skill Check"}
+            </h1>
+            <span
+              className="text-xs font-medium px-2.5 py-0.5 rounded-full"
+              style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-muted)" }}
+            >
+              {step?.stepType === "ready_to_synthesize"
+                ? "All done"
+                : step?.stepType === "coding_probe"
+                  ? "~12 min each · optional"
+                  : "~10–15 min · adapts to your level"}
+            </span>
+          </div>
+          {step?.stepType === "mcq" && (
+            <div className="space-y-1.5">
+              {(() => {
+                const answered =
+                  step.domainProgress.dsa.answered +
+                  step.domainProgress.sql.answered +
+                  step.domainProgress.core_cs.answered;
+                const cap =
+                  step.domainProgress.dsa.cap +
+                  step.domainProgress.sql.cap +
+                  step.domainProgress.core_cs.cap;
+                const pct = cap > 0 ? Math.min(100, Math.round((answered / cap) * 100)) : 0;
+                return (
+                  <>
+                    <div className="cadence-progress-track">
+                      <div
+                        className="cadence-progress-fill"
+                        style={{ width: `${pct}%`, backgroundColor: "var(--brand-fill)" }}
+                      />
+                    </div>
+                    <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
+                      {answered} of up to {cap} quick questions answered — skip any topic you want
+                      to start fresh.
+                    </p>
+                  </>
+                );
+              })()}
+            </div>
+          )}
+          {step?.stepType === "ready_to_synthesize" && (
+            <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
+              Here&apos;s your personalized starting point before we build Day 1 of your plan.
+            </p>
+          )}
         </div>
 
         {error && (
@@ -550,19 +597,55 @@ export default function OnboardingPage() {
             </div>
           </section>
         ) : (
-          <section className="cadence-card p-5 space-y-4">
-            <h2 className="text-base font-semibold m-0">Ready to Synthesize Day 1 Roadmap</h2>
-            <div
-              className="text-xs font-mono-tabular space-y-1"
-              style={{ color: "var(--text-muted)" }}
-            >
-              {Object.entries(step.domainEstimates).map(([dom, est]) =>
-                est ? (
-                  <div key={dom}>
-                    {dom}: theta={est.theta.toFixed(2)}, SE={est.se.toFixed(2)} ({est.count} items)
+          <section className="cadence-card p-6 space-y-5">
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold m-0">Estimated Starting Readiness</h2>
+              <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
+                Skipped topics start gently so you build momentum fast.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {(["dsa", "sql", "core_cs"] as const).map((dom) => {
+                const est = step.domainEstimates[dom];
+                const label =
+                  dom === "dsa" ? "Algorithms & DS" : dom === "sql" ? "SQL & Databases" : "Core CS";
+                const elo = est ? Math.round(1500 + 200 * est.theta) : null;
+                const pct = est
+                  ? Math.max(8, Math.min(98, Math.round(((est.theta + 3) / 6) * 100)))
+                  : 0;
+                return (
+                  <div
+                    key={dom}
+                    className="p-4 rounded-lg border space-y-2"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="text-xs font-semibold">{label}</div>
+                    <div className="text-2xl font-bold font-mono-tabular">
+                      {elo !== null ? `Elo ${elo}` : "Fresh start"}
+                    </div>
+                    <div className="cadence-progress-track">
+                      <div
+                        className="cadence-progress-fill"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor:
+                            pct >= 65
+                              ? "var(--status-confirmed)"
+                              : pct >= 35
+                                ? "var(--status-provisional)"
+                                : "var(--text-muted)",
+                        }}
+                      />
+                    </div>
+                    <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      {est ? `Based on ${est.count} answers` : "Skipped — will ramp up gently"}
+                    </div>
                   </div>
-                ) : null,
-              )}
+                );
+              })}
             </div>
 
             <div
@@ -606,10 +689,9 @@ export default function OnboardingPage() {
               type="button"
               disabled={busy}
               onClick={handleSynthesizePlan}
-              className="px-4 py-2 text-xs font-semibold rounded cursor-pointer"
-              style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
+              className="cadence-btn-primary px-5 py-2.5 text-sm"
             >
-              {busy ? "Synthesizing..." : "Synthesize Day 1 Roadmap"}
+              {busy ? "Building Your Plan..." : "Launch Day 1 Plan →"}
             </button>
           </section>
         )}

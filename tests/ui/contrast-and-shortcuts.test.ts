@@ -3,6 +3,12 @@ import {
   mapGlobalShortcut,
   shouldIgnoreShortcutTarget,
 } from "../../src/app/_components/keyboard-shortcuts";
+import {
+  explainPlanItemReason,
+  formatFailureTag,
+  formatNextReview,
+  formatVerificationState,
+} from "../../src/app/_components/ui-labels";
 import { DARK_TOKENS, LIGHT_TOKENS, contrastRatio } from "../../src/app/tokens";
 
 describe("WCAG 2.1 AA contrast ratios & keyboard shortcuts", () => {
@@ -38,6 +44,9 @@ describe("WCAG 2.1 AA contrast ratios & keyboard shortcuts", () => {
     expect(mapGlobalShortcut(" ")).toEqual({ type: "timer_toggle" });
     expect(mapGlobalShortcut("t")).toEqual({ type: "timer_phase" });
     expect(mapGlobalShortcut("T")).toEqual({ type: "timer_phase" });
+    expect(mapGlobalShortcut("k", { metaKey: true })).toEqual({ type: "open_command_palette" });
+    expect(mapGlobalShortcut("K", { ctrlKey: true })).toEqual({ type: "open_command_palette" });
+    expect(mapGlobalShortcut("?")).toEqual({ type: "open_shortcuts" });
     expect(mapGlobalShortcut("1", { ctrlKey: true })).toBeNull();
     expect(mapGlobalShortcut("t", { metaKey: true })).toBeNull();
 
@@ -86,5 +95,24 @@ describe("WCAG 2.1 AA contrast ratios & keyboard shortcuts", () => {
         closest: () => null,
       }),
     ).toBe(false);
+  });
+
+  it("humanizes internal failure tags, verification states, review intervals, and coaching reasons", () => {
+    expect(formatFailureTag("edge_case_overflow")).toBe("Missed an edge case");
+    expect(formatFailureTag("wrong_pattern", true)).toBe("Wrong pattern");
+    expect(formatVerificationState("CONFIRMED")).toBe("Mastered");
+    expect(formatVerificationState("PROVISIONAL")).toBe("Building");
+    expect(formatVerificationState("DECAYING")).toBe("Needs Review");
+    expect(formatVerificationState("UNVERIFIED")).toBe("Not Tested");
+    expect(formatNextReview(1)).toBe("Next review tomorrow");
+    expect(formatNextReview(4)).toBe("Next review in 4 days");
+    expect(
+      explainPlanItemReason({
+        badge: "REMEDIAL",
+        skillName: "Sliding Window",
+        recentFailureTag: "edge_case_overflow",
+        recentFailureDays: 3,
+      }),
+    ).toContain("Sliding Window");
   });
 });
