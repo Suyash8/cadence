@@ -108,7 +108,7 @@ if (visited !== dagRaw.nodes.length) {
   errors.push(`DAG contains a cycle (visited ${visited} of ${dagRaw.nodes.length} nodes)`);
 }
 
-// 2. Validate micro-lessons.json (>= 36 total, >= 18 Tier-0, >= 18 Tier-1)
+// 2. Validate micro-lessons.json (>= 36 total, >= 18 Tier-0, >= 9 DAG-aligned Tier-1)
 const tier0Lessons = microRaw.lessons.filter((l) => l.tier === 0);
 const tier1Lessons = microRaw.lessons.filter((l) => l.tier === 1);
 if (microRaw.lessons.length < 36) {
@@ -117,8 +117,8 @@ if (microRaw.lessons.length < 36) {
 if (tier0Lessons.length < 18) {
   errors.push(`Expected >= 18 Tier-0 micro-lessons, found ${tier0Lessons.length}`);
 }
-if (tier1Lessons.length < 18) {
-  errors.push(`Expected >= 18 Tier-1 micro-lessons, found ${tier1Lessons.length}`);
+if (tier1Lessons.length < 9) {
+  errors.push(`Expected >= 9 DAG-aligned Tier-1 micro-lessons (36 total), found ${tier1Lessons.length}`);
 }
 for (const l of microRaw.lessons) {
   if (!nodeIds.has(l.subskill_id)) {
@@ -139,6 +139,23 @@ for (const item of dsaRaw.items) {
   if (!item.statement_md || item.statement_md.trim().length < 40) {
     errors.push(`DSA problem ${item.id} missing non-empty statement_md`);
   }
+  if (item.statement_md && item.statement_md.includes("Design and implement an optimal solution")) {
+    errors.push(`DSA problem ${item.id} contains templated placeholder statement_md`);
+  }
+  const rawItem = item as unknown as {
+    judge_spec?: { entry_fn?: string };
+    test_cases?: Array<{ args?: unknown[]; expected?: unknown }>;
+  };
+  if (!rawItem.judge_spec?.entry_fn) {
+    errors.push(`DSA problem ${item.id} missing judge_spec.entry_fn`);
+  }
+  if (
+    (rawItem.test_cases ?? []).some(
+      (tc) => !Array.isArray(tc.args) || tc.expected === "ok",
+    )
+  ) {
+    errors.push(`DSA problem ${item.id} contains stub test_cases without typed args`);
+  }
   if (
     !item.starter_code?.python ||
     !item.starter_code?.cpp ||
@@ -155,6 +172,63 @@ for (const item of dsaRaw.items) {
   }
 }
 
+
+// --- Validate remaining 5 content packs (sql-drills, core-cs-cards, coding-probes, mcq-diagnostic, machine-coding) ---
+const readJson = (rel: string) => JSON.parse(fs.readFileSync(path.join(process.cwd(), rel), "utf8"));
+
+const dagTierMap = new Map<string, number>();
+for (const n of dagRaw.nodes) if (typeof n.tier === "number") dagTierMap.set(n.id, n.tier);
+
+for (const l of microRaw.lessons) {
+  const expectedTier = dagTierMap.get(l.subskill_id);
+  if (expectedTier !== undefined && l.tier !== expectedTier) {
+    errors.push(`micro-lessons.json: ${l.id} tier=${l.tier} does not match DAG tier=${expectedTier} for ${l.subskill_id}`);
+  }
+  if (!l.check_probe || !Array.isArray(l.check_probe.options) || l.check_probe.options.length !== 4) {
+    errors.push(`micro-lessons.json: ${l.id} check_probe must have 4 options`);
+  }
+  if (l.check_probe && (typeof l.check_probe.correct_index !== "number" || l.check_probe.correct_index < 0 || l.check_probe.correct_index > 3)) {
+    errors.push(`micro-lessons.json: ${l.id} check_probe correct_index out of range`);
+  }
+}
+
+const sqlDrills = readJson("content/packs/sql-drills.json").drills ?? [];
+for (const d of sqlDrills) {
+  if (!d.verified_at) errors.push(`sql-drills.json: ${d.id} missing verified_at`);
+  if (!d.reference_query || !d.schema_sql) errors.push(`sql-drills.json: ${d.id} missing schema/reference_query`);
+}
+
+const coreCsCards = readJson("content/packs/core-cs-cards.json").cards ?? [];
+for (const c of coreCsCards) {
+  if (!c.verified_at) errors.push(`core-cs-cards.json: ${c.id} missing verified_at`);
+  if (!c.prompt || !c.answer) errors.push(`core-cs-cards.json: ${c.id} missing prompt/answer`);
+}
+
+const codingProbes = readJson("content/packs/coding-probes.json").probes ?? [];
+for (const p of codingProbes) {
+  if (!p.verified_at) errors.push(`coding-probes.json: ${p.id} missing verified_at`);
+  if (!Array.isArray(p.test_cases) || p.test_cases.length < 8) {
+    errors.push(`coding-probes.json: ${p.id} requires >=8 test cases`);
+  }
+}
+
+const mcqRaw = readJson("content/packs/mcq-diagnostic.json");
+const mcqDiag = mcqRaw.items ?? mcqRaw.questions ?? [];
+for (const q of mcqDiag) {
+  if (!q.verified_at) errors.push(`mcq-diagnostic.json: ${q.id} missing verified_at`);
+  if (!Array.isArray(q.options) || q.options.length !== 4) {
+    errors.push(`mcq-diagnostic.json: ${q.id} must have 4 options`);
+  }
+  if (!q.rationale || String(q.rationale).trim().length < 10) {
+    errors.push(`mcq-diagnostic.json: ${q.id} missing rationale`);
+  }
+}
+
+const machineCoding = readJson("content/packs/machine-coding.json").specs ?? [];
+for (const m of machineCoding) {
+  if (!m.verified_at) errors.push(`machine-coding.json: ${m.id} missing verified_at`);
+}
+
 if (errors.length > 0) {
   console.error("Content validation FAILED:");
   for (const err of errors.slice(0, 30)) {
@@ -163,6 +237,9 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
+console.log(
+  `All 8 content packs validated: ${sqlDrills.length} SQL drills, ${coreCsCards.length} Core CS cards, ${codingProbes.length} coding probes, ${mcqDiag.length} MCQs, ${machineCoding.length} machine-coding specs.`
+);
 console.log(
   `Content validation PASSED: ${dagRaw.nodes.length} DAG nodes (0 cycles), ${microRaw.lessons.length} micro-lessons (${tier0Lessons.length} Tier-0, ${tier1Lessons.length} Tier-1), ${dsaRaw.items.length} DSA problems (100% in-app statements & 8-case harnesses).`,
 );

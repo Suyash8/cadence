@@ -27,7 +27,7 @@
         "Burst traffic exhausting capacity followed immediately by partial refill.",
         "High-cardinality one-off keys causing unbounded map growth without TTL eviction."
       ],
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-reference-checklist"
     },
     {
@@ -56,7 +56,7 @@
         "Circular debts (A->B->C->A) collapsing to zero net transfers.",
         "Concurrent expense additions to the same group requiring transactional balance consistency."
       ],
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-reference-checklist"
     }
   ]

@@ -1,3 +1,4 @@
+import microLessonsPack from "../../../content/packs/micro-lessons.json";
 // src/lib/content/microLessonsSeed.ts — Interactive Micro-Lessons & Guided Skeletons
 import type { MicroLessonV3 } from "@/lib/schemas/content-v3";
 
@@ -108,12 +109,12 @@ export const SEED_MICRO_LESSONS: MicroLessonV3[] = [
           "Given prerequisite pair `[course, prereq]` meaning `prereq` must happen before `course`, which directed edge is correct?",
         code_snippet: null,
         options: [
-          "adj[prereq].append(course) and indeg[course] += 1",
           "adj[course].append(prereq) and indeg[prereq] += 1",
+          "adj[prereq].append(course) and indeg[course] += 1",
           "Undirected edge between course and prereq",
           "Sort pairs by course ascending",
         ],
-        correct_index: 0,
+        correct_index: 1,
         explanation:
           "Finishing prereq unlocks course, so the edge points prereq -> course and course waits on indeg[course].",
       },
@@ -169,12 +170,12 @@ def solve(n: int, prerequisites: list[list[int]]) -> list[int]:
         prompt_md: "Why does `WHERE DENSE_RANK() OVER (...) <= 3` fail in PostgreSQL?",
         code_snippet: null,
         options: [
-          "WHERE executes before window functions are evaluated; wrap the query in a CTE first",
           "DENSE_RANK() only works inside HAVING",
           "PostgreSQL does not support <= on window functions",
+          "WHERE executes before window functions are evaluated; wrap the query in a CTE first",
           "PARTITION BY must be omitted when filtering",
         ],
-        correct_index: 0,
+        correct_index: 2,
         explanation:
           "SQL evaluates FROM -> WHERE -> GROUP BY -> SELECT (windows). Filter on a window alias in an outer SELECT after a CTE.",
       },
@@ -182,67 +183,91 @@ def solve(n: int, prerequisites: list[list[int]]) -> list[int]:
   },
 ];
 
+interface PackMicroLesson {
+  id: string;
+  subskill_id: string;
+  tier: number;
+  title: string;
+  mental_model: string;
+  visual_trace: string[];
+  common_pitfall: string;
+  check_probe: {
+    question: string;
+    options: string[];
+    correct_index: number;
+    explanation: string;
+  };
+}
+
+function adaptPackLesson(p: PackMicroLesson): MicroLessonV3 {
+  return {
+    id: p.id,
+    skill_id: p.subskill_id,
+    tier: Math.min(3, Math.max(0, p.tier)) as 0 | 1 | 2 | 3,
+    title: p.title,
+    estimated_minutes: 3,
+    hook_md: p.mental_model,
+    mental_model: `Watch out for: ${p.common_pitfall}`,
+    worked_input: p.visual_trace[0] ?? p.title,
+    worked_steps: p.visual_trace.map((line, idx) => ({
+      step_num: idx + 1,
+      state_snapshot: `Step ${idx + 1}`,
+      action_explanation: line,
+    })),
+    micro_checks: [
+      {
+        id: `chk-${p.id}`,
+        kind: "fill_invariant",
+        prompt_md: p.check_probe.question,
+        code_snippet: null,
+        options: [p.check_probe.options[0] ?? "", p.check_probe.options[1] ?? "", p.check_probe.options[2] ?? "", p.check_probe.options[3] ?? ""] as [string, string, string, string],
+        correct_index: p.check_probe.correct_index,
+        explanation: p.check_probe.explanation,
+      },
+    ],
+  };
+}
+
+const PACK_LESSONS: MicroLessonV3[] = (
+  (microLessonsPack as { lessons: PackMicroLesson[] }).lessons ?? []
+).map(adaptPackLesson);
+
 export function getMicroLessonForSkill(
   skillId: string,
-  skillName: string,
+  _skillName: string,
   domain: "dsa" | "sql" | "core_cs",
 ): MicroLessonV3 {
   const lower = skillId.toLowerCase();
-  const matched = SEED_MICRO_LESSONS.find(
+
+  // 1. Exact match in curated 36-lesson pack
+  const exactPack = PACK_LESSONS.find((l) => l.skill_id.toLowerCase() === lower);
+  if (exactPack) return exactPack;
+
+  // 2. Match in flagship rich seeds
+  const matchedSeed = SEED_MICRO_LESSONS.find(
     (l) => lower.includes(l.skill_id) || l.skill_id.includes(lower),
   );
-  if (matched) return matched;
+  if (matchedSeed) return matchedSeed;
 
-  return {
-    id: `les-auto-${skillId}`,
-    skill_id: skillId,
-    tier: domain === "dsa" ? 1 : 2,
-    title: `${skillName} — Mental Model & Trace`,
-    estimated_minutes: 3,
-    hook_md: `Naive brute-force approaches on ${skillName} degrade sharply under interview input bounds. Locking down the core invariant before writing code prevents edge-case rewrites under time pressure.`,
-    mental_model: `Identify the state invariant for ${skillName} first, verify boundary transitions on a 4-element trace, then code cleanly.`,
-    worked_input: `Small 4-element boundary trace for ${skillName}`,
-    worked_steps: [
-      {
-        step_num: 1,
-        state_snapshot: "Initialize base state & sentinel bounds",
-        action_explanation: "Explicitly handle empty or single-element input before the main loop.",
-      },
-      {
-        step_num: 2,
-        state_snapshot: "Advance transition while maintaining invariant",
-        action_explanation: "Ensure every step makes strictly monotonic progress toward termination.",
-      },
-      {
-        step_num: 3,
-        state_snapshot: "Verify final output against boundary condition",
-        action_explanation: "Check off-by-one indices, ties, or NULL semantics before returning.",
-      },
-    ],
-    micro_checks: [
-      {
-        id: `chk-auto-${skillId}`,
-        kind: "fill_invariant",
-        prompt_md: `Before coding a ${skillName} drill, what is the highest-leverage first 60-second check?`,
-        code_snippet: null,
-        options: [
-          "State the loop/data invariant and test a 4-element boundary case by hand",
-          "Start typing boilerplate immediately and debug via trial runs",
-          "Optimize constant factors before verifying correctness",
-          "Skip edge cases until after full submission",
-        ],
-        correct_index: 0,
-        explanation:
-          "Verifying the invariant on a tiny concrete trace catches 80% of off-by-one and direction bugs before you write a line of code.",
-      },
-    ],
-    guided_skeleton_python: `def solve(data):
-    # STEP 1: Handle empty / single-element base case cleanly.
-    # TODO: write base guard
+  // 3. Prefix family match in curated 36-lesson pack (e.g. ah.*, tp.*, sw.*, st.*, bs.*, ll.*)
+  const prefix = lower.split(".")[0] ?? "";
+  if (prefix) {
+    const familyPack = PACK_LESSONS.find((l) => l.skill_id.toLowerCase().startsWith(`${prefix}.`));
+    if (familyPack) return familyPack;
+  }
 
-    # STEP 2: Maintain the ${skillName} invariant in one clean pass.
-    # TODO: write core loop
-    return None
-`,
-  };
+  // 4. Domain-grounded fallback from real curated lessons (never a generic AI stub)
+  if (domain === "sql") {
+    return (
+      PACK_LESSONS.find((l) => l.skill_id === "found.sql_joins_basics") ?? SEED_MICRO_LESSONS[2]!
+    );
+  }
+  if (domain === "core_cs") {
+    return (
+      PACK_LESSONS.find((l) => l.skill_id === "found.os_process_thread") ?? PACK_LESSONS[0]!
+    );
+  }
+  return (
+    PACK_LESSONS.find((l) => l.skill_id === "found.loops_invariants") ?? SEED_MICRO_LESSONS[0]!
+  );
 }

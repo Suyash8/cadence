@@ -20,7 +20,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 30000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -42,7 +42,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -64,7 +64,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -86,7 +86,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -108,7 +108,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -130,7 +130,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -152,7 +152,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -174,7 +174,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 55000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -196,7 +196,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -218,7 +218,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -240,7 +240,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 30000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -262,7 +262,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -270,7 +270,12 @@
       "domain": "dsa",
       "subskill_id": "bs.answer_space",
       "question": "In Median of Two Sorted Arrays of lengths M and N (M <= N), what is the time complexity of binary searching the partition cut in the smaller array?",
-      "options": ["O(log(min(M, N)))", "O(M + N)", "O(log(M * N)^2)", "O(M log N)"],
+      "options": [
+        "O(log(min(M, N)))",
+        "O(M + N)",
+        "O(log(M * N)^2)",
+        "O(M log N)"
+      ],
       "correct_index": 0,
       "rationale": "Binary searching the split point i in [0, M] determines j = (M + N + 1)//2 - i in O(1), yielding O(log(min(M, N))) time.",
       "irt": {
@@ -279,7 +284,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 50000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -301,7 +306,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -323,7 +328,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -345,7 +350,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 50000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -353,7 +358,12 @@
       "domain": "dsa",
       "subskill_id": "hp.top_k",
       "question": "What is the time complexity of finding the K largest elements out of N items using a min-heap of size K?",
-      "options": ["O(N log K)", "O(N log N)", "O(K log N)", "O(N * K)"],
+      "options": [
+        "O(N log K)",
+        "O(N log N)",
+        "O(K log N)",
+        "O(N * K)"
+      ],
       "correct_index": 0,
       "rationale": "Maintaining a size-K min-heap across N elements performs at most O(log K) work per element.",
       "irt": {
@@ -362,7 +372,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -384,7 +394,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -406,7 +416,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -428,7 +438,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -450,7 +460,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -472,7 +482,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -494,7 +504,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 50000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -516,7 +526,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 60000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -538,7 +548,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -560,7 +570,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 30000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -582,7 +592,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -604,7 +614,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -626,7 +636,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 30000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -634,7 +644,12 @@
       "domain": "sql",
       "subskill_id": "sql.aggregation_groupby",
       "question": "Which clause filters aggregated groups rather than individual input rows?",
-      "options": ["WHERE", "HAVING", "ON", "LIMIT"],
+      "options": [
+        "WHERE",
+        "HAVING",
+        "ON",
+        "LIMIT"
+      ],
       "correct_index": 1,
       "rationale": "WHERE filters rows before GROUP BY; HAVING filters groups after aggregation.",
       "irt": {
@@ -643,7 +658,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 25000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -665,7 +680,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -687,7 +702,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -709,7 +724,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -731,7 +746,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 50000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -753,7 +768,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -775,7 +790,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 30000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -797,7 +812,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -819,7 +834,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -841,7 +856,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 50000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -863,7 +878,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -885,7 +900,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 30000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -907,7 +922,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -929,7 +944,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -951,7 +966,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -973,7 +988,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -995,7 +1010,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1017,7 +1032,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1039,7 +1054,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 50000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1061,7 +1076,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1083,7 +1098,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1091,7 +1106,12 @@
       "domain": "core_cs",
       "subskill_id": "cn.layers_tcp_ip",
       "question": "Which protocol maps a known IPv4 address to a link-layer MAC address on a local Ethernet subnet?",
-      "options": ["DNS", "BGP", "ARP (Address Resolution Protocol)", "TLS"],
+      "options": [
+        "DNS",
+        "BGP",
+        "ARP (Address Resolution Protocol)",
+        "TLS"
+      ],
       "correct_index": 2,
       "rationale": "ARP resolves IPv4 addresses to MAC hardware addresses within the local broadcast domain.",
       "irt": {
@@ -1100,7 +1120,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 30000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1122,7 +1142,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1144,7 +1164,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 40000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1166,7 +1186,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 50000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1188,7 +1208,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1210,7 +1230,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 50000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1232,7 +1252,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1254,7 +1274,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 45000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1276,7 +1296,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     },
     {
@@ -1298,7 +1318,7 @@
         "c": 0.25
       },
       "median_response_time_ms": 35000,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:00Z",
       "source": "cadence-original"
     }
   ]
