@@ -213,7 +213,12 @@ function PracticeHubInner() {
         }
         return true;
       })
-      .sort((a, b) => b.gapPct - a.gapPct || a.node.name.localeCompare(b.node.name));
+      .sort(
+        (a, b) =>
+          Number(Boolean(a.node.locked)) - Number(Boolean(b.node.locked)) ||
+          b.gapPct - a.gapPct ||
+          a.node.name.localeCompare(b.node.name),
+      );
   }, [catalog?.dagNodes, domainFilter, search, skillMap]);
 
   if (authLoading || !catalog) {

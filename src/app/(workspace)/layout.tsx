@@ -5,7 +5,9 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
+  Code2,
   FlaskConical,
+  House,
   Keyboard,
   LogOut,
   Map,
@@ -14,11 +16,11 @@ import {
   Search,
   Settings,
   Sun,
-  Target,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Hud } from "@/components/game/Hud";
 import { Avatar } from "@/components/ui/Avatar";
 import { IconButton } from "@/components/ui/IconButton";
 import { Kbd } from "@/components/ui/Kbd";
@@ -45,11 +47,18 @@ import { useWorkspace, WorkspaceProvider } from "../_components/WorkspaceContext
 
 const PRIMARY_NAV = [
   {
+    href: "/learn",
+    label: "Learn",
+    shortLabel: "Learn",
+    chord: ["G", "L"] as [string, string],
+    icon: House,
+  },
+  {
     href: "/today",
-    label: "Today",
-    shortLabel: "Today",
+    label: "Code drill",
+    shortLabel: "Code",
     chord: ["G", "T"] as [string, string],
-    icon: Target,
+    icon: Code2,
   },
   {
     href: "/roadmap",
@@ -323,6 +332,7 @@ function WorkspaceChrome({
   ];
   const initial = (me?.email?.[0] ?? "C").toUpperCase();
   const fullBleed = isFocusRoute(pathname);
+  const showReadout = !fullBleed && pathname !== "/learn";
 
   return (
     <div className="min-h-screen flex bg-ground text-ink">
@@ -385,6 +395,12 @@ function WorkspaceChrome({
             );
           })}
         </div>
+
+        {!collapsed && (
+          <div className="px-3 pb-3">
+            <Hud />
+          </div>
+        )}
 
         {/* Minimal Queue Progress (Expanded only) */}
         {!collapsed && totalCount > 0 && (
@@ -530,6 +546,7 @@ function WorkspaceChrome({
             <span>Cadence</span>
           </Link>
           <div className="flex items-center gap-1.5">
+            <Hud />
             <ThemeToggle
               onToggled={(next) =>
                 pushToast({
@@ -545,7 +562,7 @@ function WorkspaceChrome({
         </header>
 
         {/* Horizontal Readout Strip on md..xl (non-fullBleed pages) */}
-        {!fullBleed && readoutRows.length > 0 && (
+        {showReadout && readoutRows.length > 0 && (
           <div
             aria-label="Daily readout"
             className="hidden md:flex xl:hidden flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-ground px-8 py-2"
@@ -575,7 +592,7 @@ function WorkspaceChrome({
           </div>
 
           {/* Control Room Right-Hand Readout Column (280px on xl+, non-fullBleed pages) */}
-          {!fullBleed && readoutRows.length > 0 && (
+          {showReadout && readoutRows.length > 0 && (
             <aside aria-label="Daily readout" className="hidden xl:block w-64 shrink-0 px-4 py-6">
               <div className="sticky top-6 rounded-lg border border-line bg-card px-5 py-4">
                 <div className="type-micro">Readout</div>
@@ -604,7 +621,7 @@ function WorkspaceChrome({
             G
           </Kbd>
           <span className="text-ink-muted">
-            T Today · R Graph · P Practice · M Readiness · B Bridge · S Settings
+            L Learn · T Code · R Graph · P Practice · M Readiness · B Bridge · S Settings
           </span>
         </div>
       )}
@@ -612,12 +629,11 @@ function WorkspaceChrome({
       {/* Mobile Bottom Tab Bar (56px + safe-area-inset-bottom) */}
       <nav
         aria-label="Workspace"
-        className="md:hidden fixed bottom-0 inset-x-0 z-nav border-t border-line bg-ground grid grid-cols-6 pt-1 l-safe-bottom"
+        className="md:hidden fixed bottom-0 inset-x-0 z-nav border-t border-line bg-ground grid grid-cols-5 pt-1 l-safe-bottom"
       >
         {[
           PRIMARY_NAV[0],
           PRIMARY_NAV[1],
-          PRIMARY_NAV[2],
           PRIMARY_NAV[3],
           PRIMARY_NAV[4],
           { href: "/settings", shortLabel: "Settings", label: "Settings", icon: Settings },

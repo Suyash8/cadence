@@ -14,15 +14,17 @@ const PAIRS: [string, string, string, number][] = [
   ["Light: confirmed on ground", "#15803D", "#FFFDF7", 4.5],
   ["Light: reward text on ground", "#7A5200", "#FFFDF7", 4.5],
   ["Light: danger text on danger-soft", "#C92F2F", "#FDECEC", 4.5],
-  ["Dark: ink on ground", "#F7F2E8", "#1E1813", 15.0],
-  ["Dark: body on surface", "#DED7C9", "#282119", 6.0],
-  ["Dark: muted on surface", "#B5AC9C", "#282119", 4.5],
-  ["Dark: muted on ground", "#B5AC9C", "#1E1813", 4.5],
-  ["Dark: confirmed on ground", "#22C55E", "#1E1813", 4.5],
-  ["Dark: reward text on ground", "#FBBF24", "#1E1813", 4.5],
-  ["Dark: danger text on danger-soft", "#F87171", "#3A2020", 4.5],
-  ["Dark: muted on sunk", "#B5AC9C", "#332A21", 4.5],
-  ["Dark: action text on action-soft", "#22C55E", "#1F3528", 4.5],
+  ["Dark: ink on ground", "#F4F5FF", "#0E1124", 15.0],
+  ["Dark: body on surface", "#D3D6F2", "#181C36", 6.0],
+  ["Dark: muted on surface", "#A2A8D0", "#181C36", 4.5],
+  ["Dark: muted on ground", "#A2A8D0", "#0E1124", 4.5],
+  ["Dark: confirmed on ground", "#4BE894", "#0E1124", 4.5],
+  ["Dark: reward text on ground", "#FFC53D", "#0E1124", 4.5],
+  ["Dark: danger text on danger-soft", "#FF8791", "#38192F", 4.5],
+  ["Dark: muted on sunk", "#A2A8D0", "#232849", 4.5],
+  ["Dark: action text on action-soft", "#4BE894", "#14362F", 4.5],
+  ["Dark: ink on accent", "#170D3D", "#A78BFA", 4.5],
+  ["Light: white on accent", "#FFFFFF", "#7C5CE0", 4.5],
 ];
 
 describe("Cadence design system v3 contrast parity", () => {
@@ -40,7 +42,7 @@ describe("approved primary-label pairing", () => {
     expect(contrastRatio("#FFFFFF", "#22C55E")).toBeCloseTo(2.28, 2);
   });
 
-  it("dark: warm ink on the same green clears the floor at 8.1:1", () => {
-    expect(contrastRatio("#1A1410", "#22C55E")).toBeGreaterThanOrEqual(4.5);
+  it("dark: deep ink on the green clears the floor", () => {
+    expect(contrastRatio("#07210F", "#3DDC84")).toBeGreaterThanOrEqual(4.5);
   });
 });

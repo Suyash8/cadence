@@ -24,7 +24,15 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import { DrillPassCard } from "@/components/studio/DrillPassCard";
 import { CoreCsScenarioPanel } from "@/components/studio/CoreCsScenarioPanel";
@@ -2030,7 +2038,7 @@ function TodayStudioInner() {
         /* Route R04: Focus Studio — DSA IDE Mode (42/58 Resizable Split Pane) */
         <div className="flex flex-1 min-h-0 flex-col">
           {/* Mobile 3-Segment Switcher (<1024px) */}
-          <div className="flex items-center justify-between border-b border-line bg-sunk px-3 py-2 lg:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunk px-3 py-2 lg:hidden">
             <SegmentedTabs
               ariaLabel="Editor panes"
               value={mobilePane}
@@ -2056,10 +2064,10 @@ function TodayStudioInner() {
             {/* LEFT PANE (42% desktop) */}
             <section
               aria-label="Problem and playbook"
-              className={`flex flex-col min-h-0 border-r border-line bg-ground ${
+              className={`flex min-w-0 flex-col min-h-0 border-r border-line bg-ground lg:shrink-0 lg:basis-(--split) ${
                 mobilePane === "problem" ? "flex w-full lg:w-auto" : "hidden lg:flex"
               }`}
-              style={{ width: undefined, flexBasis: `${splitPct}%`, flexShrink: 0 }}
+              style={{ "--split": `${splitPct}%` } as CSSProperties}
             >
               <UnderlineTabs
                 ariaLabel="Problem tabs"
@@ -2272,11 +2280,12 @@ function TodayStudioInner() {
                   <Button variant="secondary" size="sm" onClick={handleRunLocalCheck}>
                     <Play size={12} />
                     Run
-                    <Kbd>⌘↵</Kbd>
+                    <Kbd className="hidden! lg:inline-flex!">⌘↵</Kbd>
                   </Button>
                   <Button
                     variant="primary"
                     size="sm"
+                    className="hidden! lg:inline-flex!"
                     disabled={submitButtonDisabled}
                     title={submitButtonTitle}
                     onClick={() => void handleSubmitDsa()}

@@ -1,0 +1,470 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "gap.bs.ship-capacity.11",
+   "problem_id": "dsa.bs.ship-capacity",
+   "subskill_id": "bs.answer_space",
+   "title": "Smallest Capacity That Ships in D Days",
+   "task": "Packages must be shipped in order, and each day a ship carries a prefix of the remaining packages with total weight at most its capacity. Given the weights and a day limit `d`, return the smallest capacity that ships everything within `d` days.",
+   "code": "def ship_within_days(w, days):\n    def need(cap):\n        d, load = 1, 0\n        for x in w:\n            if load + x > cap:\n                d, load = d + 1, 0\n            load += x\n        return d\n    lo, hi = max(w), sum(w)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        ____\n    return lo",
+   "options": [
+    "lo, hi = (lo, mid) if need(mid) <= days else (mid + 1, hi)",
+    "lo, hi = (lo, mid) if need(mid) < days else (mid + 1, hi)",
+    "lo, hi = (lo, mid) if need(mid) <= days else (mid, hi)",
+    "lo, hi = (lo, mid) if need(mid) <= days else (mid - 1, hi)"
+   ],
+   "correct_index": 0
+  },
+  {
+   "id": "gap.bs.split-array-minimax.11",
+   "problem_id": "dsa.bs.split-array-minimax",
+   "subskill_id": "bs.answer_space",
+   "title": "Split an Array to Minimise the Largest Part",
+   "task": "Split a non-negative array into exactly `m` non-empty contiguous parts so that the largest part sum is as small as possible, and return that smallest largest sum.",
+   "code": "def split_array_minimax(a, m):\n    def parts(cap):\n        n, load = 1, 0\n        for x in a:\n            if load + x > cap:\n                n, load = n + 1, 0\n            load += x\n        return n\n    lo, hi = max(a), sum(a)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        ____\n    return lo",
+   "options": [
+    "lo, hi = (lo, mid) if parts(mid) <= m else (mid + 1, hi)",
+    "lo, hi = (lo, mid) if parts(mid) < m else (mid + 1, hi)",
+    "lo, hi = (lo, mid) if parts(mid) <= m else (mid, hi)",
+    "lo, hi = (lo, mid) if parts(mid) <= m else (mid - 1, hi)"
+   ],
+   "correct_index": 0
+  },
+  {
+   "id": "gap.bt.generate-parentheses.7",
+   "problem_id": "dsa.bt.generate-parentheses",
+   "subskill_id": "bt.subsets_perms",
+   "title": "Generate Well-Formed Parentheses",
+   "task": "Return every string of `n` opening and `n` closing brackets that is well formed, in lexicographic order. Build them by recursion, adding `(` while openings remain and `)` only when it would not exceed the openings used.",
+   "code": "def parentheses_backtracking(n):\n    out = []\n    def go(t, o, c):\n        if len(t) == 2 * n:\n            out.append(t)\n            return\n        if o < n:\n            ____\n        if c < o:\n            go(t + \")\", o, c + 1)\n    go(\"\", 0, 0)\n    return out",
+   "options": [
+    "go(t + \"(\", o, c)",
+    "go(t + \"(\", o - 1, c)",
+    "go(t + \"(\", o + 1, c)",
+    "go(t - \"(\", o + 1, c)"
+   ],
+   "correct_index": 2
+  },
+  {
+   "id": "gap.bt.generate-parentheses.9",
+   "problem_id": "dsa.bt.generate-parentheses",
+   "subskill_id": "bt.subsets_perms",
+   "title": "Generate Well-Formed Parentheses",
+   "task": "Return every string of `n` opening and `n` closing brackets that is well formed, in lexicographic order. Build them by recursion, adding `(` while openings remain and `)` only when it would not exceed the openings used.",
+   "code": "def parentheses_backtracking(n):\n    out = []\n    def go(t, o, c):\n        if len(t) == 2 * n:\n            out.append(t)\n            return\n        if o < n:\n            go(t + \"(\", o + 1, c)\n        if c < o:\n            ____\n    go(\"\", 0, 0)\n    return out",
+   "options": [
+    "go(t + \")\", o, c)",
+    "go(t + \")\", o, c + 1)",
+    "go(t + \")\", o, c - 1)",
+    "go(t - \")\", o, c + 1)"
+   ],
+   "correct_index": 1
+  },
+  {
+   "id": "gap.coin-change.1",
+   "problem_id": "dsa.coin-change",
+   "subskill_id": "dp.one_d",
+   "title": "Coin Change",
+   "task": "Given coin denominations `coins` and a total `amount`, return the fewest number of coins needed to make up `amount`, or `-1` if it cannot be formed. You have an infinite supply of each coin.",
+   "code": "def coin_change(coins, amount):\n    ____\n    for v in range(1, amount + 1):\n        d[v] = min((d[v - c] + 1 for c in coins if c <= v), default=inf)\n    return -1 if d[amount] == inf else d[amount]",
+   "options": [
+    "d = [-1] + [inf] * amount",
+    "d = [0] + [inf] * amount",
+    "d = [0] - [inf] * amount",
+    "d = [0] + [inf] + amount"
+   ],
+   "correct_index": 1
+  },
+  {
+   "id": "gap.coin-change.3",
+   "problem_id": "dsa.coin-change",
+   "subskill_id": "dp.one_d",
+   "title": "Coin Change",
+   "task": "Given coin denominations `coins` and a total `amount`, return the fewest number of coins needed to make up `amount`, or `-1` if it cannot be formed. You have an infinite supply of each coin.",
+   "code": "def coin_change(coins, amount):\n    d = [0] + [inf] * amount\n    for v in range(1, amount + 1):\n        ____\n    return -1 if d[amount] == inf else d[amount]",
+   "options": [
+    "d[v] = min((d[v - c] + 1 for c in coins if c < v), default=inf)",
+    "d[v] = min((d[v - c] + 1 for c in coins if c <= v), default=inf)",
+    "d[v] = min((d[v - c] for c in coins if c <= v), default=inf)",
+    "d[v] = min((d[v - c] - 1 for c in coins if c <= v), default=inf)"
+   ],
+   "correct_index": 1
+  },
+  {
+   "id": "gap.dp.triangle-path.5",
+   "problem_id": "dsa.dp.triangle-path",
+   "subskill_id": "dp.grid_2d",
+   "title": "Minimum Path Sum Down a Triangle",
+   "task": "A triangle is given as rows, where row `r` has `r + 1` values. Starting at the top, each step moves to the value directly below or below-and-right. Return the smallest total sum of a path from the top to the bottom row.",
+   "code": "def triangle_min_path(t):\n    if not t:\n        return 0\n    row = list(t[-1])\n    for line in t[-2::-1]:\n        ____\n    return row[0]",
+   "options": [
+    "row = [x + min(row[i], row[i]) for i, x in enumerate(line)]",
+    "row = [x + min(row[i], row[i - 1]) for i, x in enumerate(line)]",
+    "row = [x + min(row[i], row[i + 1]) for i, x in enumerate(line)]",
+    "row = [x + max(row[i], row[i + 1]) for i, x in enumerate(line)]"
+   ],
+   "correct_index": 2
+  },
+  {
+   "id": "gap.found.longest-run.3",
+   "problem_id": "dsa.found.longest-run",
+   "subskill_id": "found.loops_invariants",
+   "title": "Longest Run of Equal Values",
+   "task": "Return the length of the longest run of equal, adjacent values in an array. An empty array has no runs, so its answer is 0.",
+   "code": "def longest_run(a):\n    best = cur = 0\n    for i, x in enumerate(a):\n        ____\n        best = max(best, cur)\n    return best",
+   "options": [
+    "cur = cur + 1 if i and x != a[i - 1] else 1",
+    "cur = cur if i and x == a[i - 1] else 1",
+    "cur = cur + 1 if i and x == a[i] else 1",
+    "cur = cur + 1 if i and x == a[i - 1] else 1"
+   ],
+   "correct_index": 3
+  },
+  {
+   "id": "gap.gi.min-jumps.1",
+   "problem_id": "dsa.gi.min-jumps",
+   "subskill_id": "gi.greedy_choice",
+   "title": "Fewest Jumps to the End",
+   "task": "Each element is the maximum number of steps you may jump forward from that position. Starting at index 0, return the smallest number of jumps that reaches the last index, or `-1` if the end is unreachable.",
+   "code": "def min_jumps(a):\n    ____\n    for i, x in enumerate(a):\n        for j in range(i + 1, min(len(a), i + x + 1)):\n            d[j] = min(d[j], d[i] + 1)\n    return -1 if not a or d[-1] == inf else d[-1]",
+   "options": [
+    "d = [0] + [inf] * (len(a))",
+    "d = [0] + [inf] * (len(a) + 1)",
+    "d = [0] + [inf] * (len(a) - 1)",
+    "d = [-1] + [inf] * (len(a) - 1)"
+   ],
+   "correct_index": 2
+  },
+  {
+   "id": "gap.gi.min-jumps.3",
+   "problem_id": "dsa.gi.min-jumps",
+   "subskill_id": "gi.greedy_choice",
+   "title": "Fewest Jumps to the End",
+   "task": "Each element is the maximum number of steps you may jump forward from that position. Starting at index 0, return the smallest number of jumps that reaches the last index, or `-1` if the end is unreachable.",
+   "code": "def min_jumps(a):\n    d = [0] + [inf] * (len(a) - 1)\n    for i, x in enumerate(a):\n        ____\n            d[j] = min(d[j], d[i] + 1)\n    return -1 if not a or d[-1] == inf else d[-1]",
+   "options": [
+    "for j in range(i + 1, min(len(a), i + x)):",
+    "for j in range(i - 1, min(len(a), i + x + 1)):",
+    "for j in range(i + 1, min(len(a), i + x + 1)):",
+    "for j in range(i + 1, min(len(a), i + x - 1)):"
+   ],
+   "correct_index": 2
+  },
+  {
+   "id": "gap.gi.min-jumps.4",
+   "problem_id": "dsa.gi.min-jumps",
+   "subskill_id": "gi.greedy_choice",
+   "title": "Fewest Jumps to the End",
+   "task": "Each element is the maximum number of steps you may jump forward from that position. Starting at index 0, return the smallest number of jumps that reaches the last index, or `-1` if the end is unreachable.",
+   "code": "def min_jumps(a):\n    d = [0] + [inf] * (len(a) - 1)\n    for i, x in enumerate(a):\n        for j in range(i + 1, min(len(a), i + x + 1)):\n            ____\n    return -1 if not a or d[-1] == inf else d[-1]",
+   "options": [
+    "d[j] = min(d[j], d[i])",
+    "d[j] = min(d[j], d[i] + 1)",
+    "d[j] = min(d[j], d[i] - 1)",
+    "d[j] = max(d[j], d[i] + 1)"
+   ],
+   "correct_index": 1
+  },
+  {
+   "id": "gap.gr.dag-path-count.3",
+   "problem_id": "dsa.gr.dag-path-count",
+   "subskill_id": "gr.topo_sort",
+   "title": "Count Paths from the Source in a DAG",
+   "task": "A DAG has `n` vertices numbered `0..n-1` and directed edges with no duplicates. Return an array where entry `i` is the number of distinct paths from vertex 0 to vertex `i`. Vertex 0 counts itself once, and a vertex reachable by no path gets 0.",
+   "code": "def dag_path_count(n, edges):\n    @cache\n    def ways(v):\n        ____\n    return [ways(v) for v in range(n)]",
+   "options": [
+    "return 1 if v != 0 else sum(ways(u) for u, w in edges if w == v)",
+    "return 1 if v == 0 else sum(ways(u) for u, w in edges if w != v)",
+    "return 1 if v == 1 else sum(ways(u) for u, w in edges if w == v)",
+    "return 1 if v == 0 else sum(ways(u) for u, w in edges if w == v)"
+   ],
+   "correct_index": 3
+  },
+  {
+   "id": "gap.gr.shortest-cycle.16",
+   "problem_id": "dsa.gr.shortest-cycle",
+   "subskill_id": "gr.cycle_bipartite",
+   "title": "Length of the Shortest Cycle",
+   "task": "Given `n` vertices numbered `0..n-1` and an undirected edge list with no self-loops and no repeated edges, return the number of edges in the shortest cycle, or `-1` if the graph is a forest.",
+   "code": "def girth(n, edges):\n    best = inf\n    for k, (a, b) in enumerate(edges):\n        adj = defaultdict(list)\n        for j, (u, v) in enumerate(edges):\n            if j != k:\n                adj[u].append(v)\n                adj[v].append(u)\n        dist, q = {a: 0}, deque([a])\n        while q:\n            u = q.popleft()\n            for v in adj[u]:\n                if v not in dist:\n                    dist[v] = dist[u] + 1\n                    q.append(v)\n        if b in dist:\n            ____\n    return -1 if best == inf else best",
+   "options": [
+    "best = min(best, dist[b])",
+    "best = min(best, dist[b] - 1)",
+    "best = min(best, dist[b] + 1)",
+    "best = max(best, dist[b] + 1)"
+   ],
+   "correct_index": 2
+  },
+  {
+   "id": "gap.hp.capital-selection.4",
+   "problem_id": "dsa.hp.capital-selection",
+   "subskill_id": "hp.two_heaps",
+   "title": "Best Projects to Fund With Growing Capital",
+   "task": "You may start at most `k` projects and begin with capital `w`. Project `i` needs `capital[i]` to start and adds `profits[i]` to your capital, which you can then spend on further projects. Each project can be started at most once. Return the largest capital you can reach.",
+   "code": "def max_capital(k, w, profits, capital):\n    todo = sorted(zip(capital, profits))\n    heap, i = [], 0\n    for _i in range(k):\n        ____\n            heappush(heap, -todo[i][1])\n            i += 1\n        if not heap:\n            break\n        w -= heappop(heap)\n    return w",
+   "options": [
+    "while i <= len(todo) and todo[i][0] <= w:",
+    "while i < len(todo) and todo[i][0] < w:",
+    "while i < len(todo) and todo[i][0] <= w:",
+    "while i < len(todo) or todo[i][0] <= w:"
+   ],
+   "correct_index": 2
+  },
+  {
+   "id": "gap.hp.smallest-range-k-lists.7",
+   "problem_id": "dsa.hp.smallest-range-k-lists",
+   "subskill_id": "hp.k_way_merge",
+   "title": "Smallest Range Covering k Lists",
+   "task": "Given `k` lists sorted ascending, return the smallest range `[lo, hi]` that contains at least one number from every list. If two ranges have the same width, return the one with the smaller `lo`. Return `[]` if any list is empty.",
+   "code": "def smallest_range(lists):\n    items = sorted((x, i) for i, l in enumerate(lists) for x in l)\n    have, lo, best = Counter(), 0, None\n    for x, i in items:\n        have[i] += 1\n        while len(have) == len(lists):\n            y, j = items[lo]\n            ____\n                best = [y, x]\n            have[j] -= 1\n            if not have[j]:\n                del have[j]\n            lo += 1\n    return best",
+   "options": [
+    "if best is None or x - y <= best[1] - best[0]:",
+    "if best is None and x - y < best[1] - best[0]:",
+    "if best is None or x - y < best[1] - best[-1]:",
+    "if best is None or x - y < best[1] - best[0]:"
+   ],
+   "correct_index": 3
+  },
+  {
+   "id": "gap.ll.reorder-interleave.6",
+   "problem_id": "dsa.ll.reorder-interleave",
+   "subskill_id": "ll.cycle_merge",
+   "title": "Reorder a List by Interleaving Both Halves",
+   "task": "Given the values of a list, reorder it so the first node is followed by the last, then the second, then the second to last, and so on. With an odd number of nodes the middle node ends up last. Return the reordered values.",
+   "code": "def reorder_list(v):\n    out, i, j = [], 0, len(v) - 1\n    while i <= j:\n        out.append(v[i])\n        if i != j:\n            out.append(v[j])\n        ____\n    return out",
+   "options": [
+    "i, j = i + 1, j - 1",
+    "i, j = i, j - 1",
+    "i, j = i + 1, j",
+    "i, j = i - 1, j - 1"
+   ],
+   "correct_index": 0
+  },
+  {
+   "id": "gap.longest-consecutive-sequence.3",
+   "problem_id": "dsa.longest-consecutive-sequence",
+   "subskill_id": "ah.grouping_encoding",
+   "title": "Longest Consecutive Sequence",
+   "task": "Given an unsorted array of integers `nums`, return the length of the longest consecutive elements sequence. You must write an algorithm that runs in $O(n)$ time.",
+   "code": "def longest_consecutive(nums):\n    have, best = set(nums), 0\n    for x in have:\n        ____\n            y = x\n            while y in have:\n                y += 1\n            best = max(best, y - x)\n    return best",
+   "options": [
+    "if x - 1 not in have:",
+    "if x not in have:",
+    "if x + 1 not in have:",
+    "if x - 1 in have:"
+   ],
+   "correct_index": 0
+  },
+  {
+   "id": "gap.longest-substring-without-repeating-characters.3",
+   "problem_id": "dsa.longest-substring-without-repeating-characters",
+   "subskill_id": "sw.variable_longest",
+   "title": "Longest Substring Without Repeating Characters",
+   "task": "Given a string `s`, find the length of the longest substring without repeating characters.",
+   "code": "def length_of_longest_substring(t):\n    last, start, best = {}, 0, 0\n    for i, c in enumerate(t):\n        ____\n        last[c] = i\n        best = max(best, i - start + 1)\n    return best",
+   "options": [
+    "start = max(start, last.get(c, -1))",
+    "start = max(start, last.get(c, -1) - 1)",
+    "start = max(start, last.get(c, -1) + 1)",
+    "start = min(start, last.get(c, -1) + 1)"
+   ],
+   "correct_index": 2
+  },
+  {
+   "id": "gap.longest-substring-without-repeating-characters.5",
+   "problem_id": "dsa.longest-substring-without-repeating-characters",
+   "subskill_id": "sw.variable_longest",
+   "title": "Longest Substring Without Repeating Characters",
+   "task": "Given a string `s`, find the length of the longest substring without repeating characters.",
+   "code": "def length_of_longest_substring(t):\n    last, start, best = {}, 0, 0\n    for i, c in enumerate(t):\n        start = max(start, last.get(c, -1) + 1)\n        last[c] = i\n        ____\n    return best",
+   "options": [
+    "best = max(best, i - start)",
+    "best = max(best, i - start - 1)",
+    "best = min(best, i - start + 1)",
+    "best = max(best, i - start + 1)"
+   ],
+   "correct_index": 3
+  },
+  {
+   "id": "gap.minimum-path-sum.5",
+   "problem_id": "dsa.minimum-path-sum",
+   "subskill_id": "dp.grid_2d",
+   "title": "Minimum Path Sum",
+   "task": "Given an `m x n` grid filled with non-negative integers, find a path from top-left to bottom-right moving only **down** or **right** that minimizes the sum of numbers along its path.",
+   "code": "def min_path_sum(g):\n    row = [inf] * len(g[0])\n    row[0] = 0\n    for line in g:\n        for j, x in enumerate(line):\n            ____\n    return row[-1]",
+   "options": [
+    "row[j] = x + min(row[j], row[j] if j else inf)",
+    "row[j] = x + min(row[j], row[j + 1] if j else inf)",
+    "row[j] = x + min(row[j], row[j - 1] if j else inf)",
+    "row[j] = x + max(row[j], row[j - 1] if j else inf)"
+   ],
+   "correct_index": 2
+  },
+  {
+   "id": "gap.minimum-window-substring.7",
+   "problem_id": "dsa.minimum-window-substring",
+   "subskill_id": "sw.variable_shortest_cover",
+   "title": "Minimum Window Substring",
+   "task": "Given two strings `s` and `t`, return the minimum window substring of `s` such that every character in `t` (including duplicates) is included in the window, or `\"\"` if no such window exists.",
+   "code": "def min_window(t, need):\n    want, best = Counter(need), \"\"\n    for i in range(len(t)):\n        have = Counter()\n        for j in range(i, len(t)):\n            have[t[j]] += 1\n            if not want - have:\n                ____\n                    best = t[i:j + 1]\n                break\n    return best",
+   "options": [
+    "if not best or j - i - 1 < len(best):",
+    "if not best or j - i + 1 < len(best):",
+    "if not best and j - i + 1 < len(best):",
+    "if not best or j + i + 1 < len(best):"
+   ],
+   "correct_index": 1
+  },
+  {
+   "id": "gap.partition-equal-subset-sum.4",
+   "problem_id": "dsa.partition-equal-subset-sum",
+   "subskill_id": "dp.knapsack",
+   "title": "Partition Equal Subset Sum",
+   "task": "Given an integer array `nums`, return `True` if you can partition the array into two subsets such that the sum of elements in both subsets is equal, and `False` otherwise.",
+   "code": "def can_partition(a):\n    total, sums = sum(a), {0}\n    for x in a:\n        sums |= {y + x for y in sums}\n    ____",
+   "options": [
+    "return total % 2 == 0 and total // 2 in sums",
+    "return total % 2 != 0 and total // 2 in sums",
+    "return total % 2 == 0 or total // 2 in sums",
+    "return total % 2 == 1 and total // 2 in sums"
+   ],
+   "correct_index": 0
+  },
+  {
+   "id": "gap.sliding-window-median.3",
+   "problem_id": "dsa.sliding-window-median",
+   "subskill_id": "hp.two_heaps",
+   "title": "Sliding Window Median",
+   "task": "Given an integer array `nums` and a window size `k`, slide a window of size `k` from left to right and return the median of each window as a float array.",
+   "code": "def median_sliding_window(a, k):\n    def med(w):\n        w = sorted(w)\n        ____\n    return [med(a[i:i + k]) for i in range(len(a) - k + 1)]",
+   "options": [
+    "return (w[(k) // 2] + w[k // 2]) / 2",
+    "return (w[(k + 1) // 2] + w[k // 2]) / 2",
+    "return (w[(k - 1) // 2] + w[k // 2]) / 2",
+    "return (w[(k - 1) // 2] - w[k // 2]) / 2"
+   ],
+   "correct_index": 2
+  },
+  {
+   "id": "gap.sliding-window-median.4",
+   "problem_id": "dsa.sliding-window-median",
+   "subskill_id": "hp.two_heaps",
+   "title": "Sliding Window Median",
+   "task": "Given an integer array `nums` and a window size `k`, slide a window of size `k` from left to right and return the median of each window as a float array.",
+   "code": "def median_sliding_window(a, k):\n    def med(w):\n        w = sorted(w)\n        return (w[(k - 1) // 2] + w[k // 2]) / 2\n    ____",
+   "options": [
+    "return [med(a[i:i + k]) for i in range(len(a) - k)]",
+    "return [med(a[i:i + k]) for i in range(len(a) - k + 1)]",
+    "return [med(a[i:i + k]) for i in range(len(a) - k - 1)]",
+    "return [med(a[i:i - k]) for i in range(len(a) - k + 1)]"
+   ],
+   "correct_index": 1
+  },
+  {
+   "id": "gap.st.remove-adjacent.3",
+   "problem_id": "dsa.st.remove-adjacent",
+   "subskill_id": "st.matching_simulation",
+   "title": "Remove Adjacent Duplicates",
+   "task": "Repeatedly remove pairs of adjacent equal characters until no such pair remains, and return the result. Removal can create new adjacent pairs, which must also be removed.",
+   "code": "def remove_duplicates(t):\n    st = []\n    for c in t:\n        ____\n            st.pop()\n        else:\n            st.append(c)\n    return \"\".join(st)",
+   "options": [
+    "if st and st[-1] != c:",
+    "if st and st[-1] == c:",
+    "if st or st[-1] == c:",
+    "if st and st[0] == c:"
+   ],
+   "correct_index": 1
+  },
+  {
+   "id": "gap.staff.bipartite-vertex-cover.4",
+   "problem_id": "dsa.staff.bipartite-vertex-cover",
+   "subskill_id": "staff.network_flow_dinic",
+   "title": "Minimum Vertex Cover of a Bipartite Graph",
+   "task": "A bipartite graph has `n_left` vertices numbered `0..n_left-1` on the left and `n_right` on the right, with edges given as `[u, v]`. Return the size of the smallest set of vertices that touches every edge. By Koenig's theorem this equals the size of a maximum matching, so an augmenting-path matching gives the answer without building a flow network.",
+   "code": "def bipartite_vertex_cover(left, right, edges):\n    match = {}\n    def augment(u, seen):\n        for a, v in edges:\n            ____\n                seen.add(v)\n                if v not in match or augment(match[v], seen):\n                    match[v] = u\n                    return True\n        return False\n    return sum(augment(u, set()) for u in range(left))",
+   "options": [
+    "if a != u and v not in seen:",
+    "if a == u and v not in seen:",
+    "if a == u or v not in seen:",
+    "if a == u and v in seen:"
+   ],
+   "correct_index": 1
+  },
+  {
+   "id": "gap.staff.z-array.3",
+   "problem_id": "dsa.staff.z-array",
+   "subskill_id": "staff.suffix_automaton_kmp",
+   "title": "Z-Array of a String",
+   "task": "For a string of length `n`, return its Z-array: `z[i]` is the length of the longest substring starting at `i` that is also a prefix of the string, and `z[0]` is `n` by convention. The linear-time method keeps a window `[l, r)` of the furthest match and copies from the mirror index `i - l` while `i < r`.",
+   "code": "def z_array(t):\n    def lcp(i):\n        n = 0\n        ____\n            n += 1\n        return n\n    return [lcp(i) for i in range(len(t))]",
+   "options": [
+    "while i + n <= len(t) and t[n] == t[i + n]:",
+    "while i + n < len(t) and t[n] != t[i + n]:",
+    "while i + n < len(t) or t[n] == t[i + n]:",
+    "while i + n < len(t) and t[n] == t[i + n]:"
+   ],
+   "correct_index": 3
+  },
+  {
+   "id": "gap.tb.trie-common-prefix.5",
+   "problem_id": "dsa.tb.trie-common-prefix",
+   "subskill_id": "tb.trie",
+   "title": "Longest Common Prefix via a Trie",
+   "task": "Return the longest string that is a prefix of every word. Return the empty string when the words share no first character. Walking a trie from the root while exactly one child remains and no word ends at the node gives the answer in one pass.",
+   "code": "def longest_common_prefix(words):\n    if not words:\n        return \"\"\n    a, b = min(words), max(words)\n    n = 0\n    ____\n        n += 1\n    return a[:n]",
+   "options": [
+    "while n < min(len(a), len(b)) and a[n] == b[n]:",
+    "while n <= min(len(a), len(b)) and a[n] == b[n]:",
+    "while n < min(len(a), len(b)) and a[n] != b[n]:",
+    "while n < max(len(a), len(b)) and a[n] == b[n]:"
+   ],
+   "correct_index": 0
+  },
+  {
+   "id": "gap.tp.two-sum-sorted.1",
+   "problem_id": "dsa.tp.two-sum-sorted",
+   "subskill_id": "tp.converging",
+   "title": "Two Sum on Sorted Input",
+   "task": "Given a 1-based-sorted array of integers (ascending) and a target, return the 0-based indices `[i, j]` of two values that sum to the target, with `i < j`. Exactly one pair exists. The solution must use O(1) extra space, so a hash map is not allowed.",
+   "code": "def two_sum_sorted(a, t):\n    ____\n    while i < j:\n        if a[i] + a[j] == t:\n            return [i, j]\n        i, j = (i + 1, j) if a[i] + a[j] < t else (i, j - 1)\n    return []",
+   "options": [
+    "i, j = 0, len(a)",
+    "i, j = 0, len(a) - 1",
+    "i, j = 0, len(a) + 1",
+    "i, j = 1, len(a) - 1"
+   ],
+   "correct_index": 1
+  },
+  {
+   "id": "gap.tp.two-sum-sorted.5",
+   "problem_id": "dsa.tp.two-sum-sorted",
+   "subskill_id": "tp.converging",
+   "title": "Two Sum on Sorted Input",
+   "task": "Given a 1-based-sorted array of integers (ascending) and a target, return the 0-based indices `[i, j]` of two values that sum to the target, with `i < j`. Exactly one pair exists. The solution must use O(1) extra space, so a hash map is not allowed.",
+   "code": "def two_sum_sorted(a, t):\n    i, j = 0, len(a) - 1\n    while i < j:\n        if a[i] + a[j] == t:\n            return [i, j]\n        ____\n    return []",
+   "options": [
+    "i, j = (i + 1, j) if a[i] + a[j] < t else (i, j - 1)",
+    "i, j = (i, j) if a[i] + a[j] < t else (i, j - 1)",
+    "i, j = (i + 1, j) if a[i] + a[j] < t else (i, j)",
+    "i, j = (i - 1, j) if a[i] + a[j] < t else (i, j - 1)"
+   ],
+   "correct_index": 0
+  },
+  {
+   "id": "gap.valid-parentheses.4",
+   "problem_id": "dsa.valid-parentheses",
+   "subskill_id": "st.matching_simulation",
+   "title": "Valid Parentheses",
+   "task": "Given a string `s` containing only `'('`, `')'`, `'{'`, `'}'`, `'['`, and `']'`, return `True` if all brackets close in the correct LIFO order.",
+   "code": "def is_valid(t):\n    st, pair = [], {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    for c in t:\n        if c in pair:\n            ____\n                return False\n        else:\n            st.append(c)\n    return not st",
+   "options": [
+    "if not st or st.pop() != pair[c]:",
+    "if not st or st.pop() == pair[c]:",
+    "if not st and st.pop() != pair[c]:",
+    "if not st or st.pop(0) != pair[c]:"
+   ],
+   "correct_index": 0
+  }
+ ]
+}

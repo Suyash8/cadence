@@ -4,3 +4,4 @@ coverage
 dist
 package-lock.json
 cadence-git.sh
+content/packs/code-gaps.json

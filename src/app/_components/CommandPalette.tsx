@@ -50,6 +50,15 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const entries = useMemo<CommandEntry[]>(() => {
     const navEntries: CommandEntry[] = [
       {
+        id: "nav-learn",
+        group: "Navigation",
+        label: "Learn: path and lessons",
+        meta: "Home",
+        chord: ["G", "L"],
+        icon: Target,
+        onSelect: () => router.push("/learn"),
+      },
+      {
         id: "nav-today",
         group: "Navigation",
         label: "Today's queue",

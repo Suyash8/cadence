@@ -339,7 +339,11 @@ export interface NodeAccess {
  * log and the planner. A node without an explicit tier takes its prerequisite depth.
  */
 export function resolveNodeAccess(
-  nodes: ReadonlyArray<{ id: string; tier?: number; prerequisites?: readonly string[] }>,
+  nodes: ReadonlyArray<{
+    id: string;
+    tier?: number | undefined;
+    prerequisites?: readonly string[];
+  }>,
   planTier: PlanTier,
 ): Map<string, NodeAccess> {
   const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -375,7 +379,13 @@ export function resolveNodeAccess(
 }
 
 export function allowedSubskillsForTier(
-  dag: { nodes: ReadonlyArray<{ id: string; tier?: number; prerequisites?: readonly string[] }> },
+  dag: {
+    nodes: ReadonlyArray<{
+      id: string;
+      tier?: number | undefined;
+      prerequisites?: readonly string[];
+    }>;
+  },
   planTier: PlanTier,
 ): Set<string> {
   const allowed = new Set<string>();

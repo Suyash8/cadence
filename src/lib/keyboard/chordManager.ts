@@ -4,6 +4,7 @@
 export const CHORD_WINDOW_MS = 800;
 
 export const NAV_CHORD_MAP: Record<string, string> = {
+  l: "/learn",
   t: "/today",
   r: "/roadmap",
   p: "/practice",

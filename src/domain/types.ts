@@ -43,6 +43,7 @@ export interface FsrsCardState {
 export interface SkillDagNode {
   /** Position in the curriculum, when the pack states one. */
   slotIndex?: number | undefined;
+  tier?: number | undefined;
   id: string;
   name: string;
   domain: Domain;

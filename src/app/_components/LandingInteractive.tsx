@@ -425,7 +425,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                   <div className="mt-0.5 font-mono-tabular text-micro text-ink-muted">/ mo</div>
                   <div className="mt-3">
                     <Button asChild variant="secondary" size="sm" full>
-                      <Link href={hasSession ? "/today" : "/signup"}>
+                      <Link href={hasSession ? "/learn" : "/signup"}>
                         {hasSession ? "Open workspace" : "Start free"}
                         <ArrowRight size={14} />
                       </Link>
@@ -511,7 +511,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
               price: currency === "INR" ? "₹0" : "$0",
               suffix: "/ mo",
               features: PLAN_CATALOG.starter.highlights,
-              href: hasSession ? "/today" : "/signup",
+              href: hasSession ? "/learn" : "/signup",
               cta: hasSession ? "Open workspace" : "Start free",
               primary: false,
             },

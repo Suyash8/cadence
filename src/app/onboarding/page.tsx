@@ -380,7 +380,7 @@ export default function OnboardingPage() {
         setBusy(false);
         return;
       }
-      router.replace("/today");
+      router.replace("/learn");
       router.refresh();
     } catch {
       setError("Lost connection while building your queue. Try again.");

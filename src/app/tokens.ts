@@ -5,9 +5,7 @@
 // system actually draws: text on ground, text on card, and the label on an
 // action fill. Keep the two files in step; the hexes are the same ones.
 //
-// Dark is the product's default theme. Its palette is warm: a brown-black
-// ground rather than the neutral grey it replaced, carrying the same green as
-// light so the product keeps its identity after dark.
+// Dark is the product's default theme: a midnight blue with a bright green action.
 
 export interface ThemeTokens {
   canvas: string;
@@ -48,21 +46,21 @@ export const LIGHT_TOKENS: ThemeTokens = {
 };
 
 export const DARK_TOKENS: ThemeTokens = {
-  canvas: "#1E1813",
-  surface: "#282119",
-  elevated: "#282119",
-  ink: "#F7F2E8",
-  secondary: "#DED7C9",
-  muted: "#B5AC9C",
-  border: "#433A2F",
-  accentText: "#22C55E",
-  brandFill: "#22C55E",
-  onAction: "#1A1410",
-  confirmed: "#22C55E",
-  provisional: "#FBBF24",
-  weak: "#F87171",
-  info: "#38BDF8",
-  focus: "#38BDF8",
+  canvas: "#0E1124",
+  surface: "#181C36",
+  elevated: "#181C36",
+  ink: "#F4F5FF",
+  secondary: "#D3D6F2",
+  muted: "#A2A8D0",
+  border: "#2D335A",
+  accentText: "#4BE894",
+  brandFill: "#3DDC84",
+  onAction: "#07210F",
+  confirmed: "#4BE894",
+  provisional: "#FFC53D",
+  weak: "#FF8791",
+  info: "#6FD0FF",
+  focus: "#5CC8FF",
 };
 
 function srgbToLinear(channel8Bit: number): number {
