@@ -366,7 +366,7 @@ export function SqlDrillRunner({
           <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
             <div className="flex items-center gap-2">
               <span className="font-mono text-[12px] font-semibold text-[var(--text-ink)]">
-                PostgreSQL 16 (PGlite)
+                PostgreSQL (PGlite WASM)
               </span>
               <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
                 {drill.order_sensitive ? "Order-sensitive" : "Order-independent"}

@@ -198,7 +198,7 @@ function PracticeHubInner() {
           {
             id: "sql" as const,
             title: "Standalone SQL Lab",
-            desc: "Jump directly into 36 local PGlite PostgreSQL 16 drills.",
+            desc: "Jump directly into 36 local PostgreSQL (PGlite WASM) drills.",
             icon: Database,
           },
         ].map((card) => {
@@ -506,7 +506,7 @@ function PracticeHubInner() {
               ))}
             </select>
             <span className="font-mono text-[11.5px] text-[var(--text-muted)]">
-              {catalog.sqlDrills.length} PostgreSQL 16 drills loaded locally
+              {catalog.sqlDrills.length} PostgreSQL (PGlite) drills loaded locally
             </span>
           </div>
 

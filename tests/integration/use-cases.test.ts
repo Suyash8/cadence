@@ -417,7 +417,7 @@ describe("Application use cases & end-to-end replay parity", () => {
         expect(importedSkill?.verification_state).toBe("UNVERIFIED");
         expect(importedSkill?.elo).toBe(1200);
         // Global catalog remains untouched
-        expect(catalog.dag.nodes).toHaveLength(72);
+        expect(catalog.dag.nodes).toHaveLength(120);
 
         // 8. RunSimulationQuery caches per state_version
         const simQuery = new RunSimulationQuery(uow, catalog);

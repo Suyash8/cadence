@@ -225,7 +225,7 @@ export function LandingInteractivePreview() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-secondary)]">
                 <Database size={14} className="text-[var(--brand-text)]" />
-                <span>Department Top Three Salaries · PostgreSQL 16</span>
+                <span>Department Top Three Salaries · PostgreSQL (PGlite)</span>
               </div>
               <button
                 type="button"
@@ -333,7 +333,7 @@ export function LandingInteractivePreview() {
 const STARTER_FEATURES = [
   "Tier-0 foundations (18 nodes) + 10 preview Tier-1 nodes",
   "Adaptive daily queue powered by FSRS-6 spaced repetition (3 drills/day)",
-  "In-browser Python WASM & PostgreSQL 16 PGlite sandbox (15 runs/day)",
+  "In-browser Python WASM & PostgreSQL (PGlite WASM) sandbox (15 runs/day)",
   "2 generic study prompts/month with zero credit card required",
 ] as const;
 
@@ -564,7 +564,7 @@ export function LandingEditorialShowcase() {
       id: "sql-sandbox",
       kicker: "02 · IN-BROWSER POSTGRESQL 16",
       title: "In-Browser PGlite Execution with Deterministic Cell Diff",
-      body: "No remote container spin-up and no blunt Wrong Answer banners. Run real PostgreSQL 16 queries inside WebAssembly, inspect PK/FK table schemas, and see exact strikethrough cell diffs with plain-English trap diagnoses.",
+      body: "No remote container spin-up and no blunt Wrong Answer banners. Run real PostgreSQL (PGlite WASM) queries inside WebAssembly, inspect PK/FK table schemas, and see exact strikethrough cell diffs with plain-English trap diagnoses.",
       spec: ["In-Browser PostgreSQL Execution", "Inline Red → Emerald Cell Diff", "5s Runaway Recursive CTE Guard"],
       codeTitle: "Deterministic Trap Detector",
       codeLines: [

@@ -749,7 +749,7 @@ export default function BridgePage() {
                 PGlite Live SQL Dry-Run: {pgliteStatus.passed} / {pgliteStatus.checked} drills
                 verified
               </span>
-              <span className="font-mono text-[11px]">PostgreSQL 16</span>
+              <span className="font-mono text-[11px]">PostgreSQL (PGlite)</span>
             </div>
           )}
 
