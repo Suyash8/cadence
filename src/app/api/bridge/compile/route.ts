@@ -1,5 +1,11 @@
+import { NextResponse } from "next/server";
 import { z } from "zod";
+import { compileChoppedFreePrompt } from "@/domain/engine/chopped-free-prompt";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
+import {
+  getUserEntitlement,
+  tryConsumeAiQuota,
+} from "@/infrastructure/billing/entitlement-service";
 import {
   authedJsonResponse,
   enforceApiRateLimit,
@@ -38,6 +44,41 @@ export async function POST(req: Request): Promise<Response> {
 
   const parsed = await parseJsonBody(req, CompileBridgeBodySchema);
   if (!parsed.ok) return parsed.response;
+
+  // BUG-06: Gate legacy /api/bridge/compile so Starter users cannot extract proprietary system prompts
+  const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
+  if (entitlement.tier === "starter") {
+    const quota = await tryConsumeAiQuota(
+      ctx.db.orm,
+      auth.session.userId,
+      "chopped",
+      entitlement.choppedPromptsLimit,
+    );
+    if (!quota.allowed) {
+      return NextResponse.json(
+        {
+          code: "ENTITLEMENT_REQUIRED",
+          requiredTier: "pro",
+          message:
+            "You have used your 2 monthly Starter study prompts. Upgrade to Pro for full AI Bridge & 40 Direct AI generations/month.",
+          upgradeUrl: "/pricing",
+        },
+        { status: 402 },
+      );
+    }
+    const prompt = compileChoppedFreePrompt({
+      topicName: parsed.data.topicQuery ?? parsed.data.scope ?? "Core DSA",
+      targetLanguage: "python",
+      difficultyLabel: "medium",
+    });
+    return authedJsonResponse(auth, {
+      request: { prompt_id: `chopped_${Date.now()}` },
+      promptId: `chopped_${Date.now()}`,
+      mode: "chopped_free",
+      prompt,
+      remainingThisMonth: Math.max(0, entitlement.choppedPromptsLimit - quota.usedAfter),
+    });
+  }
 
   try {
     const b = parsed.data;
