@@ -38,7 +38,7 @@ interface Particle {
 /** The reference palettes, expressed as the tokens that carry the same meaning. */
 const KIND_TOKENS: Record<Exclude<ConfettiKind, "success">, readonly string[]> = {
   pass: ["--action", "--reward", "--action-deep"],
-  streak: ["--reward", "--ink", "--line"],
+  streak: ["--reward", "--ink", "--confetti-streak-third"],
   "level-up": ["--action", "--info", "--reward"],
 };
 
@@ -136,26 +136,31 @@ export interface ConfettiProps {
   onDone?: () => void;
 }
 
+const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function getReducedMotion() {
+  return window.matchMedia(MOTION_QUERY).matches;
+}
+
+function subscribeMotion(onChange: () => void) {
+  const query = window.matchMedia(MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
 export function Confetti({ kind = "pass", anchorRef, originRef, className, onDone }: ConfettiProps) {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-  const [reducedMotion, setReducedMotion] = React.useState(false);
+  const [done, setDone] = React.useState(false);
+  const reducedMotion = React.useSyncExternalStore(subscribeMotion, getReducedMotion, () => true);
 
   React.useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(query.matches);
-    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
-    query.addEventListener("change", onChange);
-    return () => query.removeEventListener("change", onChange);
-  }, []);
-
-  React.useEffect(() => {
-    if (reducedMotion) {
-      onDone?.();
-      return;
-    }
+    if (reducedMotion || done) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    if (!canvas || !ctx) {
+      const frame = window.requestAnimationFrame(() => { setDone(true); onDone?.(); });
+      return () => window.cancelAnimationFrame(frame);
+    }
 
     const isPass = kind === "pass" || kind === "success";
     const burst = isPass ? BURSTS.pass : BURSTS.other;
@@ -167,8 +172,8 @@ export function Confetti({ kind = "pass", anchorRef, originRef, className, onDon
     const anchor = anchorRef?.current;
     const origin = originRef?.current ?? anchor;
     if (!anchor || !origin || colours.length === 0) {
-      onDone?.();
-      return;
+      const frame = window.requestAnimationFrame(() => { setDone(true); onDone?.(); });
+      return () => window.cancelAnimationFrame(frame);
     }
 
     const dpr = window.devicePixelRatio || 1;
@@ -227,15 +232,16 @@ export function Confetti({ kind = "pass", anchorRef, originRef, className, onDon
         raf = window.requestAnimationFrame(frame);
       } else {
         ctx.clearRect(0, 0, width, height);
+        setDone(true);
         onDone?.();
       }
     };
 
     raf = window.requestAnimationFrame(frame);
     return () => window.cancelAnimationFrame(raf);
-  }, [anchorRef, kind, onDone, originRef, reducedMotion]);
+  }, [anchorRef, done, kind, onDone, originRef, reducedMotion]);
 
-  if (reducedMotion) return null;
+  if (reducedMotion || done) return null;
 
   return <canvas ref={canvasRef} aria-hidden="true" className={cn("cd-confetti", className)} />;
 }

@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UpgradeModal } from "@/components/billing/UpgradeModal";
+import { DrillPassCard } from "@/components/studio/DrillPassCard";
 import { CoreCsScenarioPanel } from "@/components/studio/CoreCsScenarioPanel";
 import { FsrsBar } from "@/components/studio/FsrsBar";
 import { HintLadder, type HintItem } from "@/components/studio/HintLadder";
@@ -162,6 +163,7 @@ function TodayStudioInner() {
       latencyMs: number;
       judgeResult: WasmJudgeResponse | null;
       isSubmitRun: boolean;
+      verifiedPass?: { passedCases: number; totalCases: number; runtimeMs: number };
     }
   >({
     ...deriveConsoleState({
@@ -851,6 +853,7 @@ function TodayStudioInner() {
           latencyMs: runtimeMs,
           judgeResult: null,
           isSubmitRun: true,
+          verifiedPass: { passedCases, totalCases, runtimeMs },
         });
       } else {
         setConsecutiveMisses((c) => c + 1);
@@ -1904,7 +1907,7 @@ function TodayStudioInner() {
               >
                 <div className="flex h-9 items-center justify-between px-3 border-b border-line">
                   <span className="type-micro text-ink-muted">Test output</span>
-                  {runOutput.status !== "idle" && runOutput.badgeLabel && (
+                  {runOutput.status !== "idle" && runOutput.badgeLabel && !runOutput.verifiedPass && (
                     <Badge
                       variant={
                         runOutput.status === "passed"
@@ -1926,10 +1929,17 @@ function TodayStudioInner() {
                   aria-live="polite"
                   className="px-4 py-3 font-mono text-caption text-ink-soft space-y-2.5 max-h-65 overflow-y-auto"
                 >
-                  <div>
-                    {runOutput.message ||
-                      "⌘↵ runs the public tests. ⌘⇧↵ runs the hidden ones."}
-                  </div>
+                  {runOutput.verifiedPass ? (
+                    <DrillPassCard
+                      title={activeCatalogItem?.title ?? "Drill"}
+                      {...runOutput.verifiedPass}
+                    />
+                  ) : (
+                    <div>
+                      {runOutput.message ||
+                        "⌘↵ runs the public tests. ⌘⇧↵ runs the hidden ones."}
+                    </div>
+                  )}
                   {runOutput.judgeResult && runOutput.judgeResult.cases.length > 0 && (
                     <div className="space-y-2">
                       <div className="flex flex-wrap gap-1.5">
