@@ -9710,6 +9710,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.count-distinct",
+      "platform": "cadence",
+      "slug": "count-distinct",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.hash_basics",
+      "title": "Count Distinct Values",
+      "subskills": ["found.hash_basics"],
+      "archetype": "hash_set_size",
+      "difficulty_elo": 1000,
+      "par_minutes": 10,
+      "tags": ["hash_set", "counting"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Return how many distinct values appear in an array.\n\n### Examples\n- **Input:** `[1,2,2,3,3,3]` -> **Output:** `3`\n- **Input:** `[]` -> **Output:** `0`\n- **Input:** `[5,5,5]` -> **Output:** `1`\n\n### Constraints\n- `0 <= nums.length <= 10^5`\n- `-10^9 <= nums[i] <= 10^9`\n- Expected O(n) time with a hash set; sorting first is O(n log n) and unnecessary.\n\n### Edge cases to handle\n- An empty array has no distinct values.\n- All values equal gives 1, not 0.\n- Negative values and zero are distinct values like any other.\n- The answer is the count of values, not of occurrences.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef count_distinct(nums: List[int]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int countDistinct(std::vector<int> nums) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int countDistinct(int[] nums) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc countDistinct(nums []int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "count_distinct",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 2, 3, 3, 3]],
+          "input": "[1,2,2,3,3,3]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[]],
+          "input": "[]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[5, 5, 5]],
+          "input": "[5,5,5]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[0, -1, 0, -1]],
+          "input": "[0,-1,0,-1]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, 3, 4]],
+          "input": "[1,2,3,4]",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[-1000000000, 1000000000]],
+          "input": "[-1000000000,1000000000]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[7]],
+          "input": "[7]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[2, 1, 2, 1, 2]],
+          "input": "[2,1,2,1,2]",
+          "expected": 2,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.reverse-words",
+      "platform": "cadence",
+      "slug": "reverse-words",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.strings_utf8",
+      "title": "Reverse the Order of Words",
+      "subskills": ["found.strings_utf8"],
+      "archetype": "token_reversal",
+      "difficulty_elo": 1150,
+      "par_minutes": 15,
+      "tags": ["string", "split", "trim"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a sentence, return its words in reverse order, separated by a single space. Words are separated by one or more spaces, and leading or trailing spaces must be dropped.\n\n### Examples\n- **Input:** `\"the sky is blue\"` -> **Output:** `\"blue is sky the\"`\n- **Input:** `\"  hello   world  \"` -> **Output:** `\"world hello\"`\n- **Input:** `\"a\"` -> **Output:** `\"a\"`\n\n### Constraints\n- `0 <= s.length <= 10^4`\n- `s` contains letters, digits and spaces only.\n\n### Edge cases to handle\n- Multiple spaces between words must collapse to one in the output.\n- Leading and trailing spaces must be removed, not reversed into place.\n- A string of only spaces has no words, so the answer is the empty string.\n- Word order reverses; the letters inside a word do not.",
+      "starter_code": {
+        "python": "def reverse_words(s: str) -> str:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::string reverseWords(std::string s) {\n        return \"\";\n    }\n};\n",
+        "java": "class Solution {\n    public String reverseWords(String s) {\n        return \"\";\n    }\n}\n",
+        "go": "package main\n\nfunc reverseWords(s string) string {\n\treturn \"\"\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "reverse_words",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["the sky is blue"],
+          "input": "the sky is blue",
+          "expected": "blue is sky the",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": ["  hello   world  "],
+          "input": "(two spaces)hello(three spaces)world(two spaces)",
+          "expected": "world hello",
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": ["a"],
+          "input": "a",
+          "expected": "a",
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [""],
+          "input": "(empty)",
+          "expected": "",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": ["   "],
+          "input": "(three spaces)",
+          "expected": "",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": ["one two"],
+          "input": "one two",
+          "expected": "two one",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["a  b  c"],
+          "input": "a(two)b(two)c",
+          "expected": "c b a",
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["x1 y2"],
+          "input": "x1 y2",
+          "expected": "y2 x1",
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.kth-smallest-sort",
+      "platform": "cadence",
+      "slug": "kth-smallest-sort",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.sorting_basics",
+      "title": "k-th Smallest by Sorting",
+      "subskills": ["found.sorting_basics"],
+      "archetype": "sort_then_index",
+      "difficulty_elo": 1050,
+      "par_minutes": 12,
+      "tags": ["sorting", "selection"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given an array of integers and a 1-based `k`, return the `k`-th smallest value. Assume `1 <= k <= nums.length`.\n\n### Examples\n- **Input:** `nums = [3,1,4,1,5], k = 3` -> **Output:** `3`\n- **Input:** `nums = [7], k = 1` -> **Output:** `7`\n- **Input:** `nums = [-1,-5,2], k = 1` -> **Output:** `-5`\n\n### Constraints\n- `1 <= nums.length <= 10^5`\n- `1 <= k <= nums.length`\n- Duplicates count: in `[3,1,4,1,5]` the sorted order is `1,1,3,4,5`, so `k = 3` is `3`.\n\n### Edge cases to handle\n- Duplicates occupy separate positions, so `k = 2` on `[1,1]` is `1`.\n- Negative values sort before positives.\n- `k = 1` is the minimum and `k = length` is the maximum.\n- A single-element array answers for any valid `k`.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef kth_smallest(nums: List[int], k: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int kthSmallest(std::vector<int> nums, int k) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int kthSmallest(int[] nums, int k) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc kthSmallest(nums []int, k int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "kth_smallest",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[3, 1, 4, 1, 5], 3],
+          "input": "nums=[3,1,4,1,5], k=3",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[7], 1],
+          "input": "nums=[7], k=1",
+          "expected": 7,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[-1, -5, 2], 1],
+          "input": "nums=[-1,-5,2], k=1",
+          "expected": -5,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 1], 2],
+          "input": "nums=[1,1], k=2",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[5, 4, 3, 2, 1], 5],
+          "input": "nums=[5,4,3,2,1], k=5",
+          "expected": 5,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[0, -1], 1],
+          "input": "nums=[0,-1], k=1",
+          "expected": -1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[2, 2, 2], 2],
+          "input": "nums=[2,2,2], k=2",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[9, 8, 7, 6], 2],
+          "input": "nums=[9,8,7,6], k=2",
+          "expected": 7,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
