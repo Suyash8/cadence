@@ -1,6 +1,6 @@
 # Cadence Build Status (`STATUS.md`)
 
-**Current Stage:** Audit remediation release complete (`v1.1.0`). All core specifications (§0–§8) and P0/P1 production, concurrency, security, cognitive-engine, content-pack, and frontend accessibility/race findings are fixed, tested, documented (`ARCHITECTURE.md`, `README.md`, `ENGINE_SPEC.md`, `CONTENT_PACK_SCHEMA.md`, `CONTENT_GAPS.md`, `DECISIONS.md`), containerized (`Dockerfile`, `docker-compose.yml`), and gated by CI (`.github/workflows/ci.yml`).
+**Current Stage:** Product UX overhaul complete (`v1.2.0`). All core specifications (§0–§8), P0/P1 audit remediation fixes, and the full SaaS UX overhaul (persistent sidebar, `next/font/google` Inter + JetBrains Mono, `lucide-react@1.94.0`, client cache + optimistic UI + reward toasts, `Cmd+K` palette, `?` shortcut cheatsheet, visual skill map + SVG readiness gauge, guided 3-step AI Bridge wizard, background PGlite preloading, marketing landing page, and onboarding diagnostic report) are built, tested, and verified.
 
 ## Gate Results
 
@@ -12,30 +12,29 @@
 | `npx tsc --noEmit`             | Passed (0 errors under `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`)                                                                                                                     |
 | `npm run build`                | Passed (Next.js 16.5.3 Turbopack; 36 routes generated, 0 errors, 0 warnings)                                                                                                                                   |
 | `npm run test:e2e-smoke`       | Passed (`next start` against isolated file-backed PGlite: 9 SSR pages 200, diagnostic -> plan -> timer -> attempt -> profile -> practice -> bridge -> settings verified)                                       |
-| `npm run test:coverage`        | Passed (20/20 test files, 64 passed + 1 env-gated live LeetCode test skipped via `LIVE_LEETCODE_TEST !== "1"`; `src/domain/engine/` coverage: 97.94% stmts, **90.29% branches**, 99.43% funcs, 98.85% lines)   |
-| `npm run metrics:loc`          | Reported honestly: `src/domain` = 3,764 LOC (`36.59%` of 10,286 non-UI `src/` LOC; **`19.74%`** of total 19,072 `src/` LOC — `[BELOW_35_PCT_TARGET]`)                                                          |
+| `npm run test:coverage`        | Passed (20/20 test files, 65 passed + 1 env-gated live LeetCode test skipped via `LIVE_LEETCODE_TEST !== "1"`; `src/domain/engine/` coverage: 97.94% stmts, **90.29% branches**, 99.43% funcs, 98.85% lines)   |
+| `npm run metrics:loc`          | Reported honestly: `src/domain` = 3,766 LOC (`36.34%` of 10,363 non-UI `src/` LOC; **`18.63%`** of total 20,218 `src/` LOC — `[BELOW_35_PCT_TARGET]`)                                                          |
 | `docker compose config`        | Passed (`OK: docker compose config valid`)                                                                                                                                                                     |
 | `npm run format:check`         | Passed (`All matched files use Prettier code style!`)                                                                                                                                                          |
 
 ## Not Done
 
-- **`src/domain/` share of total `src/` LOC (19.74% vs. 35% target):** `src/domain/` represents **36.59%** of non-UI source logic (`3,764 / 10,286` LOC), while the Next.js/React/CodeMirror UI (`src/app/`) accounts for `8,786` LOC (`46.07%`). Per §0.2 honesty rules, domain code was not padded and UI features were not stripped to hit the raw ratio.
+- **`src/domain/` share of total `src/` LOC (18.63% vs. 35% target):** `src/domain/` represents **36.34%** of non-UI source logic (`3,766 / 10,363` LOC), while the Next.js/React/CodeMirror UI (`src/app/`) accounts for `9,855` LOC (`48.74%`). Per §0.2 honesty rules, domain code was not padded and UI features were not stripped to hit the raw ratio.
 - **Content pack shortfall (see `CONTENT_GAPS.md`):** 5 DSA sub-skills (`sw.variable_shortest_cover`, `tr.construction_serialization`, `hp.two_heaps`, `bt.grid_search`, `gr.cycle_bipartite`) ship with 3 items instead of 4 while preserving >= 2 archetypes and avoiding unconfident/guessed slugs.
-- **Optional Outreach CRM module (M8):** Not started; explicitly optional and out of scope for v1.x.
-- **All bundled content URLs ship `verified_at: null`:** UI displays an explicit `UNVERIFIED` badge until an operator runs `npm run content:verify-live` with outbound internet access.
+- **Optional SaaS extras deferred:** Password reset email flow, OAuth/magic-link sign-in, weekly email digest, and Stripe billing are out of scope for self-hosted v1.2.0.
+- **All bundled content URLs ship `verified_at: null`:** Subtle unverified indicator shown in UI until an operator runs `npm run content:verify-live` with outbound internet access.
 
 ## Not Verified in This Environment
 
-- **`npm run content:verify-live` & `LIVE_LEETCODE_TEST=1`:** Skipped due to offline environment. Run `LIVE_LEETCODE_TEST=1 npx vitest run tests/integration/adapters.test.ts` and `npm run content:verify-live` on a machine with outbound internet access.
-- **Live external `Judge0` sandbox HTTP endpoint:** `Judge0Adapter` is verified against stubbed `fetchFn`; `NullAdapter` manual mode (`T3`) is verified. Set `JUDGE0_URL` to a dedicated privileged Judge0 host to verify live `T1` coding probes.
-- **Live external PostgreSQL (`pg` driver) server runtime:** All DB tests, migrations, rate limiting, replay, SQL drills, and `next start` E2E smoke ran against `@electric-sql/pglite`. CI now includes a `postgres-integration` job running `npm run db:migrate` twice and `tests/persistence/ tests/integration/` against `postgres:16-alpine`; run `DATABASE_URL=postgres://... npm run db:migrate && npx vitest run tests/persistence/ tests/integration/` locally against Postgres 16 to verify pool/driver behavior.
-- **Full `docker compose up --build` container runtime:** `docker compose config` passed, but full image build and container boot were not executed here. Run `docker compose up -d --build && curl http://localhost:3000/api/health`.
-- **Live Vercel deployment:** `outputFileTracingIncludes` (`./drizzle/**/*`, `./content/**/*`) and explicit SSL CA env vars are configured, but a live Vercel deploy was not executed in this environment.
+- **`npm run content:verify-live` & `LIVE_LEETCODE_TEST=1`:** Skipped due to offline test environment. Run `LIVE_LEETCODE_TEST=1 npx vitest run tests/integration/adapters.test.ts` and `npm run content:verify-live` with outbound internet access.
+- **Live external `Judge0` sandbox HTTP endpoint:** `Judge0Adapter` is verified against stubbed `fetchFn`; `NullAdapter` manual mode (`T3`) is verified.
+- **Live external PostgreSQL (`pg` driver) server runtime:** All DB tests ran against `@electric-sql/pglite`. CI includes a `postgres-integration` job running `npm run db:migrate` twice and `tests/persistence/ tests/integration/` against `postgres:16-alpine`.
+- **Full `docker compose up --build` container runtime & live Vercel deploy:** `docker compose config` passed; full container boot and live Vercel deploy were not executed here.
 
 ## Top 5 Risks
 
-1. **PgBouncer / Supavisor SSL & transaction-pooling compatibility:** `pg@8.23.1` treats `?sslmode=require` as `verify-full` and can fail with `SELF_SIGNED_CERT_IN_CHAIN` on Supavisor poolers unless `?uselibpqcompat=true&sslmode=require` or `DATABASE_SSL_CA` is configured; transaction poolers (`6543`) that reject unnamed prepared statements need explicit configuration or session pooling (`5432`).
-2. **Unverified external problem links (`verified_at: null`):** Some LeetCode slugs may rename or move behind paywalls over time. Mitigation: UI badges unverified links explicitly and `npm run content:verify-live` stamps verified slugs.
-3. **Ephemeral in-memory simulation cache on serverless hosts:** `RunSimulationQuery` caches Monte Carlo results per warm Node instance (now bounded to 200 LRU entries). Cold starts on Vercel/serverless recompute deterministically (slightly higher p95 latency on first `/api/profile` hit, zero correctness impact).
-4. **External coding sandbox operational burden:** Without a separately hosted Judge0 server (`JUDGE0_URL`), coding probes fall back to manual `T3` mode, preventing sandbox-verified `CONFIRMED` progression strictly from in-app coding probes alone unless the user syncs timed `T2` solves or runs PGlite SQL drills (`T1`).
-5. **Browser WASM bundle download size for PGlite SQL runner:** First click on "Run & Verify in Browser (PGlite)" lazily fetches the `@electric-sql/pglite` WASM bundle (~3.7 MB gzipped). Subsequent SQL drills reuse the cached singleton instance instantly (and transient fetch failures now reset the cached promise so retries work).
+1. **Google Fonts build dependency:** `next/font/google` (`Inter`, `JetBrains Mono`) downloads font assets at build time; airgapped Docker builds without cached fonts need outbound access or local font files.
+2. **PgBouncer / Supavisor SSL & transaction-pooling compatibility:** `pg@8.23.1` requires `?uselibpqcompat=true&sslmode=require` or `DATABASE_SSL_CA` for some poolers; use session pooling (`5432`) if prepared statements conflict.
+3. **Unverified external problem links (`verified_at: null`):** Run `npm run content:verify-live` periodically to stamp verified LeetCode slugs.
+4. **Ephemeral in-memory simulation cache on serverless hosts:** Bounded to 200 LRU entries per warm instance; cold starts recompute deterministically.
+5. **Browser WASM bundle size for PGlite SQL runner:** Preloaded lazily in the background on `/practice` mount (~3.7 MB gzipped), cached as a singleton across drills.
