@@ -161,6 +161,17 @@
   animation: m-ack var(--d-1) var(--e-in-out) 1;
 }
 
+/* width: a container that resizes in place, e.g. a collapsible rail. */
+.m-width {
+  transition: width var(--d-3) var(--e-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-width {
+    transition: none;
+  }
+}
+
 /* progress fill: width, eased in and out. */
 .m-progress-fill {
   transition: width var(--d-4) var(--e-in-out);

@@ -19,7 +19,10 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Avatar } from "@/components/ui/Avatar";
+import { IconButton } from "@/components/ui/IconButton";
 import { Kbd, KeyChord } from "@/components/ui/Kbd";
+import { Progress } from "@/components/ui/Progress";
 import { ChordStateMachine, isEditableTarget } from "@/lib/keyboard/chordManager";
 import {
   applyThemePreference,
@@ -39,7 +42,6 @@ import { ShortcutCheatsheet } from "../_components/ShortcutCheatsheet";
 import { ThemeToggle } from "../_components/ThemeToggle";
 import { ToastProvider, useToast } from "../_components/ToastProvider";
 import { useWorkspace, WorkspaceProvider } from "../_components/WorkspaceContext";
-import "./instrument-motion.css";
 
 const PRIMARY_NAV = [
   { href: "/today", label: "Today", shortLabel: "Today", chord: ["G", "T"] as [string, string], icon: Target },
@@ -276,42 +278,37 @@ function WorkspaceChrome({
   const fullBleed = isFocusRoute(pathname);
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-ink)]">
+    <div className="min-h-screen flex bg-ground text-ink">
       {/* Desktop Navigation Rail: 56px collapsed / 208px expanded */}
       <nav
         aria-label="Workspace"
         data-collapsed={collapsed ? "true" : "false"}
-        className="hidden md:flex flex-col shrink-0 border-r border-[var(--rule-ink)] bg-[var(--bg-surface)] sticky top-0 h-screen z-[var(--z-nav)] transition-[width] duration-180 ease-[var(--ease-drawer)]"
+        className="hidden md:flex flex-col shrink-0 border-r border-line bg-sunk sticky top-0 h-screen z-[var(--z-nav)] m-width"
         style={{ width: collapsed ? "var(--nav-rail-collapsed)" : "var(--nav-rail-expanded)" }}
       >
         {/* Top Brand & Rail Toggle */}
         <div
-          className={`h-12 flex items-center shrink-0 border-b border-[var(--rule-ink)] ${
+          className={`h-12 flex items-center shrink-0 border-b border-line ${
             collapsed ? "justify-center px-2" : "justify-between px-3"
           }`}
         >
           {!collapsed && (
             <Link
               href="/today"
-              className="flex items-center gap-2 no-underline font-semibold text-[13.5px] tracking-tight text-[var(--text-ink)] px-1"
+              className="flex items-center gap-2 no-underline font-semibold text-body tracking-tight text-ink px-1"
             >
               <CadenceMark size={14} />
               <span>Cadence</span>
             </Link>
           )}
-          <button
-            type="button"
+          <IconButton
+            label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            size="sm"
+            variant="ghost"
             onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand ([)" : "Collapse ([)"}
-            className="flex h-7 w-7 items-center justify-center rounded-[2px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer transition-colors"
           >
-            {collapsed ? (
-              <ChevronRight size={15} strokeWidth={1.75} />
-            ) : (
-              <ChevronLeft size={15} strokeWidth={1.75} />
-            )}
-          </button>
+            {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+          </IconButton>
         </div>
 
         {/* 5 Primary Destinations */}
@@ -332,7 +329,7 @@ function WorkspaceChrome({
                   <Icon
                     size={17}
                     strokeWidth={1.75}
-                    className={`shrink-0 ${isActive ? "text-[var(--text-ink)]" : "text-[var(--text-muted)]"}`}
+                    className={`shrink-0 ${isActive ? "text-ink" : "text-ink-muted"}`}
                     aria-hidden="true"
                   />
                   {!collapsed && <span className="truncate">{item.label}</span>}
@@ -349,38 +346,28 @@ function WorkspaceChrome({
 
         {/* Minimal Queue Progress (Expanded only) */}
         {!collapsed && totalCount > 0 && (
-          <div className="px-3 pb-3 space-y-1.5">
-            <div className="flex items-center justify-between font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
-              <span>Today&apos;s queue</span>
-              <span className="text-[var(--text-ink)]">
-                {completedCount}/{totalCount}
-              </span>
-            </div>
-            <div className="cadence-progress-track">
-              <div
-                className="cadence-progress-fill"
-                style={{
-                  width: `${progressPct}%`,
-                  backgroundColor: "var(--text-ink)",
-                }}
-              />
-            </div>
+          <div className="px-3 pb-3">
+            <Progress
+              value={progressPct}
+              label="Today's queue"
+              valueLabel={`${completedCount}/${totalCount}`}
+            />
           </div>
         )}
 
         {/* Bottom Utility Cluster: Cmd+K, Theme, Shortcuts, Settings, Account */}
-        <div className="border-t border-[var(--rule-ink)] p-2 space-y-0.5 shrink-0" ref={menuRef}>
+        <div className="border-t border-line p-2 space-y-0.5 shrink-0" ref={menuRef}>
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Open commands"
             title="Commands (⌘K)"
-            className={`flex h-8 w-full items-center rounded-[2px] text-[12.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer ${
+            className={`flex h-8 w-full items-center rounded-sm text-caption font-medium text-ink-soft hover:bg-sunk hover:text-ink bg-transparent border-0 cursor-pointer ${
               collapsed ? "justify-center px-0" : "justify-between px-2"
             }`}
           >
             <span className="flex items-center gap-2.5">
-              <Search size={16} strokeWidth={1.75} className="text-[var(--text-muted)]" aria-hidden="true" />
+              <Search size={16} strokeWidth={1.75} className="text-ink-muted" aria-hidden="true" />
               {!collapsed && <span>Commands</span>}
             </span>
             {!collapsed && <Kbd>⌘K</Kbd>}
@@ -395,7 +382,7 @@ function WorkspaceChrome({
             <Settings
               size={16}
               strokeWidth={1.75}
-              className={`shrink-0 ${pathname === "/settings" ? "text-[var(--text-ink)]" : "text-[var(--text-muted)]"}`}
+              className={`shrink-0 ${pathname === "/settings" ? "text-ink" : "text-ink-muted"}`}
               aria-hidden="true"
             />
             {!collapsed && <span className="truncate">Settings</span>}
@@ -405,7 +392,7 @@ function WorkspaceChrome({
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute bottom-10 left-0 z-[var(--z-popover)] w-[212px] rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 space-y-1"
+                className="absolute bottom-10 left-0 z-[var(--z-popover)] w-52 rounded-sm border border-line-strong bg-card p-1.5 space-y-1"
               >
                 <div className="px-2 py-1 type-micro">Appearance</div>
                 <div className="grid grid-cols-3 gap-1 px-1 pb-1">
@@ -421,10 +408,10 @@ function WorkspaceChrome({
                       type="button"
                       aria-pressed={themePref === id}
                       onClick={() => handleSelectTheme(id)}
-                      className={`flex h-7 items-center justify-center gap-1 rounded-[2px] border text-[11px] font-medium cursor-pointer ${
+                      className={`flex h-7 items-center justify-center gap-1 rounded-sm border text-micro font-medium cursor-pointer ${
                         themePref === id
                           ? "border-[var(--text-ink)] bg-[var(--text-ink)] text-[var(--bg-canvas)]"
-                          : "border-[var(--border-hairline)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-ink)]"
+                          : "border-line bg-transparent text-ink-muted hover:text-ink"
                       }`}
                     >
                       <TIcon size={11} />
@@ -432,7 +419,7 @@ function WorkspaceChrome({
                     </button>
                   ))}
                 </div>
-                <div className="border-t border-[var(--rule-ink)] my-1" />
+                <div className="border-t border-line my-1" />
                 <button
                   type="button"
                   role="menuitem"
@@ -440,10 +427,10 @@ function WorkspaceChrome({
                     setMenuOpen(false);
                     setShortcutsOpen(true);
                   }}
-                  className="flex w-full items-center justify-between rounded-[2px] px-2 py-1.5 text-[12px] text-[var(--text-ink)] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-caption text-ink hover:bg-sunk bg-transparent border-0 cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <Keyboard size={14} className="text-[var(--text-muted)]" />
+                    <Keyboard size={14} className="text-ink-muted" />
                     Shortcuts
                   </span>
                   <Kbd>?</Kbd>
@@ -452,9 +439,9 @@ function WorkspaceChrome({
                   type="button"
                   role="menuitem"
                   onClick={() => void handleLogout()}
-                  className="flex w-full items-center gap-2 rounded-[2px] px-2 py-1.5 text-[12px] text-[var(--text-ink)] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer text-left"
+                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-caption text-ink hover:bg-sunk bg-transparent border-0 cursor-pointer text-left"
                 >
-                  <LogOut size={14} className="text-[var(--text-muted)]" />
+                  <LogOut size={14} className="text-ink-muted" />
                   Sign out
                 </button>
               </div>
@@ -465,15 +452,13 @@ function WorkspaceChrome({
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-label="Account menu"
-              className={`flex h-8 w-full items-center rounded-[2px] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer text-left ${
+              className={`flex h-8 w-full items-center rounded-sm hover:bg-sunk bg-transparent border-0 cursor-pointer text-left ${
                 collapsed ? "justify-center px-0" : "gap-2 px-1.5"
               }`}
             >
-              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] border border-[var(--border-strong)] bg-transparent font-mono-tabular text-[10px] font-medium uppercase text-[var(--text-ink)]">
-                {initial}
-              </span>
+              <Avatar id={me?.email ?? "cadence"} name={initial} size="sm" />
               {!collapsed && (
-                <span className="truncate text-[12px] text-[var(--text-secondary)] flex-1">
+                <span className="truncate text-caption text-ink-soft flex-1">
                   {me?.email ?? "Account"}
                 </span>
               )}
@@ -487,17 +472,17 @@ function WorkspaceChrome({
         {offline && (
           <div
             role="alert"
-            className="flex min-h-8 items-center justify-center border-b border-[var(--brand-border)] bg-[var(--brand-soft)] px-4 font-mono-tabular text-[11px] text-[var(--brand-text)]"
+            className="flex min-h-8 items-center justify-center border-b border-danger bg-danger-soft px-4 font-mono-tabular text-micro text-danger-text"
           >
             You are offline. SQL and code editing still work here. Sync resumes when you reconnect.
           </div>
         )}
 
         {/* Compact Mobile Top Header */}
-        <header className="md:hidden h-12 px-4 flex items-center justify-between border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] sticky top-0 z-[var(--z-sticky)]">
+        <header className="md:hidden h-12 px-4 flex items-center justify-between border-b border-line bg-ground sticky top-0 z-[var(--z-sticky)]">
           <Link
             href="/today"
-            className="flex items-center gap-2 no-underline font-semibold text-[13.5px] text-[var(--text-ink)]"
+            className="flex items-center gap-2 no-underline font-semibold text-body text-ink"
           >
             <CadenceMark size={14} />
             <span>Cadence</span>
@@ -511,14 +496,9 @@ function WorkspaceChrome({
                 })
               }
             />
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Open commands"
-              className="flex h-7 w-7 items-center justify-center rounded-[2px] border border-[var(--border-strong)] bg-transparent text-[var(--text-secondary)] cursor-pointer"
-            >
-              <Search size={14} strokeWidth={1.75} />
-            </button>
+            <IconButton label="Open commands" size="sm" onClick={() => setPaletteOpen(true)}>
+              <Search size={18} />
+            </IconButton>
           </div>
         </header>
 
@@ -526,12 +506,12 @@ function WorkspaceChrome({
         {!fullBleed && readoutRows.length > 0 && (
           <div
             aria-label="Daily readout"
-            className="hidden md:flex xl:hidden flex-wrap items-center gap-x-6 gap-y-1 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-8 py-2"
+            className="hidden md:flex xl:hidden flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-ground px-8 py-2"
           >
             {readoutRows.map((row) => (
               <div key={row.label} className="flex items-baseline gap-2">
                 <span className="type-micro">{row.label}</span>
-                <span className="font-mono-tabular text-[12px] text-[var(--text-ink)]">
+                <span className="font-mono-tabular text-caption text-ink">
                   {row.value}
                 </span>
               </div>
@@ -541,14 +521,13 @@ function WorkspaceChrome({
 
         <div className="flex flex-1 min-w-0">
           <div key={pathname} className="flex-1 min-w-0 flex flex-col">
-            {!fullBleed && <div className="cadence-page-rule" aria-hidden="true" />}
             <main
               id="main-content"
               tabIndex={-1}
               className={
                 fullBleed
-                  ? "cadence-page-enter flex-1 min-w-0 w-full pb-16 md:pb-0"
-                  : "cadence-page-enter flex-1 min-w-0 w-full max-w-[1160px] mx-auto px-4 md:px-8 py-6 pb-24 md:pb-10"
+                  ? "m-page-enter flex-1 min-w-0 w-full pb-16 md:pb-0"
+                  : "m-page-enter flex-1 min-w-0 w-full max-w-6xl mx-auto px-4 md:px-8 py-6 pb-24 md:pb-10"
               }
             >
               {children}
@@ -559,17 +538,17 @@ function WorkspaceChrome({
           {!fullBleed && readoutRows.length > 0 && (
             <aside
               aria-label="Daily readout"
-              className="hidden xl:flex w-[240px] 2xl:w-[280px] shrink-0 flex-col border-l border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-5 py-6"
+              className="hidden xl:flex w-60 2xl:w-72 shrink-0 flex-col border-l border-line bg-ground px-5 py-6"
             >
-              <div className="type-micro border-b border-[var(--rule-ink)] pb-2">Readout</div>
-              <dl className="m-0 divide-y divide-[var(--border-subtle)]">
+              <div className="type-micro border-b border-line pb-2">Readout</div>
+              <dl className="m-0 divide-y divide-line">
                 {readoutRows.map((row) => (
                   <div
                     key={row.label}
                     className="flex items-baseline justify-between gap-2 py-2.5"
                   >
                     <dt className="type-micro">{row.label}</dt>
-                    <dd className="m-0 font-mono-tabular text-[13px] text-[var(--text-ink)]">
+                    <dd className="m-0 font-mono-tabular text-caption text-ink">
                       {row.value}
                     </dd>
                   </div>
@@ -585,17 +564,17 @@ function WorkspaceChrome({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-16 z-[var(--z-toast)] flex items-center gap-2 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono-tabular text-[11px] text-[var(--text-ink)]"
+          className="fixed bottom-4 left-16 z-[var(--z-toast)] flex items-center gap-2 rounded-sm border border-line-strong bg-card px-2.5 py-1 font-mono-tabular text-micro text-ink"
         >
           <Kbd active hideOnTouch={false}>G</Kbd>
-          <span className="text-[var(--text-muted)]">T Today · R Graph · P Practice · M Readiness · B Bridge · S Settings</span>
+          <span className="text-ink-muted">T Today · R Graph · P Practice · M Readiness · B Bridge · S Settings</span>
         </div>
       )}
 
       {/* Mobile Bottom Tab Bar (56px + safe-area-inset-bottom) */}
       <nav
         aria-label="Workspace"
-        className="md:hidden fixed bottom-0 inset-x-0 z-[var(--z-nav)] border-t border-[var(--rule-ink)] bg-[var(--bg-canvas)] grid grid-cols-5 pt-1 pb-[max(6px,env(safe-area-inset-bottom))]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-[var(--z-nav)] border-t border-line bg-ground grid grid-cols-5 pt-1 pb-[max(6px,env(safe-area-inset-bottom))]"
       >
         {[
           PRIMARY_NAV[0],
@@ -612,7 +591,7 @@ function WorkspaceChrome({
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium no-underline"
+              className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-micro font-medium no-underline"
               style={{
                 color: isActive ? "var(--text-ink)" : "var(--text-muted)",
               }}

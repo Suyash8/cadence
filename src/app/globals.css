@@ -340,19 +340,15 @@
 }
 
 .cadence-nav-link[aria-current="page"] {
-  background-color: var(--surface-sunk);
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--lift-1);
   color: var(--ink);
+  font-weight: 800;
 }
 
-.cadence-nav-link[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: var(--s-1);
-  top: 30%;
-  bottom: 30%;
-  width: 3px;
-  border-radius: var(--r-pill);
-  background-color: var(--action);
+.cadence-nav-link {
+  border: 1px solid transparent;
 }
 
 .skip-link {
