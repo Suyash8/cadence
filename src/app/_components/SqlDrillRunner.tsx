@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Database, Play, RotateCcw, Terminal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FsrsBar } from "@/components/studio/FsrsBar";
@@ -11,7 +12,6 @@ import { SegmentedTabs } from "@/components/ui/Tabs";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { DEFAULT_SQL_TRAPS, diffSqlResult, type SqlDiffResult } from "@/lib/ux/sqlCellDiff";
 import { apiFetch, makeClientEventId } from "./api-client";
-import { CodeEditor } from "./CodeEditor";
 import {
   runSqlDrillQuery,
   sqlExecutorIsAlive,
@@ -19,6 +19,12 @@ import {
   type SqlDrillSpec,
   type SqlExecutor,
 } from "./sql-runner-utils";
+
+// Loaded with the first drill shown, not with every page that imports this runner.
+const CodeEditor = dynamic(() => import("./CodeEditor").then((m) => m.CodeEditor), {
+  ssr: false,
+  loading: () => <div className="h-full min-h-40" aria-busy="true" />,
+});
 
 let browserPglitePromise: Promise<SqlExecutor> | null = null;
 
