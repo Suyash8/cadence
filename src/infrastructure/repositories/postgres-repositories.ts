@@ -833,6 +833,19 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
       return rows.map(mapTimerRow);
     },
 
+    async listSessionsByItem(
+      userId: string,
+      itemId: string,
+      tx?: DrizzleDb,
+    ): Promise<TimerSessionRecord[]> {
+      const rows = await executor(tx)
+        .select()
+        .from(timerSessions)
+        .where(and(eq(timerSessions.userId, userId), eq(timerSessions.itemId, itemId)))
+        .orderBy(desc(timerSessions.lastActivityAt));
+      return rows.map(mapTimerRow);
+    },
+
     async upsertSession(
       userId: string,
       session: TimerSessionRecord,

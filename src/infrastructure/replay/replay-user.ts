@@ -1,3 +1,4 @@
+import { applyBundleImportToState, markPlanItemCompleted } from "@/application/state-helpers";
 import {
   applyAttempt,
   applyDecay,
@@ -16,6 +17,7 @@ import {
   type EngineDecision,
   type FsrsCardState,
   type PlanDay,
+  type PlanHint,
   type SkillDag,
   type SubSkillState,
 } from "@/domain/engine";
@@ -35,6 +37,12 @@ export interface ReplayPayloadAttempt {
   attempt: AttemptEvent;
   propagate_on_fail?: boolean;
   inject_probes_on_pass?: boolean;
+  local_date?: string;
+}
+
+export interface ReplayPayloadBundleImport {
+  added_nodes: string[];
+  added_hints: PlanHint[];
 }
 
 export interface ReplayPayloadDiagnosticSeed {
@@ -96,7 +104,8 @@ export function applyTelemetryEventToState(
   const payload = ev.payloadJson;
 
   switch (ev.eventType) {
-    case "attempt": {
+    case "attempt":
+    case "leetcode_sync_ac": {
       const p = payload as unknown as ReplayPayloadAttempt;
       let next = applyAttempt(state, p.attempt, { dag }, clock).state;
       if (!p.attempt.solved && p.propagate_on_fail) {
@@ -116,7 +125,20 @@ export function applyTelemetryEventToState(
           next = injectProbes(next, dag, s, p.attempt.event_id, clock).state;
         }
       }
+      if (p.local_date) {
+        next = markPlanItemCompleted(
+          next,
+          p.attempt.item_id,
+          p.local_date,
+          p.attempt.is_probe_attempt,
+        );
+      }
       return next;
+    }
+    case "bundle_import": {
+      const p = payload as unknown as ReplayPayloadBundleImport;
+      return applyBundleImportToState(state, p.added_nodes, p.added_hints, ev.clientEventId, clock)
+        .state;
     }
     case "diagnostic_seed": {
       const p = payload as unknown as ReplayPayloadDiagnosticSeed;

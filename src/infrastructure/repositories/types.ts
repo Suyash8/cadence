@@ -24,6 +24,7 @@ export type TelemetryEventType =
   | "pull_forward"
   | "timer_phase"
   | "leetcode_sync_ac"
+  | "bundle_import"
   | "compensating";
 
 export interface TelemetryEventRecord {
@@ -229,6 +230,12 @@ export interface UserContentRepository {
 export interface TimerRepository {
   getSession(userId: string, sessionId: string, tx?: DrizzleDb): Promise<TimerSessionRecord | null>;
   listActiveSessions(userId: string, tx?: DrizzleDb): Promise<TimerSessionRecord[]>;
+  listSessionsByItem(userId: string, itemId: string, tx?: DrizzleDb): Promise<TimerSessionRecord[]>;
+  listSessionsByItem(
+    userId: string,
+    itemId: string,
+    tx?: DrizzleDb,
+  ): Promise<TimerSessionRecord[]>;
   upsertSession(userId: string, session: TimerSessionRecord, tx?: DrizzleDb): Promise<void>;
 }
 
