@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Kbd } from "@/components/ui/Kbd";
 import { SegmentedTabs } from "@/components/ui/Tabs";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import { getDisplayPrice } from "@/lib/ux/pricingDisplay";
 
 type WorkbenchTab = "queue" | "dag" | "sql";
 
@@ -455,10 +456,10 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                 </div>
                 <div className="text-right shrink-0">
                   <span className="type-kpi text-[var(--text-ink)]">
-                    {currency === "INR" ? "₹599" : "$19"}
+                    {getDisplayPrice("pro", currency, "monthly").formatted}
                   </span>
                   <span className="block font-mono text-[11px] text-[var(--text-muted)]">
-                    {currency === "INR" ? "/ mo · ₹1,499 / 90d" : "/ mo · $49 / 90d"}
+                    / mo · {getDisplayPrice("pro", currency, "sprint_90d").formatted} / 90d
                   </span>
                 </div>
               </div>
@@ -505,10 +506,10 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                 </div>
                 <div className="text-right shrink-0">
                   <span className="type-kpi text-[var(--text-ink)]">
-                    {currency === "INR" ? "₹1,199" : "$39"}
+                    {getDisplayPrice("elite", currency, "monthly").formatted}
                   </span>
                   <span className="block font-mono text-[11px] text-[var(--text-muted)]">
-                    {currency === "INR" ? "/ mo · ₹2,999 / 90d" : "/ mo · $99 / 90d"}
+                    / mo · {getDisplayPrice("elite", currency, "sprint_90d").formatted} / 90d
                   </span>
                 </div>
               </div>
