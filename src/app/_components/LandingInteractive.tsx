@@ -328,25 +328,30 @@ export function LandingInteractivePreview() {
   );
 }
 
-const SELF_HOSTED_FEATURES = [
-  "Full 72-node prerequisite DAG across DSA, SQL, and Core CS",
-  "Adaptive daily queue powered by BKT + FSRS-4.5 spaced repetition",
-  "36 in-browser PostgreSQL 16 drills via PGlite WebAssembly",
-  "1,000-loop Monte Carlo hiring readiness & ROI simulator",
-  "Zero-lock-in AI Bridge prompt compiler & JSON validator",
-  "Full JSON snapshot export and Docker deployment",
+const STARTER_FEATURES = [
+  "Tier-0 foundations (18 nodes) + 10 preview Tier-1 nodes",
+  "Adaptive daily queue powered by FSRS-6 spaced repetition (3 drills/day)",
+  "In-browser Python WASM & PostgreSQL 16 PGlite sandbox (15 runs/day)",
+  "2 generic study prompts/month with zero credit card required",
 ] as const;
 
-const CLOUD_FEATURES = [
-  "Managed PostgreSQL sync with zero Docker or server upkeep",
-  "Cross-device FSRS review continuity and daily backups",
-  "Custom interview loop weights & target date pacing",
-  "Priority access to System Design & Machine Coding packs",
-  "Zero auto-renew traps — cancel or export JSON in 1 click",
+const PRO_FEATURES = [
+  "Tiers 0–4 full curriculum (90 nodes) · unlimited daily drills",
+  "Full Cognitive Engine v3 (FSRS-6, SSP-MMC, DAS3H, FIRe)",
+  "40 Direct 1-Click AI Generations/mo + AI Mistake Autopsy Diff",
+  "Unlimited Browser WASM + 50/day remote C++/Java/Go sandbox",
+  "1,000-loop Gaussian Copula hiring readiness simulator",
+] as const;
+
+const ELITE_FEATURES = [
+  "All 120 Nodes (Tiers 0–5 Staff Systems, Concurrency & DB Internals)",
+  "150 Direct 1-Click AI Generations/mo + JD-to-DAG Company Sprint",
+  "Private custom DAG nodes + 250/day remote sandbox runs",
+  "All 5 Copula loops + Top-12 CRN sensitivity + Verified Transcript PDF",
 ] as const;
 
 export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
-  const [currency, setCurrency] = useState<"USD" | "INR">("USD");
+  const [currency, setCurrency] = useState<"USD" | "INR">("INR");
 
   return (
     <section
@@ -356,27 +361,35 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
       <div className="mx-auto max-w-[1120px] px-5 md:px-8 space-y-10">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl space-y-2">
-            <div className="type-micro text-[var(--brand-text)]">DEPLOYMENT &amp; PRICING</div>
+            <div className="type-micro text-[var(--brand-text)]">PRICING &amp; PLANS</div>
             <h2 className="type-h1 m-0 text-[var(--text-ink)]">
-              Full engine free to self-host. Cloud when you want zero setup.
+              Start free. Upgrade when your interview sprint begins.
             </h2>
             <p className="m-0 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
-              No paywalled problems, no forced AI markup, and no auto-renew traps.
+              Transparent INR UPI Sprint Passes (zero auto-renew) and global USD subscriptions.
             </p>
           </div>
-          <SegmentedTabs
-            ariaLabel="Billing currency"
-            value={currency}
-            onChange={(v) => setCurrency(v as "USD" | "INR")}
-            tabs={[
-              { id: "USD", label: "USD ($)" },
-              { id: "INR", label: "INR (₹ UPI)" },
-            ]}
-          />
+          <div className="flex items-center gap-3">
+            <SegmentedTabs
+              ariaLabel="Billing currency"
+              value={currency}
+              onChange={(v) => setCurrency(v as "USD" | "INR")}
+              tabs={[
+                { id: "INR", label: "INR (₹ UPI)" },
+                { id: "USD", label: "USD ($)" },
+              ]}
+            />
+            <Link
+              href="/pricing"
+              className="text-[12.5px] font-medium text-[var(--brand-text)] hover:underline no-underline"
+            >
+              Full comparison →
+            </Link>
+          </div>
         </div>
 
-        <div className="mx-auto grid max-w-[840px] grid-cols-1 gap-6 md:grid-cols-2">
-          {/* Self-Hosted */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          {/* Starter */}
           <div className="cadence-card-elevated flex flex-col justify-between gap-6 p-6">
             <div className="space-y-4">
               <div className="flex items-baseline justify-between gap-2">
@@ -389,15 +402,17 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="type-kpi text-[var(--text-ink)]">$0</span>
+                  <span className="type-kpi text-[var(--text-ink)]">
+                    {currency === "INR" ? "₹0" : "$0"}
+                  </span>
                   <span className="block font-mono text-[11px] text-[var(--text-muted)]">
-                    / forever
+                    / month
                   </span>
                 </div>
               </div>
 
               <ul className="m-0 list-none space-y-2.5 border-t border-[var(--border-hairline)] p-0 pt-4">
-                {SELF_HOSTED_FEATURES.map((feat) => (
+                {STARTER_FEATURES.map((feat) => (
                   <li
                     key={feat}
                     className="flex items-start gap-2 text-[13px] text-[var(--text-secondary)]"
@@ -417,12 +432,12 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
               href={hasSession ? "/today" : "/signup"}
               className="cadence-btn-secondary inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] no-underline"
             >
-              {hasSession ? "Open workspace" : "Start free self-hosted"}
+              {hasSession ? "Open workspace" : "Start free"}
               <ArrowRight size={14} />
             </Link>
           </div>
 
-          {/* Cadence Cloud */}
+          {/* Cadence Pro */}
           <div className="cadence-card-elevated flex flex-col justify-between gap-6 border-[var(--brand-border)] p-6">
             <div className="space-y-4">
               <div className="flex items-baseline justify-between gap-2">
@@ -431,7 +446,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                     <h3 className="type-h3 m-0 text-[var(--text-ink)]">
                       {WORKSPACE_COPY["pricing.pro.title"]}
                     </h3>
-                    <Badge variant="bottleneck">Managed</Badge>
+                    <Badge variant="bottleneck">Most Popular</Badge>
                   </div>
                   <p className="mt-1 mb-0 text-[12.5px] text-[var(--text-muted)]">
                     {WORKSPACE_COPY["pricing.pro.sub"]}
@@ -439,16 +454,16 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                 </div>
                 <div className="text-right shrink-0">
                   <span className="type-kpi text-[var(--text-ink)]">
-                    {currency === "USD" ? "$12" : "₹549"}
+                    {currency === "INR" ? "₹599" : "$19"}
                   </span>
                   <span className="block font-mono text-[11px] text-[var(--text-muted)]">
-                    {currency === "USD" ? "/ month" : "/ mo · UPI"}
+                    {currency === "INR" ? "/ mo · ₹1,499 / 90d" : "/ mo · $49 / 90d"}
                   </span>
                 </div>
               </div>
 
               <ul className="m-0 list-none space-y-2.5 border-t border-[var(--border-hairline)] p-0 pt-4">
-                {CLOUD_FEATURES.map((feat) => (
+                {PRO_FEATURES.map((feat) => (
                   <li
                     key={feat}
                     className="flex items-start gap-2 text-[13px] text-[var(--text-secondary)]"
@@ -465,10 +480,60 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
             </div>
 
             <Link
-              href={hasSession ? "/today" : "/signup"}
-              className="cadence-btn-secondary inline-flex h-[42px] w-full items-center justify-center gap-2 border-[var(--brand-fill)] text-[13px] text-[var(--brand-text)] no-underline hover:bg-[var(--brand-soft)]"
+              href="/pricing?plan=pro"
+              data-cta="primary"
+              className="cadence-btn-primary inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] no-underline"
             >
-              {hasSession ? "Continue in workspace" : "Start free 4-min diagnostic"}
+              {currency === "INR" ? "Get Pro · UPI Sprint" : "Upgrade to Pro"}
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          {/* Cadence Elite */}
+          <div className="cadence-card-elevated flex flex-col justify-between gap-6 p-6">
+            <div className="space-y-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="type-h3 m-0 text-[var(--text-ink)]">Cadence Elite</h3>
+                    <Badge variant="confirmed">Staff / L5</Badge>
+                  </div>
+                  <p className="mt-1 mb-0 text-[12.5px] text-[var(--text-muted)]">
+                    All 120 nodes, 150 Direct AI drills/mo, JD sprints &amp; verified transcript.
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="type-kpi text-[var(--text-ink)]">
+                    {currency === "INR" ? "₹1,199" : "$39"}
+                  </span>
+                  <span className="block font-mono text-[11px] text-[var(--text-muted)]">
+                    {currency === "INR" ? "/ mo · ₹2,999 / 90d" : "/ mo · $99 / 90d"}
+                  </span>
+                </div>
+              </div>
+
+              <ul className="m-0 list-none space-y-2.5 border-t border-[var(--border-hairline)] p-0 pt-4">
+                {ELITE_FEATURES.map((feat) => (
+                  <li
+                    key={feat}
+                    className="flex items-start gap-2 text-[13px] text-[var(--text-secondary)]"
+                  >
+                    <Check
+                      size={14}
+                      className="mt-0.5 shrink-0 text-[var(--status-confirmed)]"
+                      aria-hidden="true"
+                    />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <Link
+              href="/pricing?plan=elite"
+              className="cadence-btn-secondary inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] no-underline"
+            >
+              Explore Elite
               <ArrowRight size={14} />
             </Link>
           </div>

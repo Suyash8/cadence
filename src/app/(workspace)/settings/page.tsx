@@ -1,6 +1,7 @@
 "use client";
 
-import { Download, Monitor, Moon, Save, Sun, Trash2 } from "lucide-react";
+import { CreditCard, Download, Monitor, Moon, Save, Sun, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
@@ -217,6 +218,13 @@ export default function SettingsPage() {
               {t.label}
             </button>
           ))}
+          <Link
+            href="/settings/billing"
+            className="flex h-9 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[13px] font-medium text-[var(--brand-text)] hover:bg-[var(--brand-soft)] no-underline"
+          >
+            <CreditCard size={14} />
+            Plan &amp; Billing
+          </Link>
         </nav>
 
         {/* Right Form Column */}

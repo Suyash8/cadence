@@ -11,6 +11,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -63,6 +64,18 @@ export default function BridgePage() {
   const [parsedBundle, setParsedBundle] = useState<ContentBundleV2 | null>(null);
   const [pgliteStatus, setPgliteStatus] = useState<PgliteDryRunStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [directAiBusy, setDirectAiBusy] = useState(false);
+  const [upgradeModal, setUpgradeModal] = useState<{
+    open: boolean;
+    requiredTier: "pro" | "elite";
+    message: string;
+    choppedPromptPreview: string | null;
+  }>({
+    open: false,
+    requiredTier: "pro",
+    message: "",
+    choppedPromptPreview: null,
+  });
 
   // Read learning profile preferences from localStorage for Learner Context Packet
   const [explanationStyle, setExplanationStyle] = useState<"concise" | "step_by_step">(
@@ -354,30 +367,90 @@ export default function BridgePage() {
       ? buildOneClickRepairPrompt(activePromptId || "cadence-bundle", issues, validSkillIds)
       : "";
 
+  async function handleDirectAiGenerate() {
+    setDirectAiBusy(true);
+    const scope = topicQuery.trim() || validSkillIds[0] || "Sliding Window";
+    const res = await apiFetch<{
+      ok?: boolean;
+      code?: string;
+      requiredTier?: "pro" | "elite";
+      message?: string;
+      choppedPromptPreview?: string;
+      bundle?: unknown;
+    }>("/api/ai/generate", {
+      method: "POST",
+      body: {
+        mode: "drill_pack",
+        topicName: scope,
+        targetLanguage: me?.profile.target_language ?? "python",
+        difficultyLabel: "medium",
+      },
+    });
+    setDirectAiBusy(false);
+
+    if (res.status === 402) {
+      setUpgradeModal({
+        open: true,
+        requiredTier: res.data?.requiredTier === "elite" ? "elite" : "pro",
+        message:
+          res.data?.message ??
+          "Direct 1-Click AI Generation is included in Cadence Pro (40/mo) and Elite (150/mo).",
+        choppedPromptPreview: res.data?.choppedPromptPreview ?? null,
+      });
+      return;
+    }
+
+    if (res.ok && res.data?.bundle) {
+      setBundleText(JSON.stringify(res.data.bundle, null, 2));
+      pushToast({ title: "1-Click AI drill generated into workspace", durationMs: 2600 });
+    } else {
+      pushToast({ title: "Direct AI generation unavailable right now", tone: "warning" });
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="type-micro text-[var(--brand-text)]">AI BRIDGE 2.0 · AUTO-REPAIR</div>
+          <div className="type-micro text-[var(--brand-text)]">DIRECT AI &amp; BRIDGE 2.0</div>
           <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["bridge.title"]}</h1>
           <p className="m-0 max-w-2xl text-[13.5px] text-[var(--text-secondary)]">
-            Pick one of 6 task templates, paste the response from Claude, ChatGPT, or Gemini, and
-            let the 4-stage auto-sanitizer and PGlite verifier validate before import.
+            Generate targeted drills in 1 click on Pro/Elite, or validate custom JSON bundles with
+            4-stage auto-repair and PGlite verification.
           </p>
         </div>
 
-        <div className="lg:hidden">
-          <SegmentedTabs
-            ariaLabel="AI Bridge step"
-            value={mobilePane}
-            onChange={(v) => setMobilePane(v as "compile" | "validate")}
-            tabs={[
-              { id: "compile", label: "1. Compile Prompt" },
-              { id: "validate", label: "2. Validate JSON" },
-            ]}
-          />
+        <div className="flex items-center gap-2">
+          <Button
+            variant="primary"
+            disabled={directAiBusy}
+            onClick={() => void handleDirectAiGenerate()}
+          >
+            <Sparkles size={14} />
+            {directAiBusy ? "Generating..." : "1-Click Direct AI Drill"}
+          </Button>
+          <div className="lg:hidden">
+            <SegmentedTabs
+              ariaLabel="AI Bridge step"
+              value={mobilePane}
+              onChange={(v) => setMobilePane(v as "compile" | "validate")}
+              tabs={[
+                { id: "compile", label: "1. Compile Prompt" },
+                { id: "validate", label: "2. Validate JSON" },
+              ]}
+            />
+          </div>
         </div>
       </div>
+
+      <UpgradeModal
+        open={upgradeModal.open}
+        onClose={() => setUpgradeModal((prev) => ({ ...prev, open: false }))}
+        requiredTier={upgradeModal.requiredTier}
+        featureTitle="Unlock 1-Click Direct AI Generation"
+        message={upgradeModal.message}
+        choppedPromptPreview={upgradeModal.choppedPromptPreview}
+      />
 
       {/* 50/50 Split Workbench */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
