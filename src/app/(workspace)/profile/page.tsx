@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, Clock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowRight, Clock, Download, Lock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
@@ -23,6 +24,8 @@ import { formatFailureTag } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
 
 interface ProfileFullPayload {
+  entitlementTier?: "starter" | "pro" | "elite";
+  simulationGated?: boolean;
   skills: Array<{
     id: string;
     p_mastery: number;
@@ -51,6 +54,29 @@ export default function ProfileReadinessPage() {
     (profileCache as ProfileFullPayload | null) ?? null,
   );
   const [templateId, setTemplateId] = useState<string>(LOOP_TEMPLATES[0]!.id);
+  const [upgradeModal, setUpgradeModal] = useState<{
+    open: boolean;
+    requiredTier: "pro" | "elite";
+    title: string;
+    message: string;
+  }>({ open: false, requiredTier: "pro", title: "", message: "" });
+
+  const entitlementTier = data?.entitlementTier ?? catalog?.entitlementTier ?? "starter";
+  const isStarterGated = Boolean(data?.simulationGated) || entitlementTier === "starter";
+
+  function handleExportTranscript() {
+    if (entitlementTier !== "elite") {
+      setUpgradeModal({
+        open: true,
+        requiredTier: "elite",
+        title: "Export Verified Skill Transcript PDF",
+        message:
+          "Cryptographically signed Verified Skill Transcript PDFs with FSRS-6 domain mastery are included in Cadence Elite.",
+      });
+      return;
+    }
+    window.location.href = "/api/profile/transcript";
+  }
 
   useEffect(() => {
     let active = true;
@@ -198,13 +224,31 @@ export default function ProfileReadinessPage() {
           </p>
         </div>
 
-        <SegmentedTabs
-          ariaLabel="Interview loop template"
-          value={templateId}
-          onChange={setTemplateId}
-          tabs={LOOP_TEMPLATES.map((t) => ({ id: t.id, label: t.name }))}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <SegmentedTabs
+            ariaLabel="Interview loop template"
+            value={templateId}
+            onChange={setTemplateId}
+            tabs={LOOP_TEMPLATES.map((t) => ({ id: t.id, label: t.name }))}
+          />
+          <button
+            type="button"
+            onClick={handleExportTranscript}
+            className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer"
+          >
+            {entitlementTier === "elite" ? <Download size={13} /> : <Lock size={13} />}
+            Export Transcript PDF
+          </button>
+        </div>
       </div>
+
+      <UpgradeModal
+        open={upgradeModal.open}
+        onClose={() => setUpgradeModal((prev) => ({ ...prev, open: false }))}
+        requiredTier={upgradeModal.requiredTier}
+        featureTitle={upgradeModal.title}
+        message={upgradeModal.message}
+      />
 
       {/* 12-Col Executive Grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -248,7 +292,36 @@ export default function ProfileReadinessPage() {
         </section>
 
         {/* Monte Carlo Histogram & Domain Mastery (7 cols) */}
-        <section className="cadence-card flex flex-col justify-between gap-5 p-6 lg:col-span-7">
+        <section className="cadence-card relative flex flex-col justify-between gap-5 p-6 lg:col-span-7 overflow-hidden">
+          {isStarterGated && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--bg-surface)]/80 backdrop-blur-[3px] p-6 text-center">
+              <Badge variant="bottleneck">
+                <Lock size={11} className="mr-1 inline" />
+                Cadence Pro
+              </Badge>
+              <p className="m-0 max-w-sm text-[13px] text-[var(--text-secondary)]">
+                Unlock the full 1,000-Loop Gaussian Copula Hiring Simulator and Highest-ROI Frontier
+                Sensitivity in Pro.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  setUpgradeModal({
+                    open: true,
+                    requiredTier: "pro",
+                    title: "Unlock 1,000-Loop Copula Simulator",
+                    message:
+                      "Simulate correlated hiring loops with Cholesky Copula sampling and CRN bottleneck sensitivity on Cadence Pro or Elite.",
+                  })
+                }
+                data-cta="primary"
+                className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[12.5px] cursor-pointer"
+              >
+                Unlock 1,000-Loop Copula Simulator in Pro
+                <ArrowRight size={13} />
+              </button>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="type-micro text-[var(--text-muted)]">
               1,000-LOOP DISTRIBUTION (ROUNDS PASSED)

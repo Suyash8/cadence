@@ -254,3 +254,26 @@ export function canAccessFeature(tier: PlanTier, feature: GatedFeature): boolean
 export function requiredTierForFeature(feature: GatedFeature): PlanTier {
   return FEATURE_MIN_TIER[feature];
 }
+
+/**
+ * BUG-09: Server-side curriculum node tier access check.
+ * Tier 0 (or first 10 preview Tier-1 nodes for Starter) = free; Tiers 1–4 = Pro; Tier 5 = Elite.
+ */
+export function canAccessNodeTier(
+  planTier: PlanTier,
+  nodeTier: number,
+  isStarterPreviewNode = false,
+): boolean {
+  if (nodeTier <= 0) return true;
+  if (planTier === "starter" && nodeTier === 1 && isStarterPreviewNode) return true;
+  return nodeTier <= PLAN_CATALOG[planTier].maxDagTier;
+}
+
+export function requiredTierForNodeTier(
+  nodeTier: number,
+  isStarterPreviewNode = false,
+): "pro" | "elite" | null {
+  if (nodeTier <= 0 || (nodeTier === 1 && isStarterPreviewNode)) return null;
+  if (nodeTier <= 4) return "pro";
+  return "elite";
+}

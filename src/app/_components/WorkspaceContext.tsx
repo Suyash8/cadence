@@ -88,6 +88,10 @@ export interface CatalogItemDto {
   par_minutes: number;
   tags: string[];
   verified_at: string | null;
+  locked?: boolean;
+  requiredTier?: "pro" | "elite" | null;
+  statement_md?: string;
+  starter_code?: Record<string, string>;
 }
 
 export interface DagNodeDto {
@@ -96,6 +100,9 @@ export interface DagNodeDto {
   domain: "dsa" | "sql" | "core_cs";
   category: string;
   prerequisites: string[];
+  tier?: number;
+  locked?: boolean;
+  requiredTier?: "pro" | "elite" | null;
 }
 
 export interface CoreCsCardDto {
@@ -123,6 +130,7 @@ export interface MachineCodingDto {
 }
 
 export interface CatalogPayload {
+  entitlementTier?: "starter" | "pro" | "elite";
   dagNodes: DagNodeDto[];
   items: CatalogItemDto[];
   sqlDrills: SqlDrillSpec[];
