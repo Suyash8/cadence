@@ -1858,12 +1858,12 @@ function TodayStudioInner() {
             >
               {/* 40px Editor Chrome Toolbar */}
               <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-sunk px-3">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <select
                     aria-label="Language"
                     value={editorLang}
                     onChange={(e) => setCustomLang(e.target.value as EditorLanguage)}
-                    className="h-7 rounded-sm border border-line-strong bg-card px-2 text-caption font-medium text-ink cursor-pointer"
+                    className="h-7 shrink-0 rounded-sm border border-line-strong bg-card px-2 text-caption font-medium text-ink cursor-pointer"
                   >
                     {availableLangs.includes("python") && <option value="python">Python 3</option>}
                     {availableLangs.includes("cpp") && <option value="cpp">C++</option>}
@@ -1891,7 +1891,7 @@ function TodayStudioInner() {
                     />
                   )}
                   {savedIndicator && (
-                    <span className="hidden sm:inline font-mono text-micro text-ink-muted">
+                    <span className="hidden min-w-0 truncate whitespace-nowrap font-mono text-micro text-ink-muted sm:inline">
                       Saved in this browser
                     </span>
                   )}
