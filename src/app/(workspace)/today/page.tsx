@@ -43,6 +43,7 @@ import {
   runPythonJudgeInWasm,
   type WasmJudgeResponse,
 } from "@/lib/sandbox/wasm-client";
+import { buildDatedPlanSummary } from "@/lib/ux/datedPlanSummary";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { advanceQueue, resolveDeepLinkedItem } from "@/lib/ux/queueNavigator";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
@@ -874,6 +875,36 @@ function TodayStudioInner() {
   const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
   const ss = String(elapsedSec % 60).padStart(2, "0");
   const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
+  const plannedSubskillCount = useMemo(() => {
+    const s = new Set<string>();
+    for (const p of planToday?.plans ?? []) {
+      for (const it of p.items) {
+        for (const sub of it.subskills) s.add(sub);
+      }
+    }
+    for (const it of planItems) {
+      for (const sub of it.subskills) s.add(sub);
+    }
+    return s.size || Math.min(23, planToday?.summary?.totalSkills ?? 120);
+  }, [planItems, planToday?.plans, planToday?.summary?.totalSkills]);
+  const datedPlan = useMemo(
+    () =>
+      buildDatedPlanSummary({
+        sprintDays: planToday?.summary?.sprintDays ?? me?.profile.sprint_days ?? 15,
+        dayNumber: planToday?.summary?.dayNumber ?? 1,
+        dailyMinutes: me?.profile.sprint_daily_minutes ?? 120,
+        plannedSkillsCount: plannedSubskillCount,
+        totalDagSkills: planToday?.summary?.totalSkills ?? 120,
+      }),
+    [
+      me?.profile.sprint_daily_minutes,
+      me?.profile.sprint_days,
+      planToday?.summary?.dayNumber,
+      planToday?.summary?.sprintDays,
+      planToday?.summary?.totalSkills,
+      plannedSubskillCount,
+    ],
+  );
   const displayTitle = strictMode
     ? `${activeCatalogItem?.domain?.toUpperCase() ?? "DSA"} Problem (Strict Mode)`
     : (activeCatalogItem?.title ?? activeCoreCsCard?.prompt.slice(0, 64) ?? "Today's Focus Studio");
@@ -1061,6 +1092,15 @@ function TodayStudioInner() {
           ratio={progressRatio}
           label={`Today's queue progress: ${completedCount} of ${totalCount} completed`}
         />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-1.5 text-[12px] text-[var(--text-secondary)]">
+          <span className="font-medium text-[var(--text-ink)]">{datedPlan.headline}</span>
+          <Link
+            href="/roadmap"
+            className="text-[11.5px] text-[var(--text-muted)] hover:text-[var(--brand-text)] no-underline"
+          >
+            View full 120-skill map →
+          </Link>
+        </div>
         {sessionSummary.completed && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-[13px]">
             <div className="flex flex-wrap items-center gap-3">

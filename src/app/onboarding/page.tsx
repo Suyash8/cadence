@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Kbd } from "@/components/ui/Kbd";
 import { HairlineProgress } from "@/components/ui/Progress";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import { computeSprintDaysFromDate } from "@/lib/ux/datedPlanSummary";
 import { computeDiagnosticPriorRange } from "@/lib/ux/passOdds";
 import { apiFetch, makeClientEventId, setCsrfToken } from "../_components/api-client";
 import type { AuthMeResponse } from "../_components/WorkspaceContext";
@@ -123,6 +124,7 @@ export default function OnboardingPage() {
   const [step, setStep] = useState<DiagnosticStepPayload | null>(null);
   const [phase, setPhase] = useState<"track" | "floor" | "calibrate" | "baseline">("track");
   const [selectedTrack, setSelectedTrack] = useState<string>("general_swe");
+  const [targetRole, setTargetRole] = useState<string>("SDE-2 / Backend");
   const [selectedFloor, setSelectedFloor] = useState<string>("basics");
   const [explanationDepth, setExplanationDepth] = useState<"step_by_step" | "concise">(
     "step_by_step",
@@ -208,11 +210,16 @@ export default function OnboardingPage() {
 
   async function handleContinueTrack() {
     const track = TRACK_CARDS.find((t) => t.id === selectedTrack);
-    if (track) {
-      await apiFetch("/api/settings", {
-        method: "PATCH",
-        body: { sprint_days: track.sprintDays },
-      });
+    const derivedDays = computeSprintDaysFromDate(targetDate) ?? track?.sprintDays ?? 15;
+    await apiFetch("/api/settings", {
+      method: "PATCH",
+      body: { sprint_days: Math.min(30, Math.max(7, derivedDays)) },
+    });
+    try {
+      window.localStorage.setItem("cadence-target-role", targetRole);
+      if (targetDate) window.localStorage.setItem("cadence-target-date", targetDate);
+    } catch {
+      // ignore storage errors
     }
     setPhase("floor");
   }
@@ -538,14 +545,29 @@ export default function OnboardingPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-[12.5px] font-medium text-[var(--text-ink)]">
+                <span>Target role</span>
+                <select
+                  aria-label="Target role"
+                  value={targetRole}
+                  onChange={(e) => setTargetRole(e.target.value)}
+                  className="h-[38px] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-ink)]"
+                >
+                  <option value="SDE-1 / New Grad">SDE-1 / New Grad</option>
+                  <option value="SDE-2 / Backend">SDE-2 / Backend</option>
+                  <option value="Senior / L5 Systems">Senior / L5 Systems</option>
+                  <option value="Staff / Principal">Staff / Principal</option>
+                  <option value="Full-Stack Engineer">Full-Stack Engineer</option>
+                </select>
+              </label>
               <Input
                 type="date"
                 label="Target interview date"
-                optionalTag="Optional — paces decay"
+                optionalTag="Builds your dated sprint"
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
               />
-              <div className="flex flex-col justify-end">
+              <div className="flex flex-col justify-end sm:col-span-2">
                 <button
                   type="button"
                   onClick={() => setShowLeetCode((v) => !v)}
