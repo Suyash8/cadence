@@ -28,12 +28,13 @@ export interface CadenceDb {
 }
 
 export function createPostgresDb(databaseUrl: string, options: PostgresDbOptions = {}): CadenceDb {
+  const isServerless = Boolean(options.serverless);
   const poolConfig: PoolConfig = {
     connectionString: databaseUrl,
-    max: options.max ?? 10,
-    connectionTimeoutMillis: 5_000,
-    idleTimeoutMillis: 30_000,
-    allowExitOnIdle: Boolean(options.serverless),
+    max: options.max ?? (isServerless ? 1 : 10),
+    connectionTimeoutMillis: isServerless ? 3_000 : 5_000,
+    idleTimeoutMillis: isServerless ? 1_000 : 30_000,
+    allowExitOnIdle: isServerless,
   };
 
   if (options.sslCa && options.sslCa.trim().length > 0) {

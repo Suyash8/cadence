@@ -30,7 +30,7 @@ export async function GET(req: Request): Promise<Response> {
       url: item.url ?? platformUrlMap.get(item.id) ?? null,
     }));
 
-    return authedJsonResponse(auth, {
+    const res = authedJsonResponse(auth, {
       dagNodes: effectiveDag.nodes,
       items,
       sqlDrills: ctx.catalog.sqlDrills.filter((d) => !flaggedIds.has(d.id)),
@@ -54,5 +54,7 @@ export async function GET(req: Request): Promise<Response> {
       tracks: Object.values(ctx.catalog.tracks),
       loopProfiles: Object.values(ctx.catalog.loopProfiles),
     });
+    res.headers.set("Cache-Control", "private, max-age=120, stale-while-revalidate=600");
+    return res;
   });
 }
