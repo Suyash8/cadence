@@ -268,6 +268,7 @@ export default function ProfileReadinessPage() {
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedTabs
             ariaLabel="Loop template"
+            className="cd-tabs--wrap"
             value={templateId}
             onChange={setTemplateId}
             tabs={SERVER_LOOP_PROFILES.map((t) => ({ id: t.id, label: t.name }))}
