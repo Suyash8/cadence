@@ -649,7 +649,7 @@ function RoadmapDagInner() {
                       </div>
                       <div className="mt-2">
                         <CardProgressBar
-                          valuePct={p.pKnown * 100}
+                          valuePct={p.attempts > 0 ? p.pKnown * 100 : 0}
                           tone={
                             p.status.kind === "mastered"
                               ? "confirmed"
@@ -871,7 +871,7 @@ function RoadmapDagInner() {
                           {p.locked && <Lock size={10} className="shrink-0 text-ink-muted" />}
                           <span className="truncate">
                             {p.node.domain === "core_cs" ? "CS" : p.node.domain} ·{" "}
-                            {Math.round(p.pKnown * 100)}%
+                            {p.attempts > 0 ? Math.round(p.pKnown * 100) : 0}%
                           </span>
                         </span>
                         <span className="shrink-0">{p.status.label}</span>
