@@ -660,6 +660,7 @@ function RoadmapDagInner() {
                                   : "neutral"
                           }
                           label={`${p.node.name} mastery`}
+                          ariaLabel={`${p.node.name} mastery`}
                         />
                       </div>
                       <div className="mt-1.5 flex items-center justify-between text-micro text-ink-muted">
