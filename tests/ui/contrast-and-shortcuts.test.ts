@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import {
+  mapGlobalShortcut,
+  shouldIgnoreShortcutTarget,
+} from "../../src/app/_components/keyboard-shortcuts";
+import { DARK_TOKENS, LIGHT_TOKENS, contrastRatio } from "../../src/app/tokens";
+
+describe("WCAG 2.1 AA contrast ratios & keyboard shortcuts", () => {
+  it("enforces contrast >= 4.5:1 for every light and dark text/background token pair", () => {
+    const fgKeys = ["ink", "muted", "accentText", "confirmed", "provisional", "weak"] as const;
+
+    for (const theme of [
+      { name: "light", tokens: LIGHT_TOKENS },
+      { name: "dark", tokens: DARK_TOKENS },
+    ]) {
+      for (const fgKey of fgKeys) {
+        for (const bgKey of ["canvas", "surface"] as const) {
+          const ratio = contrastRatio(theme.tokens[fgKey], theme.tokens[bgKey]);
+          expect(
+            ratio,
+            `${theme.name} ${fgKey} (${theme.tokens[fgKey]}) on ${bgKey} (${theme.tokens[bgKey]}) = ${ratio.toFixed(2)}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      const brandBtnRatio = contrastRatio("#FFFFFF", theme.tokens.brandFill);
+      expect(brandBtnRatio, `${theme.name} white on brandFill`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("maps global shortcuts 1-6, /, Space, T and suppresses them inside inputs and CodeMirror 6", () => {
+    expect(mapGlobalShortcut("1")).toEqual({ type: "navigate", path: "/today" });
+    expect(mapGlobalShortcut("2")).toEqual({ type: "navigate", path: "/roadmap" });
+    expect(mapGlobalShortcut("3")).toEqual({ type: "navigate", path: "/profile" });
+    expect(mapGlobalShortcut("4")).toEqual({ type: "navigate", path: "/practice" });
+    expect(mapGlobalShortcut("5")).toEqual({ type: "navigate", path: "/bridge" });
+    expect(mapGlobalShortcut("6")).toEqual({ type: "navigate", path: "/settings" });
+    expect(mapGlobalShortcut("/")).toEqual({ type: "focus_search" });
+    expect(mapGlobalShortcut(" ")).toEqual({ type: "timer_toggle" });
+    expect(mapGlobalShortcut("t")).toEqual({ type: "timer_phase" });
+    expect(mapGlobalShortcut("T")).toEqual({ type: "timer_phase" });
+    expect(mapGlobalShortcut("1", { ctrlKey: true })).toBeNull();
+    expect(mapGlobalShortcut("t", { metaKey: true })).toBeNull();
+
+    expect(shouldIgnoreShortcutTarget({ tagName: "INPUT" })).toBe(true);
+    expect(shouldIgnoreShortcutTarget({ tagName: "textarea" })).toBe(true);
+    expect(shouldIgnoreShortcutTarget({ tagName: "SELECT" })).toBe(true);
+    expect(shouldIgnoreShortcutTarget({ tagName: "DIV", isContentEditable: true })).toBe(true);
+    expect(
+      shouldIgnoreShortcutTarget({
+        tagName: "DIV",
+        closest: (sel) => (sel === ".cm-editor" ? {} : null),
+      }),
+    ).toBe(true);
+    expect(
+      shouldIgnoreShortcutTarget({
+        tagName: "BUTTON",
+        isContentEditable: false,
+        closest: () => null,
+      }),
+    ).toBe(false);
+  });
+});

@@ -18,7 +18,8 @@
     "engine:replay": "tsx scripts/engine-replay.ts",
     "admin:reset-password": "tsx scripts/admin-reset-password.ts",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:e2e-smoke": "tsx scripts/e2e-smoke.ts"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",
