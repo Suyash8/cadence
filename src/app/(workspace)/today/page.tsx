@@ -380,18 +380,18 @@ function TodayStudioInner() {
     return [
       {
         tier: 1,
-        title: "Intuition nudge",
+        title: "A nudge",
         body_md: playbook.whenToUse,
       },
       {
         tier: 2,
-        title: "Invariant & data structure",
+        title: "The invariant and the data structure",
         body_md: playbook.invariant,
       },
       {
         tier: 3,
-        title: "Walkthrough & complexity",
-        body_md: `Target ${playbook.complexity}. Watch for: ${playbook.traps[0] ?? "boundary inputs"}.`,
+        title: "Full walkthrough and complexity",
+        body_md: `Aim for ${playbook.complexity}. Watch for ${playbook.traps[0] ?? "boundary inputs"}.`,
       },
     ];
   }, [activeCatalogItem?.hints, playbook]);
@@ -445,7 +445,7 @@ function TodayStudioInner() {
       activeCatalogItem?.starter_code?.[editorLang] ??
       getStarterCode(
         editorLang,
-        activeCatalogItem?.title ?? "Algorithm Drill",
+        activeCatalogItem?.title ?? "Drill",
         activeCatalogItem?.judge_spec?.entry_fn,
       );
     try {
@@ -513,7 +513,7 @@ function TodayStudioInner() {
         status: "needs_review",
         judged: false,
         badgeLabel: "Needs input",
-        message: "Buffer is still at starter template. Write your core invariant before running.",
+        message: "The editor still has the starter code. Write your solution, then run.",
         showFixPrompt: false,
         latencyMs: 12,
         judgeResult: null,
@@ -528,7 +528,7 @@ function TodayStudioInner() {
         setDailyLimitModal({
           open: true,
           message:
-            "Starter accounts include 15 browser WASM Python runs/day. Upgrade to Pro for unlimited browser runs.",
+            "Starter includes 15 browser runs a day. Pro removes the cap.",
         });
         return false;
       }
@@ -540,7 +540,7 @@ function TodayStudioInner() {
           status: "idle",
           judged: false,
           badgeLabel: null,
-          message: `Running ${publicCases.length} public test cases in Python WASM...`,
+          message: `Running ${publicCases.length} public tests in your browser...`,
           showFixPrompt: false,
           latencyMs: 0,
           judgeResult: null,
@@ -564,8 +564,8 @@ function TodayStudioInner() {
           setRunOutput({
             status: "passed",
             judged: false,
-            badgeLabel: "Self-check passed",
-            message: `Self-checked (not verified): Passed ${jRes.passedCount}/${jRes.totalCount} public test cases in browser WASM.${sandboxConfigured ? " Press Submit (⌘⇧↵) for server-side verification." : ""}`,
+            badgeLabel: "Passed in browser",
+            message: `Self-checked, not verified. ${jRes.passedCount} of ${jRes.totalCount} public tests passed in your browser.${sandboxConfigured ? " Submit (⌘⇧↵) to run the hidden tests on our server." : ""}`,
             showFixPrompt: false,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
@@ -576,8 +576,8 @@ function TodayStudioInner() {
           setRunOutput({
             status: "needs_review",
             judged: false,
-            badgeLabel: "Self-check failed",
-            message: `Self-checked (not verified) · ${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} public test cases passed.`,
+            badgeLabel: "Failed in browser",
+            message: `Self-checked, not verified. ${jRes.passedCount} of ${jRes.totalCount} public tests passed.`,
             showFixPrompt: false,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
@@ -591,7 +591,7 @@ function TodayStudioInner() {
         status: "idle",
         judged: false,
         badgeLabel: null,
-        message: "Running Python in browser WASM (3.0s limit)...",
+        message: "Running Python in your browser (3-second limit)...",
         showFixPrompt: false,
         latencyMs: 0,
         judgeResult: null,
@@ -603,10 +603,10 @@ function TodayStudioInner() {
         setRunOutput({
           status: "passed",
           judged: false,
-          badgeLabel: "Self-check passed",
+          badgeLabel: "Passed in browser",
           message: wasmRes.stdout
-            ? `WASM stdout:\n${wasmRes.stdout}`
-            : `Python WASM executed cleanly (${nonEmptyLines} lines).${sandboxConfigured ? " Press Submit (⌘⇧↵) to grade recall." : ""}`,
+            ? `stdout:\n${wasmRes.stdout}`
+            : `Python ran. ${nonEmptyLines} lines.${sandboxConfigured ? " Submit (⌘⇧↵) to run the hidden tests." : ""}`,
           showFixPrompt: false,
           latencyMs: wasmRes.elapsedMs,
           judgeResult: null,
@@ -617,8 +617,8 @@ function TodayStudioInner() {
         setRunOutput({
           status: "needs_review",
           judged: false,
-          badgeLabel: "Self-check failed",
-          message: wasmRes.stderr || "Python execution error.",
+          badgeLabel: "Failed in browser",
+          message: wasmRes.stderr || "Python stopped with an error.",
           showFixPrompt: false,
           latencyMs: wasmRes.elapsedMs,
           judgeResult: null,
@@ -634,7 +634,7 @@ function TodayStudioInner() {
       status: "idle",
       judged: false,
       badgeLabel: null,
-      message: `Compiling & running ${editorLang.toUpperCase()} in remote sandbox...`,
+      message: `Compiling and running ${editorLang.toUpperCase()} on our server...`,
       showFixPrompt: false,
       latencyMs: 0,
       judgeResult: null,
@@ -655,7 +655,7 @@ function TodayStudioInner() {
         open: true,
         message:
           execRes.data?.message ??
-          "Remote C++, Java, and Go execution is included in Cadence Pro (50/day) and Elite (250/day).",
+          "C++, Java and Go run on our servers. Pro includes 50 runs a day, Elite 250.",
       });
       setRunOutput({
         ...deriveConsoleState({
@@ -665,7 +665,7 @@ function TodayStudioInner() {
           httpStatus: 402,
           serverCode: null,
           verdict: null,
-          message: "Remote compiled-language sandbox requires Cadence Pro or Elite.",
+          message: "C++, Java and Go run on our servers. Pro and Elite include them.",
         }),
         latencyMs: elapsedMs,
         judgeResult: null,
@@ -678,8 +678,8 @@ function TodayStudioInner() {
       setRunOutput({
         status: "passed",
         judged: false,
-        badgeLabel: "Self-check passed",
-        message: execRes.data.stdout || `${editorLang.toUpperCase()} executed cleanly.`,
+        badgeLabel: "Passed in browser",
+        message: execRes.data.stdout || `${editorLang.toUpperCase()} ran.`,
         showFixPrompt: false,
         latencyMs: elapsedMs,
         judgeResult: null,
@@ -692,7 +692,7 @@ function TodayStudioInner() {
         status: "unavailable",
         judged: false,
         badgeLabel: "Not graded",
-        message: execRes.data?.stderr ?? execRes.error ?? "Sandbox execution failed.",
+        message: execRes.data?.stderr ?? execRes.error ?? "The sandbox did not return a result. Try again.",
         showFixPrompt: false,
         latencyMs: elapsedMs,
         judgeResult: null,
@@ -735,7 +735,7 @@ function TodayStudioInner() {
         status: "needs_review",
         judged: false,
         badgeLabel: "Needs input",
-        message: "Write your solution before submitting.",
+        message: "The editor is empty. Write a solution first.",
         showFixPrompt: false,
         latencyMs: 0,
         judgeResult: null,
@@ -750,7 +750,7 @@ function TodayStudioInner() {
         status: "idle",
         judged: false,
         badgeLabel: null,
-        message: "Running server-side verification (public + hidden test cases)...",
+        message: "Running the hidden tests on our server...",
         showFixPrompt: false,
         latencyMs: 0,
         judgeResult: null,
@@ -781,7 +781,7 @@ function TodayStudioInner() {
             open: true,
             message:
               submitRes.data?.message ??
-              "Upgrade to unlock full automated judging for this tier.",
+              "Server judging is included in Pro and Elite.",
           });
         }
         setShowFsrs(false);
@@ -797,7 +797,7 @@ function TodayStudioInner() {
               submitRes.data?.message ??
               submitRes.data?.error ??
               submitRes.error ??
-              "Server-side verification failed. Please retry.",
+              "The judge did not respond. Try again.",
           }),
           latencyMs: 0,
           judgeResult: null,
@@ -820,7 +820,7 @@ function TodayStudioInner() {
             httpStatus: submitRes.status,
             serverCode: null,
             verdict,
-            message: `Verified on server: All ${passedCases}/${totalCases} test cases passed (${runtimeMs}ms). Grade your recall (1–4) to lock your next FSRS-6 interval.`,
+            message: `${passedCases} of ${totalCases} tests passed on our server in ${runtimeMs} ms. Rate the recall (1 to 4) to set your next review.`,
           }),
           latencyMs: runtimeMs,
           judgeResult: null,
@@ -837,7 +837,7 @@ function TodayStudioInner() {
             httpStatus: submitRes.status,
             serverCode: null,
             verdict,
-            message: `Server verdict ${verdict}: ${passedCases}/${totalCases} test cases passed.${failureSummary ? ` ${failureSummary}` : ""}`,
+            message: `${passedCases} of ${totalCases} tests passed.${failureSummary ? ` ${failureSummary}` : ""}`,
           }),
           latencyMs: runtimeMs,
           judgeResult: null,
@@ -931,7 +931,7 @@ function TodayStudioInner() {
         open: true,
         message:
           res.data?.message ??
-          "AI Mistake Autopsy is included in Cadence Pro (40/mo) and Elite (150/mo).",
+          "Mistake autopsies are included in Pro, 40 a month, and Elite, 150 a month.",
       });
       return;
     }
@@ -939,7 +939,7 @@ function TodayStudioInner() {
     if (res.status === 400 && res.data?.code === "SKILL_REQUIRED") {
       pushToast({
         title: "Skill required",
-        description: `Could not match "${primarySkillName}" to a DAG skill.`,
+        description: "Choose the skill this drill belongs to.",
         tone: "error",
       });
       return;
@@ -947,8 +947,8 @@ function TodayStudioInner() {
 
     if (!res.ok || !res.data?.bundle?.dsa_problems?.[0]) {
       pushToast({
-        title: "Mistake autopsy unavailable",
-        description: res.data?.message ?? res.data?.error ?? res.error ?? "Please retry.",
+        title: "The autopsy did not come back. Try again.",
+        description: res.data?.message ?? res.data?.error ?? res.error ?? undefined,
         tone: "error",
       });
       return;
@@ -979,8 +979,8 @@ function TodayStudioInner() {
     setAutopsySaving(false);
     if (!res.ok || res.data?.ok === false) {
       pushToast({
-        title: "Could not add drill to Practice",
-        description: res.data?.errors?.[0] ?? res.data?.message ?? res.error ?? "Please retry.",
+        title: "Could not add the drill to Practice",
+        description: res.data?.errors?.[0] ?? res.data?.message ?? res.error ?? "Try again.",
         tone: "error",
       });
       return;
@@ -1047,7 +1047,7 @@ function TodayStudioInner() {
           open: true,
           message:
             res.data?.message ??
-            "Starter accounts include 3 logged drills per UTC day. Upgrade to Pro for unlimited daily drills.",
+            "Starter includes 3 drills a day, resetting at 00:00 UTC. Pro removes the cap.",
         });
         return;
       }
@@ -1076,24 +1076,24 @@ function TodayStudioInner() {
       if (!res.ok) {
         pushToast({
           title: "Attempt not saved",
-          description: res.error ?? "The server could not record your attempt. Please retry rating.",
+          description: res.error ?? "The server did not record this attempt. Rate it again.",
           tone: "error",
         });
         return;
       }
 
       const nextReviewDays = res.data?.feedback?.nextReviewDays;
-      const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Interval updated";
+      const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Review scheduled";
       const gradeLabel = grade === 1 ? "Again" : grade === 2 ? "Hard" : grade === 3 ? "Good" : "Easy";
       if (res.data?.recorded === "miss") {
         pushToast({
-          title: "Recorded as a miss · not server-verified",
-          description: nextText ?? "Interval updated",
+          title: "Recorded as a miss. Not server-verified.",
+          description: nextText ?? "Review scheduled",
           tone: "neutral",
         });
       } else {
         pushToast({
-          title: `Rated ${gradeLabel} · ${nextText}`,
+          title: `Rated ${gradeLabel}. ${nextText}`,
           tone: solved ? "success" : "neutral",
         });
       }
@@ -1138,9 +1138,9 @@ function TodayStudioInner() {
     setSessionSummary((prev) => ({ ...prev, skipped: prev.skipped + 1 }));
     if (adv.nextItemId && adv.nextItemId !== selectedItemId) {
       setSelectedItemId(adv.nextItemId);
-      pushToast({ title: "Skipped for now · moved to next item in queue", tone: "info" });
+      pushToast({ title: "Skipped. It stays in today's queue.", tone: "info" });
     } else {
-      pushToast({ title: "This is the last remaining item in today's queue", tone: "info" });
+      pushToast({ title: "That was the last drill in today's queue.", tone: "info" });
     }
   }, [planItems, pushToast, selectedItemId]);
 
@@ -1150,11 +1150,11 @@ function TodayStudioInner() {
     setPullingBonus(false);
     setPeakEndOpen(false);
     if (res.ok) {
-      pushToast({ title: "Pulled 1 bonus drill into Today's Queue", tone: "success" });
+      pushToast({ title: "Added one drill to today's queue.", tone: "success" });
       await refreshPlan();
     } else {
       pushToast({
-        title: "No bonus drill available right now",
+        title: "No spare drill to add right now.",
         description: res.error ?? undefined,
         tone: "info",
       });
@@ -1201,8 +1201,8 @@ function TodayStudioInner() {
   const ss = String(elapsedSec % 60).padStart(2, "0");
   const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
   const displayTitle = strictMode
-    ? `${activeCatalogItem?.domain?.toUpperCase() ?? "DSA"} Problem (Strict Mode)`
-    : (activeCatalogItem?.title ?? activeCoreCsCard?.prompt.slice(0, 64) ?? "Today's Focus Studio");
+    ? `${activeCatalogItem?.domain?.toUpperCase() ?? "DSA"} problem, strict mode`
+    : (activeCatalogItem?.title ?? activeCoreCsCard?.prompt.slice(0, 64) ?? "Today's queue");
 
   return (
     <div className="flex h-[calc(100vh-48px)] md:h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)] overflow-hidden">
@@ -1219,7 +1219,7 @@ function TodayStudioInner() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[12px] font-semibold tabular-nums text-[var(--text-ink)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
                 <span>
-                  Queue · {totalCount === 0 ? 0 : Math.min(completedCount + 1, totalCount)} of{" "}
+                  Queue {totalCount === 0 ? 0 : Math.min(completedCount + 1, totalCount)} of{" "}
                   {totalCount}
                 </span>
                 <ChevronDown size={13} className="text-[var(--text-muted)]" />
@@ -1232,7 +1232,7 @@ function TodayStudioInner() {
                 >
                   {planItems.length === 0 ? (
                     <div className="px-3 py-4 text-[12.5px] text-[var(--text-muted)]">
-                      Queue cleared for today.
+                      Nothing left in today&apos;s queue.
                     </div>
                   ) : (
                     planItems.map((it, idx) => {
@@ -1289,7 +1289,7 @@ function TodayStudioInner() {
                       className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[12px] font-medium text-[var(--brand-text)] hover:bg-[var(--brand-soft)] bg-transparent border-0 cursor-pointer"
                     >
                       <FastForward size={13} />
-                      Pull 1 bonus drill forward
+                      Add a bonus drill
                     </button>
                   </div>
                 </div>
@@ -1323,11 +1323,11 @@ function TodayStudioInner() {
                 struggleAssessment.state === "FRUSTRATION_RISK") && (
                 <Badge
                   variant="provisional"
-                  title="Adaptive pacing suggestion based on recent attempts"
+                  title="Suggestion based on your last few attempts"
                 >
                   {struggleAssessment.intervention === "INJECT_PREREQ_BRIDGE"
-                    ? "Switch to Micro-Lesson"
-                    : "Worked Trace Ready"}
+                    ? "Open the lesson"
+                    : "Worked example ready"}
                 </Badge>
               )}
           </div>
@@ -1362,7 +1362,7 @@ function TodayStudioInner() {
               >
                 <BookOpen size={13} />
                 <span className="hidden sm:inline">
-                  {showLessonMode ? "Back to Drill" : "Micro-Lesson"}
+                  {showLessonMode ? "Back to the drill" : "Lesson"}
                 </span>
               </Button>
             )}
@@ -1370,7 +1370,7 @@ function TodayStudioInner() {
               type="button"
               role="switch"
               aria-checked={strictMode}
-              aria-label="Strict Mode"
+              aria-label="Strict mode"
               onClick={() => {
                 if (strictMode) {
                   setStrictMode(false);
@@ -1385,13 +1385,13 @@ function TodayStudioInner() {
               }`}
             >
               {strictMode ? <Lock size={12} /> : <ShieldAlert size={12} />}
-              <span>Strict Mode</span>
+              <span>Strict mode</span>
             </button>
           </div>
         </div>
         <HairlineProgress
           ratio={progressRatio}
-          label={`Today's queue progress: ${completedCount} of ${totalCount} completed`}
+          label={`Today's queue: ${completedCount} of ${totalCount} done`}
         />
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-1.5 text-[12px] text-[var(--text-secondary)]">
           <span className="font-medium text-[var(--text-ink)]">{datedPlan.headline}</span>
@@ -1399,24 +1399,23 @@ function TodayStudioInner() {
             href="/roadmap"
             className="text-[11.5px] text-[var(--text-muted)] hover:text-[var(--brand-text)] no-underline"
           >
-            View full 120-skill map →
+            Open the full skill graph
           </Link>
         </div>
         {sessionSummary.completed && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-[13px]">
             <div className="flex flex-wrap items-center gap-3">
-              <Badge variant="confirmed">Session Complete</Badge>
+              <Badge variant="confirmed">Session complete</Badge>
               <span className="text-[var(--text-ink)] font-medium">
                 {sessionSummary.done} drills done · {sessionSummary.misses} misses
                 {sessionSummary.skipped > 0 ? ` · ${sessionSummary.skipped} skipped` : ""}
               </span>
               <span className="text-[var(--text-secondary)]">
-                Tomorrow&apos;s queue has been updated with your FSRS-6 review intervals
-                {sessionSummary.misses > 0 ? " and missed-skill reinforcement." : "."}
+                Tomorrow&apos;s queue is built from these results.
               </span>
             </div>
             <Button variant="secondary" size="sm" onClick={() => void handlePullBonusDrill()}>
-              Pull 1 bonus drill
+              Add a bonus drill
             </Button>
           </div>
         )}
@@ -1445,7 +1444,7 @@ function TodayStudioInner() {
             }}
             onFlagged={(id) => {
               optimisticFlagItem(id);
-              pushToast({ title: "Drill flagged for review", tone: "info" });
+              pushToast({ title: "Flagged. We will look at it.", tone: "info" });
             }}
           />
         </div>
@@ -1463,7 +1462,7 @@ function TodayStudioInner() {
           {/* Mobile 3-Segment Switcher (<1024px) */}
           <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 lg:hidden">
             <SegmentedTabs
-              ariaLabel="Studio pane"
+              ariaLabel="Editor panes"
               value={mobilePane}
               onChange={(v) => setMobilePane(v as "problem" | "code" | "output")}
               tabs={[
@@ -1473,14 +1472,14 @@ function TodayStudioInner() {
               ]}
             />
             <Button variant="primary" size="sm" onClick={handleSubmitDsa}>
-              Submit
+              Run hidden tests
             </Button>
           </div>
 
           <div ref={splitContainerRef} className="flex flex-1 min-h-0 overflow-hidden">
             {/* LEFT PANE (42% desktop) */}
             <section
-              aria-label="Problem and Playbook"
+              aria-label="Problem and playbook"
               className={`flex flex-col min-h-0 border-r border-[var(--border-hairline)] bg-[var(--bg-canvas)] ${
                 mobilePane === "problem" ? "flex w-full lg:w-auto" : "hidden lg:flex"
               }`}
@@ -1495,7 +1494,7 @@ function TodayStudioInner() {
                     id: "playbook",
                     label: WORKSPACE_COPY["studio.tab.playbook"],
                     disabled: strictMode,
-                    lockedTitle: "Locked in Strict Mode",
+                    lockedTitle: "Locked in strict mode",
                   },
                   { id: "problem", label: WORKSPACE_COPY["studio.tab.problem"] },
                   {
@@ -1503,7 +1502,7 @@ function TodayStudioInner() {
                     label: WORKSPACE_COPY["studio.tab.hints"],
                     badge: `${hintsUnlockedCount}/3`,
                     disabled: strictMode,
-                    lockedTitle: "Locked in Strict Mode",
+                    lockedTitle: "Locked in strict mode",
                   },
                   { id: "notes", label: WORKSPACE_COPY["studio.tab.notes"] },
                 ]}
@@ -1520,7 +1519,7 @@ function TodayStudioInner() {
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--brand-text)] no-underline hover:underline"
                       >
-                        Open prompt
+                        Open the original
                         <ExternalLink size={12} />
                       </a>
                     )}
@@ -1546,19 +1545,19 @@ function TodayStudioInner() {
                         <div className="flex items-center gap-2">
                           <Lock size={14} className="text-[var(--brand-text)]" />
                           <span className="type-micro text-[var(--brand-text)]">
-                            {(activeCatalogItem.requiredTier ?? "pro").toUpperCase()} TIER REQUIRED
+                            Needs {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"}
                           </span>
                         </div>
                         <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-ink)]">
-                          <strong>{displayTitle}</strong> is part of the{" "}
-                          {activeCatalogItem.requiredTier === "elite" ? "Cadence Elite" : "Cadence Pro"}{" "}
-                          curriculum. Upgrade to unlock the full problem statement and automated judging.
+                          <strong>{displayTitle}</strong> is in the{" "}
+                          {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} set.
+                          Upgrading shows the full statement and runs the hidden tests.
                         </p>
                         <Link
                           href={`/pricing?plan=${activeCatalogItem.requiredTier ?? "pro"}`}
                           className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] no-underline"
                         >
-                          View {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} plans
+                          See plans
                         </Link>
                       </div>
                     ) : (
@@ -1567,14 +1566,13 @@ function TodayStudioInner() {
                           <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
                         ) : (
                           <p className="m-0">
-                            Implement an optimal solution for{" "}
-                            <strong className="text-[var(--text-ink)]">{displayTitle}</strong>. Focus
-                            on state invariants, boundary inputs, and clean complexity before coding.
+                            Solve <strong className="text-[var(--text-ink)]">{displayTitle}</strong>
+                            . Check the edge cases and the time limit before you run it.
                           </p>
                         )}
                         {activeCatalogItem?.judge_spec?.entry_fn && (
                           <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[12px] text-[var(--text-ink)]">
-                            Required entry function:{" "}
+                            Function to implement:{" "}
                             <span className="text-[var(--brand-text)]">
                               {activeCatalogItem.judge_spec.entry_fn}
                             </span>
@@ -1582,10 +1580,10 @@ function TodayStudioInner() {
                         )}
                         <div className="flex flex-wrap gap-2 pt-1">
                           <Badge variant="neutral">
-                            Target time: {activeCatalogItem?.par_minutes ?? 20} min
+                            {activeCatalogItem?.par_minutes ?? 20} min target
                           </Badge>
                           {!strictMode && (
-                            <Badge variant="neutral">Target: {playbook.complexity}</Badge>
+                            <Badge variant="neutral">{playbook.complexity} expected</Badge>
                           )}
                         </div>
                       </div>
@@ -1608,7 +1606,7 @@ function TodayStudioInner() {
                       htmlFor="studio-notes"
                       className="block type-micro text-[var(--text-muted)]"
                     >
-                      PERSONAL INVARIANT NOTES
+                      Notes
                     </label>
                     <textarea
                       id="studio-notes"
@@ -1627,7 +1625,7 @@ function TodayStudioInner() {
             <div
               role="separator"
               aria-orientation="vertical"
-              aria-label="Resize studio panes"
+              aria-label="Resize panes"
               onMouseDown={startResize}
               className="hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-transparent hover:bg-[var(--brand-soft)] group"
             >
@@ -1636,7 +1634,7 @@ function TodayStudioInner() {
 
             {/* RIGHT PANE (58% desktop): CodeMirror IDE + Resizable Test Console + FSRS Bar */}
             <section
-              aria-label="Code editor and test console"
+              aria-label="Editor and test output"
               className={`flex flex-1 min-w-0 min-h-0 flex-col bg-[var(--bg-canvas)] ${
                 mobilePane === "problem" ? "hidden lg:flex" : "flex"
               }`}
@@ -1645,7 +1643,7 @@ function TodayStudioInner() {
               <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
                 <div className="flex items-center gap-2">
                   <select
-                    aria-label="Programming language"
+                    aria-label="Language"
                     value={editorLang}
                     onChange={(e) => setCustomLang(e.target.value as EditorLanguage)}
                     className="h-7 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[12px] font-medium text-[var(--text-ink)] cursor-pointer"
@@ -1657,7 +1655,7 @@ function TodayStudioInner() {
                   </select>
                   {!strictMode && activeMicroLesson.guided_skeleton_python && editorLang === "python" && (
                     <SegmentedTabs
-                      ariaLabel="Starter scaffolding mode"
+                      ariaLabel="Starter code"
                       value={skeletonMode}
                       onChange={(next) => {
                         const modeVal = next as "skeleton" | "blank";
@@ -1665,19 +1663,19 @@ function TodayStudioInner() {
                         setCodeBuffer(
                           modeVal === "skeleton"
                             ? (activeMicroLesson.guided_skeleton_python ?? "")
-                            : getStarterCode(editorLang, activeCatalogItem?.title ?? "Algorithm Drill"),
+                            : getStarterCode(editorLang, activeCatalogItem?.title ?? "Drill"),
                         );
                       }}
                       tabs={[
-                        { id: "skeleton", label: "Skeleton" },
-                        { id: "blank", label: "Blank" },
+                        { id: "skeleton", label: "Starter code" },
+                        { id: "blank", label: "Empty file" },
                       ]}
                       className="h-7"
                     />
                   )}
                   {savedIndicator && (
                     <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
-                      Saved locally
+                      Saved in this browser
                     </span>
                   )}
                 </div>
@@ -1698,14 +1696,14 @@ function TodayStudioInner() {
                     disabled={!sandboxConfigured || Boolean(activeCatalogItem?.locked)}
                     title={
                       activeCatalogItem?.locked
-                        ? "Upgrade to unlock this tier"
+                        ? "This problem is in a paid tier"
                         : !sandboxConfigured
-                          ? "This deployment has no code sandbox, so submitted code cannot be run or graded. Use Run for a browser self-check, or record the attempt as a miss."
-                          : "Submit to server-side judge"
+                          ? "No code sandbox is configured here, so submissions cannot be graded. Use Run for a browser check, or log the attempt as a miss."
+                          : "Run the hidden tests on our server"
                     }
                     onClick={() => void handleSubmitDsa()}
                   >
-                    {sandboxConfigured ? "Submit" : "Verified judging unavailable"}
+                    {sandboxConfigured ? "Run hidden tests" : "Judging not set up"}
                     {sandboxConfigured && (
                       <Kbd className="bg-white/15 border-white/25 text-white">⌘⇧↵</Kbd>
                     )}
@@ -1740,7 +1738,7 @@ function TodayStudioInner() {
                 }`}
               >
                 <div className="flex h-9 items-center justify-between px-3 border-b border-[var(--border-subtle)]">
-                  <span className="type-micro text-[var(--text-muted)]">TEST CONSOLE</span>
+                  <span className="type-micro text-[var(--text-muted)]">Test output</span>
                   {runOutput.status !== "idle" && runOutput.badgeLabel && (
                     <Badge
                       variant={
@@ -1765,7 +1763,7 @@ function TodayStudioInner() {
                 >
                   <div>
                     {runOutput.message ||
-                      "Press ⌘↵ to run public test cases or ⌘⇧↵ to submit against the full test suite."}
+                      "⌘↵ runs the public tests. ⌘⇧↵ runs the hidden ones."}
                   </div>
                   {runOutput.judgeResult && runOutput.judgeResult.cases.length > 0 && (
                     <div className="space-y-2">
@@ -1810,7 +1808,7 @@ function TodayStudioInner() {
                                     : "text-[var(--status-weak)] font-semibold"
                                 }
                               >
-                                {activeCase.passed ? "PASS" : activeCase.error ? "ERROR" : "WRONG ANSWER"} ·{" "}
+                                {activeCase.passed ? "Passed" : activeCase.error ? "Error" : "Wrong answer"} ·{" "}
                                 {activeCase.ms}ms
                               </span>
                             </div>
@@ -1846,8 +1844,8 @@ function TodayStudioInner() {
                             ) : (
                               <div className="text-[var(--text-muted)]">
                                 {activeCase.passed
-                                  ? "Hidden edge case passed."
-                                  : "Hidden edge case failed — check boundary conditions, duplicates, and negative/empty inputs."}
+                                  ? "Hidden test passed."
+                                  : "Hidden test failed. Check empty input, duplicates and negative numbers."}
                               </div>
                             )}
                             {activeCase.error && (
@@ -1873,7 +1871,7 @@ function TodayStudioInner() {
                   {runOutput.showFixPrompt && !showFsrs && (
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-sans">
                       <span className="text-[12px] text-[var(--text-muted)]">
-                        Fix the failing case and resubmit, or record this attempt as a miss.
+                        Fix the failing test and resubmit, or log this as a miss.
                       </span>
                       <div className="flex items-center gap-2">
                         {runOutput.judged && (
@@ -1884,7 +1882,7 @@ function TodayStudioInner() {
                             disabled={autopsyBusy}
                             onClick={() => void handleRunAutopsy()}
                           >
-                            Run mistake autopsy
+                            Autopsy this miss
                           </Button>
                         )}
                         <Button
@@ -1893,7 +1891,7 @@ function TodayStudioInner() {
                           disabled={busy}
                           onClick={() => void handleCommitFsrs(1)}
                         >
-                          Log miss (Again)
+                          Log a miss
                         </Button>
                       </div>
                     </div>
@@ -1925,8 +1923,8 @@ function TodayStudioInner() {
                   {consecutiveMisses >= 2 && plateauReading && !strictMode && (
                     <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 font-sans text-[12px] text-[var(--text-secondary)]">
                       <span>
-                        Still tripping on <strong className="text-[var(--text-ink)]">{primarySkillName}</strong>? Read{" "}
-                        {plateauReading.authority} ({plateauReading.citation} · {plateauReading.minutes}m).
+                        Missed <strong className="text-[var(--text-ink)]">{primarySkillName}</strong> twice.{" "}
+                        {plateauReading.authority} covers it in {plateauReading.minutes} min ({plateauReading.citation}).
                       </span>
                       <a
                         href={plateauReading.url}
@@ -1934,7 +1932,7 @@ function TodayStudioInner() {
                         rel="noreferrer"
                         className="inline-flex shrink-0 items-center gap-1 font-medium text-[var(--brand-text)] no-underline hover:underline"
                       >
-                        Go Deeper
+                        Read it
                         <ExternalLink size={11} />
                       </a>
                     </div>
@@ -1949,7 +1947,7 @@ function TodayStudioInner() {
                       onRate={(g) => void handleCommitFsrs(g)}
                     />
                     <p className="m-0 text-[11px] text-[var(--text-muted)]">
-                      Intervals are computed from this item&apos;s FSRS card (capped at 180d). A decayed skill returns to Confirmed only through a clean, timed solve.
+                      These intervals come from the drill&apos;s review history, capped at 180 days. A skill counts as confirmed again only after a clean solve inside the time limit.
                     </p>
                   </div>
                 )}
@@ -1963,7 +1961,7 @@ function TodayStudioInner() {
       <Modal
         open={strictConfirmOpen}
         onClose={() => setStrictConfirmOpen(false)}
-        title="Start Strict Mode for this drill?"
+        title="Start strict mode?"
         description={WORKSPACE_COPY["confirm.strictMode"]}
         footer={
           <>
@@ -1976,10 +1974,10 @@ function TodayStudioInner() {
                 setStrictMode(true);
                 setLeftTab("problem");
                 setStrictConfirmOpen(false);
-                pushToast({ title: "Strict Mode active — Playbook and Hints locked" });
+                pushToast({ title: "Strict mode on. Playbook and hints are off." });
               }}
             >
-              Lock &amp; start
+              Start strict mode
             </Button>
           </>
         }
@@ -1989,8 +1987,8 @@ function TodayStudioInner() {
       <Modal
         open={resetConfirmOpen}
         onClose={() => setResetConfirmOpen(false)}
-        title="Reset editor to starter template?"
-        description="Your current code buffer will be replaced with the starter template (⌘Z still works)."
+        title="Reset to the starter code?"
+        description="Your code is replaced with the starter code. ⌘Z undoes it."
         footer={
           <>
             <Button variant="secondary" onClick={() => setResetConfirmOpen(false)}>
@@ -2000,12 +1998,12 @@ function TodayStudioInner() {
               variant="destructive"
               onClick={() => {
                 setCodeBuffer(
-                  getStarterCode(editorLang, activeCatalogItem?.title ?? "Algorithm Drill"),
+                  getStarterCode(editorLang, activeCatalogItem?.title ?? "Drill"),
                 );
                 setResetConfirmOpen(false);
               }}
             >
-              Reset code
+              Reset
             </Button>
           </>
         }
@@ -2016,7 +2014,7 @@ function TodayStudioInner() {
         open={dailyLimitModal.open}
         onClose={() => setDailyLimitModal((prev) => ({ ...prev, open: false }))}
         requiredTier="pro"
-        featureTitle="Daily Starter Drill Limit Reached"
+        featureTitle="Daily limit reached"
         message={dailyLimitModal.message}
       />
 
@@ -2036,8 +2034,8 @@ function TodayStudioInner() {
       <Drawer
         open={autopsyDrawerOpen}
         onClose={() => setAutopsyDrawerOpen(false)}
-        title={autopsyResult?.bundle.dsa_problems[0]?.title ?? "Mistake Autopsy"}
-        subtitle="Targeted follow-up drill"
+        title={autopsyResult?.bundle.dsa_problems[0]?.title ?? "Mistake autopsy"}
+        subtitle="A drill for the mistake you just made"
         width={420}
         modal
         footer={
@@ -2056,7 +2054,7 @@ function TodayStudioInner() {
           <div className="space-y-4 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
             <SimpleMarkdown markdown={autopsyResult.bundle.dsa_problems[0].statement_md} />
             <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-[12px] space-y-1">
-              <div className="type-micro text-[var(--text-muted)]">Complexity target</div>
+              <div className="type-micro text-[var(--text-muted)]">Complexity</div>
               <div>Time: {autopsyResult.complexityTarget.time}</div>
               <div>Space: {autopsyResult.complexityTarget.space}</div>
             </div>

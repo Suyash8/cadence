@@ -73,7 +73,7 @@ export function CoreCsScenarioPanel({
       <div className="mx-auto max-w-[720px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] shadow-[var(--shadow-card)] overflow-hidden">
         <div className="p-7 space-y-5">
           <div className="flex items-center justify-between gap-2">
-            <Badge variant="info">Core CS · Active Recall</Badge>
+            <Badge variant="info">Core CS · recall</Badge>
             <span className="font-mono text-[11px] text-[var(--text-muted)]">{skillName}</span>
           </div>
 
@@ -86,7 +86,7 @@ export function CoreCsScenarioPanel({
               htmlFor="cs-recall-anchor"
               className="block text-[12px] font-medium text-[var(--text-muted)]"
             >
-              Write your 1-sentence anchor before revealing (optional)
+              One sentence to remember it by (optional)
             </label>
             <textarea
               id="cs-recall-anchor"
@@ -96,7 +96,7 @@ export function CoreCsScenarioPanel({
               onKeyDown={(e) => {
             if (e.key === "Escape") e.currentTarget.blur();
           }}
-          placeholder="Press Esc to blur, then Space to reveal rubric..."
+          placeholder="Esc leaves the box. Space reveals the answer."
               className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[13.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
             />
           </div>
@@ -108,13 +108,13 @@ export function CoreCsScenarioPanel({
               className="w-full"
               onClick={() => setRevealed(true)}
             >
-              Reveal Rubric
+              Reveal answer
               <Kbd className="bg-white/15 border-white/25 text-white">Space</Kbd>
             </Button>
           ) : (
             <div className="space-y-4 border-t border-[var(--border-hairline)] pt-5">
               <div className="space-y-1.5">
-                <div className="type-micro text-[var(--brand-text)]">STRUCTURED RUBRIC</div>
+                <div className="type-micro text-[var(--brand-text)]">What a good answer covers</div>
                 <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
                   {renderInlineMarkdown(card.answer)}
                 </p>
@@ -123,7 +123,7 @@ export function CoreCsScenarioPanel({
               {card.key_points.length > 0 && (
                 <div className="space-y-2">
                   <div className="type-micro text-[var(--text-muted)]">
-                    CHECKPOINTS HIT ({checkedPoints.length}/{card.key_points.length})
+                    Key points ({checkedPoints.length}/{card.key_points.length})
                   </div>
                   <div className="space-y-1.5">
                     {card.key_points.map((pt, idx) => {

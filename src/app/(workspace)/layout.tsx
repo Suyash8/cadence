@@ -42,10 +42,10 @@ import { useWorkspace, WorkspaceProvider } from "../_components/WorkspaceContext
 
 const PRIMARY_NAV = [
   { href: "/today", label: "Today", shortLabel: "Today", chord: ["G", "T"] as [string, string], icon: Target },
-  { href: "/roadmap", label: "Skill Graph", shortLabel: "Graph", chord: ["G", "R"] as [string, string], icon: Map },
+  { href: "/roadmap", label: "Skill graph", shortLabel: "Graph", chord: ["G", "R"] as [string, string], icon: Map },
   { href: "/practice", label: "Practice", shortLabel: "Practice", chord: ["G", "P"] as [string, string], icon: FlaskConical },
   { href: "/profile", label: "Readiness", shortLabel: "Readiness", chord: ["G", "M"] as [string, string], icon: BarChart3 },
-  { href: "/bridge", label: "AI Bridge", shortLabel: "Bridge", chord: ["G", "B"] as [string, string], icon: ArrowLeftRight },
+  { href: "/bridge", label: "AI bridge", shortLabel: "Bridge", chord: ["G", "B"] as [string, string], icon: ArrowLeftRight },
 ] as const;
 
 function isFocusRoute(pathname: string): boolean {
@@ -131,7 +131,7 @@ function WorkspaceChrome({
         const next = toggleResolvedTheme();
         setThemePref(next);
         pushToast({
-          title: `Switched to ${next === "dark" ? "Dark" : "Light"} Mode (⌘⇧L)`,
+          title: `${next === "dark" ? "Dark" : "Light"} mode (⌘⇧L)`,
           durationMs: 1800,
         });
         return;
@@ -221,7 +221,7 @@ function WorkspaceChrome({
     if (!res.ok) {
       pushToast({
         title: "Sign out failed",
-        description: res.error ?? "Please try again.",
+        description: res.error ?? "The request did not go through. Try again.",
         tone: "error",
       });
       return;
@@ -237,8 +237,8 @@ function WorkspaceChrome({
     pushToast({
       title:
         pref === "system"
-          ? `Theme synced to system (${resolved})`
-          : `Switched to ${resolved === "dark" ? "Dark" : "Light"} Mode (⌘⇧L)`,
+          ? `Theme follows the system: ${resolved}`
+          : `${resolved === "dark" ? "Dark" : "Light"} mode (⌘⇧L)`,
       durationMs: 1800,
     });
   }
@@ -254,7 +254,7 @@ function WorkspaceChrome({
     <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-ink)]">
       {/* Desktop Navigation Rail: 56px collapsed / 216px expanded */}
       <nav
-        aria-label="Primary workspace navigation"
+        aria-label="Workspace"
         data-collapsed={collapsed ? "true" : "false"}
         className="hidden md:flex flex-col shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] sticky top-0 h-screen z-[var(--z-nav)] transition-[width] duration-180 ease-[var(--ease-drawer)]"
         style={{ width: collapsed ? "var(--nav-rail-collapsed)" : "var(--nav-rail-expanded)" }}
@@ -277,8 +277,8 @@ function WorkspaceChrome({
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? "Expand navigation rail" : "Collapse navigation rail"}
-            title={collapsed ? "Expand rail ([)" : "Collapse rail ([)"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand ([)" : "Collapse ([)"}
             className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer transition-colors"
           >
             {collapsed ? (
@@ -321,7 +321,7 @@ function WorkspaceChrome({
         {!collapsed && totalCount > 0 && (
           <div className="px-3.5 pb-3 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-              <span>Today&apos;s Queue</span>
+              <span>Today&apos;s queue</span>
               <span className="font-mono-tabular font-semibold text-[var(--text-ink)]">
                 {completedCount}/{totalCount}
               </span>
@@ -344,15 +344,15 @@ function WorkspaceChrome({
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            aria-label="Open command palette"
-            title="Command Palette (⌘K)"
+            aria-label="Open commands"
+            title="Commands (⌘K)"
             className={`flex h-9 w-full items-center rounded-[6px] text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer ${
               collapsed ? "justify-center px-0" : "justify-between px-2.5"
             }`}
           >
             <span className="flex items-center gap-2.5">
               <Search size={17} strokeWidth={1.75} aria-hidden="true" />
-              {!collapsed && <span>Search</span>}
+              {!collapsed && <span>Commands</span>}
             </span>
             {!collapsed && <Kbd>⌘K</Kbd>}
           </button>
@@ -430,7 +430,7 @@ function WorkspaceChrome({
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
-              aria-label="Account and appearance menu"
+              aria-label="Account menu"
               className={`flex h-9 w-full items-center rounded-[6px] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer text-left ${
                 collapsed ? "justify-center px-0" : "gap-2.5 px-2"
               }`}
@@ -440,7 +440,7 @@ function WorkspaceChrome({
               </span>
               {!collapsed && (
                 <span className="truncate text-[12.5px] text-[var(--text-secondary)] flex-1">
-                  {me?.email ?? "Workspace"}
+                  {me?.email ?? "Account"}
                 </span>
               )}
             </button>
@@ -455,7 +455,7 @@ function WorkspaceChrome({
             role="alert"
             className="flex min-h-9 items-center justify-center border-b border-[var(--status-provisional)] bg-[var(--status-provisional-soft)] px-4 text-[12px] font-medium text-[var(--status-provisional)]"
           >
-            Offline — PGlite SQL and local code edits still work. Cloud sync resumes automatically.
+            You are offline. SQL and code editing still work here. Sync resumes when you reconnect.
           </div>
         )}
 
@@ -472,7 +472,7 @@ function WorkspaceChrome({
             <ThemeToggle
               onToggled={(next) =>
                 pushToast({
-                  title: `Switched to ${next === "dark" ? "Dark" : "Light"} Mode`,
+                  title: `${next === "dark" ? "Dark" : "Light"} mode`,
                   durationMs: 1800,
                 })
               }
@@ -480,7 +480,7 @@ function WorkspaceChrome({
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              aria-label="Open command palette"
+              aria-label="Open commands"
               className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer"
             >
               <Search size={15} strokeWidth={1.75} />
@@ -515,7 +515,7 @@ function WorkspaceChrome({
 
       {/* Mobile Bottom Tab Bar (56px + safe-area-inset-bottom) */}
       <nav
-        aria-label="Mobile workspace navigation"
+        aria-label="Workspace"
         className="md:hidden fixed bottom-0 inset-x-0 z-[var(--z-nav)] border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] grid grid-cols-5 pt-1 pb-[max(6px,env(safe-area-inset-bottom))]"
       >
         {[
@@ -523,7 +523,7 @@ function WorkspaceChrome({
           PRIMARY_NAV[1],
           PRIMARY_NAV[2],
           PRIMARY_NAV[3],
-          { href: "/settings", shortLabel: "More", label: "Settings", icon: Settings },
+          { href: "/settings", shortLabel: "Settings", label: "Settings", icon: Settings },
         ].map((item) => {
           const Icon = item.icon;
           const isActive =

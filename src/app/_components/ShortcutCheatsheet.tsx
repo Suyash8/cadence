@@ -8,41 +8,41 @@ const SHORTCUT_GROUPS: Array<{
   items: Array<{ label: string; keys?: string[]; chord?: [string, string] }>;
 }> = [
   {
-    title: "Global Navigation (Two-Key Chords)",
+    title: "Navigation",
     items: [
-      { label: "Today's Queue (Focus Studio)", chord: ["G", "T"] },
-      { label: "120-Node Skill Dependency Graph", chord: ["G", "R"] },
-      { label: "Practice Hub & Speedrun", chord: ["G", "P"] },
-      { label: "Executive Readiness & Telemetry", chord: ["G", "M"] },
-      { label: "AI Bridge Prompt Compiler", chord: ["G", "B"] },
-      { label: "Workspace Settings", chord: ["G", "S"] },
+      { label: "Today's queue", chord: ["G", "T"] },
+      { label: "Skill graph", chord: ["G", "R"] },
+      { label: "Practice and speedrun", chord: ["G", "P"] },
+      { label: "Readiness", chord: ["G", "M"] },
+      { label: "AI bridge", chord: ["G", "B"] },
+      { label: "Settings", chord: ["G", "S"] },
     ],
   },
   {
-    title: "Workspace Chrome",
+    title: "Workspace",
     items: [
-      { label: "Open Universal Command Palette", keys: ["⌘K"] },
-      { label: "Toggle Light / Dark Mode", keys: ["⌘⇧L"] },
-      { label: "Toggle Navigation Rail (56px ↔ 216px)", keys: ["["] },
-      { label: "Open Shortcut Cheat Sheet", keys: ["?"] },
-      { label: "Dismiss Top Overlay / Blur Editor", keys: ["Esc"] },
+      { label: "Open commands", keys: ["⌘K"] },
+      { label: "Toggle dark mode", keys: ["⌘⇧L"] },
+      { label: "Collapse or expand sidebar", keys: ["["] },
+      { label: "Keyboard shortcuts", keys: ["?"] },
+      { label: "Close dialog or leave editor", keys: ["Esc"] },
     ],
   },
   {
-    title: "Focus Studio & FSRS Recall",
+    title: "Today",
     items: [
-      { label: "Run Sample Tests / Execute PGlite SQL", keys: ["⌘↵"] },
-      { label: "Submit Solution to Full Suite", keys: ["⌘⇧↵"] },
-      { label: "Toggle PostgreSQL EXPLAIN ANALYZE", keys: ["⌘⇧E"] },
-      { label: "Commit FSRS Recall Grade (Again–Easy)", keys: ["1", "2", "3", "4"] },
-      { label: "Reveal Core CS Rubric Checkpoints", keys: ["Space"] },
+      { label: "Run public tests or SQL", keys: ["⌘↵"] },
+      { label: "Run hidden tests", keys: ["⌘⇧↵"] },
+      { label: "Toggle SQL query plan", keys: ["⌘⇧E"] },
+      { label: "Rate recall (Again to Easy)", keys: ["1", "2", "3", "4"] },
+      { label: "Reveal Core CS answer", keys: ["Space"] },
     ],
   },
   {
-    title: "Skill Graph & Practice Hub",
+    title: "Skill graph and practice",
     items: [
-      { label: "Focus Inline Search / Filter", keys: ["/"] },
-      { label: "Zoom In / Zoom Out / Fit All 120 Nodes", keys: ["+", "-", "0"] },
+      { label: "Focus search", keys: ["/"] },
+      { label: "Zoom in, zoom out, or fit graph", keys: ["+", "-", "0"] },
     ],
   },
 ];
@@ -52,8 +52,8 @@ export function ShortcutCheatsheet({ open, onClose }: { open: boolean; onClose: 
     <Drawer
       open={open}
       onClose={onClose}
-      title="Keyboard Grammar"
-      subtitle="All chords suppressed inside code editors"
+      title="Keys"
+      subtitle="Shortcuts are off while the code editor has focus."
       width={420}
       modal
     >

@@ -27,7 +27,7 @@ export function HintLadder({
   if (strictMode) {
     return (
       <div className="rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-[13px] text-[var(--text-secondary)]">
-        Hints disabled in Strict Mode — submit or exit Strict Mode to inspect.
+        Hints are off in strict mode. Submit, or leave strict mode to see them.
       </div>
     );
   }
@@ -75,10 +75,10 @@ export function HintLadder({
                     ? "Hide"
                     : "Show"
                   : h.tier === 1 && !hasRunOnce
-                    ? "Run 1st or click"
+                    ? "Run once to unlock"
                     : canUnlock
                       ? "Unlock"
-                      : `Unlock Hint ${h.tier - 1} first`}
+                      : `Unlock hint ${h.tier - 1} first`}
               </span>
             </button>
             <div

@@ -35,7 +35,7 @@ export function PeakEndModal({
         hour: "2-digit",
         minute: "2-digit",
       })
-    : "No review due yet";
+    : "Nothing due yet";
 
   return (
     <Modal
@@ -63,7 +63,7 @@ export function PeakEndModal({
       <div className="space-y-3 pt-1">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <div className="type-micro text-[var(--text-muted)]">OVERALL MASTERY</div>
+            <div className="type-micro text-[var(--text-muted)]">Mastery</div>
             <div className="mt-1.5 font-mono text-[18px] font-bold tabular-nums text-[var(--text-ink)]">
               {masteryBefore.toFixed(1)}% → {masteryAfter.toFixed(1)}%
             </div>
@@ -73,18 +73,18 @@ export function PeakEndModal({
           </div>
 
           <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <div className="type-micro text-[var(--text-muted)]">DRILLS COMPLETED</div>
+            <div className="type-micro text-[var(--text-muted)]">Drills</div>
             <div className="mt-1.5 flex items-center gap-1.5 font-mono text-[18px] font-bold tabular-nums text-[var(--text-ink)]">
               <CheckCircle2 size={16} className="text-[var(--status-confirmed)]" />
               <span>{reinforcedCount} today</span>
             </div>
             <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
-              Logged to FSRS &amp; skill graph
+              Saved to your review schedule
             </div>
           </div>
 
           <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <div className="type-micro text-[var(--text-muted)]">NEXT FSRS REVIEW</div>
+            <div className="type-micro text-[var(--text-muted)]">Next review</div>
             <div className="mt-1.5 font-mono text-[15px] font-bold tabular-nums text-[var(--text-ink)]">
               {nextReviewDisplay}
             </div>

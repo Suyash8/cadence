@@ -52,8 +52,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "nav-today",
         group: "Navigation",
-        label: "Today's Queue",
-        meta: "Focus Studio",
+        label: "Today's queue",
+        meta: "Daily drills",
         chord: ["G", "T"],
         icon: Target,
         onSelect: () => router.push("/today"),
@@ -61,8 +61,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "nav-roadmap",
         group: "Navigation",
-        label: "120-Node Skill Graph",
-        meta: "Prerequisite DAG",
+        label: "Skill graph",
+        meta: "120 skills",
         chord: ["G", "R"],
         icon: MapIcon,
         onSelect: () => router.push("/roadmap"),
@@ -70,8 +70,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "nav-practice",
         group: "Navigation",
-        label: "Practice Hub",
-        meta: "Drills & 60s Speedrun",
+        label: "Practice",
+        meta: "Drills and speedrun",
         chord: ["G", "P"],
         icon: FlaskConical,
         onSelect: () => router.push("/practice"),
@@ -79,8 +79,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "nav-profile",
         group: "Navigation",
-        label: "Executive Readiness",
-        meta: "1,000-Loop Monte Carlo",
+        label: "Readiness",
+        meta: "Pass odds and skill breakdown",
         chord: ["G", "M"],
         icon: BarChart3,
         onSelect: () => router.push("/profile"),
@@ -88,8 +88,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "nav-bridge",
         group: "Navigation",
-        label: "AI Bridge",
-        meta: "Prompt Compiler & JSON Importer",
+        label: "AI bridge",
+        meta: "Generate and import drills",
         chord: ["G", "B"],
         icon: ArrowLeftRight,
         onSelect: () => router.push("/bridge"),
@@ -97,8 +97,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "nav-settings",
         group: "Navigation",
-        label: "Workspace Settings",
-        meta: "Theme, Editor, FSRS, Data",
+        label: "Settings",
+        meta: "Theme, editor, schedule, data",
         chord: ["G", "S"],
         icon: Settings,
         onSelect: () => router.push("/settings"),
@@ -109,13 +109,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "act-theme",
         group: "Workspace Actions",
-        label: "Toggle Light / Dark Mode",
+        label: "Toggle dark mode",
         keycap: "⌘⇧L",
         icon: Moon,
         onSelect: () => {
           const next = toggleResolvedTheme();
           pushToast({
-            title: `Switched to ${next === "dark" ? "Dark" : "Light"} Mode (⌘⇧L)`,
+            title: `${next === "dark" ? "Dark" : "Light"} mode (⌘⇧L)`,
             durationMs: 1800,
           });
         },
@@ -123,7 +123,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "act-shortcuts",
         group: "Workspace Actions",
-        label: "Open Shortcut Cheat Sheet",
+        label: "Keyboard shortcuts",
         keycap: "?",
         icon: Keyboard,
         onSelect: () => openShortcuts(),
@@ -208,7 +208,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label="Commands"
         className="flex w-[min(600px,92vw)] max-h-[440px] flex-col overflow-hidden rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[var(--shadow-modal)]"
       >
         {/* 48px Search Input */}
@@ -220,8 +220,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to skill, route, or action..."
-            aria-label="Jump to skill, route, or action"
+            placeholder="Search skills, pages and actions"
+            aria-label="Search skills, pages and actions"
             className="h-full flex-1 border-0 bg-transparent text-[14px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <Kbd>ESC</Kbd>
@@ -297,7 +297,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         {/* 32px Footer Hint Bar */}
         <div className="flex h-8 shrink-0 items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 font-mono text-[11px] text-[var(--text-muted)]">
           <span>↑↓ Navigate · ↵ Open · ⌘⇧L Theme · Esc Close</span>
-          <span>120 Skills Indexed</span>
+          <span>120 skills</span>
         </div>
       </div>
     </div>

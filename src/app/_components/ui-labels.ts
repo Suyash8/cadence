@@ -52,11 +52,11 @@ export function formatVerificationState(state: string): string {
     case "CONFIRMED":
       return "Mastered";
     case "PROVISIONAL":
-      return "Building";
+      return "In progress";
     case "DECAYING":
-      return "Needs Review";
+      return "Needs review";
     case "UNVERIFIED":
-      return "Not Tested";
+      return "Not tested";
     default:
       return state;
   }
@@ -91,17 +91,17 @@ export function formatDomainShort(domain: string): string {
 export function formatBadgeLabel(badge: string): string {
   switch (badge) {
     case "FSRS-DUE":
-      return "Review Due";
+      return "Review due";
     case "CORE":
-      return "Core Practice";
+      return "Core practice";
     case "VERIFY-PROBE":
-      return "Quick Check";
+      return "Quick check";
     case "REMEDIAL":
       return "Strengthen";
     case "FAST-TRACK":
       return "Stretch";
     case "CARRIED-OVER":
-      return "Up Next";
+      return "Up next";
     default:
       return badge;
   }
@@ -110,13 +110,13 @@ export function formatBadgeLabel(badge: string): string {
 export function formatBlockTitle(block: string): string {
   switch (block) {
     case "recall":
-      return "Warm-Up Review";
+      return "Warm-up";
     case "core":
-      return "Focus Practice";
+      return "Focus practice";
     case "verify_remedial":
-      return "Skill Check";
+      return "Skill check";
     case "timed_stretch":
-      return "Timed Stretch";
+      return "Timed stretch";
     default:
       return block;
   }
@@ -153,17 +153,17 @@ export function explainPlanItemReason(params: {
   }
   switch (badge) {
     case "FSRS-DUE":
-      return `Memory check for ${skillName} — due right before it starts to fade.`;
+      return `${skillName}: due now, before it fades.`;
     case "VERIFY-PROBE":
-      return `Quick confidence check to confirm you have ${skillName} locked in.`;
+      return `${skillName}: a quick check to confirm it stuck.`;
     case "REMEDIAL":
-      return `Targeted rep to strengthen a gap in ${skillName}.`;
+      return `${skillName}: one more rep on a known gap.`;
     case "FAST-TRACK":
-      return `You've been moving fast — here's a harder ${skillName} problem to stretch.`;
+      return `${skillName}: a harder ${skillName} problem, since you have been moving fast.`;
     case "CARRIED-OVER":
-      return `Carried over from your last session so ${skillName} stays on track.`;
+      return `${skillName}: carried over from your last session.`;
     default:
-      return `High-impact ${skillName} problem chosen for your current interview goal.`;
+      return `${skillName}: picked because it moves your loop the most.`;
   }
 }
 
@@ -187,13 +187,13 @@ export function formatAxisLabel(axisKey: string): string {
 export function formatAxisHint(axisKey: string): string {
   switch (axisKey) {
     case "pattern_blindness":
-      return "How often failures come from picking the wrong approach";
+      return "How often the wrong approach causes the miss";
     case "implementation_friction":
-      return "Bugs when your chosen approach was already right";
+      return "Bugs when the approach was right";
     case "constraint_blindness":
-      return "Time-limit misses and unhandled boundary cases";
+      return "Timeouts and unhandled edge cases";
     case "pressure_collapse":
-      return "Drop in clean solves when the timer is running";
+      return "Clean solves that fall apart on the clock";
     case "calibration_drift":
       return "Gap between how confident you felt and the result";
     default:

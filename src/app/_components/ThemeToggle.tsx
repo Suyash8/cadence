@@ -43,7 +43,7 @@ export function ThemeToggle({
       type="button"
       onClick={handleToggle}
       aria-label={mounted && resolved === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      title="Toggle theme (⌘⇧L)"
+      title="Toggle dark mode (⌘⇧L)"
       className={`inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] cursor-pointer transition-colors duration-120 ${className}`}
     >
       {mounted && resolved === "dark" ? (

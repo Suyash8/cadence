@@ -42,8 +42,8 @@ export function FsrsBar({
   return (
     <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
       <div className="mb-2 flex items-center justify-between text-[12px] text-[var(--text-muted)]">
-        <span>How did that recall feel? (Press 1–4)</span>
-        <span className="font-mono text-[11px]">FSRS-6 Live Intervals</span>
+        <span>How well did you recall it? (1 to 4)</span>
+        <span className="font-mono text-[11px]">Next review</span>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {options.map((opt) => {
