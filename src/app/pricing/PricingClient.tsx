@@ -196,7 +196,7 @@ export function PricingClient({
       return (
         <Link
           href="/signup"
-          className="cadence-btn-secondary inline-flex h-8 w-full items-center justify-center gap-1.5 text-[12px] no-underline"
+          className="cadence-btn-secondary inline-flex h-8 w-full items-center justify-center gap-1.5 text-caption no-underline"
         >
           Start free
           <ArrowRight size={13} />
@@ -220,7 +220,7 @@ export function PricingClient({
           data-cta={isPro ? "primary" : undefined}
           className={`${
             isPro ? "cadence-btn-primary" : "cadence-btn-secondary"
-          } inline-flex h-8 w-full items-center justify-center gap-1.5 text-[12px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+          } inline-flex h-8 w-full items-center justify-center gap-1.5 text-caption cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           {!providerReady
             ? "Checkout not set up"
@@ -231,7 +231,7 @@ export function PricingClient({
                 : "Pay by card"}
         </button>
         {!providerReady && (
-          <p className="m-0 font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
+          <p className="m-0 font-mono-tabular text-micro text-ink-muted">
             {currency === "INR" ? "UPI" : "Card"} checkout is not set up on this deployment.
           </p>
         )}
@@ -243,9 +243,9 @@ export function PricingClient({
     <div className="space-y-8">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl space-y-2">
-          <div className="type-micro border-b border-[var(--rule-ink)] pb-2">Plans</div>
-          <h1 className="type-h1 m-0 text-[var(--text-ink)]">Pick a plan for your timeline.</h1>
-          <p className="m-0 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+          <div className="type-micro border-b border-line pb-2">Plans</div>
+          <h1 className="type-h1 m-0 text-ink">Pick a plan for your timeline.</h1>
+          <p className="m-0 text-body leading-normal text-ink-soft">
             Downgrades keep your progress. 90-day UPI passes do not auto-renew. Receipts, and GST
             invoices where registration applies.
           </p>
@@ -277,14 +277,14 @@ export function PricingClient({
       {status && (
         <div
           role="alert"
-          className="border-l-2 border-[var(--brand-fill)] pl-4 py-1 text-[13px] text-[var(--text-ink)]"
+          className="border-l-2 border-action pl-4 py-1 text-caption text-ink"
         >
           {status.message}
         </div>
       )}
 
       {/* Desktop Comparison Table */}
-      <div className="hidden md:block cadence-table-wrap border-t border-[var(--rule-ink)]">
+      <div className="hidden md:block cadence-table-wrap border-t border-line">
         <table>
           <thead>
             <tr>
@@ -298,27 +298,27 @@ export function PricingClient({
                     key={tierKey}
                     scope="col"
                     className={`w-1/3 align-top py-4 normal-case tracking-normal font-sans ${
-                      isPro ? "border-t-2 border-t-[var(--text-ink)] bg-[var(--bg-surface)]" : ""
+                      isPro ? "border-t-2 border-t-ink bg-sunk" : ""
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                      <span className="text-caption font-semibold text-ink">
                         {plan.name}
                       </span>
                       {isPro && <Badge variant="confirmed">For SDE-1 and SDE-2 loops</Badge>}
                       {tierKey === "elite" && <Badge variant="neutral">For staff-level loops</Badge>}
                     </div>
-                    <p className="mt-1 mb-0 text-[12px] font-normal text-[var(--text-muted)]">
+                    <p className="mt-1 mb-0 text-caption font-normal text-ink-muted">
                       {plan.tagline}
                     </p>
                     <div className="mt-3 flex items-baseline gap-1.5">
-                      <span className="type-kpi-xl text-[var(--text-ink)]">{display.formatted}</span>
-                      <span className="font-mono-tabular text-[11.5px] text-[var(--text-muted)]">
+                      <span className="type-kpi-xl text-ink">{display.formatted}</span>
+                      <span className="font-mono-tabular text-micro text-ink-muted">
                         {display.cycleSuffix}
                       </span>
                     </div>
                     {currency === "INR" && display.amountMinor > 0 && gstinConfigured && (
-                      <div className="mt-1 font-mono-tabular text-[11px] font-normal text-[var(--text-muted)]">
+                      <div className="mt-1 font-mono-tabular text-micro font-normal text-ink-muted">
                         Incl. 18% GST ({formatMinorCurrency(gst.gstMinor, "INR")}) · SAC {gst.sacCode}
                       </div>
                     )}
@@ -330,23 +330,23 @@ export function PricingClient({
           </thead>
           <tbody>
             {Array.from({ length: maxRows }).map((_, idx) => (
-              <tr key={idx} className="h-[30px]">
+              <tr key={idx} className="h-7.5">
                 {tiers.map((tierKey) => {
                   const text = filteredByTier[tierKey][idx];
                   const isPro = tierKey === "pro";
                   return (
-                    <td key={tierKey} className={isPro ? "bg-[var(--bg-surface)]" : ""}>
+                    <td key={tierKey} className={isPro ? "bg-sunk" : ""}>
                       {text ? (
-                        <span className="inline-flex items-start gap-2 text-[12.5px] text-[var(--text-secondary)]">
+                        <span className="inline-flex items-start gap-2 text-caption text-ink-soft">
                           <Check
                             size={13}
-                            className="mt-0.5 shrink-0 text-[var(--text-ink)]"
+                            className="mt-0.5 shrink-0 text-ink"
                             aria-hidden="true"
                           />
                           <span>{text}</span>
                         </span>
                       ) : (
-                        <span className="font-mono-tabular text-[var(--text-disabled)]">—</span>
+                        <span className="font-mono-tabular text-ink-muted">—</span>
                       )}
                     </td>
                   );
@@ -368,30 +368,30 @@ export function PricingClient({
             <section
               key={tierKey}
               className={`border-t pt-4 space-y-3 ${
-                isPro ? "border-t-2 border-[var(--text-ink)]" : "border-[var(--rule-ink)]"
+                isPro ? "border-t-2 border-ink" : "border-line"
               }`}
             >
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
+                <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
                   {plan.name}
                 </span>
                 <div>
-                  <span className="type-kpi text-[var(--text-ink)]">{display.formatted}</span>
-                  <span className="ml-1 font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                  <span className="type-kpi text-ink">{display.formatted}</span>
+                  <span className="ml-1 font-mono-tabular text-micro text-ink-muted">
                     {display.cycleSuffix}
                   </span>
                 </div>
               </div>
-              <p className="m-0 text-[12.5px] text-[var(--text-muted)]">{plan.tagline}</p>
+              <p className="m-0 text-caption text-ink-muted">{plan.tagline}</p>
               {currency === "INR" && display.amountMinor > 0 && gstinConfigured && (
-                <div className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                <div className="font-mono-tabular text-micro text-ink-muted">
                   Incl. 18% GST ({formatMinorCurrency(gst.gstMinor, "INR")}) · SAC {gst.sacCode}
                 </div>
               )}
-              <ul className="m-0 list-none space-y-1.5 p-0 text-[12.5px] text-[var(--text-secondary)]">
+              <ul className="m-0 list-none space-y-1.5 p-0 text-caption text-ink-soft">
                 {filteredByTier[tierKey].map((h) => (
                   <li key={h} className="flex items-start gap-2">
-                    <Check size={13} className="mt-0.5 shrink-0 text-[var(--text-ink)]" aria-hidden="true" />
+                    <Check size={13} className="mt-0.5 shrink-0 text-ink" aria-hidden="true" />
                     <span>{h}</span>
                   </li>
                 ))}
@@ -402,14 +402,14 @@ export function PricingClient({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule-ink)] pt-4">
-        <div className="text-[13px] text-[var(--text-secondary)]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
+        <div className="text-caption text-ink-soft">
           Your solved history, review intervals and exports stay yours if you pause or move to
           Starter.
         </div>
         <Link
           href="/settings/billing"
-          className="font-mono-tabular text-[10.5px] uppercase tracking-[0.085em] text-[var(--text-ink)] hover:underline no-underline"
+          className="font-mono-tabular text-micro uppercase  text-ink hover:underline no-underline"
         >
           Manage your subscription
         </Link>

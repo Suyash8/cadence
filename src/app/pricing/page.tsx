@@ -21,12 +21,12 @@ export default async function PricingPage() {
   const payments = getPaymentCapabilities();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
-      <header className="sticky top-0 z-[var(--z-sticky)] h-12 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)]">
-        <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between gap-4 px-5 md:px-8">
+    <div className="min-h-screen flex flex-col bg-ground text-ink">
+      <header className="sticky top-0 z-sticky h-12 border-b border-line bg-ground">
+        <div className="mx-auto flex h-full max-w-290 items-center justify-between gap-4 px-5 md:px-8">
           <Link
             href="/"
-            className="flex items-center gap-2 no-underline font-semibold text-[13.5px] tracking-tight text-[var(--text-ink)]"
+            className="flex items-center gap-2 no-underline font-semibold text-body tracking-tight text-ink"
           >
             <CadenceMark size={14} />
             <span>Cadence</span>
@@ -35,7 +35,7 @@ export default async function PricingPage() {
             <ThemeToggle />
             <Link
               href="/today"
-              className="cadence-btn-secondary inline-flex h-7 items-center px-2.5 text-[12px] no-underline"
+              className="cadence-btn-secondary inline-flex h-7 items-center px-2.5 text-caption no-underline"
             >
               Workspace
             </Link>
@@ -43,7 +43,7 @@ export default async function PricingPage() {
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto w-full max-w-[1160px] flex-1 px-5 py-12 md:px-8 md:py-16">
+      <main id="main-content" className="mx-auto w-full max-w-290 flex-1 px-5 py-12 md:px-8 md:py-16">
         <PricingClient
           initialCurrency={initialCurrency}
           aiConfigured={aiConfigured}

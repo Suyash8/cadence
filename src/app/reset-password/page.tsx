@@ -52,18 +52,18 @@ function ResetPasswordInner() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] px-4 py-10">
-      <div className="w-full max-w-[400px] border-t-2 border-[var(--text-ink)] pt-6 space-y-5">
-        <div className="flex items-center gap-2 font-semibold text-[13.5px] text-[var(--text-ink)]">
+    <main className="min-h-screen flex items-center justify-center bg-ground px-4 py-10">
+      <div className="w-full max-w-100 border-t-2 border-ink pt-6 space-y-5">
+        <div className="flex items-center gap-2 font-semibold text-body text-ink">
           <CadenceMark size={14} />
           <span>Cadence</span>
         </div>
 
         <div className="space-y-1">
-          <h1 className="type-h2 m-0 text-[var(--text-ink)]">
+          <h1 className="type-h2 m-0 text-ink">
             {token ? "Choose a new password" : "Reset your password"}
           </h1>
-          <p className="m-0 text-[13px] text-[var(--text-secondary)]">
+          <p className="m-0 text-caption text-ink-soft">
             {token
               ? "Choose a new password, at least 10 characters. This signs out every other session."
               : "Enter your email and we will send a link that works once."}
@@ -71,12 +71,12 @@ function ResetPasswordInner() {
         </div>
 
         {error && (
-          <div role="alert" className="border-l-2 border-[var(--brand-fill)] pl-3 py-1 text-[12.5px] text-[var(--brand-text)]">
+          <div role="alert" className="border-l-2 border-action pl-3 py-1 text-caption text-action-text">
             {error}
           </div>
         )}
         {message && (
-          <div role="status" className="border-l-2 border-[var(--text-ink)] pl-3 py-1 text-[12.5px] text-[var(--text-ink)]">
+          <div role="status" className="border-l-2 border-ink pl-3 py-1 text-caption text-ink">
             {message}
           </div>
         )}
@@ -111,8 +111,8 @@ function ResetPasswordInner() {
           </form>
         )}
 
-        <div className="border-t border-[var(--rule-ink)] pt-4 text-[12px] text-[var(--text-muted)]">
-          <Link href="/login" className="text-[var(--text-ink)] no-underline hover:underline">
+        <div className="border-t border-line pt-4 text-caption text-ink-muted">
+          <Link href="/login" className="text-ink no-underline hover:underline">
             Back to sign in
           </Link>
         </div>
