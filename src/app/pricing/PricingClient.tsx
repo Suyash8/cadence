@@ -21,6 +21,27 @@ interface CheckoutStatus {
   message: string;
 }
 
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if ((window as unknown as { Razorpay?: unknown }).Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.async = true;
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+}
+
 export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCode }) {
   const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
   const [cycle, setCycle] = useState<BillingCycle>("sprint_90d");
@@ -33,7 +54,9 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
     if (currency === "INR") {
       const res = await apiFetch<{
         mode: "live" | "preview";
-        orderId: string;
+        keyId?: string;
+        orderId?: string;
+        subscriptionId?: string;
         amountMinor: number;
         message?: string;
       }>("/api/billing/razorpay/create", {
@@ -41,18 +64,51 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
         body: { tier, billingCycle: cycle },
       });
       setBusyTier(null);
-      if (!res.ok) {
+      if (!res.ok || !res.data) {
         setStatus({
           tier,
           message: "Please sign in first to start UPI checkout.",
         });
         return;
       }
+      if (res.data.mode === "live" && res.data.keyId) {
+        const loaded = await loadRazorpayScript();
+        if (!loaded) {
+          setStatus({
+            tier,
+            message: "Could not load Razorpay Checkout. Check ad-blocker or network.",
+          });
+          return;
+        }
+        const RazorpayCtor = (
+          window as unknown as {
+            Razorpay: new (opts: Record<string, unknown>) => { open(): void };
+          }
+        ).Razorpay;
+        const rzp = new RazorpayCtor({
+          key: res.data.keyId,
+          ...(res.data.subscriptionId
+            ? { subscription_id: res.data.subscriptionId }
+            : {
+                order_id: res.data.orderId,
+                amount: res.data.amountMinor,
+                currency: "INR",
+              }),
+          name: "Cadence Labs",
+          description: `Cadence ${tier.toUpperCase()} (${cycle})`,
+          theme: { color: "#C2410C" },
+          handler: () => {
+            window.location.href = "/settings/billing?checkout=verifying";
+          },
+        });
+        rzp.open();
+        return;
+      }
       setStatus({
         tier,
         message:
-          res.data?.message ??
-          `Razorpay UPI Order ${res.data?.orderId ?? ""} initialized. Complete payment in UPI modal.`,
+          res.data.message ??
+          `Razorpay UPI Order ${res.data.orderId ?? res.data.subscriptionId ?? ""} initialized.`,
       });
     } else {
       const res = await apiFetch<{

@@ -211,6 +211,41 @@ export async function listUserInvoices(orm: DrizzleDb, userId: string) {
   }
 }
 
+export async function getInvoiceByIdForUser(
+  orm: DrizzleDb,
+  invoiceId: string,
+  userId: string,
+) {
+  try {
+    const [row] = await orm
+      .select()
+      .from(billingInvoices)
+      .where(eq(billingInvoices.invoiceId, invoiceId))
+      .limit(1);
+    if (!row || row.userId !== userId) return null;
+    return row;
+  } catch {
+    return null;
+  }
+}
+
+export async function findEntitlementByCustomerId(
+  orm: DrizzleDb,
+  providerCustomerId: string,
+): Promise<typeof userEntitlements.$inferSelect | null> {
+  if (!providerCustomerId) return null;
+  try {
+    const [row] = await orm
+      .select()
+      .from(userEntitlements)
+      .where(eq(userEntitlements.providerCustomerId, providerCustomerId))
+      .limit(1);
+    return row ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function recordWebhookEventIfNew(
   orm: DrizzleDb,
   params: {

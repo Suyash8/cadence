@@ -48,6 +48,10 @@ export async function POST(req: Request): Promise<Response> {
         "line_items[0][price_data][recurring][interval]",
         billingCycle === "yearly" ? "year" : "month",
       );
+      // BUG-04: Propagate metadata onto Stripe Subscription so invoice.paid renewals resolve userId
+      params.set("subscription_data[metadata][user_id]", auth.session.userId);
+      params.set("subscription_data[metadata][tier]", tier);
+      params.set("subscription_data[metadata][billing_cycle]", billingCycle);
     }
 
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
