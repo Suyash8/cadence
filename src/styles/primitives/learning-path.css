@@ -11,9 +11,16 @@
   overflow: visible;
 }
 
+.cd-path__road-outline {
+  fill: none;
+  stroke: var(--path-road-outline);
+  stroke-width: 19;
+  stroke-linecap: round;
+}
+
 .cd-path__road {
   fill: none;
-  stroke: var(--line);
+  stroke: var(--path-road-fill);
   stroke-width: 15;
   stroke-linecap: round;
 }

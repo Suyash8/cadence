@@ -23,6 +23,8 @@
 :root,
 [data-theme="light"] {
   --confetti-streak-third: var(--line);
+  --path-road-fill: color-mix(in srgb, var(--line) 55%, var(--ink-muted));
+  --path-road-outline: color-mix(in srgb, var(--line) 25%, var(--ink-muted));
   color-scheme: light dark;
 
   --c-ground: #fffdf7;
@@ -91,6 +93,8 @@
   --c-action-text: #34d399;
   --c-on-action: #16151a;
   --confetti-streak-third: var(--ink-muted);
+  --path-road-fill: var(--line);
+  --path-road-outline: transparent;
 
   --c-reward: #fbbf24;
   --c-reward-deep: #b98305;
@@ -135,6 +139,8 @@
     --c-action-text: #34d399;
     --c-on-action: #16151a;
     --confetti-streak-third: var(--ink-muted);
+    --path-road-fill: var(--line);
+    --path-road-outline: transparent;
 
     --c-reward: #fbbf24;
     --c-reward-deep: #b98305;

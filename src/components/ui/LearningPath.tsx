@@ -83,6 +83,7 @@ export function LearningPath({ nodes, ariaLabel, className, onSelect }: Learning
       className={cn("cd-path", className)}
       preserveAspectRatio="xMidYMin meet"
     >
+      <path d={fullRoad} className="cd-path__road-outline" />
       <path d={fullRoad} className="cd-path__road" />
       <g transform="translate(0 10)">
         <path d={doneRoad} className="cd-path__edge" />
