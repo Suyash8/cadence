@@ -231,11 +231,7 @@ export interface TimerRepository {
   getSession(userId: string, sessionId: string, tx?: DrizzleDb): Promise<TimerSessionRecord | null>;
   listActiveSessions(userId: string, tx?: DrizzleDb): Promise<TimerSessionRecord[]>;
   listSessionsByItem(userId: string, itemId: string, tx?: DrizzleDb): Promise<TimerSessionRecord[]>;
-  listSessionsByItem(
-    userId: string,
-    itemId: string,
-    tx?: DrizzleDb,
-  ): Promise<TimerSessionRecord[]>;
+  listSessionsByItem(userId: string, itemId: string, tx?: DrizzleDb): Promise<TimerSessionRecord[]>;
   upsertSession(userId: string, session: TimerSessionRecord, tx?: DrizzleDb): Promise<void>;
 }
 
