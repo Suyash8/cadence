@@ -1,3 +1,4 @@
+import { forReplay } from "../replay-payload";
 import {
   ENGINE_VERSION,
   buildDailyPlan,
@@ -167,7 +168,7 @@ export class EnsureTodayPlanUseCase {
           clientEventId: `rebuild_plan:${localDate}:${this.idGen.nextId()}`,
           eventType: "plan_build",
           payloadJson: {
-            items: effectiveItems,
+            items: forReplay(effectiveItems),
             track_weights: trackWeights,
             local_date: localDate,
             reason: "settings_changed",
@@ -268,7 +269,7 @@ export class EnsureTodayPlanUseCase {
           clientEventId: `ensure_plan:${localDate}`,
           eventType: "plan_build",
           payloadJson: {
-            items: effectiveItems,
+            items: forReplay(effectiveItems),
             track_weights: this.catalog.getTrackWeights(profile.track_id),
             local_date: localDate,
             reason: "ensure_today",

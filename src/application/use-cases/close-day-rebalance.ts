@@ -1,3 +1,4 @@
+import { forReplay } from "../replay-payload";
 import {
   ENGINE_VERSION,
   buildDailyPlan,
@@ -144,7 +145,7 @@ export class CloseDayRebalanceUseCase {
               clientEventId: `${closeClientId}:next_plan:${nextDate}`,
               eventType: "plan_build",
               payloadJson: {
-                items: effectiveItems,
+                items: forReplay(effectiveItems),
                 track_weights: trackWeights,
                 local_date: nextDate,
                 is_recovery_day: closeRes.recoveryNeeded,

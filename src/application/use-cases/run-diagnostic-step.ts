@@ -1,3 +1,4 @@
+import { forReplay } from "../replay-payload";
 import { optionOrder } from "@/domain/engine/option-order";
 import {
   ENGINE_VERSION,
@@ -727,7 +728,7 @@ export class RunDiagnosticStepUseCase {
           clientEventId: `${input.clientEventId}:plan`,
           eventType: "plan_build",
           payloadJson: {
-            items: effectiveItems,
+            items: forReplay(effectiveItems),
             track_weights: trackWeights,
             local_date: localDate,
             is_recovery_day: false,
