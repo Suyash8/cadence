@@ -40,7 +40,11 @@ The ESLint rule `cadence/domain-determinism` rejects non-deterministic globals a
 - **Auth & sessions:** Passwords use `argon2id` (`@node-rs/argon2`). Sessions store only SHA-256 hashes of 32-byte random tokens in Postgres; cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` with `__Host-` prefix when `COOKIE_SECURE=true`.
 - **CSRF & rate limiting:** All mutating requests enforce `Origin`/`Host` validation and a per-session `x-csrf-token` header. Login attempts are rate-limited in Postgres (5 attempts per 15 minutes per `(ip, email)`).
 - **Safe SQL & code execution:**
-  - User code is **never** executed inside the Next.js process (no host `python3` child process fallback). Server-side judging (`src/infrastructure/sandbox/server-judge.ts`) is env-driven via `JUDGE_BACKEND`: `"piston"` (self-hosted Piston v2 container via `PISTON_URL`), `"remote_http"` (hosted judge via `REMOTE_JUDGE_URL`), or `"disabled"` (when no sandbox host is configured, `/api/judge/submit` returns `503 SANDBOX_NOT_CONFIGURED` and the UI disables Submit with an honest explanation).
+  - User code is **never** executed through a host `python3` process. Server-side judging (`src/infrastructure/sandbox/server-judge.ts`) is env-driven via `JUDGE_BACKEND`:
+    - `"piston"`: self-hosted Piston v2 container via `PISTON_URL` (Python, C++, Java, Go).
+    - `"remote_http"`: hosted judge via `REMOTE_JUDGE_URL`.
+    - `"wasm"`: learner Python runs inside the function itself, in Pyodide/WebAssembly on a worker thread (`pyodide-runner.ts` + `pyodide-worker.mjs`). No host, no container. Python and SQL only; C++, Java and Go are refused with `503 SANDBOX_LANGUAGE_UNSUPPORTED` and the UI says so on the Submit control. See `WASM-JUDGE.md`.
+    - `"disabled"`: `/api/judge/submit` returns `503 SANDBOX_NOT_CONFIGURED` and the UI disables Submit with an honest explanation.
   - SQL drills execute in `@electric-sql/pglite` (in-browser WASM for local practice and ephemeral server-side PGlite in `/api/judge/submit` for T1 verification).
 
 ## 5. Direct AI Generation & Prompt-Bridge
