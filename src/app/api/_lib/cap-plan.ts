@@ -24,8 +24,9 @@ export function capPlanPayload<T>(payload: T, tier: PlanTier, drillsToday: numbe
   const p = payload as Payload;
   const trim = (day: Day): Day => {
     if (day.local_date !== p.localDate || !day.items) return day;
-    let remaining = Math.max(0, cap - drillsToday);
-    return { ...day, items: day.items.filter((it) => it.completed || remaining-- > 0) };
+    // By position, not by what is still open: a drill that was logged as a miss stays unfinished,
+    // and counting only open drills made it drop off the list.
+    return { ...day, items: day.items.filter((it, i) => it.completed || i < cap) };
   };
   return {
     ...p,

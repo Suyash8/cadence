@@ -128,7 +128,8 @@ describe("Item 6: Plan order stability across attempts and bootstrap", () => {
 
       for (let i = 0; i < beforeIds.length; i += 1) {
         if (beforeIds[i] === target.item_id) {
-          expect(afterJson.plan.items[i]!.completed).toBe(isSql || isCs);
+          // "SELECT 1" is a wrong answer, so only a self-checked card finishes here.
+          expect(afterJson.plan.items[i]!.completed).toBe(isCs);
         } else {
           expect(afterJson.plan.items[i]!.completed).toBe(beforeJson.plan.items[i]!.completed);
         }
