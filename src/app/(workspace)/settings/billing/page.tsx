@@ -108,7 +108,7 @@ export default function BillingSettingsPage() {
           amount: res.data.amountMinor,
           currency: res.data.currency ?? "INR",
           name: "Cadence",
-          description: `Cadence ${tier.toUpperCase()} — 90-Day Sprint Pass`,
+          description: `${tier === "elite" ? "Elite" : "Pro"} 90-day pass`,
         }).open();
         return;
       }
@@ -137,14 +137,14 @@ export default function BillingSettingsPage() {
     }
     pushToast({
       title: res.ok
-        ? res.data?.message ?? "Subscription status updated"
-        : "Unable to manage subscription right now",
+        ? res.data?.message ?? "Subscription updated"
+        : "Could not open the subscription page. Try again.",
       durationMs: 3200,
     });
   }
 
   if (authLoading || loading) {
-    return <WorkspaceSkeleton label="Loading billing & entitlement telemetry..." />;
+    return <WorkspaceSkeleton label="Loading" />;
   }
 
   const ent = data?.entitlement;
@@ -163,10 +163,10 @@ export default function BillingSettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="type-micro text-[var(--brand-text)]">BILLING &amp; ENTITLEMENTS</div>
-          <h1 className="type-h1 m-0 text-[var(--text-ink)]">Plan, Quotas &amp; GST Invoices</h1>
+          <div className="type-micro text-[var(--brand-text)]">Billing</div>
+          <h1 className="type-h1 m-0 text-[var(--text-ink)]">Plan, usage and invoices</h1>
           <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
-            Manage your active Cadence plan, Direct AI quota, and prepaid 90-day UPI Sprint passes.
+            Your plan, this month&apos;s usage, and past invoices.
           </p>
         </div>
 
@@ -175,14 +175,14 @@ export default function BillingSettingsPage() {
             href="/settings"
             className="cadence-btn-secondary inline-flex h-9 items-center px-3.5 text-[12.5px] no-underline"
           >
-            Back to Settings
+            Back
           </Link>
           <Link
             href="/pricing"
             data-cta="primary"
             className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[12.5px] no-underline"
           >
-            Compare Plans
+            Compare plans
             <ArrowRight size={13} />
           </Link>
         </div>
@@ -195,16 +195,16 @@ export default function BillingSettingsPage() {
             <div className="flex items-center gap-2">
               <CreditCard size={16} className="text-[var(--brand-text)]" />
               <h2 className="type-h3 m-0 text-[var(--text-ink)] capitalize">
-                Cadence {tier} Plan
+                {tier} plan
               </h2>
               <Badge variant={tier === "starter" ? "neutral" : "confirmed"}>
-                {ent?.localOwnerBypass ? "Local Dev Elite" : ent?.status ?? "active"}
+                {ent?.localOwnerBypass ? "Local owner" : ent?.status ?? "active"}
               </Badge>
             </div>
             <p className="m-0 text-[13px] text-[var(--text-muted)]">
               {ent?.currentPeriodEnd
-                ? `Active through ${new Date(ent.currentPeriodEnd).toLocaleDateString()} · Rail: ${ent.billingRail}`
-                : "Starter tier active with zero-loss progress retention."}
+                ? `Active until ${new Date(ent.currentPeriodEnd).toLocaleDateString()} · ${ent.billingRail}`
+                : "Starter plan. Your progress is kept."}
             </p>
           </div>
 
@@ -215,7 +215,7 @@ export default function BillingSettingsPage() {
               onClick={() => void handleExtendSprintPass()}
             >
               <Zap size={14} />
-              {extending ? "Preparing UPI Pass..." : "Extend 90-Day UPI Sprint Pass"}
+              {extending ? "Opening UPI..." : "Extend 90-day pass"}
             </Button>
             {tier !== "starter" && (
               <Button
@@ -223,7 +223,7 @@ export default function BillingSettingsPage() {
                 disabled={canceling}
                 onClick={() => void handleManageOrCancel()}
               >
-                {canceling ? "Opening..." : "Manage / Cancel Subscription"}
+                {canceling ? "Opening..." : "Manage subscription"}
               </Button>
             )}
           </div>
@@ -235,7 +235,7 @@ export default function BillingSettingsPage() {
             <div className="flex items-center justify-between text-[12.5px]">
               <span className="flex items-center gap-1.5 font-medium text-[var(--text-ink)]">
                 <Sparkles size={13} className="text-[var(--brand-text)]" />
-                Direct 1-Click AI Generations (Monthly)
+                Generated drills this month
               </span>
               <span className="font-mono text-[12px] text-[var(--text-muted)]">
                 {ent?.aiGenerationsUsed ?? 0} / {ent?.aiGenerationsLimit ?? 0}
@@ -243,7 +243,7 @@ export default function BillingSettingsPage() {
             </div>
             <CardProgressBar
               valuePct={aiPct}
-              label={`Direct AI generations used: ${ent?.aiGenerationsUsed ?? 0} of ${ent?.aiGenerationsLimit ?? 0}`}
+              label={`Generated drills used: ${ent?.aiGenerationsUsed ?? 0} of ${ent?.aiGenerationsLimit ?? 0}`}
             />
           </div>
 
@@ -251,7 +251,7 @@ export default function BillingSettingsPage() {
             <div className="flex items-center justify-between text-[12.5px]">
               <span className="flex items-center gap-1.5 font-medium text-[var(--text-ink)]">
                 <ShieldCheck size={13} className="text-[var(--status-confirmed)]" />
-                Remote C++/Java/Go Sandbox Runs (Daily)
+                Server runs today (C++, Java, Go)
               </span>
               <span className="font-mono text-[12px] text-[var(--text-muted)]">
                 {ent?.remoteRunsToday ?? 0} / {ent?.remoteRunsLimit ?? 0}
@@ -259,7 +259,7 @@ export default function BillingSettingsPage() {
             </div>
             <CardProgressBar
               valuePct={remotePct}
-              label={`Remote sandbox runs used today: ${ent?.remoteRunsToday ?? 0} of ${ent?.remoteRunsLimit ?? 0}`}
+              label={`Server runs used today: ${ent?.remoteRunsToday ?? 0} of ${ent?.remoteRunsLimit ?? 0}`}
             />
           </div>
         </div>
@@ -270,15 +270,14 @@ export default function BillingSettingsPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FileText size={16} className="text-[var(--text-muted)]" />
-            <h2 className="type-h3 m-0 text-[var(--text-ink)]">Invoices &amp; GST Receipts</h2>
+            <h2 className="type-h3 m-0 text-[var(--text-ink)]">Invoices</h2>
           </div>
           <span className="font-mono text-[11px] text-[var(--text-muted)]">SAC 999293</span>
         </div>
 
         {invoices.length === 0 ? (
           <p className="m-0 text-[13px] text-[var(--text-muted)]">
-            No paid invoices recorded yet. Completed Razorpay UPI and Stripe payments appear here
-            automatically with 18% GST breakdown.
+            No invoices yet. Payments through Razorpay or Stripe appear here with the GST breakdown.
           </p>
         ) : (
           <div className="overflow-x-auto">

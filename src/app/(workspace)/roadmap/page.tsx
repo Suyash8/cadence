@@ -306,7 +306,7 @@ function RoadmapDagInner() {
   }, [positioned, selectedNode]);
 
   if (authLoading || !catalog) {
-    return <WorkspaceSkeleton label="Loading Skill Dependency Graph..." />;
+    return <WorkspaceSkeleton label="Loading" />;
   }
 
   const domainCounts = {
@@ -321,7 +321,7 @@ function RoadmapDagInner() {
       {/* Floating Filter Toolbar */}
       <div
         role="toolbar"
-        aria-label="Skill graph filters"
+        aria-label="Filters"
         className="z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-4 py-2"
       >
         <div className="flex flex-wrap items-center gap-1.5">
@@ -359,7 +359,7 @@ function RoadmapDagInner() {
             onClick={() => setTier0Collapsed((v) => !v)}
             className="cadence-pill hidden md:inline-flex"
           >
-            {tier0Collapsed ? "Expand Foundations" : "Collapse Tier 0"}
+            {tier0Collapsed ? "Show tier 0" : "Hide tier 0"}
           </button>
 
           <Badge variant="neutral">
@@ -382,8 +382,8 @@ function RoadmapDagInner() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Filter ${allNodes.length} nodes...`}
-              aria-label={`Filter ${allNodes.length} skill nodes`}
+              placeholder={`Filter ${allNodes.length} skills...`}
+              aria-label="Filter skills"
               className="h-8 w-[180px] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-7 pr-2.5 text-[12.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
             />
           </div>
@@ -422,7 +422,7 @@ function RoadmapDagInner() {
               </>
             ) : (
               <>
-                <Layers size={12} /> Tiers
+                <Layers size={12} /> List
               </>
             )}
           </button>
@@ -443,7 +443,7 @@ function RoadmapDagInner() {
           return (
             <section key={tier} className="space-y-2">
               <div className="type-micro text-[var(--text-muted)]">
-                DEPTH TIER {tier + 1} · {tierNodes.length} SKILLS
+                Tier {tier + 1} · {tierNodes.length} skills
               </div>
               <div className="space-y-2">
                 {tierNodes.map((p) => (
@@ -462,7 +462,7 @@ function RoadmapDagInner() {
                         {p.node.name}
                       </span>
                       <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-                        {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : "New"}
+                        {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : "Not started"}
                       </span>
                     </div>
                     <div className="mt-2">
@@ -484,7 +484,7 @@ function RoadmapDagInner() {
                       <span>{p.status.label}</span>
                       {p.status.kind === "bottleneck" && (
                         <span className="font-mono font-semibold text-[var(--brand-text)]">
-                          +{p.roiPct.toFixed(1)}% Odds
+                          +{p.roiPct.toFixed(1)}% pass odds
                         </span>
                       )}
                     </div>
@@ -498,7 +498,7 @@ function RoadmapDagInner() {
 
       {/* INTERACTIVE 16px DOT-GRID SVG CANVAS */}
       <div
-        aria-label={`${allNodes.length}-Node Skill Dependency Graph`}
+        aria-label={`Skill graph, ${allNodes.length} skills`}
         onWheel={(e) => {
           if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
@@ -589,10 +589,10 @@ function RoadmapDagInner() {
               onClick={() => setTier0Collapsed(false)}
               style={{ left: 24, top: 40, width: 48, height: 280 }}
               className="absolute flex items-center justify-center rounded-[8px] border border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] text-[var(--status-confirmed)] cursor-pointer"
-              title="Expand Tier-0 Foundations"
+              title="Show tier 0"
             >
               <span className="-rotate-90 whitespace-nowrap font-mono text-[11px] font-semibold">
-                Tier 0 · Foundations (Mastered)
+                Tier 0 · foundations, mastered
               </span>
             </button>
           )}
@@ -663,7 +663,7 @@ function RoadmapDagInner() {
                     ) : p.attempts > 0 ? (
                       `${Math.round(p.pKnown * 100)}%`
                     ) : (
-                      "—"
+                      "0%"
                     )}
                   </span>
                 </div>
@@ -694,7 +694,7 @@ function RoadmapDagInner() {
           className="pointer-events-none hidden lg:block absolute bottom-4 right-4 h-[96px] w-[160px] rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-2 shadow-[var(--shadow-card)]"
         >
           <div className="type-micro text-[9px] text-[var(--text-muted)] mb-1">
-            {allNodes.length}-NODE OVERVIEW · ZOOM {Math.round(zoom * 100)}%
+            {allNodes.length} skills · {Math.round(zoom * 100)}%
           </div>
           <div className="relative h-[66px] w-full overflow-hidden rounded bg-[var(--bg-surface)]">
             {positioned.map((p) => (
@@ -726,7 +726,7 @@ function RoadmapDagInner() {
         title={selectedNode?.node.name ?? ""}
         subtitle={
           selectedNode
-            ? `${selectedNode.node.domain === "core_cs" ? "Core CS" : selectedNode.node.domain.toUpperCase()} · Depth Tier ${selectedNode.tier + 1}`
+            ? `${selectedNode.node.domain === "core_cs" ? "Core CS" : selectedNode.node.domain.toUpperCase()} · tier ${selectedNode.tier + 1}`
             : undefined
         }
         width={340}
@@ -781,20 +781,20 @@ function RoadmapDagInner() {
             </div>
 
             <div className="rounded-[6px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-3 py-2.5">
-              <div className="type-micro text-[var(--brand-text)]">MARGINAL LOOP IMPACT</div>
+              <div className="type-micro text-[var(--brand-text)]">Effect on pass odds</div>
               <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums text-[var(--text-ink)]">
-                +{selectedNode.roiPct.toFixed(1)}% Loop Pass Odds if mastered
+                +{selectedNode.roiPct.toFixed(1)}% pass odds if you master it
               </div>
             </div>
 
             {/* Prerequisites */}
             <div className="space-y-2">
               <div className="type-micro text-[var(--text-muted)]">
-                PREREQUISITES ({selectedNode.node.prerequisites.length})
+                Prerequisites ({selectedNode.node.prerequisites.length})
               </div>
               {selectedNode.node.prerequisites.length === 0 ? (
                 <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
-                  Root foundation node — no prerequisites required.
+                  A root skill. Nothing comes before it.
                 </p>
               ) : (
                 <div className="space-y-1.5">
@@ -824,11 +824,11 @@ function RoadmapDagInner() {
             {/* Unlocks */}
             <div className="space-y-2">
               <div className="type-micro text-[var(--text-muted)]">
-                UNLOCKS ({unlockedBySelected.length})
+                Unlocks ({unlockedBySelected.length})
               </div>
               {unlockedBySelected.length === 0 ? (
                 <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
-                  Capstone node at the frontier of the graph.
+                  Nothing sits above this one.
                 </p>
               ) : (
                 <div className="space-y-1.5">
@@ -855,7 +855,7 @@ function RoadmapDagInner() {
             <div className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
               <div className="flex items-center gap-1.5 type-micro text-[var(--text-muted)]">
                 <BookOpen size={12} aria-hidden="true" />
-                <span>GO DEEPER (PRIMARY SOURCES)</span>
+                <span>Sources</span>
               </div>
               <div className="space-y-1.5">
                 {getPrimarySourcesForSkill(selectedNode.node.id, selectedNode.node.domain).map(
@@ -887,7 +887,7 @@ function RoadmapDagInner() {
             </div>
 
             <div className="pt-1 font-mono text-[11px] text-[var(--text-muted)]">
-              Press <Kbd>Esc</Kbd> to close · <Kbd>G</Kbd> then <Kbd>T</Kbd> for Today&apos;s Queue
+              <Kbd>Esc</Kbd> closes this. <Kbd>G</Kbd> then <Kbd>T</Kbd> opens today&apos;s queue.
             </div>
           </div>
         )}
@@ -897,8 +897,8 @@ function RoadmapDagInner() {
         open={lockedModal.open}
         onClose={() => setLockedModal((prev) => ({ ...prev, open: false }))}
         requiredTier={lockedModal.requiredTier}
-        featureTitle={`Unlock "${lockedModal.nodeName}"`}
-        message={`"${lockedModal.nodeName}" is part of the Cadence ${lockedModal.requiredTier === "elite" ? "Elite (Tier 5 Staff)" : "Pro (Tiers 1–4)"} curriculum. Upgrade to unlock full in-app problem statements, hints, and adaptive scheduling.`}
+        featureTitle={`"${lockedModal.nodeName}" is in the ${lockedModal.requiredTier === "elite" ? "Elite" : "Pro"} set`}
+        message={`"${lockedModal.nodeName}" is in the ${lockedModal.requiredTier === "elite" ? "Elite" : "Pro"} set. Upgrading adds its full statement, hints and scheduling.`}
       />
     </div>
   );
@@ -906,7 +906,7 @@ function RoadmapDagInner() {
 
 export default function RoadmapPage() {
   return (
-    <Suspense fallback={<WorkspaceSkeleton label="Loading Skill Graph..." />}>
+    <Suspense fallback={<WorkspaceSkeleton label="Loading" />}>
       <RoadmapDagInner />
     </Suspense>
   );

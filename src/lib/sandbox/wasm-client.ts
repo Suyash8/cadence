@@ -108,7 +108,7 @@ export async function runPythonJudgeInWasm(
         passedCount: 0,
         totalCount: cases.length,
         elapsedMs: timeoutMs + 500,
-        error: `Execution timed out after ${(timeoutMs / 1000).toFixed(1)}s.`,
+        error: `Stopped after ${(timeoutMs / 1000).toFixed(1)} seconds. The code was still running.`,
         cases: [],
       });
     }, timeoutMs + 500);

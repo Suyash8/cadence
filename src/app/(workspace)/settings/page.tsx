@@ -139,7 +139,7 @@ export default function SettingsPage() {
       return;
     }
     updateMeProfile(patch);
-    pushToast({ title: "Workspace preferences saved", tone: "success" });
+    pushToast({ title: "Saved", tone: "success" });
   }
 
   async function handleExportSnapshot() {
@@ -155,7 +155,7 @@ export default function SettingsPage() {
     a.download = `cadence-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    pushToast({ title: "Exported full JSON snapshot", tone: "success" });
+    pushToast({ title: "Snapshot downloaded", tone: "success" });
   }
 
   async function handleDeleteAccount() {
@@ -180,30 +180,29 @@ export default function SettingsPage() {
   }
 
   if (authLoading || !me) {
-    return <WorkspaceSkeleton label="Loading Settings..." />;
+    return <WorkspaceSkeleton label="Loading" />;
   }
 
   const TABS: Array<{ id: SettingsTab; label: string }> = [
     { id: "appearance", label: "Appearance" },
-    { id: "editor", label: "Editor & Keybindings" },
-    { id: "fsrs", label: "FSRS & Target Loop" },
-    { id: "data", label: "Data Sovereignty" },
+    { id: "editor", label: "Editor" },
+    { id: "fsrs", label: "Scheduling" },
+    { id: "data", label: "Data" },
   ];
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <div className="type-micro text-[var(--brand-text)]">WORKSPACE CONFIGURATION</div>
+        <div className="type-micro text-[var(--brand-text)]">Settings</div>
         <h1 className="type-h1 m-0 text-[var(--text-ink)]">Settings</h1>
         <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
-          Preferences persist immediately; your skill graph and FSRS history stay exportable as JSON
-          anytime.
+          Changes save as you make them. You can export everything as JSON at any time.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[196px_1fr]">
         {/* Left Nav / Mobile Horizontal Strip */}
-        <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto md:flex-col">
+        <nav aria-label="Sections" className="flex gap-1 overflow-x-auto md:flex-col">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -222,13 +221,13 @@ export default function SettingsPage() {
             href="/bridge"
             className="flex h-9 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] no-underline"
           >
-            AI Bridge
+            AI bridge
           </Link>
             <Link href="/settings/billing"
             className="flex h-9 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[13px] font-medium text-[var(--brand-text)] hover:bg-[var(--brand-soft)] no-underline"
           >
             <CreditCard size={14} />
-            Plan &amp; Billing
+            Plan and billing
           </Link>
         </nav>
 
@@ -237,9 +236,9 @@ export default function SettingsPage() {
           {tab === "appearance" && (
             <section className="cadence-card p-6 space-y-4">
               <div>
-                <h2 className="type-h3 m-0 text-[var(--text-ink)]">Theme &amp; Contrast</h2>
+                <h2 className="type-h3 m-0 text-[var(--text-ink)]">Theme</h2>
                 <p className="mt-1 mb-0 text-[13px] text-[var(--text-secondary)]">
-                  Both Light Mode and Dark Mode enforce WCAG 2.1 AA contrast across every token.
+                  Light and dark both target WCAG 2.1 AA contrast.
                 </p>
               </div>
 
@@ -273,7 +272,7 @@ export default function SettingsPage() {
           {(tab === "editor" || tab === "fsrs") && (
             <form onSubmit={(e) => void handleSaveSettings(e)} className="cadence-card p-6 space-y-4">
               <h2 className="type-h3 m-0 text-[var(--text-ink)]">
-                {tab === "editor" ? "Editor & Platform Sync" : "FSRS & Target Loop"}
+                {tab === "editor" ? "Editor" : "Scheduling"}
               </h2>
 
               {tab === "editor" ? (
@@ -283,7 +282,7 @@ export default function SettingsPage() {
                       htmlFor="set-lang"
                       className="block text-[13px] font-medium text-[var(--text-ink)]"
                     >
-                      Default coding language
+                      Default language
                     </label>
                     <select
                       id="set-lang"
@@ -303,26 +302,25 @@ export default function SettingsPage() {
                   <div className="space-y-1">
                     <Input
                       label="LeetCode username"
-                      optionalTag="Self-reported sync"
+                      optionalTag="Self-reported"
                       placeholder="your-handle"
                       value={leetcodeUsername}
                       onChange={(e) => setLeetcodeUsername(e.target.value)}
                     />
                     <p className="m-0 text-[11.5px] text-[var(--text-muted)]">
-                      Synced solves are recorded as self-reported (T4) evidence and are excluded
-                      from Verified Skill Transcripts.
+                      Imported solves count as self-reported. They are left out of transcripts.
                     </p>
                   </div>
 
                   <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-4">
                     <div className="text-[13px] font-medium text-[var(--text-ink)]">
-                      Explanation Depth (Lessons &amp; AI Bridge)
+                      Explanation depth
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {(
                         [
-                          { id: "step_by_step", label: "Step-by-step guided" },
-                          { id: "concise", label: "Concise" },
+                          { id: "step_by_step", label: "Step by step" },
+                          { id: "concise", label: "Short" },
                         ] as const
                       ).map((opt) => (
                         <button
@@ -350,7 +348,7 @@ export default function SettingsPage() {
                       htmlFor="set-archetype"
                       className="block text-[13px] font-medium text-[var(--text-ink)]"
                     >
-                      Target Company Archetype
+                      Company type
                     </label>
                     <select
                       id="set-archetype"
@@ -380,7 +378,7 @@ export default function SettingsPage() {
                         htmlFor="set-track"
                         className="block text-[13px] font-medium text-[var(--text-ink)]"
                       >
-                        Curriculum track
+                        Track
                       </label>
                       <select
                         id="set-track"
@@ -403,7 +401,7 @@ export default function SettingsPage() {
                         htmlFor="set-loop"
                         className="block text-[13px] font-medium text-[var(--text-ink)]"
                       >
-                        Target interview loop
+                        Interview loop
                       </label>
                       <select
                         id="set-loop"
@@ -425,7 +423,7 @@ export default function SettingsPage() {
                       type="number"
                       min={7}
                       max={90}
-                      label="Sprint days"
+                      label="Days in the sprint"
                       value={sprintDays}
                       onChange={(e) => setSprintDays(Number(e.target.value))}
                     />
@@ -433,7 +431,7 @@ export default function SettingsPage() {
                       type="number"
                       min={15}
                       max={240}
-                      label="Sprint min/day"
+                      label="Minutes a day"
                       value={sprintDailyMinutes}
                       onChange={(e) => setSprintDailyMinutes(Number(e.target.value))}
                     />
@@ -441,7 +439,7 @@ export default function SettingsPage() {
                       type="number"
                       min={15}
                       max={180}
-                      label="Maintenance min"
+                      label="Minutes a day after the sprint"
                       value={maintenanceDailyMinutes}
                       onChange={(e) => setMaintenanceDailyMinutes(Number(e.target.value))}
                     />
@@ -458,7 +456,7 @@ export default function SettingsPage() {
               <div className="flex justify-end border-t border-[var(--border-hairline)] pt-4">
                 <Button type="submit" variant="primary" loading={busy}>
                   <Save size={14} />
-                  Save changes
+                  Save
                 </Button>
               </div>
             </form>
@@ -467,29 +465,28 @@ export default function SettingsPage() {
           {tab === "data" && (
             <div className="space-y-4">
               <section className="cadence-card p-6 space-y-3">
-                <h2 className="type-h3 m-0 text-[var(--text-ink)]">Export Full JSON Snapshot</h2>
+                <h2 className="type-h3 m-0 text-[var(--text-ink)]">Export JSON</h2>
                 <p className="m-0 text-[13px] text-[var(--text-secondary)]">
-                  Download a deterministic timestamped backup of all 120 skill records, FSRS
-                  intervals, and attempt history.
+                  Download every skill record, review interval and attempt, with a timestamp.
                 </p>
                 <div>
                   <Button variant="secondary" onClick={() => void handleExportSnapshot()}>
                     <Download size={14} />
-                    Export Full JSON Snapshot
+                    Export JSON
                   </Button>
                 </div>
               </section>
 
               <section className="rounded-[8px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] p-6 space-y-3">
-                <h2 className="type-h3 m-0 text-[var(--status-weak)]">Danger Zone</h2>
+                <h2 className="type-h3 m-0 text-[var(--status-weak)]">Delete account</h2>
                 <p className="m-0 text-[13px] text-[var(--text-secondary)]">
-                  Delete account and all 120 skill records permanently. Export your JSON snapshot
-                  first — there is no undo.
+                  This deletes your account, all 120 skill records and your review history. Export
+                  first. There is no undo.
                 </p>
                 <div>
                   <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
                     <Trash2 size={14} />
-                    Delete account &amp; progress
+                    Delete account
                   </Button>
                 </div>
               </section>
@@ -506,7 +503,7 @@ export default function SettingsPage() {
           setConfirmResetText("");
           setDeletePassword("");
         }}
-        title="Delete account and 120 skill records?"
+        title="Delete your account?"
         description={WORKSPACE_COPY["confirm.deleteAccount"]}
         dismissOnBackdrop={false}
         footer={
@@ -527,14 +524,14 @@ export default function SettingsPage() {
       >
         <div className="space-y-3 pt-2">
           <Input
-            label='Type "RESET" to confirm'
+            label="Type RESET to confirm"
             placeholder="RESET"
             value={confirmResetText}
             onChange={(e) => setConfirmResetText(e.target.value)}
           />
           <Input
             type="password"
-            label="Account password"
+            label="Password"
             value={deletePassword}
             onChange={(e) => setDeletePassword(e.target.value)}
           />

@@ -25,7 +25,7 @@ export class NullAdapter implements CodeExecutionAdapter {
     return {
       mode: "manual",
       execution_verified: false,
-      reason: "No sandbox URL configured (NullAdapter manual mode).",
+      reason: "No code sandbox is configured, so submissions count as self-reported.",
     };
   }
 }

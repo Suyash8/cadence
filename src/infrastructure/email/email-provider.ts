@@ -54,7 +54,7 @@ export class ResendEmailProvider implements EmailProvider {
         return {
           ok: false,
           provider: this.name,
-          error: `Resend API returned HTTP ${res.status}`,
+          error: `The email provider returned an error (${res.status}).`,
         };
       }
       const data = (await res.json()) as { id?: string };
@@ -67,7 +67,7 @@ export class ResendEmailProvider implements EmailProvider {
       return {
         ok: false,
         provider: this.name,
-        error: err instanceof Error ? err.message : "Email send failed",
+        error: err instanceof Error ? err.message : "The email did not send.",
       };
     }
   }

@@ -75,7 +75,7 @@ export async function signupUser(
       return {
         ok: false,
         status: 429,
-        error: "Too many signup attempts. Please wait and try again.",
+        error: "Too many sign-up attempts. Wait a few minutes.",
         retryAfterSeconds: signupLimit.retryAfterSeconds,
       };
     }
@@ -197,7 +197,7 @@ export async function loginUser(
     return {
       ok: false,
       status: 429,
-      error: "Too many login attempts. Please wait and try again.",
+      error: "Too many sign-in attempts. Wait a few minutes.",
       retryAfterSeconds: Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds),
     };
   }

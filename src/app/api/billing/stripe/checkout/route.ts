@@ -84,7 +84,7 @@ export async function POST(req: Request): Promise<Response> {
   return NextResponse.json(
     {
       code: "PAYMENTS_NOT_CONFIGURED",
-      error: "Stripe card checkout is not configured on this instance yet.",
+      error: "Card checkout is not set up on this deployment.",
     },
     { status: 503 },
   );

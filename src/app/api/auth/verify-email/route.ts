@@ -31,7 +31,7 @@ export async function POST(req: Request): Promise<Response> {
     return jsonResponse(
       {
         code: "INVALID_VERIFICATION_TOKEN",
-        error: "This verification link is invalid, expired, or has already been used.",
+        error: "That verification link is expired or already used. Sign in to request a new one.",
       },
       400,
     );

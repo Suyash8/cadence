@@ -177,7 +177,7 @@ function PracticeHubInner() {
   }, [catalog?.dagNodes, domainFilter, search, skillMap]);
 
   if (authLoading || !catalog) {
-    return <WorkspaceSkeleton label="Loading Practice Hub..." />;
+    return <WorkspaceSkeleton label="Loading" />;
   }
 
   const activeSql =
@@ -186,10 +186,10 @@ function PracticeHubInner() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <div className="type-micro text-[var(--brand-text)]">SELF-DIRECTED PRACTICE</div>
-        <h1 className="type-h1 m-0 text-[var(--text-ink)]">Practice Hub &amp; Pattern Speedrun</h1>
+        <div className="type-micro text-[var(--brand-text)]">Practice</div>
+        <h1 className="type-h1 m-0 text-[var(--text-ink)]">Practice</h1>
         <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
-          Ordered by skill gap and estimated impact on your target interview loop.
+          Sorted by how much each skill would move your pass odds.
         </p>
       </div>
 
@@ -198,20 +198,20 @@ function PracticeHubInner() {
         {[
           {
             id: "drills" as const,
-            title: "Targeted Skill Drills",
-            desc: "Filter all 120 DAG skills sorted by highest loop pass-odds ROI.",
+            title: "Drills",
+            desc: "All 120 skills, sorted by how much each would move your pass odds.",
             icon: Target,
           },
           {
             id: "speedrun" as const,
-            title: "60s Pattern Speedrun",
-            desc: "Rapid-fire constraint-to-pattern recognition using keys 1–4.",
+            title: "60-second speedrun",
+            desc: "Read a constraint, pick the pattern. Keys 1 to 4.",
             icon: Zap,
           },
           {
             id: "sql" as const,
-            title: "Standalone SQL Lab",
-            desc: "Jump directly into 36 local PostgreSQL (PGlite WASM) drills.",
+            title: "SQL lab",
+            desc: `${catalog.sqlDrills.length} PostgreSQL drills that run in your browser.`,
             icon: Database,
           },
         ].map((card) => {
@@ -313,7 +313,7 @@ function PracticeHubInner() {
                         href={`/today?item=${encodeURIComponent(item.id)}`}
                         className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[var(--text-ink)] hover:text-[var(--brand-text)] no-underline"
                       >
-                        Drill
+                        Practice
                         <ArrowRight size={12} />
                       </Link>
                     </li>
@@ -326,8 +326,8 @@ function PracticeHubInner() {
           {rows.length === 0 ? (
             <EmptyState
               icon={<Filter size={18} />}
-              title={`No skills match "${search || domainFilter}"`}
-              description="Clear filters to see all 120 mapped nodes sorted by Pass Odds ROI."
+              title={`No skill matches "${search || domainFilter}"`}
+              description="Clear the filters to see all 120 skills."
               action={
                 <Button
                   variant="secondary"
@@ -350,9 +350,9 @@ function PracticeHubInner() {
                       <th className="px-3 type-micro text-[var(--text-muted)]">Domain</th>
                       <th className="px-3 type-micro text-[var(--text-muted)]">Mastery</th>
                       <th className="px-3 type-micro text-[var(--text-muted)] hidden sm:table-cell">
-                        Next Review
+                        Next review
                       </th>
-                      <th className="px-3 type-micro text-[var(--text-muted)]">Skill Gap</th>
+                      <th className="px-3 type-micro text-[var(--text-muted)]">Gap</th>
                       <th className="px-4 text-right type-micro text-[var(--text-muted)]">
                         Action
                       </th>
@@ -399,14 +399,14 @@ function PracticeHubInner() {
                           {r.nextReview}
                         </td>
                         <td className="px-3 font-mono text-[12px] font-semibold tabular-nums text-[var(--text-secondary)]">
-                          {r.attempts === 0 ? "Unassessed" : `${r.gapPct}% gap`}
+                          {r.attempts === 0 ? "No attempts" : `${r.gapPct}% gap`}
                         </td>
                         <td className="px-4 text-right">
                           <Link
                             href={`/today?skill=${encodeURIComponent(r.node.id)}`}
                             className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--text-ink)] hover:text-[var(--brand-text)] no-underline"
                           >
-                            Drill
+                            Practice
                             <ArrowRight size={12} />
                           </Link>
                         </td>
@@ -425,9 +425,9 @@ function PracticeHubInner() {
         <div className="mx-auto max-w-[680px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 space-y-5">
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <div className="type-micro text-[var(--brand-text)]">60-SECOND PATTERN SPEEDRUN</div>
+              <div className="type-micro text-[var(--brand-text)]">60-second speedrun</div>
               <h2 className="type-h2 m-0 text-[var(--text-ink)]">
-                Match the constraint to the optimal pattern
+                Match the constraint to the pattern
               </h2>
             </div>
             <div className="font-mono text-[22px] font-bold tabular-nums text-[var(--text-ink)]">
@@ -438,8 +438,8 @@ function PracticeHubInner() {
           {!speedrunActive && srTotal === 0 ? (
             <div className="space-y-4 border-t border-[var(--border-hairline)] pt-4">
               <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
-                Press keys <Kbd hideOnTouch={false}>1</Kbd>–<Kbd hideOnTouch={false}>4</Kbd> to map
-                interview constraints to their canonical pattern in under 3 seconds.
+                Press <Kbd hideOnTouch={false}>1</Kbd> to <Kbd hideOnTouch={false}>4</Kbd>. Name the
+                pattern in under three seconds.
               </p>
               <Button
                 variant="primary"
@@ -452,7 +452,7 @@ function PracticeHubInner() {
                   setSpeedrunActive(true);
                 }}
               >
-                Start 60s speedrun
+                Start
                 <Zap size={14} />
               </Button>
             </div>
@@ -460,13 +460,13 @@ function PracticeHubInner() {
             <div className="space-y-4 border-t border-[var(--border-hairline)] pt-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
-                  <div className="type-micro text-[var(--text-muted)]">ACCURACY</div>
+                  <div className="type-micro text-[var(--text-muted)]">Accuracy</div>
                   <div className="mt-1 type-kpi text-[var(--text-ink)]">
                     {Math.round((srCorrect / srTotal) * 100)}%
                   </div>
                 </div>
                 <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
-                  <div className="type-micro text-[var(--text-muted)]">CLASSIFIED</div>
+                  <div className="type-micro text-[var(--text-muted)]">Answered</div>
                   <div className="mt-1 type-kpi text-[var(--text-ink)]">
                     {srCorrect} / {srTotal}
                   </div>
@@ -482,7 +482,7 @@ function PracticeHubInner() {
                   setSpeedrunActive(true);
                 }}
               >
-                Run another 60s round
+                Go again
               </Button>
             </div>
           ) : (
@@ -560,7 +560,7 @@ function PracticeHubInner() {
               ))}
             </select>
             <span className="font-mono text-[11.5px] text-[var(--text-muted)]">
-              {catalog.sqlDrills.length} PostgreSQL (PGlite) drills loaded locally
+              {catalog.sqlDrills.length} PostgreSQL drills, running in your browser
             </span>
           </div>
 
@@ -568,7 +568,7 @@ function PracticeHubInner() {
             <SqlDrillRunner
               drill={activeSql}
               onAttemptLogged={() =>
-                pushToast({ title: "SQL drill attempt logged", tone: "success" })
+                pushToast({ title: "Attempt logged", tone: "success" })
               }
             />
           </div>
@@ -580,7 +580,7 @@ function PracticeHubInner() {
 
 export default function PracticePage() {
   return (
-    <Suspense fallback={<WorkspaceSkeleton label="Loading Practice Hub..." />}>
+    <Suspense fallback={<WorkspaceSkeleton label="Loading" />}>
       <PracticeHubInner />
     </Suspense>
   );

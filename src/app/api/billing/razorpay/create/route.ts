@@ -36,7 +36,7 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json(
       {
         code: "PAYMENTS_NOT_CONFIGURED",
-        error: "Razorpay UPI checkout is not configured on this instance yet.",
+        error: "UPI checkout is not set up on this deployment.",
       },
       { status: 503 },
     );
@@ -56,7 +56,7 @@ export async function POST(req: Request): Promise<Response> {
         return NextResponse.json(
           {
             code: "PAYMENTS_NOT_CONFIGURED",
-            error: "Monthly Razorpay plan ID is not configured on this instance.",
+            error: "The monthly UPI plan is not set up on this deployment.",
           },
           { status: 503 },
         );

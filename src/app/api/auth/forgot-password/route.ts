@@ -26,7 +26,7 @@ export async function POST(req: Request): Promise<Response> {
     return jsonResponse(
       {
         code: "EMAIL_NOT_CONFIGURED",
-        error: "Password reset email is not configured on this instance yet.",
+        error: "Password reset email is not set up on this deployment. Contact the operator.",
       },
       503,
     );
@@ -49,14 +49,14 @@ export async function POST(req: Request): Promise<Response> {
     await emailProvider.send({
       to: user.email,
       subject: "Reset your Cadence password",
-      text: `Use this single-use link within 30 minutes to reset your Cadence password:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
-      html: `<p>Use this single-use link within 30 minutes to reset your Cadence password:</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>If you did not request this, you can ignore this email.</p>`,
+      text: `Someone asked to reset the password for this address. The link works once and expires in 30 minutes:\n\n${resetUrl}\n\nIf that was not you, ignore this email. Nothing has changed.`,
+      html: `<p>Someone asked to reset the password for this address. The link works once and expires in 30 minutes:</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>If that was not you, ignore this email. Nothing has changed.</p>`,
     });
   }
 
   // Always return a generic 200 response to avoid email enumeration
   return jsonResponse({
     ok: true,
-    message: "If an account exists for that email, a password reset link has been sent.",
+    message: "If that address has an account, a reset link is on its way.",
   });
 }

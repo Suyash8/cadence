@@ -482,7 +482,7 @@ export class RunDiagnosticStepUseCase {
         executionResult: {
           mode: "manual",
           execution_verified: false,
-          reason: "Duplicate submission returned from telemetry.",
+          reason: "That answer was already recorded.",
         },
         decisions: [],
       };

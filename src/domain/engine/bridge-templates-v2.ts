@@ -27,7 +27,7 @@ export const BRIDGE_TEMPLATES: readonly BridgeTemplateMeta[] = [
   {
     id: "TPL_BEGINNER_LESSON",
     shortLabel: "Lesson",
-    title: "Zero-to-Hero Guided Lesson",
+    title: "Guided lesson",
     useCase: "Explain a topic from scratch with 4-step traces and Guided Skeletons.",
     outputs: "1 micro_lesson + 1 beginner drill",
     guardrail: "Max 120 words/card, 4-step trace, Guided Skeleton required.",
@@ -35,7 +35,7 @@ export const BRIDGE_TEMPLATES: readonly BridgeTemplateMeta[] = [
   {
     id: "TPL_DSA_TRANSFER",
     shortLabel: "Transfer DSA",
-    title: "Anti-Memorization DSA Transfer",
+    title: "Transfer to a new problem",
     useCase: "Generate fresh disguises for a pattern you already memorized.",
     outputs: "2 self-contained dsa_problems",
     guardrail: "New surface story, 3 Common Traps, Python reference + test cases.",
@@ -43,7 +43,7 @@ export const BRIDGE_TEMPLATES: readonly BridgeTemplateMeta[] = [
   {
     id: "TPL_SQL_DRILL",
     shortLabel: "SQL Drill",
-    title: "Live-Verified PGlite SQL Drill",
+    title: "SQL drill, checked against a database",
     useCase: "Drill PostgreSQL 16 window frames, joins, or gaps & islands.",
     outputs: "2 sql_drills (verified live in PGlite)",
     guardrail: "Postgres 16 syntax, tie/NULL seed rows, regex trap matcher.",
@@ -51,7 +51,7 @@ export const BRIDGE_TEMPLATES: readonly BridgeTemplateMeta[] = [
   {
     id: "TPL_CS_SCENARIO",
     shortLabel: "CS Scenario",
-    title: "Production Incident Core CS Cards",
+    title: "Production incident cards",
     useCase: "Generate concrete outage scenarios for MVCC, Kafka, TCP, or locks.",
     outputs: "4 core_cs_cards",
     guardrail: "Zero textbook trivia; 3 rubric checkpoints + interviewer follow-up.",
@@ -59,7 +59,7 @@ export const BRIDGE_TEMPLATES: readonly BridgeTemplateMeta[] = [
   {
     id: "TPL_COMPANY_SPRINT",
     shortLabel: "Company Sprint",
-    title: "Targeted 7-Day Company Sprint",
+    title: "One-week company sprint",
     useCase: "Weight your existing DAG toward Stripe, Uber, or Jane Street loops.",
     outputs: "2–4 plan_hints + tailored drills",
     guardrail: "Maps strictly to existing DAG IDs; zero hallucinated cycles.",
@@ -67,7 +67,7 @@ export const BRIDGE_TEMPLATES: readonly BridgeTemplateMeta[] = [
   {
     id: "TPL_CUSTOM_TOPIC",
     shortLabel: "Custom Topic",
-    title: "Infinite Custom DAG Expansion",
+    title: "New skills for the graph",
     useCase: "Add ClickHouse MergeTrees, Rust Lifetimes, or niche systems topics.",
     outputs: "1–2 usr_* nodes + lesson + cards",
     guardrail: "Attaches cleanly to existing whitelist prerequisites (max 3).",
