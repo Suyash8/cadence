@@ -206,7 +206,8 @@ export default function BridgePage() {
         if (!assertSafePlainMarkdown(extracted.healedText)) {
           nextIssues.push({
             path: "$",
-            message: "Unsafe executable HTML tag (<script>, <iframe>, or on*= handler) detected.",
+            message:
+              "This bundle contains HTML that can run script. Remove the <script>, <iframe> and on* handlers.",
           });
         }
 
@@ -245,7 +246,7 @@ export default function BridgePage() {
                   if (qr.rows.length !== drill.expected_rows.length) {
                     pgErrors.push({
                       path: `sql_drills[${i}].expected_rows`,
-                      message: `PGlite reference_query returned ${qr.rows.length} rows, but expected_rows has ${drill.expected_rows.length}.`,
+                      message: `The reference query returns ${qr.rows.length} rows. The drill expects ${drill.expected_rows.length}.`,
                     });
                   } else {
                     passedCount++;
@@ -253,7 +254,7 @@ export default function BridgePage() {
                 } catch (err) {
                   pgErrors.push({
                     path: `sql_drills[${i}].reference_query`,
-                    message: `PGlite execution error: ${err instanceof Error ? err.message : "SQL syntax error"}`,
+                    message: `SQL error: ${err instanceof Error ? err.message : "SQL error"}`,
                   });
                 }
               }
@@ -290,7 +291,10 @@ export default function BridgePage() {
       await navigator.clipboard.writeText(text);
       pushToast({ title: toastTitle, durationMs: 2800 });
     } catch {
-      pushToast({ title: "Clipboard copy blocked by browser", tone: "warning" });
+      pushToast({
+        title: "The browser blocked the copy. Select the text and copy it yourself.",
+        tone: "warning",
+      });
     }
   }
 
@@ -325,9 +329,12 @@ export default function BridgePage() {
     setBusy(false);
     if (!res.ok || res.data?.ok === false) {
       pushToast({
-        title: "Bundle commit failed",
+        title: "Bundle not imported",
         description:
-          res.data?.errors?.[0] ?? res.data?.message ?? res.error ?? "Server rejected the bundle.",
+          res.data?.errors?.[0] ??
+          res.data?.message ??
+          res.error ??
+          "The server rejected the bundle. Nothing was saved.",
         tone: "error",
       });
       return;
@@ -344,14 +351,14 @@ export default function BridgePage() {
     setBundleText("");
     setParsedBundle(null);
     pushToast({
-      title: `Imported ${totalCount} validated item(s) into your workspace`,
-      description: "Available immediately in Practice Hub and Skill Graph.",
+      title: `Imported ${totalCount} items`,
+      description: "They are in Practice and the skill graph now.",
       tone: "success",
     });
   }
 
   if (authLoading) {
-    return <WorkspaceSkeleton label="Loading AI Bridge..." />;
+    return <WorkspaceSkeleton label="Loading" />;
   }
 
   const repairPrompt =
@@ -389,7 +396,7 @@ export default function BridgePage() {
         requiredTier: res.data?.requiredTier === "elite" ? "elite" : "pro",
         message:
           res.data?.message ??
-          "Direct 1-Click AI Generation is included in Cadence Pro (40/mo) and Elite (150/mo).",
+          "Generated drills are included in Pro, 40 a month, and Elite, 150 a month.",
         choppedPromptPreview: res.data?.choppedPromptPreview ?? null,
       });
       return;
@@ -397,9 +404,9 @@ export default function BridgePage() {
 
     if (res.ok && res.data?.bundle) {
       setBundleText(JSON.stringify(res.data.bundle, null, 2));
-      pushToast({ title: "1-Click AI drill generated into workspace", durationMs: 2600 });
+      pushToast({ title: "Drill generated", durationMs: 2600 });
     } else {
-      pushToast({ title: "Direct AI generation unavailable right now", tone: "warning" });
+      pushToast({ title: "Generation is not available right now", tone: "warning" });
     }
   }
 
@@ -407,11 +414,11 @@ export default function BridgePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="type-micro text-[var(--brand-text)]">DIRECT AI &amp; BRIDGE</div>
+          <div className="type-micro text-[var(--brand-text)]">AI bridge</div>
           <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["bridge.title"]}</h1>
           <p className="m-0 max-w-2xl text-[13.5px] text-[var(--text-secondary)]">
-            Generate targeted drills in 1 click on Pro/Elite, or validate custom JSON bundles with
-            4-stage auto-repair and PGlite verification.
+            Generate a drill on Pro or Elite, or paste JSON from any model and we check it against
+            the schema and a real database.
           </p>
         </div>
 
@@ -441,18 +448,18 @@ export default function BridgePage() {
               a.download = `cadence-sprint-plan-${new Date().toISOString().slice(0, 10)}.md`;
               a.click();
               URL.revokeObjectURL(url);
-              pushToast({ title: "Exported dated sprint plan as Markdown", tone: "success" });
+              pushToast({ title: "Plan exported as Markdown", tone: "success" });
             }}
           >
-            Export Plan (.md)
+            Export plan (.md)
           </Button>
           <Button
             variant="primary"
             disabled={directAiBusy || !aiConfigured}
             title={
               aiConfigured
-                ? "Generate a targeted drill directly into your workspace"
-                : "Direct AI generation is not configured on this instance"
+                ? "Generate a drill into your workspace"
+                : "Generation is not set up on this deployment"
             }
             onClick={() => {
               if (!aiConfigured) return;
@@ -461,21 +468,21 @@ export default function BridgePage() {
           >
             <Sparkles size={14} />
             {directAiBusy
-              ? "Generating..."
+              ? "Generating"
               : aiConfigured
                 ? templateId === "TPL_COMPANY_SPRINT"
-                  ? "1-Click Company Sprint"
-                  : "1-Click Direct AI Drill"
-                : "Direct AI Not Configured"}
+                  ? "Generate a company sprint"
+                  : "Generate a drill"
+                : "Generation not set up"}
           </Button>
           <div className="lg:hidden">
             <SegmentedTabs
-              ariaLabel="AI Bridge step"
+              ariaLabel="AI bridge step"
               value={mobilePane}
               onChange={(v) => setMobilePane(v as "compile" | "validate")}
               tabs={[
-                { id: "compile", label: "1. Compile Prompt" },
-                { id: "validate", label: "2. Validate JSON" },
+                { id: "compile", label: "1. Build the prompt" },
+                { id: "validate", label: "2. Import JSON" },
               ]}
             />
           </div>
@@ -486,7 +493,7 @@ export default function BridgePage() {
         open={upgradeModal.open}
         onClose={() => setUpgradeModal((prev) => ({ ...prev, open: false }))}
         requiredTier={upgradeModal.requiredTier}
-        featureTitle="Unlock 1-Click Direct AI Generation"
+        featureTitle="Generated drills"
         message={upgradeModal.message}
         choppedPromptPreview={upgradeModal.choppedPromptPreview}
       />
@@ -500,8 +507,8 @@ export default function BridgePage() {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="type-micro text-[var(--text-muted)]">1 · 6-TEMPLATE COMPILER</span>
-            <Badge variant="neutral">Few-Shot Flat Schema</Badge>
+            <span className="type-micro text-[var(--text-muted)]">1 · Template</span>
+            <Badge variant="neutral">6 templates</Badge>
           </div>
 
           {/* 6 Task-Specific Template Cards */}
@@ -541,8 +548,8 @@ export default function BridgePage() {
                 <Input
                   label={
                     templateId === "TPL_COMPANY_SPRINT"
-                      ? "Target role"
-                      : "Skill, company, or custom topic"
+                      ? "Role you are targeting"
+                      : "Skill, company or topic"
                   }
                   placeholder={
                     templateId === "TPL_COMPANY_SPRINT"
@@ -556,7 +563,7 @@ export default function BridgePage() {
               </div>
               <Button variant="secondary" type="submit" loading={busy} className="shrink-0">
                 <Sparkles size={14} />
-                Compile
+                Build prompt
               </Button>
             </div>
             {templateId === "TPL_COMPANY_SPRINT" && (
@@ -573,7 +580,7 @@ export default function BridgePage() {
                   maxLength={8000}
                   value={jdText}
                   onChange={(e) => setJdText(e.target.value)}
-                  placeholder="Paste at least 40 characters from the target role's job description..."
+                  placeholder="Paste the job description. 40 characters minimum."
                   className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-[12.5px] leading-[1.5] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
                 />
               </div>
@@ -588,7 +595,7 @@ export default function BridgePage() {
               aria-expanded={showContextPacket}
               className="flex h-9 w-full items-center justify-between px-3 text-[12px] font-medium text-[var(--text-secondary)] bg-transparent border-0 cursor-pointer"
             >
-              <span>Learner Context Packet (Anonymized · Zero PII)</span>
+              <span>What we send about you</span>
               <ChevronDown
                 size={14}
                 className={`transition-transform ${showContextPacket ? "rotate-180" : ""}`}
@@ -614,7 +621,7 @@ export default function BridgePage() {
                   onClick={() =>
                     void handleCopyText(
                       compiledPrompt,
-                      `Compiled prompt copied (${compiledPrompt.length.toLocaleString()} chars)`,
+                      `Prompt copied (${compiledPrompt.length.toLocaleString()} characters)`,
                     )
                   }
                 >
@@ -628,8 +635,8 @@ export default function BridgePage() {
             </div>
           ) : (
             <div className="rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-[12.5px] text-[var(--text-muted)]">
-              Select a template and click <strong>Compile</strong> to generate a few-shot prompt
-              with your valid Skill ID whitelist embedded.
+              Pick a template, then build the prompt. It lists the skill IDs the model is allowed to
+              use.
             </div>
           )}
         </section>
@@ -641,7 +648,7 @@ export default function BridgePage() {
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="type-micro text-[var(--text-muted)]">2 · 4-STAGE VALIDATOR</span>
+            <span className="type-micro text-[var(--text-muted)]">2 · Import</span>
             <SegmentedTabs
               ariaLabel="Importer view"
               value={rightTab}
@@ -650,7 +657,7 @@ export default function BridgePage() {
                 { id: "editor", label: "Paste JSON" },
                 {
                   id: "preview",
-                  label: "Visual Preview",
+                  label: "Preview",
                   disabled: !parsedBundle,
                 },
               ]}
@@ -662,8 +669,8 @@ export default function BridgePage() {
               rows={13}
               value={bundleText}
               onChange={(e) => setBundleText(e.target.value)}
-              placeholder='Paste raw LLM output here (markdown ```json fences, smart quotes, and trailing commas are auto-repaired)...&#10;{"bundle_version": 2, "prompt_id": "...", "micro_lessons": [], "dsa_problems": [], "sql_drills": []}'
-              aria-label="LLM JSON response payload"
+              placeholder='Paste the model&apos;s JSON here. Code fences, smart quotes and trailing commas are fixed automatically.&#10;{"bundle_version": 2, "prompt_id": "...", "micro_lessons": [], "dsa_problems": [], "sql_drills": []}'
+              aria-label="Model response"
               className={`w-full rounded-[6px] border p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none ${
                 issues.length > 0
                   ? "border-[var(--status-weak)] bg-[var(--status-weak-soft)]"
@@ -684,7 +691,7 @@ export default function BridgePage() {
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {l.title}
                       </span>
-                      <Badge variant="confirmed">Micro-Lesson · Tier {l.tier}</Badge>
+                      <Badge variant="confirmed">Lesson · tier {l.tier}</Badge>
                     </div>
                     <p className="m-0 text-[12px] text-[var(--text-secondary)]">{l.mental_model}</p>
                   </div>
@@ -698,7 +705,7 @@ export default function BridgePage() {
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {p.title}
                       </span>
-                      <Badge variant="neutral">DSA · {p.test_cases.length} tests</Badge>
+                      <Badge variant="neutral">{p.test_cases.length} tests</Badge>
                     </div>
                   </div>
                 ))}
@@ -711,7 +718,7 @@ export default function BridgePage() {
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {s.title}
                       </span>
-                      <Badge variant="confirmed">PGlite Verified SQL</Badge>
+                      <Badge variant="confirmed">SQL, checked</Badge>
                     </div>
                   </div>
                 ))}
@@ -724,7 +731,7 @@ export default function BridgePage() {
                       <span className="text-[13px] font-semibold text-[var(--text-ink)]">
                         {c.title}
                       </span>
-                      <Badge variant="info">Core CS Scenario</Badge>
+                      <Badge variant="info">Core CS card</Badge>
                     </div>
                   </div>
                 ))}
@@ -737,7 +744,7 @@ export default function BridgePage() {
             <div className="rounded-[6px] border border-[var(--status-provisional)] bg-[var(--status-provisional-soft)] px-3 py-2 text-[12px] text-[var(--status-provisional)] space-y-0.5">
               <div className="flex items-center gap-1.5 font-semibold">
                 <Wrench size={13} />
-                <span>Auto-Sanitizer repaired {autoFixes.length + warnings.length} quirk(s)</span>
+                <span>Fixed {autoFixes.length + warnings.length} formatting problems</span>
               </div>
               <div className="text-[11.5px] opacity-90">
                 {[...autoFixes, ...warnings].join(" · ")}
@@ -756,10 +763,9 @@ export default function BridgePage() {
             >
               <span className="flex items-center gap-1.5">
                 <Database size={13} />
-                PGlite Live SQL Dry-Run: {pgliteStatus.passed} / {pgliteStatus.checked} drills
-                verified
+                Ran {pgliteStatus.passed} of {pgliteStatus.checked} SQL drills against a real database
               </span>
-              <span className="font-mono text-[11px]">PostgreSQL (PGlite)</span>
+              <span className="font-mono text-[11px]">PostgreSQL 16</span>
             </div>
           )}
 
@@ -772,7 +778,7 @@ export default function BridgePage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--status-weak)]">
                   <AlertTriangle size={14} />
-                  {issues.length} validation error{issues.length === 1 ? "" : "s"}
+                  {issues.length} {issues.length === 1 ? "problem" : "problems"}
                 </span>
                 <Button
                   variant="secondary"
@@ -780,12 +786,12 @@ export default function BridgePage() {
                   onClick={() =>
                     void handleCopyText(
                       repairPrompt,
-                      `Copied surgical Repair Prompt (${issues.length} error${issues.length === 1 ? "" : "s"})`,
+                      `Repair prompt copied (${issues.length} ${issues.length === 1 ? "problem" : "problems"})`,
                     )
                   }
                 >
                   <Copy size={12} />
-                  Copy Repair Prompt ({issues.length})
+                  Copy repair prompt
                 </Button>
               </div>
               <ul className="m-0 list-none space-y-1 p-0 font-mono text-[11.5px] text-[var(--status-weak)]">
@@ -803,9 +809,9 @@ export default function BridgePage() {
             <div className="flex items-center gap-2 rounded-[6px] border border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] px-3 py-2 text-[12.5px] font-medium text-[var(--status-confirmed)]">
               <CheckCircle2 size={14} />
               <span>
-                Bundle valid · {parsedBundle.micro_lessons.length} lessons,{" "}
-                {parsedBundle.dsa_problems.length} DSA, {parsedBundle.sql_drills.length} SQL,{" "}
-                {parsedBundle.core_cs_cards.length} CS cards, {parsedBundle.nodes.length} nodes.
+                Valid. {parsedBundle.micro_lessons.length} lessons,{" "}
+                {parsedBundle.dsa_problems.length} problems, {parsedBundle.sql_drills.length} SQL drills,{" "}
+                {parsedBundle.core_cs_cards.length} cards, {parsedBundle.nodes.length} skills.
               </span>
             </div>
           )}
@@ -814,7 +820,7 @@ export default function BridgePage() {
             {issues.length > 0 && (
               <div className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[12px] text-[var(--text-secondary)] space-y-1">
                 <div className="font-medium text-[var(--text-ink)]">
-                  Commit is disabled until the bundle validates.
+                  Fix the problems above before importing.
                 </div>
                 <ul className="m-0 list-disc pl-4 font-mono text-[11px] text-[var(--status-weak)]">
                   {issues.slice(0, 3).map((iss, idx) => (
@@ -832,7 +838,7 @@ export default function BridgePage() {
               onClick={() => void handleCommitBundle()}
             >
               <Upload size={14} />
-              Commit to My Workspace
+              Import into workspace
             </Button>
           </div>
         </section>

@@ -74,7 +74,7 @@ export class SyncPlatformUseCase {
       return {
         synced: false,
         unavailable: false,
-        reason: "No LeetCode username configured.",
+        reason: "No LeetCode username set.",
         username: null,
         newlySynced: [],
         skippedDuplicates: 0,

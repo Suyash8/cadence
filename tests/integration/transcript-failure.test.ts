@@ -96,9 +96,9 @@ describe("Item 7B: Transcript PDF failure handling and stateless verifier", () =
       expect(pdfText).toContain("Verify at:");
       expect(pdfText).not.toContain("Cryptographically signed");
       expect(pdfText).not.toContain("0 / 120");
-      expect(pdfText).toContain("Signed with HMAC-SHA256. This document is not a qualified digital signature.");
-
       const tjLines = [...pdfText.matchAll(/\(([^)]*)\) Tj/g)].map((m) => m[1] ?? "");
+      const joinedPlain = tjLines.join(" ");
+      expect(joinedPlain).toContain("not a qualified digital signature.");
       const verifyLineIdx = tjLines.findIndex((l) => l.includes("Verify at:"));
       expect(verifyLineIdx).toBeGreaterThanOrEqual(0);
       const joinedVerify = tjLines

@@ -142,7 +142,7 @@ export async function parseJsonBody<T>(
       ok: false,
       response: jsonResponse(
         {
-          error: "Validation failed.",
+          error: "That request was missing something we needed. Reload and try again.",
           issues: parsed.error.issues.map((i) => `${i.path.join(".") || "$"}: ${i.message}`),
         },
         400,
@@ -221,7 +221,7 @@ export async function requireAuth(
         response: jsonResponse(
           {
             code: "EMAIL_NOT_VERIFIED",
-            error: "Please verify your email address before accessing the workspace.",
+            error: "Confirm your email address to open the workspace.",
           },
           403,
         ),

@@ -96,7 +96,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
           model: this.model,
           provider: this.name,
           status: res.status,
-          error: `Upstream AI provider returned HTTP ${res.status}`,
+          error: `The model provider returned an error (${res.status}).`,
         };
       }
 
@@ -109,7 +109,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
           ok: false,
           model: this.model,
           provider: this.name,
-          error: "Empty completion from AI provider",
+          error: "The model returned nothing. Try again.",
         };
       }
 
@@ -168,7 +168,7 @@ export class GeminiProvider implements AiProvider {
           model: this.model,
           provider: this.name,
           status: res.status,
-          error: `Gemini returned HTTP ${res.status}`,
+          error: `Gemini returned an error (${res.status}).`,
         };
       }
 
@@ -181,7 +181,7 @@ export class GeminiProvider implements AiProvider {
           ok: false,
           model: this.model,
           provider: this.name,
-          error: "Empty completion from Gemini",
+          error: "Gemini returned nothing. Try again.",
         };
       }
 

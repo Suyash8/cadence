@@ -23,17 +23,17 @@ const SERVER_LOOP_PROFILES = [
   {
     id: "standard-swe-loop",
     name: "Standard SWE",
-    description: "Phone screen + 3 DSA rounds + Core CS & SQL fundamentals.",
+    description: "Phone screen, three algorithm rounds, core CS and SQL.",
   },
   {
     id: "systems-backend-loop",
-    name: "Systems & Backend",
-    description: "Algorithms, concurrency, OS/DBMS internals, and SQL query plans.",
+    name: "Systems and backend",
+    description: "Algorithms, concurrency, operating system and database internals, SQL query plans.",
   },
   {
     id: "fast-track-startup-loop",
     name: "Startup Practical",
-    description: "Compact 3-round loop mixing practical coding, SQL, and runtime fundamentals.",
+    description: "Three rounds: practical coding, SQL, runtime basics.",
   },
 ] as const;
 
@@ -122,9 +122,8 @@ export default function ProfileReadinessPage() {
       setUpgradeModal({
         open: true,
         requiredTier: "elite",
-        title: "Export Verifiable Skill Transcript PDF",
-        message:
-          "Verifiable Skill Transcript PDFs with FSRS-6 domain mastery are included in Cadence Elite.",
+        title: "Transcript PDF",
+        message: "Transcript PDFs are part of Elite.",
       });
       return;
     }
@@ -264,25 +263,25 @@ export default function ProfileReadinessPage() {
   }, [data?.cognitiveProfile?.failure_tag_counts]);
 
   if (authLoading || !catalog) {
-    return <WorkspaceSkeleton label="Loading hiring readiness telemetry..." />;
+    return <WorkspaceSkeleton label="Loading" />;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="type-micro text-[var(--brand-text)]">EXECUTIVE TELEMETRY</div>
+          <div className="type-micro text-[var(--brand-text)]">Readiness</div>
           <h1 className="type-h1 m-0 text-[var(--text-ink)]">
             {WORKSPACE_COPY["prof.odds.label"]}
           </h1>
           <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
-            {activeTemplate.description} · Computed server-side from verified skill evidence.
+            {activeTemplate.description} Computed on our server from your solve history.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedTabs
-            ariaLabel="Interview loop template"
+            ariaLabel="Loop template"
             value={templateId}
             onChange={setTemplateId}
             tabs={SERVER_LOOP_PROFILES.map((t) => ({ id: t.id, label: t.name }))}
@@ -293,14 +292,14 @@ export default function ProfileReadinessPage() {
               disabled={!transcriptConfigured || transcriptBusy}
               title={
                 transcriptConfigured
-                  ? "Download your Verifiable Skill Transcript PDF"
-                  : "Transcript PDF export is not configured on this instance"
+                  ? "Download your transcript as a PDF"
+                  : "Transcript export is not set up on this deployment"
               }
               onClick={() => void handleExportTranscript()}
               className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download size={13} />
-              {transcriptBusy ? "Exporting..." : "Export Transcript PDF"}
+              {transcriptBusy ? "Exporting..." : "Export transcript"}
             </button>
           ) : (
             <button
@@ -309,7 +308,7 @@ export default function ProfileReadinessPage() {
               className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12px] text-[var(--text-muted)] cursor-pointer"
             >
               <Lock size={12} />
-              Elite · Transcript PDF
+              Transcript PDF (Elite)
             </button>
           )}
         </div>
@@ -330,7 +329,7 @@ export default function ProfileReadinessPage() {
           {data?.evidenceStatus !== "calibrated" || !data?.simulation ? (
             <>
               <div className="flex items-center justify-between">
-                <span className="type-micro text-[var(--text-muted)]">HIRING READINESS SIGNAL</span>
+                <span className="type-micro text-[var(--text-muted)]">Readiness</span>
                 <Badge variant="neutral">
                   {data?.measurement?.assessedSkillCount ?? data?.calibratedSkillCount ?? 0} of{" "}
                   {data?.measurement?.totalSkills ?? skillNodes.length} skills assessed
@@ -338,7 +337,7 @@ export default function ProfileReadinessPage() {
               </div>
               <div className="space-y-3">
                 <div className="text-[18px] font-semibold tracking-tight text-[var(--text-ink)]">
-                  Odds unlock at {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} assessed skills
+                  Odds appear at {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} assessed skills
                 </div>
                 {(data?.measurement?.verifiedSkillCount ?? 0) > 0 && (
                   <div className="text-[12.5px] text-[var(--text-secondary)]">
@@ -359,11 +358,11 @@ export default function ProfileReadinessPage() {
                     {data?.priorRangePct ? (
                       <>
                         {" "}
-                        · Initial prior range:{" "}
+                        · Estimated range:{" "}
                         <strong className="font-mono text-[var(--text-ink)]">
-                          {data.priorRangePct[0]}–{data.priorRangePct[1]}%
-                        </strong>{" "}
-                        (uncalibrated prior; complete more drills to unlock odds).
+                          {data.priorRangePct[0]} to {data.priorRangePct[1]}%
+                        </strong>
+                        . More drills narrow it.
                       </>
                     ) : null}
                   </div>
@@ -373,7 +372,7 @@ export default function ProfileReadinessPage() {
                   data-cta="primary"
                   className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px] no-underline"
                 >
-                  Continue calibrating
+                  Continue the check
                   <ArrowRight size={14} />
                 </Link>
               </div>
@@ -381,7 +380,7 @@ export default function ProfileReadinessPage() {
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <span className="type-micro text-[var(--text-muted)]">SIMULATED OFFER ODDS</span>
+                <span className="type-micro text-[var(--text-muted)]">Pass odds</span>
                 <Badge variant="confirmed">±{serverCiMarginPct ?? 1}% CI</Badge>
               </div>
 
@@ -391,33 +390,32 @@ export default function ProfileReadinessPage() {
                   size={140}
                   strokeWidth={8}
                   color="var(--brand-fill)"
-                  label={`Simulated hiring loop pass odds: ${serverPassPct ?? 0}%`}
+                  label={`Pass odds: ${serverPassPct ?? 0}%`}
                 >
                   <span className="type-kpi-xl text-[var(--text-ink)]">
                     {serverPassPct ?? 0}%
                   </span>
-                  <span className="font-mono text-[10.5px] text-[var(--text-muted)]">Pass Odds</span>
+                  <span className="font-mono text-[10.5px] text-[var(--text-muted)]">Pass odds</span>
                 </MasteryRing>
 
                 <div className="space-y-2.5">
                   <div className="text-[13px] text-[var(--text-secondary)] leading-[1.5]">
-                    Loop profile:{" "}
                     <strong className="text-[var(--text-ink)]">
                       {serverSim?.profile_name ?? activeTemplate.name}
-                    </strong>{" "}
-                    ({serverSim?.rounds.length ?? 0} rounds).
+                    </strong>
+                    , {serverSim?.rounds.length ?? 0} rounds.
                   </div>
                   <Link
                     href="/today"
                     data-cta="primary"
                     className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px] no-underline"
                   >
-                    Drill #1 bottleneck
+                    Practice the biggest gap
                     <ArrowRight size={14} />
                   </Link>
                   {topLevers.length > 0 && (
                     <div className="pt-1 space-y-1">
-                      <div className="type-micro text-[var(--text-muted)]">HIGHEST-ROI NEXT SKILLS</div>
+                      <div className="type-micro text-[var(--text-muted)]">What moves your odds most</div>
                       <div className="flex flex-wrap gap-1.5">
                         {topLevers.map((lever) => (
                           <Link
@@ -444,11 +442,10 @@ export default function ProfileReadinessPage() {
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--bg-surface)]/80 backdrop-blur-[3px] p-6 text-center">
               <Badge variant="bottleneck">
                 <Lock size={11} className="mr-1 inline" />
-                Cadence Pro
+                Pro
               </Badge>
               <p className="m-0 max-w-sm text-[13px] text-[var(--text-secondary)]">
-                Unlock the full 1,000-Loop Gaussian Copula Hiring Simulator and Highest-ROI Frontier
-                Sensitivity in Pro.
+                Round-by-round pass odds are a Pro feature.
               </p>
               <button
                 type="button"
@@ -456,34 +453,34 @@ export default function ProfileReadinessPage() {
                   setUpgradeModal({
                     open: true,
                     requiredTier: "pro",
-                    title: "Unlock 1,000-Loop Copula Simulator",
+                    title: "Pass odds by round",
                     message:
-                      "Simulate correlated hiring loops with Cholesky Copula sampling and CRN bottleneck sensitivity on Cadence Pro or Elite.",
+                      "Pro and Elite simulate a full loop round by round, using your skill estimates and how they correlate.",
                   })
                 }
                 data-cta="primary"
                 className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[12.5px] cursor-pointer"
               >
-                Unlock 1,000-Loop Copula Simulator in Pro
+                See Pro
                 <ArrowRight size={13} />
               </button>
             </div>
           )}
           <div className="flex items-center justify-between">
             <span className="type-micro text-[var(--text-muted)]">
-              ROUND PASS PROBABILITY (SERVER MODEL)
+              Pass odds by round
             </span>
             <span className="font-mono text-[11px] text-[var(--text-muted)]">
               {serverSim
                 ? `Overall ${serverPassPct}% (95% CI ${Math.round(serverSim.overall_ci95.lower * 100)}–${Math.round(serverSim.overall_ci95.upper * 100)}%)`
-                : "Awaiting calibration"}
+                : "Waiting for the check"}
             </span>
           </div>
 
           {serverSim && serverSim.rounds.length > 0 ? (
             <div
               role="img"
-              aria-label={`Server hiring loop pass probabilities for ${serverSim.profile_name}: ${serverPassPct}% overall.`}
+              aria-label={`Pass odds for ${serverSim.profile_name}: ${serverPassPct}% overall.`}
               className="grid items-end gap-3 h-[120px] pt-2"
               style={{ gridTemplateColumns: `repeat(${serverSim.rounds.length}, minmax(0, 1fr))` }}
             >
@@ -515,19 +512,18 @@ export default function ProfileReadinessPage() {
             </div>
           ) : (
             <div className="flex h-[120px] items-center justify-center rounded-[8px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 px-4 text-center text-[12.5px] text-[var(--text-muted)]">
-              Round-by-round probabilities unlock once {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} skills are
-              assessed with recorded attempts.
+              Round-by-round odds appear once {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} skills have recorded attempts.
             </div>
           )}
 
           {/* Screen-Reader Accessible Telemetry Table */}
           <table className="sr-only">
-            <caption>Domain Mastery Percentiles and Hiring Loop Distribution</caption>
+            <caption>Mastery by domain</caption>
             <thead>
               <tr>
                 <th scope="col">Domain</th>
-                <th scope="col">Mastered Nodes</th>
-                <th scope="col">Average Mastery</th>
+                <th scope="col">Mastered</th>
+                <th scope="col">Average</th>
               </tr>
             </thead>
             <tbody>
@@ -567,12 +563,12 @@ export default function ProfileReadinessPage() {
         <section className="cadence-card p-6 space-y-4 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="type-micro text-[var(--text-muted)]">16-WEEK CONSISTENCY</div>
+              <div className="type-micro text-[var(--text-muted)]">Last 16 weeks</div>
               <h2 className="type-h3 m-0 mt-0.5 text-[var(--text-ink)]">
-                Calm Cadence &amp; Grace Buffer
+                Consistency
               </h2>
             </div>
-            <Badge variant="neutral">Weekly cadence</Badge>
+            <Badge variant="neutral">Minutes per day</Badge>
           </div>
 
           <div className="overflow-x-auto pb-1">
@@ -580,11 +576,10 @@ export default function ProfileReadinessPage() {
               {heatmapCells.map((cell) => (
                 <div
                   key={cell.date}
-                  title={`${cell.date}: ${cell.minutes}m practiced${cell.grace ? " (Grace Buffer protected)" : ""}`}
+                  title={`${cell.date}: ${cell.minutes} min`}
                   className="h-[11px] w-[11px] rounded-[2.5px]"
                   style={{
                     backgroundColor: `var(--heat-${cell.level})`,
-                    border: cell.grace ? "1px dashed var(--brand-fill)" : undefined,
                   }}
                 />
               ))}
@@ -592,7 +587,7 @@ export default function ProfileReadinessPage() {
           </div>
 
           <div className="flex items-center justify-between text-[11.5px] text-[var(--text-muted)]">
-            <span>Missing a day never resets progress — decaying nodes gently queue first.</span>
+            <span>A missed day does not reset anything. Overdue skills go back into the queue first.</span>
             <span className="flex items-center gap-1 font-mono text-[10.5px]">
               Less
               {[0, 1, 2, 3, 4].map((lv) => (
@@ -609,16 +604,16 @@ export default function ProfileReadinessPage() {
 
         {/* Circadian Efficiency Curve (5 cols) */}
         <section className="cadence-card p-6 space-y-4 lg:col-span-5">
-          <div className="type-micro text-[var(--text-muted)]">CIRCADIAN EFFICIENCY</div>
+          <div className="type-micro text-[var(--text-muted)]">Best hours</div>
           {totalSessions < 5 ? (
             <EmptyState
               icon={<Clock size={18} />}
-              title="Circadian Profile Locked"
-              description="Complete 5 timed sessions to map your highest-accuracy cognitive hours."
+              title="Not enough sessions yet"
+              description="Five timed sessions map the hours you solve best in."
               progress={{
                 current: totalSessions,
                 total: 5,
-                label: "Sessions logged",
+                label: "Timed sessions",
               }}
               className="py-5"
             />
@@ -658,7 +653,7 @@ export default function ProfileReadinessPage() {
         <section className="cadence-card p-6 space-y-4 lg:col-span-12">
           <div className="flex items-center justify-between">
             <div>
-              <div className="type-micro text-[var(--text-muted)]">DIAGNOSTIC PATTERNS</div>
+              <div className="type-micro text-[var(--text-muted)]">Recurring mistakes</div>
               <h2 className="type-h3 m-0 mt-0.5 text-[var(--text-ink)]">
                 {WORKSPACE_COPY["prof.traps.title"]}
               </h2>
@@ -668,7 +663,7 @@ export default function ProfileReadinessPage() {
           {traps.length === 0 ? (
             <EmptyState
               icon={<ShieldCheck size={18} />}
-              title="No recurring traps logged yet"
+              title="No recurring mistakes yet"
               description={WORKSPACE_COPY["empty.traps"]}
               className="max-w-none py-6"
             />
@@ -690,7 +685,7 @@ export default function ProfileReadinessPage() {
                     href={`/practice?trap=${encodeURIComponent(tag)}`}
                     className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--brand-text)] no-underline hover:underline"
                   >
-                    Drill this trap
+                    Practice this
                     <ArrowRight size={13} />
                   </Link>
                 </div>

@@ -13,7 +13,7 @@ export function PatternPlaybookView({
   if (strictMode) {
     return (
       <div className="rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-[13px] text-[var(--text-secondary)]">
-        Pattern Playbook is locked in Strict Mode — diagnose the invariant cold, just like the real
+        The playbook is off in strict mode. Work out the invariant yourself, as you would in the
         room.
       </div>
     );
@@ -34,7 +34,7 @@ export function PatternPlaybookView({
 
       {/* Monochrome Declarative SVG Invariant Diagram */}
       <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-        <div className="mb-2 type-micro text-[var(--text-muted)]">INVARIANT STATE FLOW</div>
+        <div className="mb-2 type-micro text-[var(--text-muted)]">How the invariant holds</div>
         <svg
           viewBox="0 0 360 72"
           className="w-full h-auto"
@@ -42,9 +42,9 @@ export function PatternPlaybookView({
           aria-label={`${playbook.patternName} invariant diagram`}
         >
           {[
-            { x: 12, label: "Input State", highlight: false },
-            { x: 132, label: "Maintain Invariant", highlight: true },
-            { x: 252, label: "Verified Output", highlight: false },
+            { x: 12, label: "Input", highlight: false },
+            { x: 132, label: "Invariant holds", highlight: true },
+            { x: 252, label: "Output", highlight: false },
           ].map((box, idx) => (
             <g key={box.label}>
               <rect
@@ -81,7 +81,7 @@ export function PatternPlaybookView({
 
       {/* When to Spot */}
       <div className="space-y-2">
-        <div className="type-micro text-[var(--text-muted)]">WHEN TO SPOT IT</div>
+        <div className="type-micro text-[var(--text-muted)]">When to use it</div>
         <div className="flex items-start gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
           <CheckCircle2
             size={14}
@@ -94,7 +94,7 @@ export function PatternPlaybookView({
 
       {/* Max 3 Common Traps (Miller's Law) */}
       <div className="space-y-2">
-        <div className="type-micro text-[var(--text-muted)]">COMMON INTERVIEW TRAPS (MAX 3)</div>
+        <div className="type-micro text-[var(--text-muted)]">Common mistakes</div>
         <div className="divide-y divide-[var(--border-hairline)] rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
           {playbook.traps.slice(0, 3).map((trap) => (
             <div key={trap} className="flex items-start gap-2.5 px-3 py-2.5 text-[13px]">
@@ -111,7 +111,7 @@ export function PatternPlaybookView({
 
       {/* Skeleton Reference */}
       <div className="space-y-1.5">
-        <div className="type-micro text-[var(--text-muted)]">MINIMAL INVARIANT SKELETON</div>
+        <div className="type-micro text-[var(--text-muted)]">Smallest correct shape</div>
         <pre className="m-0 overflow-x-auto rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)]">
           <code>{playbook.template}</code>
         </pre>

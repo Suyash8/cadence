@@ -9,10 +9,10 @@ import { Kbd } from "@/components/ui/Kbd";
 import type { MicroLessonV3 } from "@/lib/schemas/content-v3";
 
 const STEPS = [
-  { id: 0, label: "1. Hook" },
-  { id: 1, label: "2. Mental Model" },
-  { id: 2, label: "3. Worked Trace" },
-  { id: 3, label: "4. Micro-Check" },
+  { id: 0, label: "1. Why it exists" },
+  { id: 1, label: "2. The idea" },
+  { id: 2, label: "3. A worked example" },
+  { id: 3, label: "4. Check" },
 ] as const;
 
 export function MicroLessonStepper({
@@ -56,7 +56,7 @@ export function MicroLessonStepper({
         <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Badge variant="bottleneck">Micro-Lesson · Tier {lesson.tier}</Badge>
+              <Badge variant="bottleneck">Lesson · tier {lesson.tier}</Badge>
               <span className="font-mono text-[11px] text-[var(--text-muted)]">
                 ~{lesson.estimated_minutes} min
               </span>
@@ -66,7 +66,7 @@ export function MicroLessonStepper({
               onClick={onStartDrill}
               className="text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer"
             >
-              Skip to drill →
+              Skip to the drill
             </button>
           </div>
 
@@ -112,7 +112,7 @@ export function MicroLessonStepper({
         <div className="p-6 space-y-5">
           {stage === 0 && (
             <div className="space-y-3">
-              <div className="type-micro text-[var(--brand-text)]">WHY THIS PATTERN EXISTS</div>
+              <div className="type-micro text-[var(--brand-text)]">Why this pattern exists</div>
               <p className="m-0 text-[14.5px] leading-[1.65] text-[var(--text-ink)]">
                 {lesson.hook_md}
               </p>
@@ -121,7 +121,7 @@ export function MicroLessonStepper({
 
           {stage === 1 && (
             <div className="space-y-4">
-              <div className="type-micro text-[var(--brand-text)]">ONE-SENTENCE INVARIANT</div>
+              <div className="type-micro text-[var(--brand-text)]">The invariant, in one sentence</div>
               <div className="rounded-[8px] border border-[var(--brand-border)] bg-[var(--brand-soft)] p-4 text-[14.5px] font-medium leading-[1.6] text-[var(--text-ink)]">
                 {lesson.mental_model}
               </div>
@@ -135,7 +135,7 @@ export function MicroLessonStepper({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="type-micro text-[var(--brand-text)]">
-                  INTERACTIVE WORKED TRACE ({traceIdx + 1} / {lesson.worked_steps.length})
+                  Worked example ({traceIdx + 1} / {lesson.worked_steps.length})
                 </div>
                 <span className="font-mono text-[11px] text-[var(--text-muted)]">
                   Use <Kbd>←</Kbd> <Kbd>→</Kbd> to scrub
@@ -182,7 +182,7 @@ export function MicroLessonStepper({
 
           {stage === 3 && check && (
             <div className="space-y-4">
-              <div className="type-micro text-[var(--brand-text)]">30-SECOND MICRO-CHECK</div>
+              <div className="type-micro text-[var(--brand-text)]">30-second check</div>
               <p className="m-0 text-[14.5px] font-medium leading-[1.55] text-[var(--text-ink)]">
                 {check.prompt_md}
               </p>
@@ -258,7 +258,7 @@ export function MicroLessonStepper({
               </Button>
             ) : (
               <Button variant="primary" disabled={!checked} onClick={onStartDrill}>
-                Start Guided Drill
+                Start the drill
                 <ArrowRight size={14} />
               </Button>
             )}

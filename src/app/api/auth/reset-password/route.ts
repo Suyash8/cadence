@@ -34,7 +34,7 @@ export async function POST(req: Request): Promise<Response> {
     return jsonResponse(
       {
         code: "INVALID_RESET_TOKEN",
-        error: "This password reset link is invalid, expired, or has already been used.",
+        error: "That reset link is expired or already used. Request a new one.",
       },
       400,
     );
@@ -51,6 +51,6 @@ export async function POST(req: Request): Promise<Response> {
 
   return jsonResponse({
     ok: true,
-    message: "Password updated and all previous sessions signed out. You can sign in now.",
+    message: "Password saved. Every other session is signed out.",
   });
 }

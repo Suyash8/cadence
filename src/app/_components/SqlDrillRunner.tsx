@@ -313,7 +313,7 @@ export function SqlDrillRunner({
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 type-micro text-[var(--text-muted)]">
               <Database size={12} />
-              SCHEMA EXPLORER
+              Schema
             </span>
             <Badge variant="neutral">PG 16</Badge>
           </div>
@@ -359,7 +359,7 @@ export function SqlDrillRunner({
               onClick={() => onFlagged(drill.id)}
               className="text-[11.5px] text-[var(--text-muted)] hover:text-[var(--text-ink)] bg-transparent border-0 p-0 cursor-pointer"
             >
-              Report schema issue
+              Report a problem
             </button>
           )}
         </aside>
@@ -374,10 +374,10 @@ export function SqlDrillRunner({
           <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
             <div className="flex items-center gap-2">
               <span className="font-mono text-[12px] font-semibold text-[var(--text-ink)]">
-                PostgreSQL (PGlite WASM)
+                PostgreSQL 16
               </span>
               <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
-                {drill.order_sensitive ? "Order-sensitive" : "Order-independent"}
+                {drill.order_sensitive ? "Row order matters" : "Row order does not matter"}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -398,7 +398,7 @@ export function SqlDrillRunner({
                 onClick={() => void handleRunSql(false)}
               >
                 <Play size={13} />
-                Run SQL
+                Run
                 <Kbd className="bg-white/15 border-white/25 text-white">⌘↵</Kbd>
               </Button>
             </div>
@@ -423,9 +423,9 @@ export function SqlDrillRunner({
               <div className="flex items-center gap-3">
                 {(
                   [
-                    { id: "diff", label: "Cell Diff" },
-                    { id: "plan", label: "EXPLAIN ANALYZE" },
-                    { id: "reference", label: "Reference SQL" },
+                    { id: "diff", label: "Diff" },
+                    { id: "plan", label: "Query plan" },
+                    { id: "reference", label: "Reference" },
                   ] as const
                 ).map((t) => (
                   <button
@@ -465,8 +465,7 @@ export function SqlDrillRunner({
               <>
                 {!outcome ? (
                   <div className="px-4 py-6 text-[13px] text-[var(--text-muted)]">
-                    Run query (<Kbd hideOnTouch={false}>⌘↵</Kbd>) to inspect deterministic cell
-                    diff.
+                    Run the query (<Kbd hideOnTouch={false}>⌘↵</Kbd>) to see the cell diff.
                   </div>
                 ) : !outcome.ok ? (
                   <div
@@ -522,14 +521,14 @@ export function SqlDrillRunner({
             )}
             {outcome?.ok && cellDiff && !cellDiff.passed && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-[12px] text-[var(--text-secondary)]">
-                <span>Output does not match expected rows yet. Fix your query or log this attempt as a miss.</span>
+                <span>The rows do not match yet. Fix the query, or log a miss.</span>
                 <Button
                   variant="secondary"
                   size="sm"
                   disabled={logging}
                   onClick={() => void handleCommitFsrs(1)}
                 >
-                  Log miss (Again)
+                  Log a miss
                 </Button>
               </div>
             )}

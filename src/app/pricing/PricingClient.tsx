@@ -90,7 +90,7 @@ export function PricingClient({
         if (!loaded) {
           setStatus({
             tier,
-            message: "Could not load Razorpay Checkout. Check ad-blocker or network.",
+            message: "The payment form did not load. Check your ad blocker or connection, then try again.",
           });
           return;
         }
@@ -109,7 +109,7 @@ export function PricingClient({
                 currency: "INR",
               }),
           name: "Cadence Labs",
-          description: `Cadence ${tier.toUpperCase()} (${cycle})`,
+          description: `${tier.charAt(0).toUpperCase()}${tier.slice(1)} (${cycle})`,
           theme: { color: "#C2410C" },
           handler: () => {
             window.location.href = "/settings/billing?checkout=verifying";
@@ -147,7 +147,7 @@ export function PricingClient({
       }
       setStatus({
         tier,
-        message: res.data?.message ?? "Stripe Checkout session prepared.",
+        message: res.data?.message ?? "Checkout opened.",
       });
     }
   }
@@ -158,13 +158,13 @@ export function PricingClient({
     <div className="space-y-10">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl space-y-2">
-          <div className="type-micro text-[var(--brand-text)]">CADENCE PLANS</div>
+          <div className="type-micro text-[var(--brand-text)]">Plans</div>
           <h1 className="type-h1 m-0 text-[var(--text-ink)]">
-            Choose a plan for your interview timeline.
+            Pick a plan for your timeline.
           </h1>
           <p className="m-0 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
-            Zero-loss downgrades, prepaid 90-day UPI Sprint Passes with no auto-renew, and instant
-            GST-compliant invoices (SAC 999293).
+            Downgrades keep your progress. 90-day UPI passes do not auto-renew. Receipts, and GST
+            invoices where registration applies.
           </p>
         </div>
 
@@ -174,8 +174,8 @@ export function PricingClient({
             value={currency}
             onChange={(v) => setCurrency(v as CurrencyCode)}
             tabs={[
-              { id: "INR", label: "INR ₹ (UPI)" },
-              { id: "USD", label: "USD $ (Global)" },
+              { id: "INR", label: "INR (UPI)" },
+              { id: "USD", label: "USD (card)" },
             ]}
           />
           <SegmentedTabs
@@ -220,8 +220,8 @@ export function PricingClient({
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="type-h3 m-0 text-[var(--text-ink)]">{plan.name}</h2>
-                      {isPro && <Badge variant="bottleneck">Recommended</Badge>}
-                      {tierKey === "elite" && <Badge variant="confirmed">Staff / L5</Badge>}
+                      {isPro && <Badge variant="bottleneck">For SDE-1 and SDE-2 loops</Badge>}
+                      {tierKey === "elite" && <Badge variant="confirmed">For staff-level loops</Badge>}
                     </div>
                     <p className="mt-1 mb-0 text-[12.5px] text-[var(--text-muted)]">
                       {plan.tagline}
@@ -249,7 +249,7 @@ export function PricingClient({
                   {plan.highlights
                     .filter((h) => {
                       const lower = h.toLowerCase();
-                      if (!aiConfigured && (lower.includes("ai ") || lower.includes("direct 1-click"))) {
+                      if (!aiConfigured && (lower.includes("generated drill") || lower.includes("study prompt") || lower.includes("ai "))) {
                         return false;
                       }
                       if (!transcriptConfigured && lower.includes("transcript")) {
@@ -279,7 +279,7 @@ export function PricingClient({
                   href="/signup"
                   className="cadence-btn-secondary inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] no-underline"
                 >
-                  Start free on Starter
+                  Start free
                   <ArrowRight size={14} />
                 </Link>
               ) : (
@@ -294,7 +294,7 @@ export function PricingClient({
                         title={
                           providerReady
                             ? undefined
-                            : `${currency === "INR" ? "Razorpay UPI" : "Stripe card"} checkout is not configured on this instance yet.`
+                            : `${currency === "INR" ? "UPI" : "Card"} checkout is not set up on this deployment.`
                         }
                         onClick={() => {
                           if (!providerReady) return;
@@ -307,17 +307,17 @@ export function PricingClient({
                       >
                         {tierKey === "pro" ? <Zap size={14} /> : <Sparkles size={14} />}
                         {!providerReady
-                          ? "Checkout not yet enabled"
+                          ? "Checkout not set up"
                           : busyTier === tierKey
-                            ? "Preparing checkout..."
+                            ? "Opening checkout..."
                             : currency === "INR"
-                              ? `Pay with UPI · ${plan.name}`
-                              : `Subscribe with Card · ${plan.name}`}
+                              ? "Pay with UPI"
+                              : "Pay by card"}
                       </button>
                       {!providerReady && (
                         <p className="m-0 text-center text-[11.5px] text-[var(--text-muted)]">
-                          {currency === "INR" ? "Razorpay UPI" : "Stripe"} payments are not enabled on
-                          this instance yet.
+                          {currency === "INR" ? "UPI" : "Card"} checkout is not set up on this
+                          deployment.
                         </p>
                       )}
                     </div>
@@ -333,16 +333,15 @@ export function PricingClient({
         <div className="flex items-center gap-3">
           <ShieldCheck size={18} className="text-[var(--status-confirmed)] shrink-0" />
           <div className="text-[13px] text-[var(--text-secondary)]">
-            <strong className="text-[var(--text-ink)]">Zero-loss guarantee:</strong> Your solved
-            history, FSRS decay curves, and JSON snapshots remain yours even if you pause or
-            downgrade to Starter.
+            Your solved history, review intervals and exports stay yours if you pause or move to
+            Starter.
           </div>
         </div>
         <Link
           href="/settings/billing"
           className="text-[12.5px] font-medium text-[var(--brand-text)] hover:underline no-underline"
         >
-          Manage existing subscription →
+          Manage your subscription
         </Link>
       </div>
     </div>

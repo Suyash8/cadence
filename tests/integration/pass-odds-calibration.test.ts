@@ -148,7 +148,7 @@ describe("P0-4: Evidence-gated pass odds and diagnostic calibration", () => {
         attempts: 0,
         hasEvidence: false,
       });
-      expect(untouchedStatus.label).toBe("Untouched");
+      expect(untouchedStatus.label).toBe("Not started");
     } finally {
       await db.close();
     }

@@ -67,7 +67,7 @@ export default function SignupPage() {
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] no-underline transition-colors"
         >
           <ArrowLeft size={14} aria-hidden="true" />
-          <span>Back to Cadence</span>
+          <span>Back</span>
         </Link>
         <ThemeToggle />
       </header>
@@ -82,7 +82,7 @@ export default function SignupPage() {
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2">
                 <CadenceMark size={16} />
-                <span className="type-micro text-[var(--text-muted)]">CREATE WORKSPACE</span>
+                <span className="type-micro text-[var(--text-muted)]">Create account</span>
               </div>
               <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["signup.h1"]}</h1>
               <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
@@ -123,7 +123,7 @@ export default function SignupPage() {
                 name="password"
                 type="password"
                 label={WORKSPACE_COPY["login.pass.label"]}
-                optionalTag="Min 8 chars"
+                optionalTag="At least 8 characters"
                 autoComplete="new-password"
                 minLength={8}
                 placeholder="At least 8 characters"
@@ -141,7 +141,7 @@ export default function SignupPage() {
                 name="inviteCode"
                 type="text"
                 label="Invite code"
-                optionalTag="Optional"
+                optionalTag="If you have one"
                 autoComplete="off"
                 spellCheck={false}
                 enterKeyHint="done"
@@ -156,7 +156,7 @@ export default function SignupPage() {
                 loading={submitting}
                 className="w-full mt-1"
               >
-                {submitting ? "Creating workspace..." : WORKSPACE_COPY["signup.submit"]}
+                {submitting ? "Creating account" : WORKSPACE_COPY["signup.submit"]}
                 {!submitting && <ArrowRight size={15} />}
               </Button>
             </form>

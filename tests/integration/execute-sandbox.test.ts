@@ -122,7 +122,7 @@ describe("P0-2: Piston sandbox execution and unconfigured error handling", () =>
       expect(unconfRes.status).toBe(503);
       const unconfJson = (await unconfRes.json()) as { code: string; error: string };
       expect(unconfJson.code).toBe("SANDBOX_NOT_CONFIGURED");
-      expect(unconfJson.error).toBe("Code execution is not configured on this instance.");
+      expect(unconfJson.error).toBe("Code execution is not set up on this deployment.");
 
       // 2. Configured Piston executes C++ and Python (pass + fail)
       process.env.PISTON_URL = "http://piston.local:2000";

@@ -101,7 +101,7 @@ export class LeetCodeGraphQLAdapter implements PlatformSyncAdapter {
           return {
             ok: false,
             unavailable: true,
-            reason: `LeetCode returned HTTP ${res.status}.`,
+            reason: `LeetCode returned an error (${res.status}).`,
           };
         }
 
@@ -116,7 +116,7 @@ export class LeetCodeGraphQLAdapter implements PlatformSyncAdapter {
           return {
             ok: false,
             unavailable: true,
-            reason: `LeetCode user "${trimmed}" was not found.`,
+            reason: `No LeetCode account named "${trimmed}".`,
           };
         }
 

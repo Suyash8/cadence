@@ -101,9 +101,9 @@ describe("WCAG 2.1 AA contrast ratios & keyboard shortcuts", () => {
     expect(formatFailureTag("edge_case_overflow")).toBe("Missed an edge case");
     expect(formatFailureTag("wrong_pattern", true)).toBe("Wrong pattern");
     expect(formatVerificationState("CONFIRMED")).toBe("Mastered");
-    expect(formatVerificationState("PROVISIONAL")).toBe("Building");
-    expect(formatVerificationState("DECAYING")).toBe("Needs Review");
-    expect(formatVerificationState("UNVERIFIED")).toBe("Not Tested");
+    expect(formatVerificationState("PROVISIONAL")).toBe("In progress");
+    expect(formatVerificationState("DECAYING")).toBe("Needs review");
+    expect(formatVerificationState("UNVERIFIED")).toBe("Not tested");
     expect(formatNextReview(1)).toBe("Next review tomorrow");
     expect(formatNextReview(4)).toBe("Next review in 4 days");
     expect(

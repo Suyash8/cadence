@@ -23,8 +23,7 @@ export async function GET(req: Request): Promise<Response> {
           code: "ENTITLEMENT_REQUIRED",
           requiredTier: "elite",
           feature: "verified_skill_transcript",
-          message:
-            "Verifiable Skill Transcript PDF export is included in Cadence Elite.",
+          message: "Transcript PDF export is part of Elite.",
           upgradeUrl: "/pricing",
         },
         { status: 402 },
@@ -76,8 +75,13 @@ export async function GET(req: Request): Promise<Response> {
 
     const isEmpty = confirmed.length === 0;
     const title = isEmpty
-      ? "CADENCE - VERIFIED SKILL TRANSCRIPT (NO VERIFIED SKILLS YET)"
-      : "CADENCE - VERIFIED SKILL TRANSCRIPT";
+      ? "CADENCE SKILL TRANSCRIPT (NO VERIFIED SKILLS YET)"
+      : "CADENCE SKILL TRANSCRIPT";
+
+    const provenanceFooter = [
+      "This transcript lists skills you solved against hidden test cases that ran on Cadence's servers. Skills you reported yourself, and solves imported from LeetCode, are excluded.",
+      "The code is an HMAC-SHA256 over the account ID, issue date, confirmed skill count and average mastery shown above. Verifying it confirms those four values for this account on this date. It does not cover the skill list, it does not identify the person holding the account, and it is not a qualified digital signature.",
+    ];
 
     const bodyLines = isEmpty
       ? [
@@ -89,9 +93,9 @@ export async function GET(req: Request): Promise<Response> {
           `Verify at:           ${verifyUrl}`,
           `Plan Tier:           ${entitlement.tier.toUpperCase()}`,
           `Assessed Skills:     ${measurement.assessedSkillCount}`,
-          `Assessed Mastery:    ${measurement.meanAssessedMasteryPct === null ? "Not assessed yet" : `${avgPct}%`}`,
+          `Average mastery:     ${measurement.meanAssessedMasteryPct === null ? "Not assessed yet" : `${avgPct}% (model estimate)`}`,
           "================================================================",
-          "Signed with HMAC-SHA256. This document is not a qualified digital signature.",
+          ...provenanceFooter,
         ]
       : [
           "================================================================",
@@ -102,9 +106,9 @@ export async function GET(req: Request): Promise<Response> {
           `Plan Tier:           ${entitlement.tier.toUpperCase()}`,
           "----------------------------------------------------------------",
           `Confirmed Skills:    ${confirmed.length} / ${skills.length}`,
-          `Assessed Mastery:    ${avgPct}% (BKT + FSRS Telemetry)`,
+          `Average mastery:     ${avgPct}% (model estimate)`,
           "----------------------------------------------------------------",
-          "Top Verified Competencies:",
+          "Skills passed against hidden tests:",
           ...[...confirmed]
             .sort((a, b) => b.p_mastery - a.p_mastery)
             .slice(0, 12)
@@ -113,7 +117,7 @@ export async function GET(req: Request): Promise<Response> {
                 `  - ${s.id.padEnd(36)} ${String(Math.round(s.p_mastery * 100)).padStart(3)}% (${s.verification_state})`,
             ),
           "================================================================",
-          "Signed with HMAC-SHA256. This document is not a qualified digital signature.",
+          ...provenanceFooter,
         ];
 
     const pdfBytes = buildSinglePagePdf(title, bodyLines);

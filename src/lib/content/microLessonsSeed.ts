@@ -7,7 +7,7 @@ export const SEED_MICRO_LESSONS: MicroLessonV3[] = [
     id: "les-sliding-window-var",
     skill_id: "sliding_window",
     tier: 1,
-    title: "Variable Sliding Window Invariant",
+    title: "Sliding window: the invariant",
     estimated_minutes: 4,
     hook_md:
       "Checking every contiguous subarray of length N takes O(N²) — over 10 billion operations when N = 10⁵. Expanding the right pointer and shrinking the left pointer only while the window violates its constraint drops this to O(N) because each index is visited at most twice.",
@@ -72,7 +72,7 @@ export const SEED_MICRO_LESSONS: MicroLessonV3[] = [
     id: "les-topological-sort",
     skill_id: "topological",
     tier: 3,
-    title: "Kahn's BFS Topological Sort & Cycle Detection",
+    title: "Topological sort with Kahn's algorithm",
     estimated_minutes: 4,
     hook_md:
       "Build systems, package managers, and course schedules require ordering tasks so every prerequisite finishes first. Running repeated scans for ready nodes takes O(V²); tracking incoming edge counts in a queue peels ready vertices in O(V + E).",
@@ -138,7 +138,7 @@ def solve(n: int, prerequisites: list[list[int]]) -> list[int]:
     id: "les-sql-window-ranking",
     skill_id: "window",
     tier: 2,
-    title: "PostgreSQL Window Ranking: RANK vs DENSE_RANK",
+    title: "RANK and DENSE_RANK in PostgreSQL",
     estimated_minutes: 3,
     hook_md:
       "GROUP BY collapses rows into one summary row per bucket. When an interview asks for the top 3 earners per department while keeping individual employee names, Window Functions compute ranks without collapsing rows.",

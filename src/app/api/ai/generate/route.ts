@@ -110,7 +110,7 @@ export async function POST(req: Request): Promise<Response> {
           requiredTier: "pro",
           feature: "direct_ai_generation",
           message:
-            "You have used your 2 monthly Starter study prompts. Upgrade to Pro for 40 direct 1-click AI generations/month.",
+            "You have used your 2 monthly Starter study prompts. Pro includes 40 generated drills a month.",
           upgradeUrl: "/pricing",
         },
         { status: 402 },
@@ -148,10 +148,10 @@ export async function POST(req: Request): Promise<Response> {
         feature: requiredFeature,
         message:
           body.mode === "jd_sprint"
-            ? "JD-to-DAG Company Sprint generation is included in Cadence Elite."
+            ? "Company sprints are included in Elite, 150 generated drills a month."
             : body.mode === "mistake_autopsy"
-              ? "AI Mistake Autopsy is included in Cadence Pro (40/mo) and Elite (150/mo)."
-              : "Direct 1-Click AI Generation is included in Cadence Pro (40/mo) and Elite (150/mo).",
+              ? "Mistake autopsies are included in Pro, 40 a month, and Elite, 150 a month."
+              : "Generated drills are included in Pro, 40 a month, and Elite, 150 a month.",
         upgradeUrl: "/pricing",
       },
       { status: 402 },
@@ -162,7 +162,7 @@ export async function POST(req: Request): Promise<Response> {
   const aiProvider = createAiProvider();
   if (!aiProvider) {
     return NextResponse.json(
-      { code: "AI_NOT_CONFIGURED", error: "Direct AI generation is not configured on this instance. Your monthly quota was not charged." },
+      { code: "AI_NOT_CONFIGURED", error: "Generation is not set up on this deployment. No quota was used." },
       { status: 503 },
     );
   }
@@ -171,7 +171,7 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json(
       {
         code: "JD_REQUIRED",
-        message: "Paste a job description (at least 40 characters) for Company Sprint generation. Your quota was not charged.",
+        message: "A company sprint needs a job description of at least 40 characters. No quota was used.",
       },
       { status: 400 },
     );
@@ -212,7 +212,7 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json(
       {
         code: "SKILL_REQUIRED",
-        message: "Pick the skill this drill belongs to. Generation is not charged.",
+        message: "Choose the skill this drill belongs to. No quota was used.",
       },
       { status: 400 },
     );
@@ -231,7 +231,7 @@ export async function POST(req: Request): Promise<Response> {
         code: "QUOTA_EXCEEDED",
         requiredTier: "elite",
         feature: requiredFeature,
-        message: `Monthly Direct AI quota reached (${entitlement.aiGenerationsLimit}/${entitlement.aiGenerationsLimit}).`,
+        message: `You have used all ${entitlement.aiGenerationsLimit} generated drills this month.`,
         upgradeUrl: "/pricing",
       },
       { status: 402 },
@@ -314,7 +314,7 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json(
       {
         code: "AI_OUTPUT_INVALID",
-        error: "Generated drill did not pass bundle validation. Your monthly quota was refunded.",
+        error: "The model's output did not pass validation. Your monthly quota was refunded.",
         issues,
         requestId,
       },

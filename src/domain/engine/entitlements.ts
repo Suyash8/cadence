@@ -44,7 +44,7 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
   starter: {
     tier: "starter",
     name: "Starter",
-    tagline: "Core Tier-0 foundations & local browser practice",
+    tagline: "Foundations, plus practice in the browser",
     pricesMinor: {
       INR: { monthly: 0, sprint_90d: 0, yearly: 0 },
       USD: { monthly: 0, sprint_90d: 0, yearly: 0 },
@@ -57,16 +57,16 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
     browserWasmDailyLimit: 15,
     remoteSandboxDailyLimit: 0,
     highlights: [
-      "Tier 0 foundations (18 nodes) + 10 preview Tier 1 nodes",
-      "Basic FSRS-6 spaced scheduling · 3 drills/day",
-      "Browser WASM Python & SQL sandbox (15 runs/day)",
-      "2 generic study prompts/month",
+      "Tier 0: 18 skills, plus 10 from tier 1",
+      "Spaced review · 3 drills a day",
+      "Python and SQL in the browser · 15 runs a day",
+      "2 generated study prompts a month",
     ],
   },
   pro: {
     tier: "pro",
     name: "Pro",
-    tagline: "Full adaptive engine & 1-click AI drills for SDE-1 / SDE-2",
+    tagline: "The full curriculum, generated drills, and pass odds",
     pricesMinor: {
       INR: { monthly: 59_900, sprint_90d: 149_900, yearly: 499_900 },
       USD: { monthly: 1_900, sprint_90d: 4_900, yearly: 14_900 },
@@ -79,17 +79,17 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
     browserWasmDailyLimit: null,
     remoteSandboxDailyLimit: 50,
     highlights: [
-      "Tiers 0–4 full curriculum (90 nodes) · unlimited daily drills",
-      "Full Cognitive Engine v3 (FSRS-6, SSP-MMC, DAS3H, FIRe)",
-      "40 Direct 1-Click AI Generations/mo + AI Mistake Autopsy Diff",
-      "Unlimited Browser WASM + 50/day C++/Java/Go remote sandbox",
-      "1,000-Loop Gaussian Copula hiring readiness simulator",
+      "Tiers 0 to 4: 90 skills · no daily drill cap",
+      "Full scheduler · FSRS-6, SSP-MMC, DAS3H, FIRe",
+      "40 generated drills a month, including mistake autopsies",
+      "Unlimited browser runs + 50 server runs a day",
+      "Pass odds from 1,000 simulated loops",
     ],
   },
   elite: {
     tier: "elite",
     name: "Elite",
-    tagline: "Complete 120-node Staff/L5 mastery, JD sprints & verified transcripts",
+    tagline: "All 120 skills, company sprints, and a transcript",
     pricesMinor: {
       INR: { monthly: 119_900, sprint_90d: 299_900, yearly: 999_900 },
       USD: { monthly: 3_900, sprint_90d: 9_900, yearly: 29_900 },
@@ -102,11 +102,11 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
     browserWasmDailyLimit: null,
     remoteSandboxDailyLimit: 250,
     highlights: [
-      "All 120 Nodes (Tiers 0–5 Staff Systems & Concurrency)",
-      "150 Direct 1-Click AI Generations/mo + JD-to-DAG Company Sprint",
-      "Private custom DAG nodes + 250/day remote sandbox runs",
-      "All 5 Copula Interview Loops + Top-12 CRN Frontier Sensitivity",
-      "Verifiable Skill Transcript PDF",
+      "All 120 skills, tiers 0 to 5",
+      "150 generated drills a month, including company sprints",
+      "Custom skills + 250 server runs a day",
+      "All 3 loop templates + the three biggest levers",
+      "Verifiable transcript PDF",
     ],
   },
 };

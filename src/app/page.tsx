@@ -12,9 +12,9 @@ import { ThemeToggle } from "./_components/ThemeToggle";
 
 const PROOF_METRICS = [
   { value: "120", label: WORKSPACE_COPY["proof.stat1"], sub: "61 DSA · 15 SQL · 44 Core CS" },
-  { value: "43", label: WORKSPACE_COPY["proof.stat2"], sub: "Real PostgreSQL (PGlite WASM)" },
-  { value: "1,000", label: WORKSPACE_COPY["proof.stat3"], sub: "Monte Carlo pass odds" },
-  { value: "3", label: WORKSPACE_COPY["proof.stat4"], sub: "Starter · Pro · Elite (UPI & USD)" },
+  { value: "43", label: WORKSPACE_COPY["proof.stat2"], sub: "PostgreSQL 16, no install" },
+  { value: "1,000", label: WORKSPACE_COPY["proof.stat3"], sub: "seeded, repeatable" },
+  { value: "3", label: WORKSPACE_COPY["proof.stat4"], sub: "Starter, Pro, Elite. UPI or card." },
 ] as const;
 
 export default async function HomePage() {
@@ -40,11 +40,11 @@ export default async function HomePage() {
               <span>{WORKSPACE_COPY["nav.logo"]}</span>
             </Link>
 
-            <nav aria-label="Landing sections" className="hidden md:flex items-center gap-1">
+            <nav aria-label="Page sections" className="hidden md:flex items-center gap-1">
               {[
-                { href: "#engine", label: "Engine" },
-                { href: "#skill-graph", label: "Skill Graph" },
-                { href: "#sql-sandbox", label: "SQL Sandbox" },
+                { href: "#engine", label: "How it works" },
+                { href: "#skill-graph", label: "Skill graph" },
+                { href: "#sql-sandbox", label: "SQL sandbox" },
                 { href: "#pricing", label: "Pricing" },
               ].map((item) => (
                 <a
@@ -64,8 +64,9 @@ export default async function HomePage() {
                 Menu
               </summary>
               <div className="absolute right-0 mt-2 w-44 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-modal)] z-50 flex flex-col gap-0.5 text-[13px]">
-                <a href="#engine" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Engine</a>
-                <a href="#skill-graph" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Skill Graph</a>
+                <a href="#engine" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">How it works</a>
+                <a href="#skill-graph" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Skill graph</a>
+                <a href="#sql-sandbox" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">SQL sandbox</a>
                 <Link href="/pricing" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Pricing</Link>
                 <Link href="/terms" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Terms</Link>
                 <Link href="/privacy" className="rounded px-2.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] no-underline">Privacy</Link>
@@ -81,7 +82,7 @@ export default async function HomePage() {
                 href="/today"
                 className="cadence-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] no-underline"
               >
-                Open Workspace
+                Open workspace
                 <ArrowRight size={13} />
               </Link>
             ) : (
@@ -124,7 +125,7 @@ export default async function HomePage() {
                 data-cta="primary"
                 className="cadence-btn-primary inline-flex h-[42px] items-center justify-center gap-2 px-[18px] text-[14px] no-underline"
               >
-                {hasSession ? "Open Workspace" : WORKSPACE_COPY["hero.cta.primary"]}
+                {hasSession ? "Open workspace" : WORKSPACE_COPY["hero.cta.primary"]}
                 <ArrowRight size={15} />
               </Link>
               {!hasSession && (
@@ -182,17 +183,17 @@ export default async function HomePage() {
               <CadenceMark size={13} />
               Cadence
             </span>
-            <span>Deterministic interview preparation studio</span>
+            <span>Interview practice for software engineers</span>
           </div>
           <div className="flex items-center gap-4">
             <a href="#engine" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
-              Engine
+              How it works
             </a>
             <a href="#skill-graph" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
-              Skill Graph
+              Skill graph
             </a>
             <a href="#sql-sandbox" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
-              SQL Sandbox
+              SQL sandbox
             </a>
             <a href="#pricing" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
               Pricing

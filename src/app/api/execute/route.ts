@@ -80,7 +80,7 @@ export async function POST(req: Request): Promise<Response> {
         requiredTier: "pro",
         feature: "remote_code_sandbox",
         message:
-          "Remote C++, Java, and Go execution is included in Cadence Pro (50/day) and Elite (250/day). Starter includes browser WASM Python & SQL.",
+          "C++, Java and Go run on our servers. Pro includes 50 runs a day, Elite 250. Starter includes Python and SQL in the browser.",
         upgradeUrl: "/pricing",
       },
       { status: 402 },
@@ -92,7 +92,7 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json(
       {
         code: "SANDBOX_NOT_CONFIGURED",
-        error: "Code execution is not configured on this instance.",
+        error: "Code execution is not set up on this deployment.",
       },
       { status: 503 },
     );
@@ -138,7 +138,7 @@ export async function POST(req: Request): Promise<Response> {
       return NextResponse.json(
         {
           code: "SANDBOX_UNAVAILABLE",
-          error: "Code execution is not configured on this instance.",
+          error: "Code execution is not set up on this deployment.",
           status: res.status,
         },
         { status: 502 },
@@ -168,7 +168,7 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json(
       {
         code: "SANDBOX_UNREACHABLE",
-        error: "Code execution is not configured on this instance.",
+        error: "Code execution is not set up on this deployment.",
         usedToday: Math.max(0, quota.usedAfter - 1),
         limitToday: entitlement.remoteRunsLimit,
       },

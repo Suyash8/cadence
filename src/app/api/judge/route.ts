@@ -89,7 +89,7 @@ export async function POST(req: Request): Promise<Response> {
       {
         code: "ENTITLEMENT_REQUIRED",
         requiredTier: primaryRequiredTier ?? "pro",
-        message: "Upgrade to unlock full automated judging for this tier.",
+        message: "Server judging is included in Pro and Elite.",
       },
       { status: 402 },
     );

@@ -20,7 +20,7 @@ export async function POST(req: Request): Promise<Response> {
     return authedJsonResponse(auth, {
       ok: true,
       action: "none",
-      message: "Your workspace is already on the free Starter plan.",
+      message: "You are already on the free Starter plan.",
     });
   }
 
@@ -54,7 +54,7 @@ export async function POST(req: Request): Promise<Response> {
     return authedJsonResponse(auth, {
       ok: true,
       action: "preview",
-      message: "Stripe Billing Portal requires STRIPE_SECRET_KEY and an active Stripe customer ID.",
+      message: "The Stripe billing portal is not set up, or this account has no Stripe customer.",
     });
   }
 
@@ -92,7 +92,7 @@ export async function POST(req: Request): Promise<Response> {
     return authedJsonResponse(auth, {
       ok: true,
       action: "cancel_scheduled",
-      message: `UPI Autopay cancellation scheduled. You retain full access until ${periodEndIso}.`,
+      message: `Cancellation scheduled. You keep access until ${periodEndIso}.`,
     });
   }
 
