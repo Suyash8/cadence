@@ -108,28 +108,28 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 if (t) clearTimeout(t);
               }}
               onMouseLeave={() => scheduleDismiss(toast.id, 1800)}
-              className="pointer-events-auto relative flex items-start gap-2.5 overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] py-2.5 pl-3.5 pr-3 shadow-[var(--shadow-toast)]"
+              className="pointer-events-auto relative flex items-start gap-2.5 overflow-hidden rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] py-2.5 pl-3.5 pr-3"
             >
               <span
                 aria-hidden="true"
-                className="absolute inset-y-0 left-0 w-[3px]"
+                className="absolute inset-y-0 left-0 w-[2px]"
                 style={{ backgroundColor: getAccentBarColor(toast.tone) }}
               />
               <span className="mt-0.5 shrink-0" style={{ color: getAccentBarColor(toast.tone) }}>
                 {toast.tone === "success" ? (
-                  <CheckCircle2 size={15} aria-hidden="true" />
+                  <CheckCircle2 size={14} aria-hidden="true" />
                 ) : toast.tone === "error" ? (
-                  <AlertCircle size={15} aria-hidden="true" />
+                  <AlertCircle size={14} aria-hidden="true" />
                 ) : (
-                  <Info size={15} aria-hidden="true" />
+                  <Info size={14} aria-hidden="true" />
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-medium leading-[1.35] text-[var(--text-ink)]">
+                <div className="font-mono-tabular text-[11.5px] font-medium leading-[1.35] text-[var(--text-ink)]">
                   {toast.title}
                 </div>
                 {toast.description && (
-                  <div className="mt-0.5 text-[12px] leading-[1.4] text-[var(--text-secondary)]">
+                  <div className="mt-0.5 text-[11.5px] leading-[1.4] text-[var(--text-secondary)]">
                     {toast.description}
                   </div>
                 )}

@@ -52,10 +52,10 @@ function ResetPasswordInner() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] px-4">
-      <div className="w-full max-w-[400px] rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-card)] space-y-5">
-        <div className="flex items-center gap-2 font-semibold text-[14px] text-[var(--text-ink)]">
-          <CadenceMark size={16} />
+    <main className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] px-4 py-10">
+      <div className="w-full max-w-[400px] border-t-2 border-[var(--text-ink)] pt-6 space-y-5">
+        <div className="flex items-center gap-2 font-semibold text-[13.5px] text-[var(--text-ink)]">
+          <CadenceMark size={14} />
           <span>Cadence</span>
         </div>
 
@@ -71,12 +71,12 @@ function ResetPasswordInner() {
         </div>
 
         {error && (
-          <div role="alert" className="rounded-[6px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] px-3 py-2 text-[12.5px] text-[var(--status-weak)]">
+          <div role="alert" className="border-l-2 border-[var(--brand-fill)] pl-3 py-1 text-[12.5px] text-[var(--brand-text)]">
             {error}
           </div>
         )}
         {message && (
-          <div role="status" className="rounded-[6px] border border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] px-3 py-2 text-[12.5px] text-[var(--status-confirmed)]">
+          <div role="status" className="border-l-2 border-[var(--text-ink)] pl-3 py-1 text-[12.5px] text-[var(--text-ink)]">
             {message}
           </div>
         )}
@@ -91,7 +91,7 @@ function ResetPasswordInner() {
               minLength={10}
               required
             />
-            <Button type="submit" variant="primary" loading={busy} className="w-full">
+            <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full">
               Save password
             </Button>
           </form>
@@ -105,14 +105,14 @@ function ResetPasswordInner() {
               onChange={(e) => setEmail(e.target.value)}
               required
             />
-            <Button type="submit" variant="primary" loading={busy} className="w-full">
+            <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full">
               Send link
             </Button>
           </form>
         )}
 
-        <div className="text-center text-[12.5px]">
-          <Link href="/login" className="text-[var(--brand-text)] no-underline hover:underline">
+        <div className="border-t border-[var(--rule-ink)] pt-4 text-[12px] text-[var(--text-muted)]">
+          <Link href="/login" className="text-[var(--text-ink)] no-underline hover:underline">
             Back to sign in
           </Link>
         </div>

@@ -52,26 +52,26 @@ export default function GlobalError({
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] px-4">
       <div
         role="alert"
-        className="w-full max-w-[440px] rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-card)] space-y-4"
+        className="w-full max-w-[440px] border-t-2 border-[var(--brand-fill)] pt-5 space-y-3"
       >
-        <div className="type-micro text-[var(--status-weak)]">Something broke</div>
+        <div className="type-micro text-[var(--brand-text)]">ERR · Something broke</div>
         <h1 className="type-h2 m-0 text-[var(--text-ink)]">
           {pageLabel} did not load
         </h1>
-        <p className="m-0 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
+        <p className="m-0 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
           {WORKSPACE_COPY["err.crashBoundary"]}
         </p>
-        <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11.5px] text-[var(--text-muted)] truncate">
+        <div className="field px-3 py-2 font-mono-tabular text-[11.5px] text-[var(--text-muted)] truncate">
           Reference: {diagnosticId}
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-          <Button variant="secondary" size="md" onClick={() => void handleCopyDigest()}>
-            <Copy size={14} />
-            {copied ? "Copied" : "Copy reference"}
-          </Button>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button variant="primary" size="md" onClick={reset}>
-            <RotateCcw size={14} />
+            <RotateCcw size={13} />
             Reload
+          </Button>
+          <Button variant="secondary" size="md" onClick={() => void handleCopyDigest()}>
+            <Copy size={13} />
+            {copied ? "Copied" : "Copy reference"}
           </Button>
         </div>
       </div>

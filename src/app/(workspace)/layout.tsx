@@ -39,6 +39,7 @@ import { ShortcutCheatsheet } from "../_components/ShortcutCheatsheet";
 import { ThemeToggle } from "../_components/ThemeToggle";
 import { ToastProvider, useToast } from "../_components/ToastProvider";
 import { useWorkspace, WorkspaceProvider } from "../_components/WorkspaceContext";
+import "./instrument-motion.css";
 
 const PRIMARY_NAV = [
   { href: "/today", label: "Today", shortLabel: "Today", chord: ["G", "T"] as [string, string], icon: Target },
@@ -67,7 +68,7 @@ function WorkspaceChrome({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { me, planToday, clearWorkspace } = useWorkspace();
+  const { me, planToday, catalog, clearWorkspace } = useWorkspace();
   const { pushToast } = useToast();
 
   // Sweller Cognitive Load Rule: 56px collapsed on /today and /roadmap, 216px expanded elsewhere
@@ -247,30 +248,54 @@ function WorkspaceChrome({
   const completedCount = todayItems.filter((i) => i.completed).length;
   const totalCount = todayItems.length;
   const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const plannedMinutes = todayItems.reduce((acc, i) => acc + (i.expected_minutes ?? 0), 0);
+  const nextReviewLabel = (() => {
+    const cards = planToday?.cards;
+    if (!cards) return null;
+    let earliest: number | null = null;
+    const now = Date.now();
+    for (const c of Object.values(cards)) {
+      if (typeof c.due_ms === "number" && c.due_ms > now) {
+        if (earliest === null || c.due_ms < earliest) earliest = c.due_ms;
+      }
+    }
+    if (earliest === null) return null;
+    return new Date(earliest).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  })();
+  const readoutRows: Array<{ label: string; value: string }> = [
+    ...(totalCount > 0
+      ? [{ label: "Queue", value: `${completedCount} / ${totalCount}` }]
+      : []),
+    ...(plannedMinutes > 0 ? [{ label: "Planned", value: `${plannedMinutes}m` }] : []),
+    ...(catalog?.dagNodes?.length
+      ? [{ label: "Skills", value: String(catalog.dagNodes.length) }]
+      : []),
+    ...(nextReviewLabel ? [{ label: "Next review", value: nextReviewLabel }] : []),
+  ];
   const initial = (me?.email?.[0] ?? "C").toUpperCase();
   const fullBleed = isFocusRoute(pathname);
 
   return (
     <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-ink)]">
-      {/* Desktop Navigation Rail: 56px collapsed / 216px expanded */}
+      {/* Desktop Navigation Rail: 56px collapsed / 208px expanded */}
       <nav
         aria-label="Workspace"
         data-collapsed={collapsed ? "true" : "false"}
-        className="hidden md:flex flex-col shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] sticky top-0 h-screen z-[var(--z-nav)] transition-[width] duration-180 ease-[var(--ease-drawer)]"
+        className="hidden md:flex flex-col shrink-0 border-r border-[var(--rule-ink)] bg-[var(--bg-surface)] sticky top-0 h-screen z-[var(--z-nav)] transition-[width] duration-180 ease-[var(--ease-drawer)]"
         style={{ width: collapsed ? "var(--nav-rail-collapsed)" : "var(--nav-rail-expanded)" }}
       >
         {/* Top Brand & Rail Toggle */}
         <div
-          className={`h-12 flex items-center shrink-0 border-b border-[var(--border-hairline)] ${
+          className={`h-12 flex items-center shrink-0 border-b border-[var(--rule-ink)] ${
             collapsed ? "justify-center px-2" : "justify-between px-3"
           }`}
         >
           {!collapsed && (
             <Link
               href="/today"
-              className="flex items-center gap-2 no-underline font-semibold text-[14px] tracking-tight text-[var(--text-ink)] px-1"
+              className="flex items-center gap-2 no-underline font-semibold text-[13.5px] tracking-tight text-[var(--text-ink)] px-1"
             >
-              <CadenceMark size={16} />
+              <CadenceMark size={14} />
               <span>Cadence</span>
             </Link>
           )}
@@ -279,7 +304,7 @@ function WorkspaceChrome({
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand ([)" : "Collapse ([)"}
-            className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer transition-colors"
+            className="flex h-7 w-7 items-center justify-center rounded-[2px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer transition-colors"
           >
             {collapsed ? (
               <ChevronRight size={15} strokeWidth={1.75} />
@@ -290,7 +315,7 @@ function WorkspaceChrome({
         </div>
 
         {/* 5 Primary Destinations */}
-        <div className="flex-1 px-2 py-2.5 space-y-1 overflow-y-auto">
+        <div className="flex-1 px-2 py-2.5 space-y-0.5 overflow-y-auto">
           {PRIMARY_NAV.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
@@ -304,7 +329,12 @@ function WorkspaceChrome({
                 className={`cadence-nav-link group ${collapsed ? "justify-center px-0" : "justify-between"}`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+                  <Icon
+                    size={17}
+                    strokeWidth={1.75}
+                    className={`shrink-0 ${isActive ? "text-[var(--text-ink)]" : "text-[var(--text-muted)]"}`}
+                    aria-hidden="true"
+                  />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!collapsed && (
@@ -319,10 +349,10 @@ function WorkspaceChrome({
 
         {/* Minimal Queue Progress (Expanded only) */}
         {!collapsed && totalCount > 0 && (
-          <div className="px-3.5 pb-3 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+          <div className="px-3 pb-3 space-y-1.5">
+            <div className="flex items-center justify-between font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
               <span>Today&apos;s queue</span>
-              <span className="font-mono-tabular font-semibold text-[var(--text-ink)]">
+              <span className="text-[var(--text-ink)]">
                 {completedCount}/{totalCount}
               </span>
             </div>
@@ -331,8 +361,7 @@ function WorkspaceChrome({
                 className="cadence-progress-fill"
                 style={{
                   width: `${progressPct}%`,
-                  backgroundColor:
-                    progressPct >= 100 ? "var(--status-confirmed)" : "var(--brand-fill)",
+                  backgroundColor: "var(--text-ink)",
                 }}
               />
             </div>
@@ -340,18 +369,18 @@ function WorkspaceChrome({
         )}
 
         {/* Bottom Utility Cluster: Cmd+K, Theme, Shortcuts, Settings, Account */}
-        <div className="border-t border-[var(--border-hairline)] p-2 space-y-1 shrink-0" ref={menuRef}>
+        <div className="border-t border-[var(--rule-ink)] p-2 space-y-0.5 shrink-0" ref={menuRef}>
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Open commands"
             title="Commands (⌘K)"
-            className={`flex h-9 w-full items-center rounded-[6px] text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer ${
-              collapsed ? "justify-center px-0" : "justify-between px-2.5"
+            className={`flex h-8 w-full items-center rounded-[2px] text-[12.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent border-0 cursor-pointer ${
+              collapsed ? "justify-center px-0" : "justify-between px-2"
             }`}
           >
             <span className="flex items-center gap-2.5">
-              <Search size={17} strokeWidth={1.75} aria-hidden="true" />
+              <Search size={16} strokeWidth={1.75} className="text-[var(--text-muted)]" aria-hidden="true" />
               {!collapsed && <span>Commands</span>}
             </span>
             {!collapsed && <Kbd>⌘K</Kbd>}
@@ -363,7 +392,12 @@ function WorkspaceChrome({
             title={collapsed ? "Settings (G then S)" : undefined}
             className={`cadence-nav-link ${collapsed ? "justify-center px-0" : ""}`}
           >
-            <Settings size={17} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+            <Settings
+              size={16}
+              strokeWidth={1.75}
+              className={`shrink-0 ${pathname === "/settings" ? "text-[var(--text-ink)]" : "text-[var(--text-muted)]"}`}
+              aria-hidden="true"
+            />
             {!collapsed && <span className="truncate">Settings</span>}
           </Link>
 
@@ -371,10 +405,10 @@ function WorkspaceChrome({
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute bottom-11 left-0 z-[var(--z-popover)] w-[212px] rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-popover)] space-y-0.5"
+                className="absolute bottom-10 left-0 z-[var(--z-popover)] w-[212px] rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 space-y-1"
               >
-                <div className="px-2 py-1 type-micro text-[var(--text-muted)]">Appearance</div>
-                <div className="grid grid-cols-3 gap-1 px-1 pb-1.5">
+                <div className="px-2 py-1 type-micro">Appearance</div>
+                <div className="grid grid-cols-3 gap-1 px-1 pb-1">
                   {(
                     [
                       { id: "light", label: "Light", icon: Sun },
@@ -387,18 +421,18 @@ function WorkspaceChrome({
                       type="button"
                       aria-pressed={themePref === id}
                       onClick={() => handleSelectTheme(id)}
-                      className={`flex items-center justify-center gap-1 rounded-[4px] py-1 text-[11px] font-medium border-0 cursor-pointer ${
+                      className={`flex h-7 items-center justify-center gap-1 rounded-[2px] border text-[11px] font-medium cursor-pointer ${
                         themePref === id
-                          ? "bg-[var(--bg-hover)] text-[var(--text-ink)]"
-                          : "bg-transparent text-[var(--text-muted)] hover:text-[var(--text-ink)]"
+                          ? "border-[var(--text-ink)] bg-[var(--text-ink)] text-[var(--bg-canvas)]"
+                          : "border-[var(--border-hairline)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-ink)]"
                       }`}
                     >
-                      <TIcon size={12} />
+                      <TIcon size={11} />
                       {label}
                     </button>
                   ))}
                 </div>
-                <div className="border-t border-[var(--border-hairline)] my-1" />
+                <div className="border-t border-[var(--rule-ink)] my-1" />
                 <button
                   type="button"
                   role="menuitem"
@@ -406,7 +440,7 @@ function WorkspaceChrome({
                     setMenuOpen(false);
                     setShortcutsOpen(true);
                   }}
-                  className="flex w-full items-center justify-between rounded-[4px] px-2 py-1.5 text-[12.5px] text-[var(--text-ink)] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-[2px] px-2 py-1.5 text-[12px] text-[var(--text-ink)] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
                     <Keyboard size={14} className="text-[var(--text-muted)]" />
@@ -418,7 +452,7 @@ function WorkspaceChrome({
                   type="button"
                   role="menuitem"
                   onClick={() => void handleLogout()}
-                  className="flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-[12.5px] text-[var(--text-ink)] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer text-left"
+                  className="flex w-full items-center gap-2 rounded-[2px] px-2 py-1.5 text-[12px] text-[var(--text-ink)] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer text-left"
                 >
                   <LogOut size={14} className="text-[var(--text-muted)]" />
                   Sign out
@@ -431,15 +465,15 @@ function WorkspaceChrome({
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-label="Account menu"
-              className={`flex h-9 w-full items-center rounded-[6px] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer text-left ${
-                collapsed ? "justify-center px-0" : "gap-2.5 px-2"
+              className={`flex h-8 w-full items-center rounded-[2px] hover:bg-[var(--bg-hover)] bg-transparent border-0 cursor-pointer text-left ${
+                collapsed ? "justify-center px-0" : "gap-2 px-1.5"
               }`}
             >
-              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-subtle)] font-mono text-[11px] font-semibold text-[var(--text-ink)]">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] border border-[var(--border-strong)] bg-transparent font-mono-tabular text-[10px] font-medium uppercase text-[var(--text-ink)]">
                 {initial}
               </span>
               {!collapsed && (
-                <span className="truncate text-[12.5px] text-[var(--text-secondary)] flex-1">
+                <span className="truncate text-[12px] text-[var(--text-secondary)] flex-1">
                   {me?.email ?? "Account"}
                 </span>
               )}
@@ -448,24 +482,24 @@ function WorkspaceChrome({
         </div>
       </nav>
 
-      {/* Main Content Area */}
+      {/* Main Content Area + Right Readout Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {offline && (
           <div
             role="alert"
-            className="flex min-h-9 items-center justify-center border-b border-[var(--status-provisional)] bg-[var(--status-provisional-soft)] px-4 text-[12px] font-medium text-[var(--status-provisional)]"
+            className="flex min-h-8 items-center justify-center border-b border-[var(--brand-border)] bg-[var(--brand-soft)] px-4 font-mono-tabular text-[11px] text-[var(--brand-text)]"
           >
             You are offline. SQL and code editing still work here. Sync resumes when you reconnect.
           </div>
         )}
 
         {/* Compact Mobile Top Header */}
-        <header className="md:hidden h-12 px-4 flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] sticky top-0 z-[var(--z-sticky)]">
+        <header className="md:hidden h-12 px-4 flex items-center justify-between border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] sticky top-0 z-[var(--z-sticky)]">
           <Link
             href="/today"
-            className="flex items-center gap-2 no-underline font-semibold text-sm text-[var(--text-ink)]"
+            className="flex items-center gap-2 no-underline font-semibold text-[13.5px] text-[var(--text-ink)]"
           >
-            <CadenceMark size={15} />
+            <CadenceMark size={14} />
             <span>Cadence</span>
           </Link>
           <div className="flex items-center gap-1.5">
@@ -481,24 +515,69 @@ function WorkspaceChrome({
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open commands"
-              className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-[2px] border border-[var(--border-strong)] bg-transparent text-[var(--text-secondary)] cursor-pointer"
             >
-              <Search size={15} strokeWidth={1.75} />
+              <Search size={14} strokeWidth={1.75} />
             </button>
           </div>
         </header>
 
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className={
-            fullBleed
-              ? "flex-1 min-w-0 w-full pb-16 md:pb-0"
-              : "flex-1 min-w-0 w-full max-w-[1360px] mx-auto px-4 md:px-8 py-6 pb-24 md:pb-10"
-          }
-        >
-          {children}
-        </main>
+        {/* Horizontal Readout Strip on md..xl (non-fullBleed pages) */}
+        {!fullBleed && readoutRows.length > 0 && (
+          <div
+            aria-label="Daily readout"
+            className="hidden md:flex xl:hidden flex-wrap items-center gap-x-6 gap-y-1 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-8 py-2"
+          >
+            {readoutRows.map((row) => (
+              <div key={row.label} className="flex items-baseline gap-2">
+                <span className="type-micro">{row.label}</span>
+                <span className="font-mono-tabular text-[12px] text-[var(--text-ink)]">
+                  {row.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-1 min-w-0">
+          <div key={pathname} className="flex-1 min-w-0 flex flex-col">
+            {!fullBleed && <div className="cadence-page-rule" aria-hidden="true" />}
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className={
+                fullBleed
+                  ? "cadence-page-enter flex-1 min-w-0 w-full pb-16 md:pb-0"
+                  : "cadence-page-enter flex-1 min-w-0 w-full max-w-[1160px] mx-auto px-4 md:px-8 py-6 pb-24 md:pb-10"
+              }
+            >
+              {children}
+            </main>
+          </div>
+
+          {/* Control Room Right-Hand Readout Column (280px on xl+, non-fullBleed pages) */}
+          {!fullBleed && readoutRows.length > 0 && (
+            <aside
+              aria-label="Daily readout"
+              className="hidden xl:flex w-[240px] 2xl:w-[280px] shrink-0 flex-col border-l border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-5 py-6"
+            >
+              <div className="type-micro border-b border-[var(--rule-ink)] pb-2">Readout</div>
+              <dl className="m-0 divide-y divide-[var(--border-subtle)]">
+                {readoutRows.map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex items-baseline justify-between gap-2 py-2.5"
+                  >
+                    <dt className="type-micro">{row.label}</dt>
+                    <dd className="m-0 font-mono-tabular text-[13px] text-[var(--text-ink)]">
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </aside>
+          )}
+        </div>
       </div>
 
       {/* Subtle G... Chord Armed Pill */}
@@ -506,7 +585,7 @@ function WorkspaceChrome({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-16 z-[var(--z-toast)] flex items-center gap-2 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-ink)] shadow-[var(--shadow-toast)]"
+          className="fixed bottom-4 left-16 z-[var(--z-toast)] flex items-center gap-2 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono-tabular text-[11px] text-[var(--text-ink)]"
         >
           <Kbd active hideOnTouch={false}>G</Kbd>
           <span className="text-[var(--text-muted)]">T Today · R Graph · P Practice · M Readiness · B Bridge · S Settings</span>
@@ -516,7 +595,7 @@ function WorkspaceChrome({
       {/* Mobile Bottom Tab Bar (56px + safe-area-inset-bottom) */}
       <nav
         aria-label="Workspace"
-        className="md:hidden fixed bottom-0 inset-x-0 z-[var(--z-nav)] border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] grid grid-cols-5 pt-1 pb-[max(6px,env(safe-area-inset-bottom))]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-[var(--z-nav)] border-t border-[var(--rule-ink)] bg-[var(--bg-canvas)] grid grid-cols-5 pt-1 pb-[max(6px,env(safe-area-inset-bottom))]"
       >
         {[
           PRIMARY_NAV[0],
@@ -535,10 +614,10 @@ function WorkspaceChrome({
               aria-current={isActive ? "page" : undefined}
               className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium no-underline"
               style={{
-                color: isActive ? "var(--brand-text)" : "var(--text-muted)",
+                color: isActive ? "var(--text-ink)" : "var(--text-muted)",
               }}
             >
-              <Icon size={18} strokeWidth={isActive ? 2 : 1.75} aria-hidden="true" />
+              <Icon size={17} strokeWidth={isActive ? 2 : 1.75} aria-hidden="true" />
               <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
             </Link>
           );

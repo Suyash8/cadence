@@ -209,7 +209,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-label="Commands"
-        className="flex w-[min(600px,92vw)] max-h-[440px] flex-col overflow-hidden rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[var(--shadow-modal)]"
+        className="flex w-[min(600px,92vw)] max-h-[440px] flex-col overflow-hidden rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-elevated)]"
       >
         {/* 48px Search Input */}
         <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-[var(--border-hairline)] px-4">
