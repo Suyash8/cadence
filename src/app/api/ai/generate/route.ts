@@ -29,16 +29,16 @@ const GenerateBodySchema = z
   .strict();
 
 const GeneratedDrillSchema = z.object({
-  title: z.string().min(3).max(160),
-  prompt: z.string().min(20).max(4000),
-  hints: z.array(z.string().min(3).max(400)).min(1).max(5),
-  archetype: z.string().min(2).max(64).default("ai_generated"),
+  title: z.string().min(3).max(200),
+  prompt: z.string().min(20).max(8000),
+  hints: z.array(z.string().min(3).max(1200)).min(1).max(5),
+  archetype: z.string().min(2).max(80).default("ai_generated"),
   difficulty_elo: z.number().int().min(800).max(2400).default(1400),
   par_minutes: z.number().int().min(5).max(90).default(20),
   complexity_target: z
     .object({
-      time: z.string().min(1).max(60),
-      space: z.string().min(1).max(60),
+      time: z.string().min(1).max(200),
+      space: z.string().min(1).max(200),
     })
     .default({ time: "O(n)", space: "O(n)" }),
 });
@@ -174,14 +174,14 @@ export async function POST(req: Request): Promise<Response> {
   const subskillId = body.subskillId ?? "dsa.arrays.sliding_window";
 
   const sysPrompt =
-    'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}}.';
+    'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}}. Keep each hint under 300 characters and complexity_target.time / space concise (e.g. "O(n log n)").';
   const truncatedCode = body.userCode ? body.userCode.slice(0, 8000) : "";
   const userPrompt =
     body.mode === "mistake_autopsy"
       ? `Create a mistake autopsy & targeted fix drill for topic "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Learner code:\n${truncatedCode}`
       : body.mode === "jd_sprint"
-        ? `Given this target role / job description, design a focused 30-day technical interview sprint plan and flagship coding drill targeting "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Include 2 worked examples, key architecture trade-offs, and 2 progressive hints.`
-        : `Create one self-contained ${difficultyLabel} coding drill on "${body.topicName}" (${subskillId}) in ${targetLanguage} with 2 worked examples, constraints, and 2 progressive hints.`;
+        ? `Given this target role / job description, design a focused 30-day technical interview sprint plan and one flagship coding drill targeting "${body.topicName}" (${difficultyLabel}, ${targetLanguage}). Include 2 worked examples, key architecture trade-offs, and 2 concise progressive hints (each under 250 characters). Keep complexity_target.time and space short (e.g. "O(n log n)").`
+        : `Create one self-contained ${difficultyLabel} coding drill on "${body.topicName}" (${subskillId}) in ${targetLanguage} with 2 worked examples, constraints, and 2 concise progressive hints.`;
 
   let llmRes = await callAiStructured(aiProvider, sysPrompt, userPrompt);
   // 1 automatic Zod repair retry without double-charging quota

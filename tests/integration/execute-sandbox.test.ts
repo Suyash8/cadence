@@ -57,7 +57,7 @@ describe("P0-2: Piston sandbox execution and unconfigured error handling", () =>
     };
     expect(statusJson.configured).toBe(false);
     expect(statusJson.reachable).toBe(false);
-    expect(statusJson.availableLanguages).toEqual(["python"]);
+    expect(statusJson.availableLanguages).toEqual([]);
 
     const db = createPgliteDb();
     await runMigrations(db);

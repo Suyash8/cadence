@@ -119,13 +119,11 @@ export async function GET(req: Request): Promise<Response> {
         const lockInfo = d.subskills[0] ? nodeLockMap.get(d.subskills[0]) : undefined;
         const locked = lockInfo?.locked ?? false;
         if (!locked) return { ...d, locked: false, requiredTier: null };
+        // 3.6: Keep prompt, schema_sql, seed_sql, and expected_rows readable on Starter so learners
+        // can run queries and interpret diffs; gate only the reference answer.
         return {
           ...d,
-          prompt: "Upgrade to unlock full SQL drill prompt and hidden verification cases.",
           reference_query: "",
-            expected_rows: [],
-            schema_sql: "",
-            seed_sql: "",
           locked: true,
           requiredTier: lockInfo?.requiredTier ?? "pro",
         };

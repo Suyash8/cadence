@@ -1,7 +1,7 @@
 // src/app/api/capabilities/route.ts — Reports which optional paid integrations are configured on this instance.
 import { createAiProvider, isAiConfigured, isTranscriptConfigured } from "@/infrastructure/ai/provider";
+import { probeJudgeBackend } from "@/infrastructure/sandbox/server-judge";
 import { jsonResponse } from "../_lib/http";
-import { getConfiguredPistonUrl } from "../execute/route";
 
 export function getPaymentCapabilities(env: Record<string, string | undefined> = process.env): {
   razorpayConfigured: boolean;
@@ -25,6 +25,7 @@ export async function GET(): Promise<Response> {
   const aiConfigured = isAiConfigured();
   const provider = aiConfigured ? createAiProvider() : null;
   const payments = getPaymentCapabilities();
+  const sandbox = await probeJudgeBackend(process.env, 1500);
   const emailConfigured = Boolean(
     process.env.RESEND_API_KEY?.trim() || process.env.SMTP_HOST?.trim(),
   );
@@ -33,7 +34,9 @@ export async function GET(): Promise<Response> {
     aiProvider: provider?.name ?? null,
     aiModel: provider?.model ?? null,
     transcriptConfigured: isTranscriptConfigured(),
-    sandboxConfigured: Boolean(getConfiguredPistonUrl()),
+    sandboxConfigured: sandbox.configured && sandbox.reachable,
+    sandboxBackend: sandbox.backend,
+    sandboxLanguages: sandbox.availableLanguages,
     ...payments,
     emailConfigured,
   });

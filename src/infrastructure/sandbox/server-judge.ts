@@ -1,11 +1,13 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+// src/infrastructure/sandbox/server-judge.ts
+// Env-driven server-side code & SQL judge.
+// Supports JUDGE_BACKEND = "piston" | "remote_http" | "disabled".
+// Never executes untrusted user code via host python3 inside the Next.js process.
 import { PGlite } from "@electric-sql/pglite";
 import { DEFAULT_SQL_TRAPS, diffSqlResult } from "@/lib/ux/sqlCellDiff";
 
-const execFileAsync = promisify(execFile);
-
+export type JudgeBackendKind = "piston" | "remote_http" | "disabled";
 export type JudgeVerdict = "PASS" | "WA" | "TLE" | "RE" | "CE" | "UNCONFIGURED";
+export type CodeLanguage = "python" | "cpp" | "java" | "go";
 
 export interface ServerJudgeSpec {
   entry_fn: string;
@@ -30,14 +32,99 @@ export interface ServerJudgeResult {
   verified: boolean;
 }
 
+export interface JudgeBackendProbe {
+  backend: JudgeBackendKind;
+  configured: boolean;
+  reachable: boolean;
+  availableLanguages: CodeLanguage[];
+}
+
+export function resolveJudgeBackend(
+  env: Record<string, string | undefined> = process.env,
+): { backend: JudgeBackendKind; url: string; apiKey: string } {
+  const explicit = (env.JUDGE_BACKEND ?? "").trim().toLowerCase();
+  const pistonUrl = (env.PISTON_URL ?? env.PISTON_API_URL ?? "").trim();
+  const remoteUrl = (env.REMOTE_JUDGE_URL ?? "").trim();
+  const apiKey = (env.REMOTE_JUDGE_API_KEY ?? "").trim();
+
+  if (explicit === "disabled" || explicit === "none") {
+    return { backend: "disabled", url: "", apiKey: "" };
+  }
+  if (explicit === "piston") {
+    return pistonUrl
+      ? { backend: "piston", url: pistonUrl.replace(/\/+$/, ""), apiKey: "" }
+      : { backend: "disabled", url: "", apiKey: "" };
+  }
+  if (explicit === "remote_http") {
+    return remoteUrl
+      ? { backend: "remote_http", url: remoteUrl.replace(/\/+$/, ""), apiKey }
+      : { backend: "disabled", url: "", apiKey: "" };
+  }
+
+  // Auto-detect when JUDGE_BACKEND is omitted
+  if (pistonUrl) return { backend: "piston", url: pistonUrl.replace(/\/+$/, ""), apiKey: "" };
+  if (remoteUrl) return { backend: "remote_http", url: remoteUrl.replace(/\/+$/, ""), apiKey };
+  return { backend: "disabled", url: "", apiKey: "" };
+}
+
+export async function probeJudgeBackend(
+  env: Record<string, string | undefined> = process.env,
+  timeoutMs = 2000,
+): Promise<JudgeBackendProbe> {
+  const { backend, url, apiKey } = resolveJudgeBackend(env);
+  if (backend === "disabled" || !url) {
+    return { backend: "disabled", configured: false, reachable: false, availableLanguages: [] };
+  }
+
+  if (backend === "piston") {
+    try {
+      const res = await fetch(`${url}/api/v2/runtimes`, {
+        method: "GET",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!res.ok) {
+        return { backend: "piston", configured: true, reachable: false, availableLanguages: [] };
+      }
+      const runtimes = (await res.json()) as Array<{ language?: string; aliases?: string[] }>;
+      const names = new Set<string>();
+      for (const r of Array.isArray(runtimes) ? runtimes : []) {
+        if (r.language) names.add(r.language.toLowerCase());
+        for (const a of r.aliases ?? []) names.add(a.toLowerCase());
+      }
+      const langs: CodeLanguage[] = [];
+      if (names.has("python") || names.has("python3") || names.has("py")) langs.push("python");
+      if (names.has("c++") || names.has("cpp") || names.has("gcc") || names.has("g++")) langs.push("cpp");
+      if (names.has("java")) langs.push("java");
+      if (names.has("go") || names.has("golang")) langs.push("go");
+      return { backend: "piston", configured: true, reachable: true, availableLanguages: langs };
+    } catch {
+      return { backend: "piston", configured: true, reachable: false, availableLanguages: [] };
+    }
+  }
+
+  // remote_http backend probe
+  try {
+    const res = await fetch(`${url}/health`, {
+      method: "GET",
+      headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      return { backend: "remote_http", configured: true, reachable: false, availableLanguages: [] };
+    }
+    const body = (await res.json()) as { languages?: string[] };
+    const valid = new Set<CodeLanguage>(["python", "cpp", "java", "go"]);
+    const langs = Array.isArray(body.languages)
+      ? body.languages.filter((l): l is CodeLanguage => valid.has(l as CodeLanguage))
+      : [];
+    return { backend: "remote_http", configured: true, reachable: true, availableLanguages: langs };
+  } catch {
+    return { backend: "remote_http", configured: true, reachable: false, availableLanguages: [] };
+  }
+}
+
 const PYTHON_HARNESS = `
-import sys, json, io, time, contextlib, traceback
-try:
-    import resource
-    resource.setrlimit(resource.RLIMIT_CPU, (4, 4))
-    resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
-except Exception:
-    pass
+import sys, json, io, time, contextlib
 
 def _norm(val):
     if isinstance(val, tuple):
@@ -175,113 +262,8 @@ function parseHarnessOutput(stdout: string, totalCases: number, fallbackMs: numb
   }
 }
 
-async function runPythonViaPiston(
-  pistonBase: string,
-  payloadJson: string,
-  totalCases: number,
-  timeoutMs: number,
-): Promise<ServerJudgeResult> {
-  const t0 = Date.now();
-  const version = process.env.PISTON_PYTHON_VERSION ?? "3.10.0";
-  const res = await fetch(`${pistonBase.replace(/\/$/, "")}/api/v2/execute`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      language: "python",
-      version,
-      files: [{ name: "harness.py", content: PYTHON_HARNESS }],
-      stdin: payloadJson,
-      run_timeout: timeoutMs,
-      compile_timeout: 5000,
-      run_memory_limit: 268_435_456,
-    }),
-    signal: AbortSignal.timeout(timeoutMs + 4000),
-  });
-
-  if (!res.ok) {
-    return {
-      verdict: "UNCONFIGURED",
-      passedCases: 0,
-      totalCases,
-      runtimeMs: Date.now() - t0,
-      failureSummary: `Code execution sandbox returned HTTP ${res.status}.`,
-      verified: false,
-    };
-  }
-
-  const out = (await res.json()) as {
-    run?: { stdout?: string; stderr?: string; code?: number; signal?: string | null };
-  };
-  if (out.run?.signal === "SIGKILL" || out.run?.signal === "SIGXCPU") {
-    return {
-      verdict: "TLE",
-      passedCases: 0,
-      totalCases,
-      runtimeMs: Date.now() - t0,
-      failureSummary: "Time Limit Exceeded.",
-      verified: true,
-    };
-  }
-  return parseHarnessOutput(out.run?.stdout ?? "", totalCases, Date.now() - t0);
-}
-
-async function runPythonLocalSubprocess(
-  payloadJson: string,
-  totalCases: number,
-  timeoutMs: number,
-): Promise<ServerJudgeResult> {
-  const t0 = Date.now();
-  try {
-    const child = execFileAsync("python3", ["-I", "-c", PYTHON_HARNESS], {
-      timeout: timeoutMs,
-      maxBuffer: 1024 * 1024,
-      env: {
-        NODE_ENV: process.env.NODE_ENV ?? "production",
-        PATH: process.env.PATH ?? "/usr/bin:/bin",
-      },
-    });
-    const proc = child.child;
-    if (proc.stdin) {
-      proc.stdin.write(payloadJson);
-      proc.stdin.end();
-    }
-    const { stdout } = await child;
-    return parseHarnessOutput(stdout, totalCases, Date.now() - t0);
-  } catch (err: unknown) {
-    const e = err as { killed?: boolean; signal?: string; code?: string; message?: string };
-    if (e.killed || e.signal === "SIGTERM" || e.signal === "SIGKILL" || e.signal === "SIGXCPU") {
-      return {
-        verdict: "TLE",
-        passedCases: 0,
-        totalCases,
-        runtimeMs: Date.now() - t0,
-        failureSummary: `Time Limit Exceeded (${timeoutMs}ms).`,
-        verified: true,
-      };
-    }
-    if (e.code === "ENOENT") {
-      return {
-        verdict: "UNCONFIGURED",
-        passedCases: 0,
-        totalCases,
-        runtimeMs: Date.now() - t0,
-        failureSummary: "Code execution is not configured on this instance.",
-        verified: false,
-      };
-    }
-    return {
-      verdict: "RE",
-      passedCases: 0,
-      totalCases,
-      runtimeMs: Date.now() - t0,
-      failureSummary: "Runtime Error during server-side evaluation.",
-      verified: true,
-    };
-  }
-}
-
 export async function executeDsaServerJudge(params: {
-  language: "python" | "cpp" | "java" | "go";
+  language: CodeLanguage;
   code: string;
   spec: ServerJudgeSpec;
   testCases: readonly ServerJudgeTestCase[];
@@ -289,8 +271,61 @@ export async function executeDsaServerJudge(params: {
   const validCases = params.testCases.filter((tc) => Array.isArray(tc.args));
   const totalCases = validCases.length;
   const timeoutMs = Math.min(8000, Math.max(2000, params.spec.time_limit_ms ?? 4000));
-  const pistonBase = process.env.PISTON_URL ?? process.env.PISTON_API_URL ?? "";
+  const { backend, url, apiKey } = resolveJudgeBackend();
 
+  if (backend === "disabled" || !url) {
+    return {
+      verdict: "UNCONFIGURED",
+      passedCases: 0,
+      totalCases,
+      runtimeMs: 0,
+      failureSummary: "Server-side code execution is not configured on this instance.",
+      verified: false,
+    };
+  }
+
+  if (backend === "remote_http") {
+    const t0 = Date.now();
+    try {
+      const res = await fetch(`${url}/judge`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+        },
+        body: JSON.stringify({
+          language: params.language,
+          code: params.code,
+          spec: params.spec,
+          cases: validCases,
+        }),
+        signal: AbortSignal.timeout(timeoutMs + 4000),
+      });
+      if (!res.ok) {
+        return {
+          verdict: "UNCONFIGURED",
+          passedCases: 0,
+          totalCases,
+          runtimeMs: Date.now() - t0,
+          failureSummary: "Server-side code execution is not configured on this instance.",
+          verified: false,
+        };
+      }
+      return parseHarnessOutput(await res.text(), totalCases, Date.now() - t0);
+    } catch {
+      return {
+        verdict: "UNCONFIGURED",
+        passedCases: 0,
+        totalCases,
+        runtimeMs: Date.now() - t0,
+        failureSummary: "Server-side code execution host unreachable.",
+        verified: false,
+      };
+    }
+  }
+
+  // Piston v2 backend
+  const t0 = Date.now();
   if (params.language === "python") {
     const payloadJson = JSON.stringify({
       code: params.code,
@@ -302,28 +337,56 @@ export async function executeDsaServerJudge(params: {
         visibility: tc.visibility ?? "public",
       })),
     });
-
-    if (pistonBase) {
-      try {
-        const res = await runPythonViaPiston(pistonBase, payloadJson, totalCases, timeoutMs);
-        if (res.verdict !== "UNCONFIGURED") return res;
-      } catch {
-        // Fall through to local isolated python3 if available
+    const version = process.env.PISTON_PYTHON_VERSION ?? "3.10.0";
+    try {
+      const res = await fetch(`${url}/api/v2/execute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language: "python",
+          version,
+          files: [{ name: "harness.py", content: PYTHON_HARNESS }],
+          stdin: payloadJson,
+          run_timeout: timeoutMs,
+          compile_timeout: 5000,
+          run_memory_limit: 268_435_456,
+        }),
+        signal: AbortSignal.timeout(timeoutMs + 4000),
+      });
+      if (!res.ok) {
+        return {
+          verdict: "UNCONFIGURED",
+          passedCases: 0,
+          totalCases,
+          runtimeMs: Date.now() - t0,
+          failureSummary: `Code execution sandbox returned HTTP ${res.status}.`,
+          verified: false,
+        };
       }
+      const out = (await res.json()) as {
+        run?: { stdout?: string; stderr?: string; code?: number; signal?: string | null };
+      };
+      if (out.run?.signal === "SIGKILL" || out.run?.signal === "SIGXCPU") {
+        return {
+          verdict: "TLE",
+          passedCases: 0,
+          totalCases,
+          runtimeMs: Date.now() - t0,
+          failureSummary: "Time Limit Exceeded.",
+          verified: true,
+        };
+      }
+      return parseHarnessOutput(out.run?.stdout ?? "", totalCases, Date.now() - t0);
+    } catch {
+      return {
+        verdict: "UNCONFIGURED",
+        passedCases: 0,
+        totalCases,
+        runtimeMs: Date.now() - t0,
+        failureSummary: "Server-side code execution host unreachable.",
+        verified: false,
+      };
     }
-    return runPythonLocalSubprocess(payloadJson, totalCases, timeoutMs);
-  }
-
-  // Compiled languages require Piston
-  if (!pistonBase) {
-    return {
-      verdict: "UNCONFIGURED",
-      passedCases: 0,
-      totalCases,
-      runtimeMs: 0,
-      failureSummary: "Code execution is not configured on this instance.",
-      verified: false,
-    };
   }
 
   const runtimeMap: Record<"cpp" | "java" | "go", { language: string; version: string; filename: string }> = {
@@ -332,9 +395,8 @@ export async function executeDsaServerJudge(params: {
     go: { language: "go", version: process.env.PISTON_GO_VERSION ?? "1.16.2", filename: "main.go" },
   };
   const rt = runtimeMap[params.language];
-  const t0 = Date.now();
   try {
-    const res = await fetch(`${pistonBase.replace(/\/$/, "")}/api/v2/execute`, {
+    const res = await fetch(`${url}/api/v2/execute`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -354,7 +416,7 @@ export async function executeDsaServerJudge(params: {
         passedCases: 0,
         totalCases,
         runtimeMs: Date.now() - t0,
-        failureSummary: "Code execution is not configured on this instance.",
+        failureSummary: "Server-side code execution is not configured on this instance.",
         verified: false,
       };
     }
@@ -408,7 +470,7 @@ export async function executeDsaServerJudge(params: {
       passedCases: 0,
       totalCases,
       runtimeMs: Date.now() - t0,
-      failureSummary: "Code execution is not configured on this instance.",
+      failureSummary: "Server-side code execution is not configured on this instance.",
       verified: false,
     };
   }

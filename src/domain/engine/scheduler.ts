@@ -21,6 +21,7 @@ import { daysBetweenLocalDates } from "./time";
 export interface BuildPlanOptions {
   is_recovery_day?: boolean;
   mandatory_blocks?: PlanBlockType[];
+  allowed_subskills?: ReadonlySet<string>;
 }
 
 export function getParMinutes(
@@ -178,10 +179,17 @@ export function buildDailyPlan(
   let totalUsed = 0;
   let hardCount = 0;
 
+  const eligibleItems = options.allowed_subskills
+    ? items.filter((item) =>
+        item.subskills.length === 0 ||
+        item.subskills.some((s) => options.allowed_subskills!.has(s)),
+      )
+    : items;
+
   const profile = computeCognitiveProfile(next.attempts, next.config.timezone);
   const top3Traps = profile.top_trap_tags;
   const itemById = new Map<string, ContentItemMeta>();
-  for (const item of items) {
+  for (const item of eligibleItems) {
     itemById.set(item.id, item);
   }
 
@@ -230,6 +238,13 @@ export function buildDailyPlan(
       a.item_id.localeCompare(b.item_id),
   );
   for (const carry of sortedCarryOvers) {
+    if (
+      options.allowed_subskills &&
+      carry.subskills.length > 0 &&
+      !carry.subskills.some((s) => options.allowed_subskills!.has(s))
+    ) {
+      continue;
+    }
     const candidate: PlanItem = {
       ...carry,
       badge: "CARRIED-OVER",
@@ -244,7 +259,7 @@ export function buildDailyPlan(
 
   // 2. Recovery day warm-up (easy previously CONFIRMED item; allowed to borrow from totalBudget)
   if (isRecoveryDay) {
-    const confirmedEasy = items
+    const confirmedEasy = eligibleItems
       .filter(
         (it) =>
           !placedIds.has(it.id) &&
@@ -299,7 +314,7 @@ export function buildDailyPlan(
   // 4. Verify-Remedial block: queued probes + remedial-flagged subskills
   for (const probe of next.probe_queue) {
     if (probe.completed) continue;
-    const allMatching = items.filter(
+    const allMatching = eligibleItems.filter(
       (it) => !placedIds.has(it.id) && it.subskills.includes(probe.target_subskill_id),
     );
     const unseenMatching = allMatching.filter((it) => !seenSet.has(it.id));
@@ -335,7 +350,7 @@ export function buildDailyPlan(
       .map((s) => s.id),
   );
   if (remedialSubskills.size > 0) {
-    const remedialCandidates = items
+    const remedialCandidates = eligibleItems
       .filter((it) => !placedIds.has(it.id) && it.subskills.some((s) => remedialSubskills.has(s)))
       .map((it) => {
         const expected = getParMinutes(it);
@@ -371,7 +386,7 @@ export function buildDailyPlan(
   }
 
   // 5. Core & Timed-Stretch blocks: pack unseen items by value / expected_minutes density
-  const unseenScored = items
+  const unseenScored = eligibleItems
     .filter((it) => !placedIds.has(it.id) && !seenSet.has(it.id))
     .map((it) => {
       const expected = getParMinutes(it);

@@ -127,8 +127,8 @@ describe("content packs", () => {
     }
   });
 
-  it("executes all 36 SQL drills against PGlite and matches expected rows", async () => {
-    expect(packs.sqlDrills).toHaveLength(36);
+  it("executes all 43 SQL drills against PGlite and matches expected rows", async () => {
+    expect(packs.sqlDrills).toHaveLength(43);
     const coveredSql = new Set<string>();
     const pglite = new PGlite();
 
@@ -158,7 +158,7 @@ describe("content packs", () => {
       await pglite.close();
     }
 
-    expect(coveredSql.size).toBe(8);
+    expect(coveredSql.size).toBe(15);
   }, 15_000);
 
   it("executes all 6 coding probes (48 test cases) with python3", () => {

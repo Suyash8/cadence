@@ -486,9 +486,16 @@ export function SqlDrillRunner({
             )}
 
             {outputTab === "reference" && (
-              <pre className="m-0 max-h-[220px] overflow-auto bg-[var(--bg-canvas)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)]">
-                {drill.reference_query}
-              </pre>
+              drill.reference_query ? (
+                <pre className="m-0 max-h-[220px] overflow-auto bg-[var(--bg-canvas)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--text-ink)]">
+                  {drill.reference_query}
+                </pre>
+              ) : (
+                <div className="bg-[var(--bg-canvas)] p-4 text-[12.5px] text-[var(--text-secondary)]">
+                  Reference SQL solutions for this tier are included in Cadence Pro. You can still
+                  read the full schema, run queries, and inspect cell diffs here.
+                </div>
+              )
             )}
 
             {feedback && (

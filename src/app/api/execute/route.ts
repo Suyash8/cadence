@@ -9,6 +9,10 @@ import {
   refundRemoteRun,
   tryConsumeRemoteRun,
 } from "@/infrastructure/billing/entitlement-service";
+import {
+  probeJudgeBackend,
+  resolveJudgeBackend,
+} from "@/infrastructure/sandbox/server-judge";
 import { authedJsonResponse, jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -31,38 +35,15 @@ const PISTON_RUNTIMES: Record<
 };
 
 export function getConfiguredPistonUrl(): string {
-  return (process.env.PISTON_URL ?? process.env.PISTON_API_URL ?? "").trim();
+  const { backend, url } = resolveJudgeBackend();
+  return backend === "disabled" ? "" : url;
 }
 
 export async function checkPistonAvailability(
-  pistonBase: string = getConfiguredPistonUrl(),
+  _pistonBase?: string,
   timeoutMs = 2000,
-): Promise<{ configured: boolean; reachable: boolean; availableLanguages: Array<"python" | "cpp" | "java" | "go"> }> {
-  if (!pistonBase) {
-    return { configured: false, reachable: false, availableLanguages: ["python"] };
-  }
-  try {
-    const res = await fetch(`${pistonBase.replace(/\/$/, "")}/api/v2/runtimes`, {
-      method: "GET",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) {
-      return { configured: true, reachable: false, availableLanguages: ["python"] };
-    }
-    const runtimes = (await res.json()) as Array<{ language?: string; aliases?: string[] }>;
-    const names = new Set<string>();
-    for (const r of Array.isArray(runtimes) ? runtimes : []) {
-      if (r.language) names.add(r.language.toLowerCase());
-      for (const a of r.aliases ?? []) names.add(a.toLowerCase());
-    }
-    const langs: Array<"python" | "cpp" | "java" | "go"> = ["python"];
-    if (names.has("c++") || names.has("cpp") || names.has("gcc") || names.has("g++")) langs.push("cpp");
-    if (names.has("java")) langs.push("java");
-    if (names.has("go") || names.has("golang")) langs.push("go");
-    return { configured: true, reachable: true, availableLanguages: langs };
-  } catch {
-    return { configured: true, reachable: false, availableLanguages: ["python"] };
-  }
+) {
+  return probeJudgeBackend(process.env, timeoutMs);
 }
 
 export async function GET(): Promise<Response> {

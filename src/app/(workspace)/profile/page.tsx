@@ -310,22 +310,31 @@ export default function ProfileReadinessPage() {
             onChange={setTemplateId}
             tabs={LOOP_TEMPLATES.map((t) => ({ id: t.id, label: t.name }))}
           />
-          <button
-            type="button"
-            disabled={!transcriptConfigured}
-            title={
-              transcriptConfigured
-                ? entitlementTier === "elite"
+          {entitlementTier === "elite" ? (
+            <button
+              type="button"
+              disabled={!transcriptConfigured}
+              title={
+                transcriptConfigured
                   ? "Download your cryptographically signed Verified Skill Transcript PDF"
-                  : "Upgrade to Elite to export Verified Skill Transcript PDFs"
-                : "Transcript PDF export is not configured on this instance"
-            }
-            onClick={handleExportTranscript}
-            className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {entitlementTier === "elite" && transcriptConfigured ? <Download size={13} /> : <Lock size={13} />}
-            Export Transcript PDF
-          </button>
+                  : "Transcript PDF export is not configured on this instance"
+              }
+              onClick={handleExportTranscript}
+              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Download size={13} />
+              Export Transcript PDF
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleExportTranscript}
+              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12px] text-[var(--text-muted)] cursor-pointer"
+            >
+              <Lock size={12} />
+              Elite · Transcript PDF
+            </button>
+          )}
         </div>
       </div>
 

@@ -267,7 +267,7 @@
       "language": "any",
       "difficulty_elo": 1350,
       "prompt": "Why is choosing the time quantum in Round-Robin scheduling a delicate tradeoff, and what is a typical rule of thumb?",
-      "answer": "If the quantum is too large, Round-Robin degenerates into FIFO with poor interactive tail latency. If it is too small, context-switch overhead dominates CPU time. A standard guideline is keeping context-switch cost under ~1\u20135% of the quantum and sizing the quantum so ~80% of CPU bursts finish within one slice.",
+      "answer": "If the quantum is too large, Round-Robin degenerates into FIFO with poor interactive tail latency. If it is too small, context-switch overhead dominates CPU time. A standard guideline is keeping context-switch cost under ~1–5% of the quantum and sizing the quantum so ~80% of CPU bursts finish within one slice.",
       "key_points": [
         "Too small -> thrashing on context-switch overhead",
         "Too large -> high tail response latency (FIFO behavior)",
@@ -331,7 +331,7 @@
       "key_points": [
         "Flat 48-bit table would consume hundreds of GiB per process",
         "Hierarchical page tables omit unmapped subtrees",
-        "Tradeoff: hardware page-table walker needs up to 4\u20135 memory reads on a TLB miss"
+        "Tradeoff: hardware page-table walker needs up to 4–5 memory reads on a TLB miss"
       ],
       "tags": [
         "os",
@@ -767,7 +767,7 @@
       "language": "any",
       "difficulty_elo": 1400,
       "prompt": "Explain write amplification on SSDs (flash translation layer) and why sequential append workloads treat SSDs better than random small updates.",
-      "answer": "NAND flash writes in pages (4\u201316 KiB) but must erase in much larger blocks (megabytes) before overwriting, requiring FTL garbage collection that copies live pages out of partially stale blocks. Random small writes scatter invalidations across blocks, spiking garbage-collection write amplification and wear, whereas sequential appends/LSM compaction batch invalidations cleanly.",
+      "answer": "NAND flash writes in pages (4–16 KiB) but must erase in much larger blocks (megabytes) before overwriting, requiring FTL garbage collection that copies live pages out of partially stale blocks. Random small writes scatter invalidations across blocks, spiking garbage-collection write amplification and wear, whereas sequential appends/LSM compaction batch invalidations cleanly.",
       "key_points": [
         "Flash writes pages but erases whole multi-megabyte blocks",
         "Random overwrites force FTL GC to copy live pages (write amplification)",
@@ -1127,9 +1127,9 @@
       "language": "any",
       "difficulty_elo": 1300,
       "prompt": "Why do relational databases use B+Trees rather than plain binary search trees or B-Trees for disk/page-oriented indexes?",
-      "answer": "B+Trees match fixed page sizes (4\u201316 KiB) with high fanout (hundreds of keys per internal node), keeping tree height to 3\u20134 even for billions of rows. Storing actual record pointers/tuples ONLY in leaf nodes maximizes internal node fanout, and doubly-linked leaf siblings make ordered range scans fast sequential reads.",
+      "answer": "B+Trees match fixed page sizes (4–16 KiB) with high fanout (hundreds of keys per internal node), keeping tree height to 3–4 even for billions of rows. Storing actual record pointers/tuples ONLY in leaf nodes maximizes internal node fanout, and doubly-linked leaf siblings make ordered range scans fast sequential reads.",
       "key_points": [
-        "High fanout minimizes disk/page I/Os per lookup (depth 3\u20134)",
+        "High fanout minimizes disk/page I/Os per lookup (depth 3–4)",
         "Data/TIDs only at leaves -> smaller keys -> higher fanout in upper levels",
         "Linked leaf nodes make range scans O(log N + K) sequential traversals"
       ],
@@ -1187,10 +1187,10 @@
       "language": "any",
       "difficulty_elo": 1500,
       "prompt": "Compare LSM-Trees (RocksDB/Cassandra) against B+Trees across write amplification, read amplification, and space amplification.",
-      "answer": "LSM-Trees buffer mutations in a RAM memtable + WAL and flush immutable sorted SSTables sequentially, yielding fast sequential writes and higher compression, but reads may check multiple SSTable levels (mitigated by Bloom filters) and background compaction amplifies writes. B+Trees allow predictable in-place reads (1\u20134 hops) and simpler point lookups, at the cost of random page dirtying on updates.",
+      "answer": "LSM-Trees buffer mutations in a RAM memtable + WAL and flush immutable sorted SSTables sequentially, yielding fast sequential writes and higher compression, but reads may check multiple SSTable levels (mitigated by Bloom filters) and background compaction amplifies writes. B+Trees allow predictable in-place reads (1–4 hops) and simpler point lookups, at the cost of random page dirtying on updates.",
       "key_points": [
         "LSM: fast sequential appends, great compression, higher read amplification without Bloom filters",
-        "B+Tree: predictable read latency, random 4\u201316 KiB page write amplification",
+        "B+Tree: predictable read latency, random 4–16 KiB page write amplification",
         "Leveled vs. Size-Tiered compaction trades space amplification against write amplification"
       ],
       "tags": [
@@ -1267,7 +1267,7 @@
       "language": "any",
       "difficulty_elo": 1500,
       "prompt": "Compare GIN, GiST, and BRIN indexes in PostgreSQL and name an ideal workload for each.",
-      "answer": "GIN (Generalized Inverted Index) maps elements inside composite values (JSONB keys, arrays, full-text tokens) to posting lists \u2014 great for fast reads on static/read-heavy documents. GiST supports balanced generalized search trees (geometric boxes, intervals, EXCLUDE constraints, KNN). BRIN stores only min/max summaries per contiguous block range \u2014 tiny footprint for huge append-only time-series tables.",
+      "answer": "GIN (Generalized Inverted Index) maps elements inside composite values (JSONB keys, arrays, full-text tokens) to posting lists — great for fast reads on static/read-heavy documents. GiST supports balanced generalized search trees (geometric boxes, intervals, EXCLUDE constraints, KNN). BRIN stores only min/max summaries per contiguous block range — tiny footprint for huge append-only time-series tables.",
       "key_points": [
         "GIN: inverted index for arrays, JSONB `@>`, tsvector full-text",
         "GiST: spatial/range overlap (`&&`) and nearest-neighbor",
@@ -1527,7 +1527,7 @@
       "language": "any",
       "difficulty_elo": 1400,
       "prompt": "Compare Index Scan, Bitmap Index Scan, and Sequential Scan in PostgreSQL and when each wins.",
-      "answer": "Sequential Scan streams pages sequentially with prefetching and wins when >10\u201320% of a table matches (or the table is tiny). Index Scan chases random heap pages one tuple at a time, winning for selective (<1\u20135%) queries or when preserving `ORDER BY`. Bitmap Index Scan builds a page-level bitmap from one or more indexes (allowing OR/AND bitmap ops) and visits matching heap pages in sequential physical order.",
+      "answer": "Sequential Scan streams pages sequentially with prefetching and wins when >10–20% of a table matches (or the table is tiny). Index Scan chases random heap pages one tuple at a time, winning for selective (<1–5%) queries or when preserving `ORDER BY`. Bitmap Index Scan builds a page-level bitmap from one or more indexes (allowing OR/AND bitmap ops) and visits matching heap pages in sequential physical order.",
       "key_points": [
         "Seq Scan wins on small tables or low selectivity (fast sequential I/O)",
         "Index Scan preserves sort order and wins for high selectivity / small LIMIT",
@@ -1547,7 +1547,7 @@
       "language": "any",
       "difficulty_elo": 1450,
       "prompt": "Explain the Volcano/Iterator execution model versus vectorized execution in analytical engines.",
-      "answer": "Volcano pulls one tuple per `next()` virtual call down the operator tree, creating high per-tuple function-call overhead and poor CPU branch/cache locality. Vectorized execution passes batches of ~1,000\u20134,096 column values per `next()` call, amortizing dispatch cost and enabling tight SIMD-friendly loops over columnar arrays (used by DuckDB, ClickHouse, Snowflake).",
+      "answer": "Volcano pulls one tuple per `next()` virtual call down the operator tree, creating high per-tuple function-call overhead and poor CPU branch/cache locality. Vectorized execution passes batches of ~1,000–4,096 column values per `next()` call, amortizing dispatch cost and enabling tight SIMD-friendly loops over columnar arrays (used by DuckDB, ClickHouse, Snowflake).",
       "key_points": [
         "Volcano = tuple-at-a-time pull; great for OLTP, high CPU overhead on OLAP scans",
         "Vectorized = columnar mini-batches per call, fits L1/L2 cache + SIMD",
@@ -1647,7 +1647,7 @@
       "language": "any",
       "difficulty_elo": 1350,
       "prompt": "How does CIDR subnetting (`10.20.4.0/22`) determine whether a destination IP is local or goes to the default gateway, and how does Longest Prefix Match work?",
-      "answer": "A `/22` mask fixes the top 22 bits (`255.255.252.0`, covering `10.20.4.0\u201310.20.7.255`, 1024 addresses). The host ANDs the destination IP with its subnet mask: if it matches its own masked network, it ARPs directly; otherwise it sends to the default gateway. Routers pick the routing table entry matching the longest prefix length.",
+      "answer": "A `/22` mask fixes the top 22 bits (`255.255.252.0`, covering `10.20.4.0–10.20.7.255`, 1024 addresses). The host ANDs the destination IP with its subnet mask: if it matches its own masked network, it ARPs directly; otherwise it sends to the default gateway. Routers pick the routing table entry matching the longest prefix length.",
       "key_points": [
         "`/N` defines top N network bits; `32 - N` host bits in IPv4",
         "Local vs. gateway decision checks `(dst & mask) == (src & mask)`",
@@ -1846,11 +1846,11 @@
       "subskill_id": "cn.tcp_mechanics",
       "language": "any",
       "difficulty_elo": 1450,
-      "prompt": "Why does combining Nagle's algorithm with Delayed ACKs produce fixed ~40\u2013200 ms latency stalls in RPC workloads, and how does `TCP_NODELAY` fix it?",
-      "answer": "Nagle holds back small writes while any unacknowledged byte is in flight; Delayed ACK holds the receiver's ACK up to ~40\u2013200 ms waiting for return data to piggyback. When a client sends two small writes (`write(header); write(body)`), the second stalls waiting for the server's ACK, while the server waits for the full request before replying, causing a ~40\u2013200 ms deadlock per request. Setting `TCP_NODELAY` disables Nagle.",
+      "prompt": "Why does combining Nagle's algorithm with Delayed ACKs produce fixed ~40–200 ms latency stalls in RPC workloads, and how does `TCP_NODELAY` fix it?",
+      "answer": "Nagle holds back small writes while any unacknowledged byte is in flight; Delayed ACK holds the receiver's ACK up to ~40–200 ms waiting for return data to piggyback. When a client sends two small writes (`write(header); write(body)`), the second stalls waiting for the server's ACK, while the server waits for the full request before replying, causing a ~40–200 ms deadlock per request. Setting `TCP_NODELAY` disables Nagle.",
       "key_points": [
         "Nagle buffers tiny segments while unacked data is in flight",
-        "Delayed ACK waits up to 40\u2013200 ms before sending an empty ACK",
+        "Delayed ACK waits up to 40–200 ms before sending an empty ACK",
         "Always enable `TCP_NODELAY` on interactive/RPC sockets and write headers+body together"
       ],
       "tags": [
@@ -1887,7 +1887,7 @@
       "language": "any",
       "difficulty_elo": 1450,
       "prompt": "What is TCP Head-of-Line (HoL) blocking, why does HTTP/2 suffer from it over TCP, and how does QUIC/HTTP/3 remove it?",
-      "answer": "TCP delivers a single ordered byte stream to the application: if packet #2 is lost while packets #3\u2013#10 arrive intact, the kernel buffers #3\u2013#10 and stalls delivery to the app until #2 is retransmitted. Even though HTTP/2 multiplexes independent streams at L7, one lost TCP packet freezes ALL HTTP/2 streams. QUIC runs over UDP with per-stream ordering, so loss only stalls the affected stream.",
+      "answer": "TCP delivers a single ordered byte stream to the application: if packet #2 is lost while packets #3–#10 arrive intact, the kernel buffers #3–#10 and stalls delivery to the app until #2 is retransmitted. Even though HTTP/2 multiplexes independent streams at L7, one lost TCP packet freezes ALL HTTP/2 streams. QUIC runs over UDP with per-stream ordering, so loss only stalls the affected stream.",
       "key_points": [
         "TCP enforces single-stream ordered delivery across the whole socket",
         "HTTP/2 removes L7 HoL blocking but remains vulnerable to L4 TCP HoL blocking",
@@ -1907,7 +1907,7 @@
       "language": "any",
       "difficulty_elo": 1400,
       "prompt": "Explain half-open TCP connections vs. silent peer crashes and why TCP Keepalive defaults are usually too slow for distributed systems.",
-      "answer": "If a peer machine loses power or gets network-partitioned while idle, neither FIN nor RST arrives; the survivor holds an ESTABLISHED socket indefinitely until it writes and exhausts retransmission timeouts. OS TCP Keepalive defaults to ~2 hours before probing. Distributed services use application-level heartbeats (pings with tight 5\u201330s timeouts) or explicit read deadlines instead.",
+      "answer": "If a peer machine loses power or gets network-partitioned while idle, neither FIN nor RST arrives; the survivor holds an ESTABLISHED socket indefinitely until it writes and exhausts retransmission timeouts. OS TCP Keepalive defaults to ~2 hours before probing. Distributed services use application-level heartbeats (pings with tight 5–30s timeouts) or explicit read deadlines instead.",
       "key_points": [
         "Idle TCP detects zero network partitions or hard power-offs until data is sent",
         "Default Linux `tcp_keepalive_time` is 7200s (2 hours)",
@@ -2227,7 +2227,7 @@
       "language": "any",
       "difficulty_elo": 1500,
       "prompt": "What is the 'thundering herd' problem with shared `epoll` or `accept()`, and how do `EPOLLEXCLUSIVE` / per-worker loops resolve it?",
-      "answer": "If N worker threads share one listening socket (or `epoll` instance), one incoming connection wakes all N sleeping threads, of which 1 succeeds and N-1 hit `EAGAIN` and go back to sleep \u2014 wasting CPU cycles and hurting tail latency. `EPOLLEXCLUSIVE` wakes only a single waiter, or better yet, give each core its own `epoll` loop with `SO_REUSEPORT`.",
+      "answer": "If N worker threads share one listening socket (or `epoll` instance), one incoming connection wakes all N sleeping threads, of which 1 succeeds and N-1 hit `EAGAIN` and go back to sleep — wasting CPU cycles and hurting tail latency. `EPOLLEXCLUSIVE` wakes only a single waiter, or better yet, give each core its own `epoll` loop with `SO_REUSEPORT`.",
       "key_points": [
         "Shared listening FD across threads wakes all waiters for 1 event",
         "`EPOLLEXCLUSIVE` wakes one thread per event",
@@ -2267,7 +2267,7 @@
       "language": "any",
       "difficulty_elo": 1400,
       "prompt": "Give four practical patterns to shrink lock contention in a high-throughput shared hash map or cache.",
-      "answer": "1) Lock striping/sharding (partition keys across 64\u2013256 independent buckets/mutexes); 2) Shrink critical sections (never hold locks during network/disk I/O or slow allocations); 3) Read-mostly locks or snapshot/RCU pointer swaps; 4) Thread-local batching/buffers merged periodically into the global state.",
+      "answer": "1) Lock striping/sharding (partition keys across 64–256 independent buckets/mutexes); 2) Shrink critical sections (never hold locks during network/disk I/O or slow allocations); 3) Read-mostly locks or snapshot/RCU pointer swaps; 4) Thread-local batching/buffers merged periodically into the global state.",
       "key_points": [
         "Lock striping shards contention across N buckets",
         "Keep I/O and heavy allocations strictly outside locks",
@@ -2307,7 +2307,7 @@
       "language": "any",
       "difficulty_elo": 1400,
       "prompt": "How do you safely acquire two dynamic locks (such as bank account transfers `transfer(from, to, amt)`) without deadlock?",
-      "answer": "Impose a deterministic total order on lock acquisition \u2014 for example, compare stable account IDs (or lock object addresses/mutexes) and always lock the lower ID before the higher ID (plus handle `from == to` self-transfer as a special case or no-op). Alternatively, use `std::scoped_lock` deadlock-avoidance locking.",
+      "answer": "Impose a deterministic total order on lock acquisition — for example, compare stable account IDs (or lock object addresses/mutexes) and always lock the lower ID before the higher ID (plus handle `from == to` self-transfer as a special case or no-op). Alternatively, use `std::scoped_lock` deadlock-avoidance locking.",
       "key_points": [
         "Consistent total ordering breaks Circular Wait",
         "Check `from == to` early to avoid self-deadlock on non-reentrant locks",
@@ -2367,7 +2367,7 @@
       "language": "any",
       "difficulty_elo": 1500,
       "prompt": "Explain the convoy effect on heavily contended OS mutexes (lock convoying) and how spinning/work-reduction avoids it.",
-      "answer": "In a FIFO-wakeup OS mutex, when a lock holder is preempted right after unlocking or takes a long pause, waking threads go through slow sleep/wakeup transitions where each waiter gets scheduled, sleeps again, or burns quanta switching\u2014forming a queue behind an unscheduled owner so throughput collapses far below single-threaded speed.",
+      "answer": "In a FIFO-wakeup OS mutex, when a lock holder is preempted right after unlocking or takes a long pause, waking threads go through slow sleep/wakeup transitions where each waiter gets scheduled, sleeps again, or burns quanta switching—forming a queue behind an unscheduled owner so throughput collapses far below single-threaded speed.",
       "key_points": [
         "Slow kernel sleep/wakeup scheduling lags lock handoff",
         "Waiters queue up faster than holders finish, crashing multicore throughput",
@@ -2387,7 +2387,7 @@
       "language": "any",
       "difficulty_elo": 1450,
       "prompt": "What are async-await cancellation / lock-across-await hazards when mixing sync mutexes with cooperative async tasks?",
-      "answer": "Holding an OS blocking `Mutex` across an `.await` point can deadlock an entire executor if the awaiting task suspends on a worker thread while another task scheduled on that SAME thread tries to block on the mutex\u2014or if a thread resumes on a different worker. Use async-aware mutexes (`tokio::sync::Mutex`) only when holding across `.await`, or prefer dropping synchronous mutexes before awaiting.",
+      "answer": "Holding an OS blocking `Mutex` across an `.await` point can deadlock an entire executor if the awaiting task suspends on a worker thread while another task scheduled on that SAME thread tries to block on the mutex—or if a thread resumes on a different worker. Use async-aware mutexes (`tokio::sync::Mutex`) only when holding across `.await`, or prefer dropping synchronous mutexes before awaiting.",
       "key_points": [
         "Never hold a blocking OS mutex across an async `.await` suspension point",
         "Blocking calls inside async loops stall the executor thread for all sibling tasks",
@@ -2447,7 +2447,7 @@
       "language": "any",
       "difficulty_elo": 1450,
       "prompt": "Contrast `memory_order_relaxed` with `seq_cst` and give a valid use case for `relaxed`.",
-      "answer": "`relaxed` guarantees only atomicity and modification order on that single atomic variable \u2014 it provides zero cross-variable happens-before guarantees, allowing compilers and CPUs to reorder surrounding non-atomic accesses freely. It is safe for independent statistics counters (metrics/hit counts) or reference-count increments where tearing must be prevented without publishing accompanying state.",
+      "answer": "`relaxed` guarantees only atomicity and modification order on that single atomic variable — it provides zero cross-variable happens-before guarantees, allowing compilers and CPUs to reorder surrounding non-atomic accesses freely. It is safe for independent statistics counters (metrics/hit counts) or reference-count increments where tearing must be prevented without publishing accompanying state.",
       "key_points": [
         "Relaxed prevents torn reads/writes on that variable, nothing more",
         "Valid for counters (`fetch_add(1, relaxed)`) and refcount increments",
@@ -2487,7 +2487,7 @@
       "language": "any",
       "difficulty_elo": 1550,
       "prompt": "Contrast x86 Total Store Order (TSO) with ARMv8 Weak Memory Ordering for concurrency bugs.",
-      "answer": "x86 TSO already orders Load-Load, Load-Store, and Store-Store, only relaxing Store-Load via store buffers \u2014 so missing `acquire/release` bugs often pass silently in x86 CI! ARMv8 allows arbitrary reordering of independent loads and stores across unrelated addresses, exposing missing acquire/release fences through silent memory corruption in production on Graviton/Apple Silicon.",
+      "answer": "x86 TSO already orders Load-Load, Load-Store, and Store-Store, only relaxing Store-Load via store buffers — so missing `acquire/release` bugs often pass silently in x86 CI! ARMv8 allows arbitrary reordering of independent loads and stores across unrelated addresses, exposing missing acquire/release fences through silent memory corruption in production on Graviton/Apple Silicon.",
       "key_points": [
         "x86 TSO is strong: acquires/releases largely compile to compiler barriers + regular mov",
         "ARM64 is weak: requires explicit LDAR/STLR or barriers (`dmb ish`)",
@@ -2727,7 +2727,7 @@
       "language": "any",
       "difficulty_elo": 1300,
       "prompt": "What is the standard sizing rule of thumb for CPU-bound vs. blocking I/O-bound thread pools?",
-      "answer": "For pure CPU-bound workloads, set `N_threads \u2248 N_cores` (or `N_cores + 1` to cover page faults) \u2014 adding more threads only adds context-switching and cache thrashing. For blocking I/O workloads, Little's Law suggests `N_cores * (1 + wait_time / compute_time)`, capped by downstream DB/FD limits (or better yet, switch to async non-blocking I/O).",
+      "answer": "For pure CPU-bound workloads, set `N_threads ≈ N_cores` (or `N_cores + 1` to cover page faults) — adding more threads only adds context-switching and cache thrashing. For blocking I/O workloads, Little's Law suggests `N_cores * (1 + wait_time / compute_time)`, capped by downstream DB/FD limits (or better yet, switch to async non-blocking I/O).",
       "key_points": [
         "CPU-bound: ~N_cores to avoid preemption thrashing",
         "Blocking I/O: N_cores * (1 + W/C), bounded by downstream pools",
@@ -2767,7 +2767,7 @@
       "language": "any",
       "difficulty_elo": 1500,
       "prompt": "What causes 'thread-pool deadlock' in fork-join or nested-task workloads, and how do you avoid it?",
-      "answer": "If outer tasks block inside `.get()` / `join()` waiting for child tasks they submitted to the SAME fixed-size pool, and all K worker threads get occupied by blocked parent tasks while child tasks wait in the queue, nobody remains free to run the children \u2014 permanent deadlock! Fix by never blocking worker threads on inner pool tasks (use async continuations/callbacks, `ManagedBlocker`, or separate pools for parent vs. leaf tasks).",
+      "answer": "If outer tasks block inside `.get()` / `join()` waiting for child tasks they submitted to the SAME fixed-size pool, and all K worker threads get occupied by blocked parent tasks while child tasks wait in the queue, nobody remains free to run the children — permanent deadlock! Fix by never blocking worker threads on inner pool tasks (use async continuations/callbacks, `ManagedBlocker`, or separate pools for parent vs. leaf tasks).",
       "key_points": [
         "Blocked parent tasks occupy every worker while child tasks sit queued",
         "Happens even in non-cyclic DAG dependencies when pool size is fixed",
@@ -2866,7 +2866,7 @@
       "subskill_id": "conc.thread_pools",
       "language": "any",
       "difficulty_elo": 1500,
-      "prompt": "Why does Little's Law (`L = lambda * W`) combined with queueing theory (`M/M/1`) explain sudden latency spikes above ~75\u201380% pool utilization?",
+      "prompt": "Why does Little's Law (`L = lambda * W`) combined with queueing theory (`M/M/1`) explain sudden latency spikes above ~75–80% pool utilization?",
       "answer": "Queue wait time scales roughly as `rho / (1 - rho)` where `rho` is utilization. Above ~80% utilization, minor arrival variance makes average queue length `L` and response latency `W` explode asymptotically toward infinity even before reaching 100% CPU. Keeping pools under target utilization headroom (~70%) and capping queue depth preserves predictable p99 latency.",
       "key_points": [
         "Latency diverges non-linearly (`1 / (1 - rho)`) near saturation",
@@ -2890,7 +2890,7 @@
       "answer": "Python names are references in namespace dicts or frame fast-local arrays pointing to heap-allocated `PyObject` structs; assignment (`b = a`) copies the pointer, never the object. CPython pre-allocates/interns small ints (`-5..256`) and identifier-like strings (`sys.intern`), so `is` tests object pointer identity whereas `==` calls value equality (`__eq__`).",
       "key_points": [
         "Variables bind names to heap `PyObject*` pointers; pass-by-object-reference",
-        "Never use `is` for numeric/string equality \u2014 interning is an implementation detail",
+        "Never use `is` for numeric/string equality — interning is an implementation detail",
         "Mutable defaults (`def f(x=[])`) share the single function-creation-time object across calls"
       ],
       "tags": [
@@ -3047,7 +3047,7 @@
       "language": "python",
       "difficulty_elo": 1350,
       "prompt": "How do Python `__dict__` instances vs. `__slots__` store attributes, and how does the descriptor protocol power `@property` and bound methods?",
-      "answer": "Standard Python instances keep a per-object hash table (`__dict__`) on top of object header overhead. Defining `__slots__ = ('a', 'b')` replaces per-instance `__dict__` with fixed pointer offsets inside the object struct, cutting RAM by ~2\u20133x for millions of instances. Attribute lookup checks data descriptors (`__get__`/`__set__` like `@property`), then instance `__dict__`, then non-data descriptors (regular functions, whose `__get__` binds `self`).",
+      "answer": "Standard Python instances keep a per-object hash table (`__dict__`) on top of object header overhead. Defining `__slots__ = ('a', 'b')` replaces per-instance `__dict__` with fixed pointer offsets inside the object struct, cutting RAM by ~2–3x for millions of instances. Attribute lookup checks data descriptors (`__get__`/`__set__` like `@property`), then instance `__dict__`, then non-data descriptors (regular functions, whose `__get__` binds `self`).",
       "key_points": [
         "`__slots__` removes per-instance `__dict__` and blocks arbitrary dynamic attributes",
         "Data descriptors beat `__dict__`; `__dict__` beats non-data descriptors (methods)",
@@ -3187,7 +3187,7 @@
       "language": "go",
       "difficulty_elo": 1350,
       "prompt": "When should Go methods use a pointer receiver `(s *T)` vs. a value receiver `(s T)`, and how does method-set satisfaction affect interfaces?",
-      "answer": "Use pointer receivers when mutating the receiver, avoiding copying large structs, or when any other method on `T` uses a pointer receiver (consistency). Crucially, `*T`'s method set includes both value and pointer methods, whereas `T`'s method set includes ONLY value methods \u2014 so passing a non-addressable value `T` fails to satisfy an interface with pointer-receiver methods.",
+      "answer": "Use pointer receivers when mutating the receiver, avoiding copying large structs, or when any other method on `T` uses a pointer receiver (consistency). Crucially, `*T`'s method set includes both value and pointer methods, whereas `T`'s method set includes ONLY value methods — so passing a non-addressable value `T` fails to satisfy an interface with pointer-receiver methods.",
       "key_points": [
         "Value receivers copy the struct; pointer receivers mutate and share identity",
         "Method set of `T` contains only `(T)` methods; `*T` contains `(T)` + `(*T)`",
@@ -3367,7 +3367,7 @@
       "language": "python",
       "difficulty_elo": 1300,
       "prompt": "Describe Python `dict` (compact open-addressed hash table since 3.6) and `list` vs. `collections.deque` complexity.",
-      "answer": "Since Python 3.6/3.7, `dict` is insertion-ordered using two arrays: a dense compact array of `(hash, key, value)` entries and a sparse index table pointing into it, cutting memory ~20\u201325% while keeping O(1) expected lookup. `list` is an over-allocated array of pointers (O(1) append/index, O(N) `pop(0)`), whereas `deque` is a doubly-linked list of fixed blocks giving O(1) `appendleft`/`popleft`.",
+      "answer": "Since Python 3.6/3.7, `dict` is insertion-ordered using two arrays: a dense compact array of `(hash, key, value)` entries and a sparse index table pointing into it, cutting memory ~20–25% while keeping O(1) expected lookup. `list` is an over-allocated array of pointers (O(1) append/index, O(N) `pop(0)`), whereas `deque` is a doubly-linked list of fixed blocks giving O(1) `appendleft`/`popleft`.",
       "key_points": [
         "`dict` preserves insertion order via compact entry table + sparse open-addressing indices",
         "`list.pop(0)` is O(N); use `collections.deque.popleft()` for O(1) queues",
@@ -3427,7 +3427,7 @@
       "language": "cpp",
       "difficulty_elo": 1400,
       "prompt": "Contrast `std::string` Short String Optimization (SSO) and `std::string_view` lifetime traps.",
-      "answer": "Modern `std::string` embeds ~15\u201322 bytes inline inside the object itself (SSO), avoiding heap allocations for short strings. `std::string_view` is a non-owning `(const char*, size_t)` span allowing zero-copy slicing, but holds a dangling pointer if bound to a temporary `std::string` or outliving the underlying buffer (and is NOT guaranteed null-terminated!).",
+      "answer": "Modern `std::string` embeds ~15–22 bytes inline inside the object itself (SSO), avoiding heap allocations for short strings. `std::string_view` is a non-owning `(const char*, size_t)` span allowing zero-copy slicing, but holds a dangling pointer if bound to a temporary `std::string` or outliving the underlying buffer (and is NOT guaranteed null-terminated!).",
       "key_points": [
         "SSO eliminates heap mallocs for short strings",
         "`string_view` slices substrings in O(1) zero-copy",
@@ -3467,7 +3467,7 @@
       "language": "java",
       "difficulty_elo": 1350,
       "prompt": "Compare `ArrayDeque` vs. `LinkedList` as a Java stack/queue, and explain fail-fast `ConcurrentModificationException` iterators.",
-      "answer": "`ArrayDeque` is a circular resizable array with contiguous memory, no node allocations, and much better cache locality \u2014 strictly preferred over `LinkedList` and legacy `Stack` for queues and stacks. Standard `java.util` iterators check a `modCount` counter on `next()`, failing fast with `ConcurrentModificationException` if mutated structurally outside `iterator.remove()`.",
+      "answer": "`ArrayDeque` is a circular resizable array with contiguous memory, no node allocations, and much better cache locality — strictly preferred over `LinkedList` and legacy `Stack` for queues and stacks. Standard `java.util` iterators check a `modCount` counter on `next()`, failing fast with `ConcurrentModificationException` if mutated structurally outside `iterator.remove()`.",
       "key_points": [
         "Always prefer `ArrayDeque` over `LinkedList` for FIFO/LIFO",
         "Fail-fast `modCount` detects unsynchronized mutation best-effort (never rely on it for correctness)",
@@ -3519,6 +3519,424 @@
         "select"
       ],
       "verified_at": "2026-12-20T14:51:05Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.os_process_thread.01",
+      "subskill_id": "found.os_process_thread",
+      "language": "any",
+      "difficulty_elo": 1050,
+      "prompt": "Explain the practical difference between stack allocation and heap allocation inside a process.",
+      "answer": "The call stack is a LIFO per-thread region managed automatically by moving the stack pointer on function entry/exit, giving O(1) allocation and cache locality with a fixed size limit. The heap is a process-wide dynamic pool managed by an allocator (or GC), supporting arbitrary lifetimes and large objects at the cost of fragmentation, synchronization, or GC pause overhead.",
+      "key_points": [
+        "Stack is per-thread, LIFO, O(1) pointer bump, bounded size",
+        "Heap is shared across threads, dynamic lifetime, allocator/GC overhead",
+        "Stack frames hold local variables and return addresses"
+      ],
+      "tags": [
+        "found",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.http_tcp_basics.01",
+      "subskill_id": "found.http_tcp_basics",
+      "language": "any",
+      "difficulty_elo": 1050,
+      "prompt": "Walk through the TCP 3-way handshake and explain why HTTP 429 and 503 should include a Retry-After header.",
+      "answer": "TCP establishes a connection via SYN -> SYN-ACK -> ACK, synchronizing sequence numbers and initial receive windows before HTTP bytes flow. When a server returns 429 (Too Many Requests) or 503 (Service Unavailable), Retry-After tells clients the exact backoff window so retries do not amplify a thundering herd.",
+      "key_points": [
+        "SYN, SYN-ACK, ACK synchronize sequence numbers and windows",
+        "429 signals client rate limiting; 503 signals temporary server overload",
+        "Retry-After coordinates client backoff to prevent retry storms"
+      ],
+      "tags": [
+        "found",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.found.git_testing_debug.01",
+      "subskill_id": "found.git_testing_debug",
+      "language": "any",
+      "difficulty_elo": 1050,
+      "prompt": "How do you make a flaky time- or randomness-dependent unit test 100% deterministic?",
+      "answer": "Inject both the clock and the PRNG as explicit dependencies (or seed a deterministic PRNG and freeze the clock), isolate shared mutable state/databases per test case, and assert invariant properties on boundary inputs (empty, single element, duplicates, overflow).",
+      "key_points": [
+        "Inject Clock and seeded PRNG instead of calling Date.now()/Math.random()",
+        "Isolate DB/filesystem state per test to prevent cross-test ordering bugs",
+        "Cover boundary cases: empty, 1-element, max-size, and invalid inputs"
+      ],
+      "tags": [
+        "found",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.lsm_b_tree_internals.01",
+      "subskill_id": "staff.lsm_b_tree_internals",
+      "language": "any",
+      "difficulty_elo": 1900,
+      "prompt": "Compare write amplification, read amplification, and space amplification between LSM-Trees (RocksDB) and B+Trees (PostgreSQL).",
+      "answer": "LSM-Trees convert random writes into sequential WAL + MemTable flushes (low write latency, high write throughput), trading higher read amplification (checking MemTable + multiple SSTable levels mitigated by Bloom filters) and compaction I/O. B+Trees update 8KB pages in place (predictable O(log_B N) point/range reads) at the cost of random page writes, page splits, and write amplification from full-page writes.",
+      "key_points": [
+        "LSM: sequential writes, compaction write/space amp, Bloom filters for point reads",
+        "B+Tree: in-place page updates, predictable read latency, random write + page-split overhead",
+        "Choose LSM for write-heavy/time-series workloads; B+Tree for read-heavy OLTP"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.wal_crash_recovery.01",
+      "subskill_id": "staff.wal_crash_recovery",
+      "language": "any",
+      "difficulty_elo": 1920,
+      "prompt": "Explain the three phases of ARIES crash recovery (Analysis, Redo, Undo) and why Write-Ahead Logging requires the WAL record to hit disk before the dirty page.",
+      "answer": "WAL guarantees durability and atomicity by flushing redo/undo log records before dirty buffer pages are written (steal/no-force). On crash: Analysis scans from the last checkpoint to reconstruct the active transaction table and dirty page table; Redo repeats history forward from the smallest recLSN; Undo walks backward rolling back uncommitted transactions while writing Compensation Log Records (CLRs) so crashes during recovery are idempotent.",
+      "key_points": [
+        "WAL rule: log flush precedes dirty page flush (steal/no-force)",
+        "Analysis -> Redo (repeat history) -> Undo (rollback losers)",
+        "CLRs ensure recovery itself is crash-safe and never re-undoes work"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.raft_consensus.01",
+      "subskill_id": "staff.raft_consensus",
+      "language": "any",
+      "difficulty_elo": 1920,
+      "prompt": "How does Raft guarantee the Election Safety and Log Matching properties, and why must a leader only commit entries from its current term via majority replication?",
+      "answer": "Election Safety holds because each server votes at most once per term and candidates must have a log at least as up-to-date as a majority. Log Matching holds because AppendEntries checks prevLogIndex and prevLogTerm. A leader cannot directly commit an old-term entry by counting replicas (Figure 8 bug) because a future leader could overwrite it; committing a current-term entry indirectly commits all preceding entries safely.",
+      "key_points": [
+        "At most one leader per term via majority quorum + up-to-date log check",
+        "AppendEntries prevLogIndex/prevLogTerm enforces inductive Log Matching",
+        "Leaders only commit current-term entries directly to avoid the Figure 8 overwrite bug"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.paxos_linearizability.01",
+      "subskill_id": "staff.paxos_linearizability",
+      "language": "any",
+      "difficulty_elo": 1950,
+      "prompt": "How do fencing tokens prevent a stale leader paused by a long GC from corrupting a storage system under linearizability?",
+      "answer": "Even if a lock/lease service elects a new leader, the old leader may wake from a GC pause and send an already-constructed write. Each leader acquisition issues a strictly monotonic fencing token (ballot/epoch number); the storage layer rejects any write carrying a token lower than the highest token it has already observed.",
+      "key_points": [
+        "Lease expiry alone cannot stop in-flight writes from a paused old leader",
+        "Consensus/lock service issues strictly increasing epoch/fencing token",
+        "Storage layer validates token >= max_seen_token atomically on every write"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.distributed_tx_2pc.01",
+      "subskill_id": "staff.distributed_tx_2pc",
+      "language": "any",
+      "difficulty_elo": 1920,
+      "prompt": "Compare Two-Phase Commit (2PC) with the Transactional Outbox + Saga pattern for cross-service workflows.",
+      "answer": "2PC provides atomic all-or-nothing commits across participants via Prepare and Commit phases, but blocks participants holding locks if the coordinator crashes mid-protocol. Transactional Outbox writes domain state and an outbox event in one local DB transaction, then asynchronously drives Saga steps with idempotent compensating actions on failure, trading strict isolation for availability.",
+      "key_points": [
+        "2PC is blocking if coordinator fails after Prepare votes are cast",
+        "Outbox guarantees atomic DB write + event publication without dual-write races",
+        "Sagas use compensating transactions and require idempotent consumers"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.consistent_hashing.01",
+      "subskill_id": "staff.consistent_hashing",
+      "language": "any",
+      "difficulty_elo": 1880,
+      "prompt": "Why does consistent hashing use virtual nodes (vnodes), and how does it behave when a shard is added or removed?",
+      "answer": "Without virtual nodes, a small number of physical nodes partition the hash ring unevenly and a single node failure dumps 100% of its load onto one clockwise neighbor. Assigning K virtual nodes per physical server smooths key distribution (variance O(1/sqrt(K))) and spreads failover/rebalancing load evenly across all remaining servers while moving only ~1/N keys on topology change.",
+      "key_points": [
+        "Adding/removing a node moves only ~1/N of keys instead of remapping all keys",
+        "Virtual nodes reduce skew and spread hot-shard failover across many hosts",
+        "Bounded-load or jump consistent hashing further caps per-node overload"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.crdt_eventual.01",
+      "subskill_id": "staff.crdt_eventual",
+      "language": "any",
+      "difficulty_elo": 1900,
+      "prompt": "What mathematical properties must a state-based CRDT merge function satisfy to guarantee Strong Eventual Consistency?",
+      "answer": "A state-based CRDT (CvRDT) must form a join-semilattice whose merge operation is commutative (merge(a,b)=merge(b,a)), associative (merge(a,merge(b,c))=merge(merge(a,b),c)), and idempotent (merge(a,a)=a). Together these guarantee that all replicas receiving the same set of updates in any order or with duplicates converge to the exact same state without coordination.",
+      "key_points": [
+        "Commutative, associative, and idempotent join (merge) operation",
+        "Monotonic state progression over a join-semilattice",
+        "Examples: G-Counter, PN-Counter, OR-Set, LWW-Element-Set"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.lock_free_ring_buffer.01",
+      "subskill_id": "staff.lock_free_ring_buffer",
+      "language": "any",
+      "difficulty_elo": 1940,
+      "prompt": "In a single-producer single-consumer (SPSC) lock-free ring buffer, which memory orderings are required on head/tail indices and how do you avoid false sharing?",
+      "answer": "The producer writes payload data then publishes the updated tail with memory_order_release; the consumer reads tail with memory_order_acquire before reading payload data (and vice versa for head). Placing head and tail on separate 64-byte cache lines (alignas(64)) eliminates cache-line ping-pong (false sharing) between cores.",
+      "key_points": [
+        "Release on index store paired with Acquire on index load establishes happens-before",
+        "Pad head and tail to separate 64-byte cache lines to avoid false sharing",
+        "Cache local copy of peer index to avoid cross-core coherence traffic on every op"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.epoll_io_uring.01",
+      "subskill_id": "staff.epoll_io_uring",
+      "language": "any",
+      "difficulty_elo": 1920,
+      "prompt": "How does Linux io_uring reduce syscall and copy overhead compared to epoll for high-throughput I/O?",
+      "answer": "epoll is readiness-based: applications still invoke read/write syscalls per ready FD and copy buffers across user/kernel boundaries. io_uring uses two lockless shared-memory ring buffers (Submission Queue and Completion Queue) mapped between user and kernel space, enabling batched asynchronous I/O, registered fixed buffers, and optional SQPOLL kernel polling with near-zero syscalls.",
+      "key_points": [
+        "epoll notifies readiness; each read/write still incurs a syscall",
+        "io_uring shares SQ/CQ ring buffers in memory for batched async completion",
+        "Supports fixed buffers and SQPOLL to cut syscall and context-switch overhead"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.tcp_congestion_quic.01",
+      "subskill_id": "staff.tcp_congestion_quic",
+      "language": "any",
+      "difficulty_elo": 1900,
+      "prompt": "Why does HTTP/3 over QUIC eliminate transport-level head-of-line (HoL) blocking that affects HTTP/2 over TCP, and how does BBR differ from CUBIC?",
+      "answer": "HTTP/2 multiplexes streams over a single TCP byte stream, so one lost packet stalls delivery of all streams until retransmitted. QUIC runs over UDP with independent per-stream ordering and built-in TLS 1.3 (1-RTT/0-RTT). BBR models bottleneck bandwidth and min-RTT directly instead of filling buffers until packet loss like CUBIC, avoiding bufferbloat.",
+      "key_points": [
+        "QUIC multiplexes independent streams over UDP so loss on stream A does not stall stream B",
+        "QUIC integrates TLS 1.3 handshake to cut connection setup latency",
+        "BBR paces to estimated BtlBw and RTprop rather than reacting only to packet loss"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.tls_mtls_zero_trust.01",
+      "subskill_id": "staff.tls_mtls_zero_trust",
+      "language": "any",
+      "difficulty_elo": 1900,
+      "prompt": "Explain what happens in a TLS 1.3 1-RTT handshake and how mutual TLS (mTLS) authenticates service-to-service traffic.",
+      "answer": "In TLS 1.3, the client sends ClientHello with an ephemeral ECDHE key_share; the server replies with ServerHello, its key_share, EncryptedExtensions, Certificate, CertificateVerify, and Finished — deriving forward-secret session keys in 1 RTT. In mTLS, the server also sends CertificateRequest and verifies the client's short-lived X.509 certificate (e.g., SPIFFE/SPIRE) against the mesh CA.",
+      "key_points": [
+        "TLS 1.3 achieves 1-RTT handshake with mandatory ephemeral ECDHE forward secrecy",
+        "mTLS verifies both server and client X.509 identities on every connection",
+        "Short-lived automated cert rotation limits blast radius of compromised keys"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.oauth_oidc_pkce.01",
+      "subskill_id": "staff.oauth_oidc_pkce",
+      "language": "any",
+      "difficulty_elo": 1880,
+      "prompt": "Why is PKCE required in OAuth 2.1 authorization code flows, and what is the difference between an OAuth Access Token and an OIDC ID Token?",
+      "answer": "PKCE binds the authorization code to a client-generated code_verifier via SHA-256 code_challenge so an attacker who intercepts the redirect code cannot exchange it at the token endpoint. An OAuth Access Token authorizes API calls to a resource server (opaque or JWT), whereas an OIDC ID Token is a signed JWT proving user authentication to the client app.",
+      "key_points": [
+        "PKCE prevents authorization code interception attacks via code_challenge/code_verifier",
+        "ID Token proves who authenticated (audience = client); Access Token authorizes APIs",
+        "Always validate JWT signature, iss, aud, exp, and nonce on ID Tokens"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.rate_limiter_design.01",
+      "subskill_id": "staff.rate_limiter_design",
+      "language": "any",
+      "difficulty_elo": 1880,
+      "prompt": "Compare Token Bucket, Sliding Window Log, and Sliding Window Counter rate limiters in a distributed Redis cluster.",
+      "answer": "Token Bucket allows controlled bursts up to bucket capacity with O(1) state. Sliding Window Log stores exact timestamps (perfect accuracy, high memory). Sliding Window Counter blends current and previous fixed-window counts in O(1) memory with <1% boundary error. In Redis, execute check-and-increment inside a single atomic Lua script to prevent race conditions.",
+      "key_points": [
+        "Token Bucket permits bursts; Sliding Window Counter approximates exact window in O(1) memory",
+        "Use atomic Redis Lua scripts (not GET then INCR) to avoid race conditions",
+        "Handle Redis failure explicitly: fail-open for availability or fail-closed for billing/auth"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.idempotent_payments.01",
+      "subskill_id": "staff.idempotent_payments",
+      "language": "any",
+      "difficulty_elo": 1920,
+      "prompt": "Design an idempotent payment webhook and double-entry ledger so retries never double-charge or double-credit a customer.",
+      "answer": "Store an idempotency key (or provider event_id) with a UNIQUE constraint inside the exact same ACID database transaction that writes balanced debit/credit ledger entries and updates entitlement state. If the grant fails, the transaction rolls back so retries succeed; if the commit succeeded, retries hit the unique constraint and return 200 without re-applying.",
+      "key_points": [
+        "Record idempotency key and ledger/entitlement mutation in one ACID transaction",
+        "Double-entry ledger rows must sum to zero per transaction for auditability",
+        "Verify provider HMAC signature on raw bytes and validate paid amount >= expected price"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.kafka_log_architecture.01",
+      "subskill_id": "staff.kafka_log_architecture",
+      "language": "any",
+      "difficulty_elo": 1900,
+      "prompt": "Explain how Kafka partitions, consumer groups, and ISR (In-Sync Replicas) with acks=all interact to provide ordering and durability.",
+      "answer": "Ordering is guaranteed strictly within a single partition, and each partition is consumed by at most one consumer per consumer group (limiting max parallelism to partition count). With acks=all and min.insync.replicas=2, a produce request succeeds only after the leader and all ISR followers persist the batch, preventing acknowledged data loss on single-broker failure.",
+      "key_points": [
+        "Strict ordering is per-partition; max active consumers in a group = partition count",
+        "acks=all + min.insync.replicas >= 2 prevents data loss on leader crash",
+        "Use consumer offset commits after idempotent processing for at-least-once safety"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.cache_stampede_mitigation.01",
+      "subskill_id": "staff.cache_stampede_mitigation",
+      "language": "any",
+      "difficulty_elo": 1880,
+      "prompt": "How do you prevent a cache stampede (thundering herd) when a hot key expires under high concurrency?",
+      "answer": "Combine request coalescing (singleflight: only one goroutine/worker recomputes per key while others await its promise), probabilistic early expiration (XFetch), and jittered TTLs so keys do not expire in lockstep. Serving stale-while-revalidate shields the origin database from traffic spikes.",
+      "key_points": [
+        "Singleflight/request coalescing collapses N concurrent misses into 1 origin query",
+        "Add random jitter to TTLs and use probabilistic early refresh (XFetch)",
+        "Stale-while-revalidate keeps p99 latency flat during background refresh"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.observability_otel.01",
+      "subskill_id": "staff.observability_otel",
+      "language": "any",
+      "difficulty_elo": 1880,
+      "prompt": "Explain the RED method, why P99 tail latency matters more than averages, and how OpenTelemetry context propagation links distributed traces.",
+      "answer": "RED tracks Rate, Errors, and Duration for every request-driven service. Averages hide tail latency amplification (a fan-out of 20 calls at 1% slow rate yields an 18% chance the user hits a slow request). OpenTelemetry propagates W3C traceparent headers across HTTP/gRPC/queue boundaries so spans share a single trace_id.",
+      "key_points": [
+        "RED = Rate, Errors, Duration; focus on P95/P99 latency distributions",
+        "Fan-out amplifies tail latency: 1 - (1 - p)^k",
+        "W3C traceparent header links parent/child spans across async and RPC hops"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.load_shedding_circuit.01",
+      "subskill_id": "staff.load_shedding_circuit",
+      "language": "any",
+      "difficulty_elo": 1900,
+      "prompt": "Distinguish between a Circuit Breaker, a Bulkhead, and Adaptive Load Shedding (CoDel/Little's Law) during an overload cascade.",
+      "answer": "A Circuit Breaker stops calling a failing downstream dependency (open/half-open/closed) to fail fast. A Bulkhead isolates thread/connection pools per tenant or dependency so one slow path cannot starve healthy ones. Adaptive Load Shedding rejects excess ingress work early (LIFO queue + CoDel sojourn time) when concurrency exceeds capacity so accepted requests still meet SLA.",
+      "key_points": [
+        "Circuit breaker protects against failing downstreams; bulkhead isolates resource pools",
+        "Adaptive load shedding drops excess work at ingress to prevent queue-induced collapse",
+        "Use LIFO/priority shedding so healthy high-priority requests finish within timeout"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.staff.multi_region_active.01",
+      "subskill_id": "staff.multi_region_active",
+      "language": "any",
+      "difficulty_elo": 1940,
+      "prompt": "Compare active-active vs active-passive multi-region architectures in terms of RPO, RTO, write latency, and conflict handling.",
+      "answer": "Active-passive runs writes in one primary region and replicates asynchronously (RPO > 0, RTO minutes on DNS/DB promotion, simple strong consistency). Active-active serves writes in multiple regions (near-zero RTO, low local latency) but requires either global consensus (higher cross-region write RTT) or regional partitioning / CRDT conflict resolution.",
+      "key_points": [
+        "Active-passive: simple consistency, non-zero RTO/RPO on regional failover",
+        "Active-active: low latency & fast failover, requires geo-partitioning or conflict resolution",
+        "Regular chaos/DR failover drills verify DNS TTLs, connection pools, and replica promotion"
+      ],
+      "tags": [
+        "staff",
+        "curated"
+      ],
+      "verified_at": "2026-12-22T15:30:00Z",
       "source": "cadence-original"
     }
   ]

@@ -1,7 +1,9 @@
 import { z } from "zod";
 import type { Domain } from "@/domain/engine";
 import { FLOOR_PRIORS, type StartingFloorBand } from "@/domain/engine/bald-diagnostic";
+import { canAccessNodeTier } from "@/domain/engine/entitlements";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
+import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { packSkillStates } from "@/infrastructure/codec/packed-skill-state";
 import { userEngineStateV3 } from "@/infrastructure/db/schema";
 import { authedJsonResponse, enforceApiRateLimit, parseJsonBody, requireAuth, serverErrorResponse } from "../_lib/http";
@@ -154,9 +156,23 @@ export async function POST(req: Request): Promise<Response> {
       return authedJsonResponse(auth, result);
     }
 
+    const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
+    const allowedSubskills = new Set<string>();
+    let tier1PreviewCount = 0;
+    for (const node of ctx.catalog.dag.nodes) {
+      const explicitTier = (node as unknown as { tier?: number }).tier;
+      const tier = typeof explicitTier === "number" ? explicitTier : 0;
+      const isPreview = tier === 1 && tier1PreviewCount < 10;
+      if (tier === 1) tier1PreviewCount += 1;
+      if (canAccessNodeTier(entitlement.tier, tier, isPreview)) {
+        allowedSubskills.add(node.id);
+      }
+    }
+
     const result = await ctx.runDiagnosticStep.completeDiagnostic({
       userId: auth.session.userId,
       clientEventId: body.clientEventId,
+      allowedSubskills,
       ...(body.skippedDomains !== undefined ? { skippedDomains: body.skippedDomains } : {}),
       ...(body.skipCoding !== undefined ? { skipCoding: body.skipCoding } : {}),
     });

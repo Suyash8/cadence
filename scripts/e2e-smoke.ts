@@ -181,14 +181,19 @@ async function main(): Promise<void> {
     });
     assert(timerRes.status === 200, `POST /api/timer/phase returned ${timerRes.status}`);
 
-    // Submit via server-side judge first (P0-1)
+    // Submit a SQL drill or Core CS card via server-side judge (works even when JUDGE_BACKEND=disabled)
+    const submitItemId =
+      completeJson.plan.items.find(
+        (it) => it.item_id.startsWith("sql.") || it.item_id.startsWith("cs."),
+      )?.item_id ?? "sql.sf.active_users";
     const submitRes = await fetch(`${baseUrl}/api/judge/submit`, {
       method: "POST",
       headers: authHeaders,
       body: JSON.stringify({
-        itemId: firstItemId,
-        language: firstItemId.startsWith("sql.") ? "sql" : firstItemId.startsWith("cs.") ? "core_cs" : "python",
-        code: "def solve(*args):\n    return None\n",
+        itemId: submitItemId,
+        language: submitItemId.startsWith("sql.") ? "sql" : "core_cs",
+        code: submitItemId.startsWith("sql.") ? "SELECT 1;" : "self-check",
+        selfReportedPassed: true,
         timerSessionId: "e2e-timer-1",
       }),
     });
@@ -199,7 +204,7 @@ async function main(): Promise<void> {
       headers: authHeaders,
       body: JSON.stringify({
         clientEventId: "e2e-att-1",
-        itemId: firstItemId,
+        itemId: submitItemId,
         elapsedMinutes: 8,
       }),
     });
@@ -214,12 +219,31 @@ async function main(): Promise<void> {
       decisions: unknown[];
       evidenceStatus: string;
     };
-    assert(profJson.skills.length >= 72, `Expected >= 72 skills, got ${profJson.skills.length}`);
+    assert(profJson.skills.length === 120, `Expected exactly 120 skills, got ${profJson.skills.length}`);
     assert(profJson.decisions.length >= 1, "Expected logged engine decisions");
     assert(
       profJson.evidenceStatus === "insufficient_signal" || profJson.evidenceStatus === "calibrated",
       "Expected valid evidenceStatus",
     );
+
+    // 3.8: Assert every one of the 120 DAG nodes has at least one item, SQL drill, or Core CS card
+    const catRes = await fetch(`${baseUrl}/api/catalog`, {
+      headers: { cookie: cookiePair },
+    });
+    assert(catRes.status === 200, `GET /api/catalog returned ${catRes.status}`);
+    const catJson = (await catRes.json()) as {
+      dagNodes: Array<{ id: string }>;
+      items: Array<{ subskills: string[] }>;
+      sqlDrills: Array<{ subskills: string[] }>;
+      coreCsCards: Array<{ subskill_id: string }>;
+    };
+    assert(catJson.dagNodes.length === 120, `Expected 120 DAG nodes, got ${catJson.dagNodes.length}`);
+    const covered = new Set<string>();
+    for (const it of catJson.items) for (const s of it.subskills) covered.add(s);
+    for (const d of catJson.sqlDrills) for (const s of d.subskills) covered.add(s);
+    for (const c of catJson.coreCsCards) covered.add(c.subskill_id);
+    const uncovered = catJson.dagNodes.filter((n) => !covered.has(n.id)).map((n) => n.id);
+    assert(uncovered.length === 0, `Empty DAG nodes without content: ${uncovered.slice(0, 5).join(", ")}`);
 
     // 3. Practice Lab, Bridge Hub & Settings HTTP checks
     const pracRes = await fetch(`${baseUrl}/api/practice`, {

@@ -104,7 +104,7 @@ export interface CodingProbeRecord {
 
 export interface DsaProblemRecord {
   id: string;
-  platform: "leetcode";
+  platform: "leetcode" | "cadence";
   slug: string;
   url: string;
   title: string;

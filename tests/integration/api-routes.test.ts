@@ -205,15 +205,16 @@ describe("API route handlers (/api/*)", () => {
         expect(timerPost.status).toBe(200);
 
         nowMs += 20_000;
+        const activeSql = ctx.catalog.sqlDrills.find((d) => d.id === "sql.sf.active_users");
         const submitPost = await judgeSubmitPostHandler(
           makeReq(ctx, "/api/judge/submit", {
             method: "POST",
             cookie: cookieA,
             csrf: bodyA.csrfToken,
             body: {
-              itemId: "dsa.contains-duplicate",
-              language: "python",
-              code: "def contains_duplicate(nums):\n    return len(nums) != len(set(nums))\n",
+              itemId: "sql.sf.active_users",
+              language: "sql",
+              code: activeSql!.reference_query,
               timerSessionId: "api-sess-1",
             },
           }),
@@ -227,7 +228,7 @@ describe("API route handlers (/api/*)", () => {
             csrf: bodyA.csrfToken,
             body: {
               clientEventId: "api-att-1",
-              itemId: "dsa.contains-duplicate",
+              itemId: "sql.sf.active_users",
               elapsedMinutes: 10,
             },
           }),

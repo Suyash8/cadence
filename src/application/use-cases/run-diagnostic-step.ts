@@ -110,6 +110,7 @@ export interface CompleteDiagnosticInput {
   skippedDomains?: readonly Domain[];
   skipCoding?: boolean;
   clientEventId: string;
+  allowedSubskills?: ReadonlySet<string>;
 }
 
 export interface CompleteDiagnosticOutput {
@@ -701,9 +702,15 @@ export class RunDiagnosticStepUseCase {
         const codingResults = input.skipCoding ? [] : progress.codingResults;
         const levelBelowFloor = checkLevelBelowFloor(dsaTheta, dsaSe, codingResults);
 
-        const planRes = buildDailyPlan(nextState, dag, effectiveItems, trackWeights, localDate, {
-          nowMs: () => nowMs,
-        });
+        const planRes = buildDailyPlan(
+          nextState,
+          dag,
+          effectiveItems,
+          trackWeights,
+          localDate,
+          { nowMs: () => nowMs },
+          input.allowedSubskills ? { allowed_subskills: input.allowedSubskills } : {},
+        );
         nextState = planRes.state;
         allDecisions.push(...planRes.decisions);
 
