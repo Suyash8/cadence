@@ -2135,6 +2135,1560 @@
       "median_response_time_ms": 45000,
       "verified_at": "2026-12-22T21:00:00Z",
       "source": "cadence-original"
+    },
+    {
+      "id": "mcq.2pc.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.distributed_tx_2pc",
+      "question": "Why can 2PC block after a coordinator crash?",
+      "options": [
+        "Participants that voted yes hold locks until they learn the decision",
+        "Participants cannot roll back",
+        "The coordinator never logs its decision",
+        "Partitions cannot be detected"
+      ],
+      "correct_index": 0,
+      "rationale": "A yes vote is a promise to commit, so a participant cannot decide alone and waits while holding locks.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ch.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.consistent_hashing",
+      "question": "A consistent-hash ring has 10 nodes and one is added. Roughly what fraction of keys move?",
+      "options": [
+        "About one tenth, from the neighbouring node",
+        "All of them",
+        "Half of them",
+        "None"
+      ],
+      "correct_index": 0,
+      "rationale": "Only the arc between the new node and its predecessor changes owner, which is one node's share.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.crdt.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.crdt_eventual",
+      "question": "Two replicas hold vector clocks (2,1) and (1,2). How are they related?",
+      "options": [
+        "Concurrent, because neither dominates",
+        "(2,1) dominates (1,2)",
+        "(1,2) dominates (2,1)",
+        "Identical"
+      ],
+      "correct_index": 0,
+      "rationale": "Domination needs every component to be at least as large, and each clock leads in a different position.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ring.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.lock_free_ring_buffer",
+      "question": "In a single-producer ring, why is a release store on the tail index required?",
+      "options": [
+        "So the consumer cannot see the index before the slot's data",
+        "To make the write atomic",
+        "To prevent the ring from filling",
+        "To flush the cache line"
+      ],
+      "correct_index": 0,
+      "rationale": "The release/acquire pair creates the ordering that makes the slot contents visible before the index that publishes them.",
+      "irt": {
+        "a": 1.5,
+        "b": 1.0,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.epoll.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.epoll_io_uring",
+      "question": "An edge-triggered epoll handler reads once per event and stalls. What is the fix?",
+      "options": [
+        "Read until the call returns EAGAIN",
+        "Use a bigger socket buffer",
+        "Add threads to the pool",
+        "Increase the epoll timeout"
+      ],
+      "correct_index": 0,
+      "rationale": "Edge-triggered notification fires on the transition only, so the handler must drain the socket completely.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.quic.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.tcp_congestion_quic",
+      "question": "Why does HTTP/3 avoid TCP head-of-line blocking?",
+      "options": [
+        "Streams are independent inside QUIC, so a loss blocks only its stream",
+        "It retransmits faster",
+        "It sends unordered UDP datagrams",
+        "It disables congestion control"
+      ],
+      "correct_index": 0,
+      "rationale": "Recovery is per stream in QUIC, so an unrecovered packet only holds back the stream it belongs to.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tls.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.tls_mtls_zero_trust",
+      "question": "What does mTLS add over ordinary TLS?",
+      "options": [
+        "The server verifies the client's certificate",
+        "Double encryption",
+        "A faster handshake",
+        "Removal of certificate authorities"
+      ],
+      "correct_index": 0,
+      "rationale": "Ordinary TLS authenticates only the server; mTLS makes the client present and prove a certificate too.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.0,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.oauth.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.oauth_oidc_pkce",
+      "question": "What does PKCE protect against?",
+      "options": [
+        "An intercepted authorization code being redeemed by someone else",
+        "A stolen refresh token",
+        "A forged TLS certificate",
+        "A weak client secret"
+      ],
+      "correct_index": 0,
+      "rationale": "The verifier never leaves the client, so a code stolen in transit cannot be exchanged without it.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pgmvcc.01",
+      "domain": "sql",
+      "subskill_id": "staff.postgres_mvcc_vacuum",
+      "question": "A long-running read transaction causes what in PostgreSQL?",
+      "options": [
+        "Vacuum cannot clean tuples newer than its snapshot",
+        "The table is locked against writes",
+        "The transaction aborts on timeout",
+        "Indexes are rebuilt"
+      ],
+      "correct_index": 0,
+      "rationale": "Visibility for that snapshot requires the old versions, so the cleanup horizon is pinned and dead tuples accumulate.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.9,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pgplan.01",
+      "domain": "sql",
+      "subskill_id": "staff.postgres_query_planner",
+      "question": "A plan node estimates 10 rows and returns 900000. What is the first thing to fix?",
+      "options": [
+        "Refresh the statistics the planner used",
+        "Add RAM",
+        "Force a different join order",
+        "Increase the connection pool"
+      ],
+      "correct_index": 0,
+      "rationale": "The estimate drives the join choice, and an error that large makes the planner pick the wrong algorithm.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pgpart.01",
+      "domain": "sql",
+      "subskill_id": "staff.postgres_partitioning",
+      "question": "What makes partition pruning possible?",
+      "options": [
+        "A predicate on the partition key",
+        "An index on every child",
+        "A VACUUM after each load",
+        "A unique constraint"
+      ],
+      "correct_index": 0,
+      "rationale": "The planner compares the predicate range with each child's bounds, and only a partition-key predicate gives it something to compare.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pgrepl.01",
+      "domain": "sql",
+      "subskill_id": "staff.postgres_replication",
+      "question": "What does synchronous_commit = on guarantee?",
+      "options": [
+        "The commit waits for a standby to confirm the WAL",
+        "The standby has applied the change",
+        "No data can ever be lost",
+        "Writes complete faster"
+      ],
+      "correct_index": 0,
+      "rationale": "It waits for a WAL flush acknowledgement from a synchronous standby, which bounds loss but says nothing about replay timing.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.rl.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.rate_limiter_design",
+      "question": "Why does a fixed-window limiter allow a 2x burst at the boundary?",
+      "options": [
+        "The counter resets, so both edges admit a full quota",
+        "It has no clock",
+        "It keeps a sliding log",
+        "It counts bytes"
+      ],
+      "correct_index": 0,
+      "rationale": "Two adjacent windows each grant their own quota, and a caller can spend both around the reset.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.pay.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.idempotent_payments",
+      "question": "Where must an idempotency key come from?",
+      "options": [
+        "The client, reused across retries of the same operation",
+        "The server, generated per request",
+        "A hash of the request body alone",
+        "The payment provider"
+      ],
+      "correct_index": 0,
+      "rationale": "Only the client knows a retry is the same intent, so the key is created once there and resent unchanged.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.kafka.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.kafka_log_architecture",
+      "question": "A topic has 6 partitions and the consumer group has 8 members. What happens?",
+      "options": [
+        "Two consumers stay idle",
+        "The topic repartitions to 8",
+        "Consumers share partitions per message",
+        "Throughput doubles"
+      ],
+      "correct_index": 0,
+      "rationale": "A partition is assigned to one consumer at a time, so members beyond the partition count have nothing to read.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.stampede.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.cache_stampede_mitigation",
+      "question": "What does singleflight change under a cache stampede?",
+      "options": [
+        "Concurrent misses for one key share a single origin fetch",
+        "It extends the TTL",
+        "It removes the cache",
+        "It shards the key"
+      ],
+      "correct_index": 0,
+      "rationale": "Only the first caller fetches while the others attach to that result, so the origin sees one request.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.invidx.01",
+      "domain": "dsa",
+      "subskill_id": "staff.search_inverted_index",
+      "question": "In BM25, what does inverse document frequency do?",
+      "options": [
+        "Down-weights terms that appear in many documents",
+        "Boosts long documents",
+        "Counts term positions",
+        "Normalises query length"
+      ],
+      "correct_index": 0,
+      "rationale": "A term present in most documents discriminates little, so its weight shrinks as document frequency grows.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.bloom.01",
+      "domain": "dsa",
+      "subskill_id": "staff.bloom_hyperloglog",
+      "question": "A Bloom filter lookup finds one bit clear. What follows?",
+      "options": [
+        "The key is definitely absent",
+        "The key is definitely present",
+        "The key is probably present",
+        "The filter is full"
+      ],
+      "correct_index": 0,
+      "rationale": "Every inserted key sets all its bits, so a clear bit cannot belong to a present key.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.seg.01",
+      "domain": "dsa",
+      "subskill_id": "staff.segment_tree_lazy",
+      "question": "Before descending into a node that carries a lazy tag, what must happen?",
+      "options": [
+        "Push the tag to both children and clear it",
+        "Rebuild the subtree",
+        "Nothing, tags are read at leaves",
+        "Double the tag"
+      ],
+      "correct_index": 0,
+      "rationale": "The children's aggregates do not include the pending update, so it must be applied before they are read.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.kmp.01",
+      "domain": "dsa",
+      "subskill_id": "staff.suffix_automaton_kmp",
+      "question": "What does the KMP failure value at position i mean?",
+      "options": [
+        "The longest proper prefix of s[0..i] that is also its suffix",
+        "The number of matches so far",
+        "The next occurrence index",
+        "The pattern length"
+      ],
+      "correct_index": 0,
+      "rationale": "It records where the scan resumes after a mismatch, which is the longest prefix that still matches.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.lca.01",
+      "domain": "dsa",
+      "subskill_id": "staff.heavy_light_lca",
+      "question": "In binary lifting, how is up[k][v] computed?",
+      "options": [
+        "up[k-1][up[k-1][v]]",
+        "up[0][v] + 2^k",
+        "the parent of up[k-1][v]",
+        "up[k][parent[v]]"
+      ],
+      "correct_index": 0,
+      "rationale": "A 2^k jump is two 2^(k-1) jumps, so the table builds from its own previous level.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.dinic.01",
+      "domain": "dsa",
+      "subskill_id": "staff.network_flow_dinic",
+      "question": "Why does the residual graph need reverse edges?",
+      "options": [
+        "So a later augmenting path can cancel earlier flow",
+        "To store the flow value",
+        "To keep the graph connected",
+        "To make BFS terminate"
+      ],
+      "correct_index": 0,
+      "rationale": "Undoing a bad routing decision requires pushing flow back along the edge it came from.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sos.01",
+      "domain": "dsa",
+      "subskill_id": "staff.bitmask_sos_dp",
+      "question": "What does sum-over-subsets DP cost for n bits?",
+      "options": ["n * 2^n", "3^n", "2^n", "n^2"],
+      "correct_index": 0,
+      "rationale": "Each of the n passes touches every mask once, so the total is n times the table size.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.obs.01",
+      "domain": "core_cs",
+      "subskill_id": "staff.observability_otel",
+      "question": "Which signal shows which hop of a request took 800ms?",
+      "options": [
+        "A distributed trace with per-hop spans",
+        "A request-rate metric",
+        "A log line with a level",
+        "A CPU profile"
+      ],
+      "correct_index": 0,
+      "rationale": "Spans record start and end per hop, so the trace attributes latency to the exact segment.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.0,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.bigo.02",
+      "domain": "dsa",
+      "subskill_id": "found.big_o_complexity",
+      "question": "n = 20 and the time limit allows about 10^7 operations. Which complexity is acceptable?",
+      "options": [
+        "O(2^n) backtracking with pruning",
+        "O(n!) permutations",
+        "O(n^3) triple loop over 10^5 elements",
+        "O(n^2) with n = 10^9"
+      ],
+      "correct_index": 0,
+      "rationale": "2^20 is about a million, which fits; the others exceed the budget by orders of magnitude at the stated sizes.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.arrays.02",
+      "domain": "dsa",
+      "subskill_id": "found.arrays_memory",
+      "question": "A 2D array of 1000 by 1000 integers is stored row-major. Which traversal touches memory in order?",
+      "options": [
+        "Iterating rows outermost, columns innermost",
+        "Iterating columns outermost, rows innermost",
+        "Either order, because both are O(n^2)",
+        "Random order, because the cache does not matter"
+      ],
+      "correct_index": 0,
+      "rationale": "Row-major layout puts a row contiguously, so the row-outer loop walks memory sequentially and the column-outer loop jumps a row per step.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.strings.02",
+      "domain": "dsa",
+      "subskill_id": "found.strings_utf8",
+      "question": "Why can a UTF-8 string not be indexed by character in constant time?",
+      "options": [
+        "Characters have variable byte length, so position depends on the preceding bytes",
+        "UTF-8 strings are always sorted",
+        "UTF-8 forbids random access for security",
+        "Characters are stored twice"
+      ],
+      "correct_index": 0,
+      "rationale": "A code point is one to four bytes, so finding the k-th character requires walking from the start or an index structure.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.hash.02",
+      "domain": "dsa",
+      "subskill_id": "found.hash_basics",
+      "question": "A hash map is resized when its load factor passes 0.75. Why does that keep lookups near constant time?",
+      "options": [
+        "It bounds the average chain length as entries grow",
+        "It sorts the buckets",
+        "It removes duplicates",
+        "It makes the hash function faster"
+      ],
+      "correct_index": 0,
+      "rationale": "Keeping entries per bucket bounded keeps the expected chain short, so a lookup stays O(1) on average.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.loops.02",
+      "domain": "dsa",
+      "subskill_id": "found.loops_invariants",
+      "question": "Binary search maintains the invariant that the target, if present, lies in [lo, hi]. What must every iteration do?",
+      "options": [
+        "Shrink the range while preserving that invariant",
+        "Compare every element in the range",
+        "Sort the range",
+        "Reset lo to 0"
+      ],
+      "correct_index": 0,
+      "rationale": "The invariant only helps if each step narrows the range without excluding the target, which is what the mid comparison guarantees.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.recursion.02",
+      "domain": "dsa",
+      "subskill_id": "found.recursion_stack",
+      "question": "What does memoization change about a naive recursive Fibonacci?",
+      "options": [
+        "It stores subproblem results so each is computed once, dropping the cost to O(n)",
+        "It removes the recursion entirely",
+        "It reduces the stack depth to 1",
+        "It changes the recurrence"
+      ],
+      "correct_index": 0,
+      "rationale": "Caching turns the exponential call tree into a linear number of distinct subproblems, at the cost of O(n) memory.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.sorting.02",
+      "domain": "dsa",
+      "subskill_id": "found.sorting_basics",
+      "question": "An array of 10^7 integers must be sorted in place with O(1) extra space and a hard guarantee. Which choice fits?",
+      "options": [
+        "Heapsort, which is O(n log n) worst case and in place",
+        "Quicksort, which is O(n^2) worst case",
+        "Merge sort, which needs O(n) extra space",
+        "Counting sort, which needs a range-sized array"
+      ],
+      "correct_index": 0,
+      "rationale": "Heapsort is the only listed option that is both in place and worst-case O(n log n); quicksort has a quadratic worst case.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.linked.02",
+      "domain": "dsa",
+      "subskill_id": "found.linked_list_refs",
+      "question": "Why does a doubly linked list use more memory per node than a singly linked list?",
+      "options": [
+        "It stores a previous pointer as well as a next pointer",
+        "It stores the node value twice",
+        "It keeps a copy of the list length",
+        "It stores an index"
+      ],
+      "correct_index": 0,
+      "rationale": "The extra back pointer is one word per node, which is the whole difference and also what makes backward traversal O(1).",
+      "irt": {
+        "a": 1.5,
+        "b": -0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.stacks.02",
+      "domain": "dsa",
+      "subskill_id": "found.stacks_queues_basics",
+      "question": "A queue is used to schedule print jobs. Two jobs arrive, one completes, and a third arrives. Which job runs next?",
+      "options": [
+        "The second job, because a queue is first in first out",
+        "The third job, because it is newest",
+        "Whichever is shortest",
+        "The first job again"
+      ],
+      "correct_index": 0,
+      "rationale": "A FIFO queue serves arrivals in order, so the second job is next regardless of the third arriving.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.binsearch.02",
+      "domain": "dsa",
+      "subskill_id": "found.binary_search_basics",
+      "question": "Binary search on an array with duplicates finds one matching index. What does it not tell you?",
+      "options": [
+        "Whether it is the first or last occurrence",
+        "Whether the target exists",
+        "The array length",
+        "Whether the array is sorted"
+      ],
+      "correct_index": 0,
+      "rationale": "A plain match returns whichever index the midpoint landed on, so the bounds need a separate lower/upper search.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.trees.02",
+      "domain": "dsa",
+      "subskill_id": "found.trees_traversal_basics",
+      "question": "What is the time complexity of a BFS over a tree with n nodes?",
+      "options": [
+        "O(n), because each node enters the queue once",
+        "O(n log n), because of the queue",
+        "O(n^2), because of the levels",
+        "O(log n), because the tree is balanced"
+      ],
+      "correct_index": 0,
+      "rationale": "Each node is enqueued and dequeued exactly once, so the work is linear in the node count.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.graphs.02",
+      "domain": "dsa",
+      "subskill_id": "found.graphs_adjacency",
+      "question": "A graph has V nodes and E edges. What is the space cost of an adjacency list?",
+      "options": ["O(V + E)", "O(V * E)", "O(V^2)", "O(E^2)"],
+      "correct_index": 0,
+      "rationale": "The list stores one entry per node plus one per direction of each edge, which is linear in both.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.sql.where.02",
+      "domain": "sql",
+      "subskill_id": "found.sql_select_where",
+      "question": "A query uses `ORDER BY total DESC` on a column with NULLs in PostgreSQL. Where do the NULLs appear?",
+      "options": [
+        "First, because PostgreSQL treats NULL as larger than any value by default",
+        "Last, because NULL is smallest",
+        "They are excluded",
+        "In random positions"
+      ],
+      "correct_index": 0,
+      "rationale": "PostgreSQL sorts NULLs as larger than non-null values, so DESC puts them first; NULLS LAST changes that.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.sql.having.02",
+      "domain": "sql",
+      "subskill_id": "found.sql_group_having",
+      "question": "COUNT(*) and COUNT(col) return different numbers on the same table. Why?",
+      "options": [
+        "COUNT(col) skips NULL values",
+        "COUNT(*) skips duplicates",
+        "COUNT(col) counts distinct values",
+        "They are always equal"
+      ],
+      "correct_index": 0,
+      "rationale": "COUNT(*) counts rows, while COUNT(col) counts only the rows where that column is not NULL.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.sql.joins.02",
+      "domain": "sql",
+      "subskill_id": "found.sql_joins_basics",
+      "question": "After a LEFT JOIN, a WHERE clause filters on the right table's column. What happens to unmatched rows?",
+      "options": [
+        "They are removed, because their NULL fails the predicate",
+        "They are kept with NULL values",
+        "They are duplicated",
+        "The query errors"
+      ],
+      "correct_index": 0,
+      "rationale": "Filtering after the join turns it back into an inner join; the predicate has to be in the ON clause to keep the outer rows.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.os.02",
+      "domain": "core_cs",
+      "subskill_id": "found.os_process_thread",
+      "question": "A process calls fork() and the child immediately calls exec(). What does that combination give you?",
+      "options": [
+        "A new program in a fresh address space, with the parent untouched",
+        "A thread inside the parent",
+        "A copy of the parent's memory that keeps running the same code",
+        "A zombie process"
+      ],
+      "correct_index": 0,
+      "rationale": "fork creates the child and exec replaces its image, which is how a shell runs a command without disturbing itself.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.http.02",
+      "domain": "core_cs",
+      "subskill_id": "found.http_tcp_basics",
+      "question": "What is the difference between 502 and 504?",
+      "options": [
+        "502 means the upstream answered badly; 504 means it did not answer in time",
+        "502 is a client error and 504 a server error",
+        "504 means the client timed out",
+        "They are the same code"
+      ],
+      "correct_index": 0,
+      "rationale": "Both come from a proxy, and the distinction is whether the upstream responded at all or exceeded the proxy's deadline.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.found.git.02",
+      "domain": "core_cs",
+      "subskill_id": "found.git_testing_debug",
+      "question": "A property-based test fails on a large generated input. What does the framework do next?",
+      "options": [
+        "Shrinks the input to a minimal counterexample",
+        "Runs the same input 100 times",
+        "Deletes the failing case",
+        "Re-runs with a fixed seed only"
+      ],
+      "correct_index": 0,
+      "rationale": "Shrinking reduces the failing input step by step so the reported case is the smallest one that still fails.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ah.freq.01",
+      "domain": "dsa",
+      "subskill_id": "ah.frequency_maps",
+      "question": "An array of 10^5 integers must be checked for duplicates. Which approach is expected O(n)?",
+      "options": [
+        "A hash set that records each value once",
+        "Sorting and comparing neighbours",
+        "A double loop over all pairs",
+        "Binary search for each element"
+      ],
+      "correct_index": 0,
+      "rationale": "Sorting is O(n log n) and the double loop is O(n^2); a hash set answers in one pass with O(n) expected time.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ah.prefix.01",
+      "domain": "dsa",
+      "subskill_id": "ah.prefix_sums",
+      "question": "With prefix sums, what is the cost of a subarray sum query after O(n) preprocessing?",
+      "options": [
+        "O(1), by subtracting two prefix values",
+        "O(n), by summing the subarray",
+        "O(log n), by binary search",
+        "O(n log n)"
+      ],
+      "correct_index": 0,
+      "rationale": "A subarray sum is prefix[r] - prefix[l-1], so the query is constant time once the prefix array exists.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ah.inplace.01",
+      "domain": "dsa",
+      "subskill_id": "ah.in_place_ops",
+      "question": "An in-place algorithm must partition an array using O(1) extra space. What does that rule out?",
+      "options": [
+        "Allocating a second array of the same size",
+        "Using a loop",
+        "Swapping two elements",
+        "Comparing elements"
+      ],
+      "correct_index": 0,
+      "rationale": "O(1) extra space forbids a full-size copy, which is why in-place partition uses swaps instead.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ah.group.01",
+      "domain": "dsa",
+      "subskill_id": "ah.grouping_encoding",
+      "question": "Two words are anagrams. What canonical key can group them without storing every permutation?",
+      "options": [
+        "The sorted letters of the word",
+        "The word length",
+        "The first letter",
+        "The hash of the word"
+      ],
+      "correct_index": 0,
+      "rationale": "Sorting the letters produces the same key for every anagram, and costs O(k log k) per word instead of factorial work.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tp.conv.01",
+      "domain": "dsa",
+      "subskill_id": "tp.converging",
+      "question": "Two pointers start at the ends of a sorted array and move inward to find a pair summing to a target. Why is that valid?",
+      "options": [
+        "Each comparison rules out one full set of pairs",
+        "The array is already sorted so any pair works",
+        "It checks every pair",
+        "It relies on the target being positive"
+      ],
+      "correct_index": 0,
+      "rationale": "If the sum is too small the left value cannot pair with anything further left, so moving it is safe; the same holds mirrored on the right.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tp.fastslow.01",
+      "domain": "dsa",
+      "subskill_id": "tp.fast_slow_partition",
+      "question": "A fast pointer moves two steps while a slow pointer moves one. What does the slow pointer point at when the fast one reaches the end?",
+      "options": ["The middle node", "The last node", "The first node", "The node before the last"],
+      "correct_index": 0,
+      "rationale": "The slow pointer travels half the distance the fast one covers, so it lands at the middle.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tp.merge2.01",
+      "domain": "dsa",
+      "subskill_id": "tp.merge_dedupe",
+      "question": "Merging two sorted arrays in place into the first array, why is filling from the back safer?",
+      "options": [
+        "It avoids overwriting values that have not been merged yet",
+        "It is faster than a forward merge",
+        "It removes duplicates",
+        "It avoids a comparison"
+      ],
+      "correct_index": 0,
+      "rationale": "Writing from the end into unused capacity means no unmerged element is overwritten, which a forward merge cannot guarantee.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sw.fixed.01",
+      "domain": "dsa",
+      "subskill_id": "sw.fixed",
+      "question": "A fixed-size window slides by one. What makes the update O(1) instead of O(k)?",
+      "options": [
+        "Add the entering element and subtract the leaving one",
+        "Recompute the sum of the window",
+        "Sort the window",
+        "Rebuild the hash map"
+      ],
+      "correct_index": 0,
+      "rationale": "The two adjustments replace recomputation, so each slide is constant work regardless of the window size.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sw.longest.01",
+      "domain": "dsa",
+      "subskill_id": "sw.variable_longest",
+      "question": "In the longest-substring-without-repeats window, when does the left pointer move?",
+      "options": [
+        "Only when the entering character is already inside the window",
+        "Every iteration",
+        "When the window exceeds half the string",
+        "Never"
+      ],
+      "correct_index": 0,
+      "rationale": "The window stays valid until a duplicate enters, and then left jumps past the previous occurrence of that character.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sw.cover.02",
+      "domain": "dsa",
+      "subskill_id": "sw.variable_shortest_cover",
+      "question": "A minimum-cover window is found and recorded. What must happen before searching for a shorter one?",
+      "options": [
+        "Shrink from the left and re-check coverage",
+        "Expand right twice",
+        "Reset the map",
+        "Sort the window"
+      ],
+      "correct_index": 0,
+      "rationale": "Once a valid window is recorded, shrinking is what can produce a shorter one, so the left pointer advances and coverage is re-tested.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.st.match.01",
+      "domain": "dsa",
+      "subskill_id": "st.matching_simulation",
+      "question": "A stack is used to match brackets. What does an empty stack on a closing bracket mean?",
+      "options": [
+        "The string is unbalanced",
+        "The string is balanced",
+        "The bracket starts a new group",
+        "The stack must be sorted"
+      ],
+      "correct_index": 0,
+      "rationale": "A close with nothing to match has no partner, so the sequence is invalid at that point.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.st.mono.01",
+      "domain": "dsa",
+      "subskill_id": "st.monotonic",
+      "question": "A monotonic stack keeps indices with increasing values. What does popping an index tell you?",
+      "options": [
+        "The current element is the next smaller (or larger) value for the popped one",
+        "The popped index was invalid",
+        "The array is sorted",
+        "The stack is empty"
+      ],
+      "correct_index": 0,
+      "rationale": "An element is popped exactly when a value that breaks the monotonic order arrives, and that value is the answer for the popped index.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.st.expr2.01",
+      "domain": "dsa",
+      "subskill_id": "st.expression_eval",
+      "question": "Why must a multi-digit number be accumulated before applying an operator?",
+      "options": [
+        "Digits arrive one at a time, so the value is only complete at the operator",
+        "Operators have higher precedence",
+        "Numbers are stored as strings",
+        "The stack only holds digits"
+      ],
+      "correct_index": 0,
+      "rationale": "The parser sees characters, so '12' arrives as two digits and must be folded into 12 before any operator acts on it.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.0,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.bs.classic.01",
+      "domain": "dsa",
+      "subskill_id": "bs.classic_boundaries",
+      "question": "Why does the loop `while (lo <= hi)` need a different final return than `while (lo < hi)`?",
+      "options": [
+        "The two invariants leave the answer in different places (mid found, or the insertion point)",
+        "They are interchangeable",
+        "One is for strings only",
+        "The second never terminates"
+      ],
+      "correct_index": 0,
+      "rationale": "The inclusive form exits after checking mid, while the half-open form exits with lo as the insertion point.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.9,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.bs.rot.01",
+      "domain": "dsa",
+      "subskill_id": "bs.rotated_modified",
+      "question": "In a rotated sorted array with distinct values, what does comparing nums[mid] with nums[hi] tell you?",
+      "options": [
+        "Which half is unsorted, so where the minimum must lie",
+        "Whether the target exists",
+        "The rotation count exactly",
+        "Whether the array is sorted"
+      ],
+      "correct_index": 0,
+      "rationale": "If nums[mid] > nums[hi] the minimum is to the right of mid, otherwise it is at mid or to the left.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.7,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.bs.answer.01",
+      "domain": "dsa",
+      "subskill_id": "bs.answer_space",
+      "question": "Binary search on the answer space requires which property of the check function?",
+      "options": [
+        "Monotonicity: if a value works, every larger value works too",
+        "That the check is O(1)",
+        "That the answer is an array index",
+        "That the input is sorted"
+      ],
+      "correct_index": 0,
+      "rationale": "Without monotonicity the binary search has no basis for discarding half the range.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ll.rev2.01",
+      "domain": "dsa",
+      "subskill_id": "ll.reversal_pointers",
+      "question": "Reversing a sublist between positions m and n needs a pointer to the node before m. Why?",
+      "options": [
+        "That node must be relinked to the new sublist head",
+        "It stores the sublist length",
+        "It holds the tail",
+        "It prevents a null dereference"
+      ],
+      "correct_index": 0,
+      "rationale": "The predecessor's next pointer is what reattaches the reversed segment to the rest of the list.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.ll.cycle.01",
+      "domain": "dsa",
+      "subskill_id": "ll.cycle_merge",
+      "question": "Merging two sorted lists, why is a dummy head node useful?",
+      "options": [
+        "It removes the special case where the result head is whichever list came first",
+        "It sorts the lists",
+        "It stores the merge count",
+        "It makes the merge O(1)"
+      ],
+      "correct_index": 0,
+      "rationale": "A dummy node gives every insertion a predecessor, so the code never branches on whether the result is still empty.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tr.trav2.01",
+      "domain": "dsa",
+      "subskill_id": "tr.traversals",
+      "question": "A binary tree is skewed with 10^5 nodes. Which traversal risks a stack overflow first?",
+      "options": [
+        "Recursive DFS, whose depth equals the tree height",
+        "BFS with a queue",
+        "Iterative preorder with an explicit stack",
+        "Level-order with a list per level"
+      ],
+      "correct_index": 0,
+      "rationale": "Recursion depth follows the height, and a skewed tree of 10^5 nodes exceeds the default limit.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tr.bst2.01",
+      "domain": "dsa",
+      "subskill_id": "tr.bst",
+      "question": "Inserting already sorted values into a plain BST gives what shape and search cost?",
+      "options": [
+        "A chain of height n with O(n) search",
+        "A balanced tree with O(log n) search",
+        "A tree of height 2",
+        "An invalid BST"
+      ],
+      "correct_index": 0,
+      "rationale": "Each insert goes to the same side, producing a linked list, which is why self-balancing variants exist.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.0,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tr.path.01",
+      "domain": "dsa",
+      "subskill_id": "tr.path_recursion",
+      "question": "Computing the diameter, why is the best value tracked outside the recursion's return value?",
+      "options": [
+        "The best path may bend at a node, so the returned height alone cannot express it",
+        "The return type is too small",
+        "Recursion cannot return two values",
+        "The diameter is always at the root"
+      ],
+      "correct_index": 0,
+      "rationale": "The recursion returns height upward, while the candidate diameter through each node is recorded in a captured variable.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.tr.const2.01",
+      "domain": "dsa",
+      "subskill_id": "tr.construction_serialization",
+      "question": "Deserializing a stream that omits null markers can produce what outcome?",
+      "options": [
+        "Several different trees deserialize from the same stream",
+        "A guaranteed identical tree",
+        "A cycle in the tree",
+        "An empty tree always"
+      ],
+      "correct_index": 0,
+      "rationale": "Without gaps the reader cannot tell a missing left child from a present right child, so the shape is ambiguous.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.hp.topk.01",
+      "domain": "dsa",
+      "subskill_id": "hp.top_k",
+      "question": "Finding the k largest values in a stream of n with k much smaller than n, what is the cost of the bounded-heap method?",
+      "options": ["O(n log k)", "O(n log n)", "O(nk)", "O(k^2)"],
+      "correct_index": 0,
+      "rationale": "Each element costs one comparison against the heap root and at most one O(log k) replacement.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.hp.two.01",
+      "domain": "dsa",
+      "subskill_id": "hp.two_heaps",
+      "question": "In the two-heap median structure, which heap holds the larger half?",
+      "options": [
+        "A min-heap, so its root is the smallest of the upper half",
+        "A max-heap, so its root is the largest",
+        "Both hold the same values",
+        "Neither, values are split by index"
+      ],
+      "correct_index": 0,
+      "rationale": "The upper half needs its minimum at the root, which is exactly what a min-heap provides.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.hp.kway.02",
+      "domain": "dsa",
+      "subskill_id": "hp.k_way_merge",
+      "question": "Merging k sorted lists by repeatedly scanning all k heads costs what?",
+      "options": ["O(nk)", "O(n log k)", "O(n)", "O(k log n)"],
+      "correct_index": 0,
+      "rationale": "Each of the n outputs inspects k heads, which is worse than the heap's O(n log k).",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.bt.subsets.01",
+      "domain": "dsa",
+      "subskill_id": "bt.subsets_perms",
+      "question": "Generating subsets by include-or-skip over n elements produces how many results?",
+      "options": ["2^n", "n!", "n^2", "n"],
+      "correct_index": 0,
+      "rationale": "Each element is independently included or not, so the count is 2^n, while permutations are n!.",
+      "irt": {
+        "a": 1.5,
+        "b": -0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.bt.comb2.01",
+      "domain": "dsa",
+      "subskill_id": "bt.combination_constraints",
+      "question": "Why does sorting the candidates first make combination-sum pruning exact?",
+      "options": [
+        "Once a candidate exceeds the remaining target, every later candidate does too",
+        "It removes duplicates",
+        "It makes the output sorted",
+        "It reduces the recursion depth"
+      ],
+      "correct_index": 0,
+      "rationale": "Sorted order lets the loop break instead of continuing, which is the pruning that turns the search practical.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.bt.grid2.01",
+      "domain": "dsa",
+      "subskill_id": "bt.grid_search",
+      "question": "A grid path search marks cells visited and unmarks them. What is the time cost of the unmark?",
+      "options": [
+        "O(1), one write per cell per branch",
+        "O(n) per cell",
+        "O(log n) per branch",
+        "Nothing, it is free"
+      ],
+      "correct_index": 0,
+      "rationale": "Restoring the cell is a single assignment, so backtracking adds constant work per node of the search tree.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.3,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.gr.grid2.01",
+      "domain": "dsa",
+      "subskill_id": "gr.traversal_grid",
+      "question": "Multi-source BFS seeds every source at distance 0. What does that compute?",
+      "options": [
+        "The distance from each cell to its nearest source",
+        "The number of sources",
+        "The longest path between sources",
+        "The number of components"
+      ],
+      "correct_index": 0,
+      "rationale": "Seeding all sources in one queue makes the first time a cell is reached its shortest distance to any source.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.gr.topo2.01",
+      "domain": "dsa",
+      "subskill_id": "gr.topo_sort",
+      "question": "Kahn's algorithm emits fewer than n nodes. What does that prove?",
+      "options": [
+        "The graph contains a cycle",
+        "The graph is disconnected",
+        "The graph is empty",
+        "The order is valid but partial"
+      ],
+      "correct_index": 0,
+      "rationale": "In an acyclic graph the queue always drains completely, so leftovers are exactly the nodes on a cycle.",
+      "irt": {
+        "a": 1.5,
+        "b": 0.1,
+        "c": 0.25
+      },
+      "median_response_time_ms": 45000,
+      "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
     }
   ]
 }
