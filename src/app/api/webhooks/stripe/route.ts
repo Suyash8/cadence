@@ -13,6 +13,8 @@ import {
   findEntitlementByCustomerId,
   markEntitlementCanceled,
   markEntitlementGracePeriod,
+  hasInvoiceForPayment,
+  markInvoiceRefunded,
   recordWebhookEventIfNew,
   sha256Hex,
   verifyStripeSignature,
@@ -122,7 +124,9 @@ export async function POST(req: Request): Promise<Response> {
 
   if (userId) {
     if (eventType === "checkout.session.completed" || eventType === "invoice.paid") {
-      await activatePaidEntitlement(ctx.db.orm, {
+      const alreadyCredited = await hasInvoiceForPayment(ctx.db.orm, "stripe", obj?.id ?? eventId);
+      if (!alreadyCredited) {
+        await activatePaidEntitlement(ctx.db.orm, {
         userId,
         tier,
         billingRail: "stripe_global",
@@ -134,9 +138,11 @@ export async function POST(req: Request): Promise<Response> {
         providerCustomerId: obj?.customer ?? null,
         providerSubscriptionId: obj?.subscription ?? null,
       });
+      }
     } else if (eventType === "invoice.payment_failed") {
       await markEntitlementGracePeriod(ctx.db.orm, userId);
-    } else if (eventType === "customer.subscription.deleted") {
+    } else if (eventType === "customer.subscription.deleted" || eventType === "charge.refunded" || eventType === "charge.dispute.created") {
+      if (obj?.id) await markInvoiceRefunded(ctx.db.orm, "stripe", obj.id);
       await markEntitlementCanceled(ctx.db.orm, userId);
     }
   }

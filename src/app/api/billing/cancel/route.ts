@@ -1,7 +1,6 @@
 // src/app/api/billing/cancel/route.ts — BUG-12: Stripe Billing Portal & Razorpay UPI Autopay Cancel
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { markEntitlementCanceled } from "@/infrastructure/billing/entitlement-service";
 import { userEntitlements } from "@/infrastructure/db/schema";
 import { authedJsonResponse, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
@@ -25,8 +24,7 @@ export async function POST(req: Request): Promise<Response> {
     });
   }
 
-  const origin =
-    req.headers.get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const origin = ctx.env.APP_URL.replace(/\/$/, "");
 
   // Stripe Global: redirect to Stripe Customer Billing Portal
   if (row.billingRail === "stripe_global") {
@@ -42,6 +40,7 @@ export async function POST(req: Request): Promise<Response> {
           "Content-Type": "application/x-www-form-urlencoded",
         },
         body: params.toString(),
+        signal: AbortSignal.timeout(10_000),
       });
       if (!portalRes.ok) {
         return NextResponse.json(
@@ -63,31 +62,37 @@ export async function POST(req: Request): Promise<Response> {
   if (row.billingRail === "razorpay_upi_autopay" && row.providerSubscriptionId) {
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
-    if (keyId && keySecret) {
-      const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
-      const cancelRes = await fetch(
-        `https://api.razorpay.com/v1/subscriptions/${encodeURIComponent(row.providerSubscriptionId)}/cancel`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Basic ${basicAuth}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ cancel_at_cycle_end: 1 }),
-        },
+    if (!keyId || !keySecret) {
+      return NextResponse.json(
+        { error: "Razorpay credentials are not configured on this server." },
+        { status: 503 },
       );
-      if (!cancelRes.ok) {
-        return NextResponse.json(
-          { error: "Unable to cancel Razorpay UPI Autopay subscription." },
-          { status: 502 },
-        );
-      }
     }
-    await markEntitlementCanceled(ctx.db.orm, auth.session.userId);
+    const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+    const cancelRes = await fetch(
+      `https://api.razorpay.com/v1/subscriptions/${encodeURIComponent(row.providerSubscriptionId)}/cancel`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${basicAuth}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ cancel_at_cycle_end: 1 }),
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (!cancelRes.ok) {
+      return NextResponse.json(
+        { error: "Unable to cancel Razorpay UPI Autopay subscription." },
+        { status: 502 },
+      );
+    }
+    // Keep status active through currentPeriodEnd when cancel_at_cycle_end: 1 succeeded
+    const periodEndIso = row.currentPeriodEnd ? new Date(row.currentPeriodEnd).toISOString().slice(0, 10) : "end of billing cycle";
     return authedJsonResponse(auth, {
       ok: true,
-      action: "canceled",
-      message: "UPI Autopay mandate canceled. Your history remains preserved on Starter.",
+      action: "cancel_scheduled",
+      message: `UPI Autopay cancellation scheduled. You retain full access until ${periodEndIso}.`,
     });
   }
 

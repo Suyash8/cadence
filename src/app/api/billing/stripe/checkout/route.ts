@@ -24,7 +24,7 @@ export async function POST(req: Request): Promise<Response> {
   const { tier, billingCycle } = parsed.data;
   const amountMinor = getPlanPriceMinor(tier, "USD", billingCycle as BillingCycle);
   const stripeKey = process.env.STRIPE_SECRET_KEY;
-  const origin = req.headers.get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const origin = ctx.env.APP_URL.replace(/\/$/, "");
 
   if (stripeKey) {
     const mode = billingCycle === "sprint_90d" ? "payment" : "subscription";
@@ -61,7 +61,8 @@ export async function POST(req: Request): Promise<Response> {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: params.toString(),
-    });
+    signal: AbortSignal.timeout(10_000),
+});
 
     if (!res.ok) {
       return NextResponse.json(
