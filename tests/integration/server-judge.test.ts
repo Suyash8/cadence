@@ -55,27 +55,27 @@ describe("P0-1: Server-side judging and tamper-proof attempts", () => {
       process.env.PISTON_URL = "http://piston.test:2000";
       vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
         const body = JSON.parse(String(init?.body ?? "{}")) as { stdin?: string };
-        const payload = JSON.parse(body.stdin ?? "{}") as { code?: string; cases?: unknown[] };
-        const total = payload.cases?.length ?? 8;
+        const payload = JSON.parse(body.stdin ?? "{}") as {
+          code?: string;
+          marker: string;
+          cases: Array<{ args: [number[], number]; expected?: unknown }>;
+        };
+        expect(payload.cases.every((c) => !("expected" in c))).toBe(true);
         const isCorrect = Boolean(payload.code?.includes("target - x in seen"));
-        const result = isCorrect
-          ? {
-              verdict: "PASS",
-              passedCases: total,
-              totalCases: total,
-              runtimeMs: 12,
-              failureSummary: null,
-            }
-          : {
-              verdict: "WA",
-              passedCases: 0,
-              totalCases: total,
-              runtimeMs: 9,
-              failureSummary: "Wrong Answer on public test case 'public_case_1'.",
-            };
+        // Stand in for the sandbox: it returns what the function produced, never a verdict.
+        const results = payload.cases.map(({ args: [nums, target] }) => {
+          const seen = new Map<number, number>();
+          for (let i = 0; isCorrect && i < nums.length; i += 1) {
+            const j = seen.get(target - nums[i]!);
+            if (j !== undefined) return { ok: true, value: [j, i] };
+            seen.set(nums[i]!, i);
+          }
+          return { ok: true, value: null };
+        });
+        const stdout = `\n${payload.marker} ${JSON.stringify({ results, runtimeMs: 12 })}\n`;
         return new Response(
           JSON.stringify({
-            run: { stdout: JSON.stringify(result), stderr: "", code: 0, signal: null },
+            run: { stdout, stderr: "", code: 0, signal: null },
           }),
           { status: 200, headers: { "content-type": "application/json" } },
         );

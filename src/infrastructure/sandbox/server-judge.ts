@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { gradeCases, type CaseOutput } from "./judge-grading";
 // src/infrastructure/sandbox/server-judge.ts
 // Env-driven server-side code & SQL judge.
 // Supports JUDGE_BACKEND = "piston" | "remote_http" | "wasm" | "disabled".
@@ -161,96 +163,41 @@ def _payload():
         raw = sys.stdin.read()
     return json.loads(raw)
 
-def _norm(val):
-    if isinstance(val, tuple):
-        return [_norm(x) for x in val]
-    if isinstance(val, list):
-        return [_norm(x) for x in val]
-    return val
-
-def _eq(actual, expected, comparator):
-    a = _norm(actual)
-    e = _norm(expected)
-    if comparator == "unordered_list" and isinstance(a, list) and isinstance(e, list):
-        try:
-            return sorted(a) == sorted(e)
-        except Exception:
-            return sorted(repr(x) for x in a) == sorted(repr(x) for x in e)
-    if comparator == "unordered_nested" and isinstance(a, list) and isinstance(e, list):
-        try:
-            return sorted(sorted(x) if isinstance(x, list) else x for x in a) == sorted(sorted(x) if isinstance(x, list) else x for x in e)
-        except Exception:
-            return sorted(repr(x) for x in a) == sorted(repr(x) for x in e)
-    if comparator == "float_1e5":
-        if isinstance(a, list) and isinstance(e, list) and len(a) == len(e):
-            return all(isinstance(x, (int, float)) and isinstance(y, (int, float)) and abs(float(x) - float(y)) <= 1e-5 for x, y in zip(a, e))
-        if isinstance(a, (int, float)) and isinstance(e, (int, float)):
-            return abs(float(a) - float(e)) <= 1e-5
-    return a == e
-
 def main():
     payload = _payload()
     user_code = payload["code"]
-    spec = payload["spec"]
+    entry = payload["spec"].get("entry_fn", "solve")
     cases = payload["cases"]
+    marker = payload["marker"]
     t_start = time.perf_counter()
+
+    def emit(body):
+        body["runtimeMs"] = round((time.perf_counter() - t_start) * 1000)
+        sys.stdout.write("\\n" + marker + " " + json.dumps(body) + "\\n")
+        sys.stdout.flush()
+
     ns = {"__name__": "__cadence__"}
     try:
-        exec(compile(user_code, "<solution.py>", "exec"), ns)
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(user_code, "<solution.py>", "exec"), ns)
     except Exception as exc:
-        print(json.dumps({
-            "verdict": "CE",
-            "passedCases": 0,
-            "totalCases": len(cases),
-            "runtimeMs": round((time.perf_counter() - t_start) * 1000),
-            "failureSummary": f"Compilation/syntax error: {type(exc).__name__}: {str(exc)[:240]}"
-        }))
+        emit({"compileError": f"Compilation/syntax error: {type(exc).__name__}: {str(exc)[:240]}"})
         return
 
-    entry = spec.get("entry_fn", "solve")
     fn = ns.get(entry)
     if not callable(fn):
-        print(json.dumps({
-            "verdict": "CE",
-            "passedCases": 0,
-            "totalCases": len(cases),
-            "runtimeMs": round((time.perf_counter() - t_start) * 1000),
-            "failureSummary": f"Required function '{entry}' was not found."
-        }))
+        emit({"compileError": f"Required function '{entry}' was not found."})
         return
 
-    comp = spec.get("comparator", "exact")
-    passed = 0
-    overall = "PASS"
-    first_failure = None
-
-    for idx, tc in enumerate(cases):
-        is_hidden = tc.get("visibility") == "hidden"
-        label = f"hidden test case {idx + 1}" if is_hidden else f"public test case '{tc.get('name', idx + 1)}'"
-        buf = io.StringIO()
+    results = []
+    for tc in cases:
         try:
-            args = tc.get("args", [])
-            with contextlib.redirect_stdout(buf):
-                actual = fn(*args)
-            ok = _eq(actual, tc.get("expected"), comp)
-            if ok:
-                passed += 1
-            else:
-                if overall == "PASS":
-                    overall = "WA"
-                    first_failure = f"Wrong Answer on {label}."
+            with contextlib.redirect_stdout(io.StringIO()):
+                actual = fn(*tc.get("args", []))
+            results.append({"ok": True, "value": json.loads(json.dumps(actual, allow_nan=False))})
         except Exception as exc:
-            if overall == "PASS":
-                overall = "RE"
-                first_failure = f"Runtime Error on {label}: {type(exc).__name__}: {str(exc)[:160]}"
-
-    print(json.dumps({
-        "verdict": overall,
-        "passedCases": passed,
-        "totalCases": len(cases),
-        "runtimeMs": round((time.perf_counter() - t_start) * 1000),
-        "failureSummary": first_failure
-    }))
+            results.append({"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:160]}"})
+    emit({"results": results})
 
 if __name__ == "__main__":
     main()
@@ -301,6 +248,61 @@ function parseHarnessOutput(
   }
 }
 
+function sandboxPayload(
+  code: string,
+  spec: ServerJudgeSpec,
+  cases: readonly ServerJudgeTestCase[],
+): { marker: string; json: string } {
+  const marker = `__CADENCE_JUDGE_${randomBytes(16).toString("hex")}__`;
+  return {
+    marker,
+    // Arguments only. Expected values stay on this side of the boundary.
+    json: JSON.stringify({
+      code,
+      spec,
+      marker,
+      cases: cases.map((tc) => ({ args: tc.args ?? [] })),
+    }),
+  };
+}
+
+function gradeHarnessOutput(
+  stdout: string,
+  marker: string,
+  spec: ServerJudgeSpec,
+  cases: readonly ServerJudgeTestCase[],
+  fallbackMs: number,
+): ServerJudgeResult {
+  const totalCases = cases.length;
+  const fail = (verdict: "RE" | "CE", failureSummary: string): ServerJudgeResult => ({
+    verdict,
+    passedCases: 0,
+    totalCases,
+    runtimeMs: fallbackMs,
+    failureSummary,
+    verified: true,
+  });
+  const at = stdout.lastIndexOf(`${marker} `);
+  if (at < 0) return fail("RE", "The solution exited before the tests finished.");
+  try {
+    const body = JSON.parse(stdout.slice(at + marker.length + 1).split("\n")[0] ?? "") as {
+      compileError?: string;
+      results?: CaseOutput[];
+      runtimeMs?: number;
+    };
+    if (body.compileError) return fail("CE", body.compileError);
+    if (!Array.isArray(body.results)) return fail("RE", "Judge harness produced malformed output.");
+    return {
+      ...gradeCases(body.results, cases, spec.comparator ?? "exact"),
+      totalCases,
+      runtimeMs: typeof body.runtimeMs === "number" ? body.runtimeMs : fallbackMs,
+      verified: true,
+    };
+  } catch {
+    return fail("RE", "Judge harness produced malformed output.");
+  }
+}
+
 const LANGUAGE_LABELS: Record<CodeLanguage, string> = {
   python: "Python",
   cpp: "C++",
@@ -337,20 +339,11 @@ async function executeWasmJudge(
   }
 
   const t0 = Date.now();
-  const payloadJson = JSON.stringify({
-    code: params.code,
-    spec: params.spec,
-    cases: validCases.map((tc) => ({
-      name: tc.name,
-      args: tc.args ?? [],
-      expected: tc.expected,
-      visibility: tc.visibility ?? "public",
-    })),
-  });
+  const payload = sandboxPayload(params.code, params.spec, validCases);
 
   const run = await runPythonInWasm({
     harness: PYTHON_HARNESS,
-    payload: payloadJson,
+    payload: payload.json,
     timeoutMs,
   });
 
@@ -378,7 +371,7 @@ async function executeWasmJudge(
     };
   }
 
-  return parseHarnessOutput(run.stdout, totalCases, Date.now() - t0);
+  return gradeHarnessOutput(run.stdout, payload.marker, params.spec, validCases, Date.now() - t0);
 }
 
 const PYTHON_SCRIPT_HARNESS = `
@@ -530,16 +523,7 @@ export async function executeDsaServerJudge(params: {
   // Piston v2 backend
   const t0 = Date.now();
   if (params.language === "python") {
-    const payloadJson = JSON.stringify({
-      code: params.code,
-      spec: params.spec,
-      cases: validCases.map((tc) => ({
-        name: tc.name,
-        args: tc.args ?? [],
-        expected: tc.expected,
-        visibility: tc.visibility ?? "public",
-      })),
-    });
+    const payload = sandboxPayload(params.code, params.spec, validCases);
     const version = process.env.PISTON_PYTHON_VERSION ?? "3.10.0";
     try {
       const res = await fetch(`${url}/api/v2/execute`, {
@@ -549,7 +533,7 @@ export async function executeDsaServerJudge(params: {
           language: "python",
           version,
           files: [{ name: "harness.py", content: PYTHON_HARNESS }],
-          stdin: payloadJson,
+          stdin: payload.json,
           run_timeout: timeoutMs,
           compile_timeout: 5000,
           run_memory_limit: 268_435_456,
@@ -579,7 +563,13 @@ export async function executeDsaServerJudge(params: {
           verified: true,
         };
       }
-      return parseHarnessOutput(out.run?.stdout ?? "", totalCases, Date.now() - t0);
+      return gradeHarnessOutput(
+        out.run?.stdout ?? "",
+        payload.marker,
+        params.spec,
+        validCases,
+        Date.now() - t0,
+      );
     } catch {
       return {
         verdict: "UNCONFIGURED",
@@ -592,102 +582,17 @@ export async function executeDsaServerJudge(params: {
     }
   }
 
-  const runtimeMap: Record<
-    "cpp" | "java" | "go",
-    { language: string; version: string; filename: string }
-  > = {
-    cpp: {
-      language: "c++",
-      version: process.env.PISTON_CPP_VERSION ?? "10.2.0",
-      filename: "main.cpp",
-    },
-    java: {
-      language: "java",
-      version: process.env.PISTON_JAVA_VERSION ?? "15.0.2",
-      filename: "Main.java",
-    },
-    go: { language: "go", version: process.env.PISTON_GO_VERSION ?? "1.16.2", filename: "main.go" },
+  // There is no test harness for compiled languages. Running the bare file proves only that it
+  // exits cleanly, which must never be recorded as a verified pass.
+  return {
+    verdict: "UNCONFIGURED",
+    passedCases: 0,
+    totalCases,
+    runtimeMs: 0,
+    failureSummary: `${LANGUAGE_LABELS[params.language]} submissions cannot be graded yet. Python and SQL are graded.`,
+    verified: false,
+    unsupportedLanguage: true,
   };
-  const rt = runtimeMap[params.language];
-  try {
-    const res = await fetch(`${url}/api/v2/execute`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        language: rt.language,
-        version: rt.version,
-        files: [{ name: rt.filename, content: params.code }],
-        stdin: "",
-        run_timeout: 2000,
-        compile_timeout: 5000,
-        run_memory_limit: 268_435_456,
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) {
-      return {
-        verdict: "UNCONFIGURED",
-        passedCases: 0,
-        totalCases,
-        runtimeMs: Date.now() - t0,
-        failureSummary: "Server-side code execution is not configured on this instance.",
-        verified: false,
-      };
-    }
-    const out = (await res.json()) as {
-      compile?: { code?: number; stderr?: string };
-      run?: { code?: number; stderr?: string; signal?: string | null };
-    };
-    const compileCode = out.compile?.code ?? 0;
-    const runCode = out.run?.code ?? 0;
-    if (compileCode !== 0) {
-      return {
-        verdict: "CE",
-        passedCases: 0,
-        totalCases,
-        runtimeMs: Date.now() - t0,
-        failureSummary: (out.compile?.stderr ?? "Compilation failed.").slice(0, 240),
-        verified: true,
-      };
-    }
-    if (out.run?.signal === "SIGKILL" || out.run?.signal === "SIGXCPU") {
-      return {
-        verdict: "TLE",
-        passedCases: 0,
-        totalCases,
-        runtimeMs: Date.now() - t0,
-        failureSummary: "Time Limit Exceeded.",
-        verified: true,
-      };
-    }
-    if (runCode !== 0) {
-      return {
-        verdict: "RE",
-        passedCases: 0,
-        totalCases,
-        runtimeMs: Date.now() - t0,
-        failureSummary: (out.run?.stderr ?? "Runtime error.").slice(0, 240),
-        verified: true,
-      };
-    }
-    return {
-      verdict: "PASS",
-      passedCases: totalCases,
-      totalCases,
-      runtimeMs: Date.now() - t0,
-      failureSummary: null,
-      verified: true,
-    };
-  } catch {
-    return {
-      verdict: "UNCONFIGURED",
-      passedCases: 0,
-      totalCases,
-      runtimeMs: Date.now() - t0,
-      failureSummary: "Server-side code execution is not configured on this instance.",
-      verified: false,
-    };
-  }
 }
 
 export async function executeSqlServerJudge(params: {

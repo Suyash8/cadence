@@ -120,8 +120,8 @@ function captureStdio(py) {
     const room = MAX_CAPTURE_CHARS - buffers[key].length;
     if (room > 0) buffers[key] += String(chunk).slice(0, room);
   };
-  py.setStdout({ batched: (s) => append("stdout", s) });
-  py.setStderr({ batched: (s) => append("stderr", s) });
+  py.setStdout({ batched: (s) => append("stdout", `${s}\n`) });
+  py.setStderr({ batched: (s) => append("stderr", `${s}\n`) });
   return {
     read: () => ({ stdout: buffers.stdout, stderr: buffers.stderr }),
     reset: () => {
@@ -145,6 +145,12 @@ async function handleRun(py, msg) {
     ok = false;
     error = String((err && err.message) || err).slice(0, 400);
   } finally {
+    // Drain partial lines now, so they belong to this run and never surface in the next one.
+    try {
+      py.runPython("import sys; sys.stdout.flush(); sys.stderr.flush()");
+    } catch {
+      // A broken interpreter has nothing left to flush.
+    }
     try {
       py.globals.delete("_cadence_harness_src");
     } catch {
