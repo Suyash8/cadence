@@ -32,6 +32,13 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   /** Stretch to the width of the container. */
   full?: boolean;
   loading?: boolean;
+  /**
+   * Render the single child element with the button's classes instead of a
+   * <button>. This is how a link becomes a button: the anchor keeps its own
+   * semantics, href and prefetch, and still gets the pill, the lift, the
+   * press and the focus ring. Never hand-roll a button-shaped link.
+   */
+  asChild?: boolean;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -41,6 +48,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       size = "md",
       full = false,
       loading = false,
+      asChild = false,
       disabled,
       className,
       children,
@@ -48,25 +56,41 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ...props
     },
     ref,
-  ) => (
+  ) => {
+    const classes = cn(
+      "cd-btn",
+      SIZE_CLASS[size],
+      VARIANT_CLASS[variant],
+      full && "cd-btn--full",
+      className,
+    );
+    const cta = variant === "primary" ? "primary" : undefined;
+
+    if (asChild) {
+      const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>;
+      const merged: Record<string, unknown> = {
+        ...props,
+        className: cn(classes, child.props.className as string | undefined),
+      };
+      const inherited = child.props["data-cta"] as string | undefined;
+      if (inherited ?? cta) merged["data-cta"] = inherited ?? cta;
+      return React.cloneElement(child, merged);
+    }
+
+    return (
     <button
       ref={ref}
       type={type ?? "button"}
-      data-cta={variant === "primary" ? "primary" : undefined}
+      data-cta={cta}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
-      className={cn(
-        "cd-btn",
-        SIZE_CLASS[size],
-        VARIANT_CLASS[variant],
-        full && "cd-btn--full",
-        className,
-      )}
+      className={classes}
       {...props}
     >
       {loading && <span className="cd-btn__spinner" aria-hidden="true" />}
       {children}
     </button>
-  ),
+    );
+  },
 );
 Button.displayName = "Button";

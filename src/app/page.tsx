@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { Button } from "@/components/ui/Button";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { CadenceMark } from "./_components/CadenceMark";
 import {
@@ -81,13 +82,12 @@ export default async function HomePage() {
             </details>
             <ThemeToggle />
             {hasSession ? (
-              <Link
-                href="/today"
-                className="cadence-btn-primary inline-flex h-7 items-center gap-1.5 px-2.5 text-caption no-underline"
-              >
-                Open workspace
-                <ArrowRight size={12} />
-              </Link>
+              <Button asChild variant="primary" size="sm">
+                <Link href="/today">
+                  Open workspace
+                  <ArrowRight size={14} />
+                </Link>
+              </Button>
             ) : (
               <>
                 <Link
@@ -96,13 +96,12 @@ export default async function HomePage() {
                 >
                   {WORKSPACE_COPY["nav.signin"]}
                 </Link>
-                <Link
-                  href="/signup"
-                  className="cadence-btn-primary inline-flex h-7 items-center gap-1.5 px-2.5 text-caption no-underline"
-                >
-                  {WORKSPACE_COPY["nav.cta"]}
-                  <ArrowRight size={12} />
-                </Link>
+                <Button asChild variant="primary" size="sm">
+                  <Link href="/signup">
+                    {WORKSPACE_COPY["nav.cta"]}
+                    <ArrowRight size={14} />
+                  </Link>
+                </Button>
               </>
             )}
           </div>
@@ -124,21 +123,16 @@ export default async function HomePage() {
               {WORKSPACE_COPY["hero.sub"]}
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-2">
-              <Link
-                href={hasSession ? "/today" : "/signup"}
-                data-cta="primary"
-                className="cadence-btn-primary inline-flex h-9 items-center justify-center gap-2 px-4 text-caption no-underline"
-              >
-                {hasSession ? "Open workspace" : WORKSPACE_COPY["hero.cta.primary"]}
-                <ArrowRight size={14} />
-              </Link>
+              <Button asChild variant="primary" size="lg">
+                <Link href={hasSession ? "/today" : "/signup"}>
+                  {hasSession ? "Open workspace" : WORKSPACE_COPY["hero.cta.primary"]}
+                  <ArrowRight size={18} />
+                </Link>
+              </Button>
               {!hasSession && (
-                <a
-                  href="#engine"
-                  className="cadence-btn-secondary inline-flex h-9 items-center justify-center px-3.5 text-caption no-underline"
-                >
-                  {WORKSPACE_COPY["hero.cta.secondary"]}
-                </a>
+                <Button asChild variant="secondary" size="lg">
+                  <a href="#engine">{WORKSPACE_COPY["hero.cta.secondary"]}</a>
+                </Button>
               )}
             </div>
             <p className="m-0 mt-6 border-t border-line pt-3 font-mono-tabular text-micro uppercase  text-ink-muted">
