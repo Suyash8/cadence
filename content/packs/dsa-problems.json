@@ -13494,6 +13494,137 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.staff.max-flow",
+      "platform": "cadence",
+      "slug": "max-flow",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.network_flow_dinic",
+      "title": "Maximum Flow With Capacities",
+      "subskills": ["staff.network_flow_dinic"],
+      "archetype": "max_flow",
+      "difficulty_elo": 1900,
+      "par_minutes": 35,
+      "tags": ["max_flow", "residual_graph", "dinic"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A directed graph has `n` nodes and edges `[u, v, capacity]`. Given a source `s` and a sink `t`, return the maximum flow that can be sent from `s` to `t`. Capacities are integers and edges are directed; parallel edges may appear.\n\n### Examples\n- **Input:** `n = 4, edges = [[0,1,3],[0,2,2],[1,3,2],[2,3,3]], s = 0, t = 3` -> **Output:** `4`\n- **Input:** `n = 2, edges = [[0,1,5]], s = 0, t = 1` -> **Output:** `5`\n- **Input:** `n = 2, edges = [], s = 0, t = 1` -> **Output:** `0`\n\n### Constraints\n- `1 <= n <= 100`, `0 <= edges.length <= 500`\n- `0 <= capacity <= 10^4`\n- The residual graph needs reverse edges with zero initial capacity, or earlier flow cannot be rerouted.\n\n### Edge cases to handle\n- No path from source to sink gives flow 0.\n- A source equal to the sink has no meaningful flow; return 0.\n- Parallel edges between the same pair add their capacities.\n- Zero-capacity edges exist and must not carry flow.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef max_flow(n: int, edges: List[List[int]], s: int, t: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int maxFlow(int n, std::vector<std::vector<int>> edges, int s, int t) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int maxFlow(int n, int[][] edges, int s, int t) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc maxFlow(n int, edges [][]int, s int, t int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "max_flow",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            4,
+            [
+              [0, 1, 3],
+              [0, 2, 2],
+              [1, 3, 2],
+              [2, 3, 3]
+            ],
+            0,
+            3
+          ],
+          "input": "n=4, edges=[[0,1,3],[0,2,2],[1,3,2],[2,3,3]], s=0, t=3",
+          "expected": 4,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [2, [[0, 1, 5]], 0, 1],
+          "input": "n=2, edges=[[0,1,5]], s=0, t=1",
+          "expected": 5,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [2, [], 0, 1],
+          "input": "n=2, edges=[], s=0, t=1",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            3,
+            [
+              [0, 1, 1],
+              [1, 2, 1]
+            ],
+            0,
+            2
+          ],
+          "input": "n=3, edges=[[0,1,1],[1,2,1]], s=0, t=2",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            3,
+            [
+              [0, 1, 2],
+              [0, 1, 3],
+              [1, 2, 4]
+            ],
+            0,
+            2
+          ],
+          "input": "n=3, edges=[[0,1,2],[0,1,3],[1,2,4]], s=0, t=2",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [2, [[0, 1, 0]], 0, 1],
+          "input": "n=2, edges=[[0,1,0]], s=0, t=1",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            3,
+            [
+              [0, 1, 5],
+              [1, 2, 5],
+              [2, 0, 5]
+            ],
+            0,
+            2
+          ],
+          "input": "n=3, edges=[[0,1,5],[1,2,5],[2,0,5]], s=0, t=2",
+          "expected": 5,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            4,
+            [
+              [0, 1, 1],
+              [1, 3, 1],
+              [0, 2, 1],
+              [2, 3, 1],
+              [1, 2, 1]
+            ],
+            0,
+            3
+          ],
+          "input": "n=4, edges=[[0,1,1],[1,3,1],[0,2,1],[2,3,1],[1,2,1]], s=0, t=3",
+          "expected": 2,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
