@@ -12370,6 +12370,275 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.tr.diameter",
+      "platform": "cadence",
+      "slug": "diameter",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=tr.path_recursion",
+      "title": "Diameter of a Binary Tree",
+      "subskills": ["tr.path_recursion"],
+      "archetype": "path_through_node",
+      "difficulty_elo": 1500,
+      "par_minutes": 25,
+      "tags": ["tree", "recursion", "diameter"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the level-order serialization of a binary tree, return its diameter: the number of edges on the longest path between any two nodes. The path does not have to pass through the root.\n\n### Examples\n- **Input:** `[1,2,3,4,5]` -> **Output:** `3`  (4-2-1-3 or 5-2-1-3)\n- **Input:** `[1,2]` -> **Output:** `1`\n- **Input:** `[]` -> **Output:** `0`\n\n### Constraints\n- `0 <= nodes <= 10^4`\n- The answer counts edges, not nodes.\n- A path may bend at a node that is not the root, so the best must be tracked outside the returned height.\n\n### Edge cases to handle\n- An empty tree has diameter 0.\n- A single node has diameter 0, not 1.\n- The longest path may live entirely inside one subtree.\n- A skewed tree has diameter equal to its depth minus one.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef diameter(level_order: List[Optional[int]]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int diameter(std::vector<std::optional<int>> levelOrder) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int diameter(Integer[] levelOrder) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc diameter(levelOrder []*int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "diameter",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 4, 5]],
+          "input": "[1,2,3,4,5]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 2]],
+          "input": "[1,2]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, 3, 4]],
+          "input": "[1,2,3,4]",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, null, 2, null, 3]],
+          "input": "[1,null,2,null,3]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[1, 2, 3, 4, 5, 6, 7]],
+          "input": "[1,2,3,4,5,6,7]",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[0, -1, -2]],
+          "input": "[0,-1,-2]",
+          "expected": 2,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.ll.merge-two-sorted",
+      "platform": "cadence",
+      "slug": "merge-two-sorted",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ll.cycle_merge",
+      "title": "Merge Two Sorted Lists",
+      "subskills": ["ll.cycle_merge"],
+      "archetype": "merge_sorted",
+      "difficulty_elo": 1200,
+      "par_minutes": 18,
+      "tags": ["linked_list", "merge", "two_pointers"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given two lists of values sorted ascending, merge them into one sorted list and return its values. Nodes must be relinked rather than values copied, and duplicates are kept.\n\n### Examples\n- **Input:** `a = [1,2,4], b = [1,3,4]` -> **Output:** `[1,1,2,3,4,4]`\n- **Input:** `a = [], b = [0]` -> **Output:** `[0]`\n- **Input:** `a = [], b = []` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nodes in each list <= 50`\n- `-100 <= value <= 100`\n- Both inputs are already sorted ascending.\n\n### Edge cases to handle\n- One empty list returns the other unchanged.\n- Both empty returns an empty list.\n- Equal values from both lists must all appear, so the comparison takes from one side at a time.\n- The result must end with a null next pointer, or traversal loops.",
+      "starter_code": {
+        "python": "from typing import List\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef merge_two(a: List[int], b: List[int]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> mergeTwo(std::vector<int> a, std::vector<int> b) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] mergeTwo(int[] a, int[] b) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc mergeTwo(a []int, b []int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "merge_two",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [1, 2, 4],
+            [1, 3, 4]
+          ],
+          "input": "a=[1,2,4], b=[1,3,4]",
+          "expected": [1, 1, 2, 3, 4, 4],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[], [0]],
+          "input": "a=[], b=[0]",
+          "expected": [0],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[], []],
+          "input": "a=[], b=[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1], [2]],
+          "input": "a=[1], b=[2]",
+          "expected": [1, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[2], [1]],
+          "input": "a=[2], b=[1]",
+          "expected": [1, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            [-3, -1],
+            [-2, 0]
+          ],
+          "input": "a=[-3,-1], b=[-2,0]",
+          "expected": [-3, -2, -1, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[5], [5, 5]],
+          "input": "a=[5], b=[5,5]",
+          "expected": [5, 5, 5],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, 2, 3], []],
+          "input": "a=[1,2,3], b=[]",
+          "expected": [1, 2, 3],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.hp.merge-k-lists",
+      "platform": "cadence",
+      "slug": "merge-k-lists",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=hp.k_way_merge",
+      "title": "Merge k Sorted Lists",
+      "subskills": ["hp.k_way_merge"],
+      "archetype": "heap_k_way_merge",
+      "difficulty_elo": 1600,
+      "par_minutes": 28,
+      "tags": ["heap", "merge", "k_way"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given `k` lists of integers, each sorted ascending, merge them into one sorted list and return its values. An empty list of lists returns an empty result.\n\n### Examples\n- **Input:** `[[1,4,5],[1,3,4],[2,6]]` -> **Output:** `[1,1,2,3,4,4,5,6]`\n- **Input:** `[]` -> **Output:** `[]`\n- **Input:** `[[]]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= k <= 10^4`, and the total number of values is at most 10^4\n- Values fit in a 32-bit integer.\n- Scanning every list head per output value is O(nk); a heap of one head per list is O(n log k).\n\n### Edge cases to handle\n- Empty inner lists must be skipped, not pushed as empty heads.\n- A single list returns itself.\n- Duplicate values across lists must all appear.\n- All lists empty returns an empty result.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef merge_k(lists: List[List[int]]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> mergeK(std::vector<std::vector<int>> lists) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] mergeK(int[][] lists) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc mergeK(lists [][]int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "merge_k",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [1, 4, 5],
+              [1, 3, 4],
+              [2, 6]
+            ]
+          ],
+          "input": "[[1,4,5],[1,3,4],[2,6]]",
+          "expected": [1, 1, 2, 3, 4, 4, 5, 6],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[[]]],
+          "input": "[[]]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[[1]]],
+          "input": "[[1]]",
+          "expected": [1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[[], []]],
+          "input": "[[],[]]",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[[2], []]],
+          "input": "[[2],[]]",
+          "expected": [2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[[1, 1], [1]]],
+          "input": "[[1,1],[1]]",
+          "expected": [1, 1, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [-5, 0],
+              [0, 5]
+            ]
+          ],
+          "input": "[[-5,0],[0,5]]",
+          "expected": [-5, 0, 0, 5],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
