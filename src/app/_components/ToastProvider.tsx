@@ -18,7 +18,10 @@ interface ToastRecord extends ToastInput {
 }
 
 interface ToastContextValue {
-  pushToast: (toast: ToastInput) => void;
+  /** Returns the toast id, so a caller can replace it when the work it announced settles. */
+  pushToast: (toast: ToastInput) => string;
+  /** Rewrite a toast in place: the press-time message becomes the outcome, one toast, no stack. */
+  updateToast: (id: string, patch: Partial<ToastInput>) => void;
   dismissToast: (id: string) => void;
 }
 
@@ -28,7 +31,8 @@ export function useToast(): ToastContextValue {
   const ctx = useContext(ToastContext);
   if (!ctx) {
     return {
-      pushToast: () => {},
+      pushToast: () => "",
+      updateToast: () => {},
       dismissToast: () => {},
     };
   }
@@ -65,32 +69,41 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const scheduleDismiss = useCallback(
-    (id: string, durationMs: number) => {
-      const existing = timersRef.current.get(id);
-      if (existing) clearTimeout(existing);
-      const timer = setTimeout(() => {
-        timersRef.current.delete(id);
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, durationMs);
-      timersRef.current.set(id, timer);
-    },
-    [],
-  );
+  const scheduleDismiss = useCallback((id: string, durationMs: number) => {
+    const existing = timersRef.current.get(id);
+    if (existing) clearTimeout(existing);
+    const timer = setTimeout(() => {
+      timersRef.current.delete(id);
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, durationMs);
+    timersRef.current.set(id, timer);
+  }, []);
 
   const pushToast = useCallback(
-    (input: ToastInput) => {
+    (input: ToastInput): string => {
       const id = `toast-${++seqRef.current}`;
       const tone: ToastTone = input.tone ?? "neutral";
       const durationMs = input.durationMs ?? (tone === "error" ? 4200 : 2800);
       setToasts((prev) => [...prev.slice(-2), { ...input, id, tone }]);
       scheduleDismiss(id, durationMs);
+      return id;
+    },
+    [scheduleDismiss],
+  );
+
+  const updateToast = useCallback(
+    (id: string, patch: Partial<ToastInput>) => {
+      setToasts((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, ...patch, tone: patch.tone ?? t.tone } : t)),
+      );
+      const tone = patch.tone;
+      if (tone) scheduleDismiss(id, tone === "error" ? 4200 : 2800);
     },
     [scheduleDismiss],
   );
 
   return (
-    <ToastContext.Provider value={{ pushToast, dismissToast }}>
+    <ToastContext.Provider value={{ pushToast, updateToast, dismissToast }}>
       {children}
       <div
         aria-label="Notifications"

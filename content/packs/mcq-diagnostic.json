@@ -29,10 +29,10 @@
       "subskill_id": "ah.prefix_sums",
       "question": "When counting subarrays summing to K in an array containing negative integers, why does a sliding window fail while prefix-sum hashing succeeds?",
       "options": [
-        "Prefix sums require the input array to be sorted first",
-        "Expanding or shrinking the window does not change the sum monotonically when negatives exist",
-        "Hash maps cannot store negative keys",
-        "Sliding window only works on strings"
+        "Prefix sums need the array sorted first",
+        "Negatives break the window's monotonicity",
+        "Hash maps cannot key negative values",
+        "A window cannot skip elements it has passed"
       ],
       "correct_index": 1,
       "rationale": "With negative values, extending the right pointer can decrease the sum and shrinking the left pointer can increase it, breaking monotonicity.",
@@ -117,10 +117,10 @@
       "subskill_id": "tp.fast_slow_partition",
       "question": "In the Dutch National Flag 3-way partition (0, 1, 2) with pointers low, mid, high, why do we NOT increment mid after swapping nums[mid] with nums[high]?",
       "options": [
-        "high points to a guaranteed 1",
-        "The element swapped in from high has not been inspected yet",
-        "low must always equal mid",
-        "Incrementing mid would skip index 0"
+        "high is guaranteed to hold a 1",
+        "The swapped-in element is uninspected",
+        "low must stay equal to mid",
+        "the swap would leave index 0 unexamined"
       ],
       "correct_index": 1,
       "rationale": "Everything before mid is already inspected (0s and 1s), whereas the element arriving from high is unexamined and must be checked on the next iteration.",
@@ -227,12 +227,12 @@
       "subskill_id": "bs.classic_boundaries",
       "question": "Why should mid be computed as lo + (hi - lo) // 2 instead of (lo + hi) // 2 in fixed-width integer languages?",
       "options": [
-        "To make the loop terminate one step earlier",
-        "To handle floating-point indices",
-        "To prevent signed 32-bit integer overflow when lo + hi exceeds INT_MAX",
-        "To avoid division by 2"
+        "It makes the loop terminate one step sooner",
+        "It avoids 32-bit overflow of lo + hi",
+        "It supports floating-point indices",
+        "It avoids a division by two"
       ],
-      "correct_index": 2,
+      "correct_index": 1,
       "rationale": "If lo and hi are both > INT_MAX / 2, lo + hi overflows before dividing by 2.",
       "irt": {
         "a": 3,
@@ -249,10 +249,10 @@
       "subskill_id": "bs.rotated_modified",
       "question": "In a rotated sorted array with distinct elements, how do you decide which half to discard at mid?",
       "options": [
-        "Always compare target with nums[0] only",
-        "Always discard the left half if nums[mid] > target",
+        "Compare target with nums[0] only",
+        "Discard left whenever nums[mid] > target",
         "Check whether mid is even or odd",
-        "Check whether nums[lo] <= nums[mid] to identify the sorted half, then check if target lies inside it"
+        "Find the sorted half, then test the target"
       ],
       "correct_index": 3,
       "rationale": "At least one side of mid is guaranteed strictly sorted; testing if target falls inside that sorted range safely eliminates half the search space.",
@@ -548,7 +548,7 @@
       "question": "What does the bitwise expression n & (n - 1) compute for a positive integer n?",
       "options": [
         "Sets the lowest zero bit of n",
-        "Clears the lowest set bit (rightmost 1-bit) of n",
+        "Clears the lowest set bit",
         "Doubles n",
         "Reverses all bits of n"
       ],
@@ -784,10 +784,10 @@
       "subskill_id": "sql.dml_constraints",
       "question": "In PostgreSQL `INSERT ... ON CONFLICT (id) DO UPDATE`, what does the special `EXCLUDED` row represent?",
       "options": [
-        "The proposed row values from the INSERT statement that conflicted with an existing row",
-        "The deleted row removed prior to insert",
-        "The previous committed row already in the table",
-        "A NULL placeholder row"
+        "The proposed row from the INSERT",
+        "The row already stored that conflicted",
+        "A NULL placeholder row",
+        "The row deleted just before the insert"
       ],
       "correct_index": 0,
       "rationale": "`EXCLUDED` holds the incoming row candidate from INSERT, while the table name refers to the existing row.",
@@ -828,12 +828,12 @@
       "subskill_id": "sql.indexing_plans",
       "question": "What enables PostgreSQL to execute an `Index Only Scan` instead of an `Index Scan`?",
       "options": [
-        "All queried columns are in the index (or INCLUDE) and the visibility map shows pages are all-visible",
-        "The table has fewer than 100 rows, so a sequential scan is cheaper",
-        "enable_seqscan is set to off, so the planner must use an index",
-        "The table has no primary key, so no heap fetch is required"
+        "All columns are in the index and pages are all-visible",
+        "enable_seqscan is off so the planner must use an index",
+        "The table has no primary key so no heap fetch is needed",
+        "Every column is indexed separately, so no heap row is read"
       ],
-      "correct_index": 2,
+      "correct_index": 0,
       "rationale": "Index-only scans avoid heap fetches when every needed column is in the index and the visibility map confirms MVCC visibility.",
       "irt": {
         "a": 3,
@@ -850,10 +850,10 @@
       "subskill_id": "sql.dml_constraints",
       "question": "What happens when a table has `CREATE UNIQUE INDEX idx ON users(email) WHERE deleted_at IS NULL` and you insert two rows with the same email where one has `deleted_at = 100` and the other has `deleted_at IS NULL`?",
       "options": [
-        "The second insert fails with a unique violation, because email must be unique",
-        "PostgreSQL deletes the soft-deleted row automatically to make room",
-        "NULL is treated as a duplicate of 100, so the insert is rejected",
-        "Both rows succeed because the partial unique index only enforces uniqueness among rows where deleted_at IS NULL"
+        "The second insert fails with a unique violation",
+        "PostgreSQL deletes the soft-deleted row first",
+        "NULL counts as a duplicate of 100, so it is rejected",
+        "Both succeed: the partial index only covers live rows"
       ],
       "correct_index": 3,
       "rationale": "A partial unique index excludes rows not matching its WHERE predicate, allowing soft-deleted history alongside one active record.",
@@ -872,12 +872,12 @@
       "subskill_id": "os.processes_threads",
       "question": "What is shared among threads of the same process that is NOT shared across separate processes by default?",
       "options": [
-        "Virtual address space (heap, globals, file descriptors)",
-        "CPU register set and stack pointer",
-        "Per-thread call stack",
-        "Thread-local instruction pointer"
+        "The register set and stack pointer",
+        "The call stack and local variables",
+        "The instruction pointer and flags",
+        "The address space and open files"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Threads share the process virtual address space and open file descriptors while each thread maintains its own stack and CPU registers.",
       "irt": {
         "a": 3,
@@ -938,12 +938,12 @@
       "subskill_id": "os.scheduling",
       "question": "How does Priority Inheritance mitigate priority inversion when a low-priority thread holds a mutex needed by a high-priority thread?",
       "options": [
-        "Terminates the low-priority thread immediately, freeing the mutex",
-        "Disables hardware interrupts across all cores, so no switch occurs",
-        "Converts the mutex to a spinlock, so the holder never blocks",
-        "Temporarily elevates the low-priority holder to the waiting high-priority thread's priority until it releases the lock"
+        "It temporarily raises the holder's priority",
+        "It terminates the low-priority thread at once",
+        "It converts the mutex into a spinlock",
+        "It disables interrupts on every core"
       ],
-      "correct_index": 3,
+      "correct_index": 0,
       "rationale": "Raising the lock holder's priority prevents medium-priority threads from preempting it and starving the high-priority waiter.",
       "irt": {
         "a": 3,
@@ -960,10 +960,10 @@
       "subskill_id": "os.io_filesystems",
       "question": "Why does `epoll` scale better than `select` or `poll` for 100,000 mostly idle file descriptors?",
       "options": [
-        "epoll returns only ready file descriptors in O(ready) without copying and scanning the entire FD set on every wait call",
-        "epoll runs inside the browser, so it avoids kernel crossings entirely",
-        "select only works on UDP sockets, so TCP needs a different call",
-        "epoll eliminates TCP handshakes, so fewer packets cross the network"
+        "It reports only ready descriptors, without rescanning the set",
+        "It keeps the descriptor set in user space, so no copy is needed per call",
+        "It runs inside the browser, so it avoids kernel crossings entirely",
+        "It eliminates TCP handshakes, so fewer packets cross the network"
       ],
       "correct_index": 0,
       "rationale": "select/poll require O(N) FD array copies and scans per call, while epoll registers interest once in the kernel and collects only ready events.",
@@ -982,12 +982,12 @@
       "subskill_id": "dbms.transactions_acid",
       "question": "How does a Write-Ahead Log (WAL) guarantee Durability without flushing random dirty heap pages synchronously on every commit?",
       "options": [
-        "Flushes the entire database to S3 on each write",
-        "Appends sequential redo log records and fsyncs the WAL buffer before acknowledging commit",
-        "Holds dirty pages only in L1 CPU cache",
-        "Disables crash recovery"
+        "It fsyncs sequential redo records before acknowledging",
+        "It flushes the entire database to object storage on each write",
+        "It keeps dirty pages in L1 cache until the next checkpoint",
+        "It disables crash recovery and rebuilds from replicas"
       ],
-      "correct_index": 1,
+      "correct_index": 0,
       "rationale": "Sequential WAL appends + fsync persist committed changes fast; dirty data pages can be flushed lazily because crash recovery replays the WAL.",
       "irt": {
         "a": 3,
@@ -1202,12 +1202,12 @@
       "subskill_id": "conc.atomics_memory_model",
       "question": "What is the ABA problem in lock-free compare-and-swap (CAS) algorithms?",
       "options": [
-        "Two threads swap the same value atomically, so neither sees the other's write",
-        "CAS fails because of a null pointer, so the retry loop never exits",
-        "An atomic variable overflows from positive to negative, so the comparison inverts",
-        "A location changes from A to B and back to A while a thread is preempted, tricking CAS into succeeding despite altered inner structure"
+        "A value changes A to B to A, so CAS wrongly succeeds",
+        "Two threads swap the same value, so neither sees the other's write",
+        "CAS fails on a null pointer, so the retry loop never exits",
+        "An atomic variable overflows, so the comparison inverts"
       ],
-      "correct_index": 3,
+      "correct_index": 0,
       "rationale": "Value-only CAS checks equality with A and misses intermediate mutations; tagged pointers / version counters or hazard pointers mitigate it.",
       "irt": {
         "a": 3,
@@ -1224,10 +1224,10 @@
       "subskill_id": "conc.producer_consumer",
       "question": "In a bounded blocking queue that shares a single condition variable between producers and consumers, what happens if a producer calls `notify_one()` instead of `notify_all()`?",
       "options": [
-        "A producer might wake another sleeping producer instead of a consumer, risking deadlock when the buffer is full",
-        "notify_one corrupts memory, because it releases the lock twice",
-        "Consumers receive duplicate items, since two waiters wake together",
-        "The queue becomes unbounded, because no waiter ever blocks again"
+        "A producer may wake a producer, risking deadlock",
+        "notify_one releases the lock twice, corrupting memory",
+        "Two waiters wake together, so items are duplicated",
+        "No waiter ever blocks again, so the queue grows unbounded"
       ],
       "correct_index": 0,
       "rationale": "Sharing one condition variable across both producers and consumers can cause missed signals unless separate conditions or notify_all are used.",
@@ -1268,12 +1268,12 @@
       "subskill_id": "lang.memory_model",
       "question": "In Go, what does escape analysis decide at compile time?",
       "options": [
-        "Whether a goroutine can run on multiple CPU cores",
+        "Whether a goroutine may run on several cores",
         "Whether a channel is buffered or unbuffered",
-        "Whether a variable can live on a goroutine's stack or must be allocated on the garbage-collected heap",
-        "Whether an interface implements io.Reader"
+        "Whether an interface satisfies io.Reader",
+        "Stack or heap for each variable"
       ],
-      "correct_index": 2,
+      "correct_index": 3,
       "rationale": "If a pointer to a local variable outlives its stack frame (escapes), the Go compiler allocates it on the heap.",
       "irt": {
         "a": 3,
@@ -1291,9 +1291,9 @@
       "question": "In Python (CPython), why does CPython still include a cyclic garbage collector in addition to reference counting?",
       "options": [
         "Reference counting only works for integers",
-        "CPython has no stack frames",
-        "Reference counting leaks memory on every function return",
-        "Reference counting alone cannot reclaim reference cycles (e.g., A -> B -> A) whose refcounts stay >= 1"
+        "CPython keeps no stack frames, so roots are unknown",
+        "Reference counting leaks on every function return",
+        "Refcounting cannot free cycles"
       ],
       "correct_index": 3,
       "rationale": "Objects in unreachable reference cycles retain non-zero reference counts, requiring generational cycle detection to collect.",
@@ -1639,12 +1639,12 @@
       "subskill_id": "found.http_tcp_basics",
       "question": "A client sends a request and receives 429. What does the status code mean?",
       "options": [
-        "The client is being rate limited and should back off",
-        "The server has an internal error",
+        "The server hit an internal error",
         "The resource does not exist",
-        "Authentication failed"
+        "The server rejected the payload as malformed",
+        "You are being rate limited; back off"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "429 Too Many Requests means a rate limit was hit; retrying after the indicated delay or with backoff is the expected response.",
       "irt": {
         "a": 1.5,
@@ -1971,12 +1971,12 @@
       "subskill_id": "gi.greedy_choice",
       "question": "Coins 1, 5, 11 and target 15. Why does greedy-by-largest fail?",
       "options": [
-        "It returns five coins where three fives are optimal",
         "It returns no solution at all",
-        "It loops forever",
-        "It needs sorted input"
+        "It loops forever on this target",
+        "It needs the coins sorted descending",
+        "It needs five coins where three suffice"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Greedy takes 11 then four ones, while 5+5+5 uses three coins, so no exchange argument holds for this coin system.",
       "irt": {
         "a": 1.5,
@@ -2081,12 +2081,12 @@
       "subskill_id": "staff.wal_crash_recovery",
       "question": "Why must the log record reach disk before the data page is written?",
       "options": [
-        "A partial page write would have no record to recover from",
-        "The log is smaller than the page",
-        "Pages cannot be fsynced",
-        "The buffer pool requires it"
+        "The log is smaller than the page, so it fits first",
+        "Pages cannot be fsynced directly",
+        "The buffer pool evicts in log order",
+        "A torn page would have no record to recover from"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Write-ahead ordering guarantees recovery has the record even if the page write is torn or lost.",
       "irt": {
         "a": 1.5,
@@ -2147,12 +2147,12 @@
       "subskill_id": "staff.distributed_tx_2pc",
       "question": "Why can 2PC block after a coordinator crash?",
       "options": [
-        "Participants that voted yes hold locks until they learn the decision",
-        "Participants cannot roll back",
-        "The coordinator never logs its decision",
-        "Partitions cannot be detected"
+        "Participants lose the ability to roll back once they vote yes",
+        "The coordinator never writes its decision to the log",
+        "Partitions cannot be detected without the coordinator",
+        "Voters that said yes hold locks until they learn the outcome"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "A yes vote is a promise to commit, so a participant cannot decide alone and waits while holding locks.",
       "irt": {
         "a": 1.5,
@@ -2191,12 +2191,12 @@
       "subskill_id": "staff.crdt_eventual",
       "question": "Two replicas hold vector clocks (2,1) and (1,2). How are they related?",
       "options": [
-        "Concurrent, because neither dominates",
-        "(2,1) dominates (1,2)",
-        "(1,2) dominates (2,1)",
-        "Identical"
+        "(2,1) dominates, since its first component is larger",
+        "(1,2) dominates, since its second component is larger",
+        "Identical, so the replicas are in sync",
+        "Concurrent: neither dominates"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Domination needs every component to be at least as large, and each clock leads in a different position.",
       "irt": {
         "a": 1.5,
@@ -2213,12 +2213,12 @@
       "subskill_id": "staff.lock_free_ring_buffer",
       "question": "In a single-producer ring, why is a release store on the tail index required?",
       "options": [
-        "So the consumer cannot see the index before the slot's data",
-        "To make the write atomic",
-        "To prevent the ring from filling",
-        "To flush the cache line"
+        "To make the index update atomic on every architecture",
+        "To stop the ring from filling up",
+        "To flush the cache line to memory",
+        "So the consumer never sees the index before the data"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "The release/acquire pair creates the ordering that makes the slot contents visible before the index that publishes them.",
       "irt": {
         "a": 1.5,
@@ -2433,12 +2433,12 @@
       "subskill_id": "staff.idempotent_payments",
       "question": "Where must an idempotency key come from?",
       "options": [
-        "The client, reused across retries of the same operation",
-        "The server, generated per request",
+        "From the server, generated per request",
         "A hash of the request body alone",
-        "The payment provider"
+        "From the payment provider's transaction id",
+        "From the client, reused across retries"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Only the client knows a retry is the same intent, so the key is created once there and resent unchanged.",
       "irt": {
         "a": 1.5,
@@ -2609,12 +2609,12 @@
       "subskill_id": "staff.network_flow_dinic",
       "question": "Why does the residual graph need reverse edges?",
       "options": [
-        "So a later augmenting path can cancel earlier flow",
-        "To store the flow value",
-        "To keep the graph connected",
-        "To make BFS terminate"
+        "To store the flow value on each edge",
+        "To keep the residual graph connected",
+        "To let BFS terminate on the last level",
+        "So later paths can cancel earlier flow"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Undoing a bad routing decision requires pushing flow back along the edge it came from.",
       "irt": {
         "a": 1.5,
@@ -2653,12 +2653,12 @@
       "subskill_id": "staff.observability_otel",
       "question": "Which signal shows which hop of a request took 800ms?",
       "options": [
-        "A distributed trace with per-hop spans",
-        "A request-rate metric",
-        "A log line with a level",
-        "A CPU profile"
+        "A request-rate metric per endpoint",
+        "A log line with a severity level",
+        "A CPU profile of the service",
+        "A trace with per-hop spans"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Spans record start and end per hop, so the trace attributes latency to the exact segment.",
       "irt": {
         "a": 1.5,
@@ -2978,12 +2978,12 @@
       "subskill_id": "found.sql_joins_basics",
       "question": "After a LEFT JOIN, a WHERE clause filters on the right table's column. What happens to unmatched rows?",
       "options": [
-        "They are removed, because their NULL fails the predicate",
-        "They are kept with NULL values",
-        "They are duplicated",
-        "The query errors"
+        "They are kept, padded with NULLs",
+        "They are duplicated, once per match",
+        "The query fails with an error",
+        "They are dropped: NULL fails the predicate"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Filtering after the join turns it back into an inner join; the predicate has to be in the ON clause to keep the outer rows.",
       "irt": {
         "a": 1.5,
@@ -3022,12 +3022,12 @@
       "subskill_id": "found.http_tcp_basics",
       "question": "What is the difference between 502 and 504?",
       "options": [
-        "502 means the upstream answered badly; 504 means it did not answer in time",
         "502 is a client error and 504 a server error",
         "504 means the client timed out",
-        "They are the same code"
+        "They are the same code with different text",
+        "502: bad upstream reply; 504: upstream timeout"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Both come from a proxy, and the distinction is whether the upstream responded at all or exceeded the proxy's deadline.",
       "irt": {
         "a": 1.5,
@@ -3193,12 +3193,12 @@
       "subskill_id": "tp.merge_dedupe",
       "question": "Merging two sorted arrays in place into the first array, why is filling from the back safer?",
       "options": [
-        "It avoids overwriting values that have not been merged yet",
-        "It is faster than a forward merge",
-        "It removes duplicates",
-        "It avoids a comparison"
+        "It is asymptotically faster than merging forward",
+        "It removes duplicates as it goes",
+        "It needs fewer comparisons per element",
+        "It avoids overwriting unmerged values"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Writing from the end into unused capacity means no unmerged element is overwritten, which a forward merge cannot guarantee.",
       "irt": {
         "a": 1.5,
@@ -3215,12 +3215,12 @@
       "subskill_id": "sw.fixed",
       "question": "A fixed-size window slides by one. What makes the update O(1) instead of O(k)?",
       "options": [
-        "Add the entering element and subtract the leaving one",
-        "Recompute the sum of the window",
-        "Sort the window",
-        "Rebuild the hash map"
+        "Recompute the whole window sum",
+        "Sort the window each slide",
+        "Rebuild the hash map each slide",
+        "Add the entrant, subtract the leaver"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "The two adjustments replace recomputation, so each slide is constant work regardless of the window size.",
       "irt": {
         "a": 1.5,
@@ -3391,12 +3391,12 @@
       "subskill_id": "bs.answer_space",
       "question": "Binary search on the answer space requires which property of the check function?",
       "options": [
-        "Monotonicity: if a value works, every larger value works too",
-        "That the check is O(1)",
-        "That the answer is an array index",
-        "That the input is sorted"
+        "The check must run in O(1) time",
+        "The answer must be an array index",
+        "The input array must be sorted",
+        "The check must be monotone in the answer"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Without monotonicity the binary search has no basis for discarding half the range.",
       "irt": {
         "a": 1.5,
@@ -3413,12 +3413,12 @@
       "subskill_id": "ll.reversal_pointers",
       "question": "Reversing a sublist between positions m and n needs a pointer to the node before m. Why?",
       "options": [
-        "That node must be relinked to the new sublist head",
         "It stores the sublist length",
-        "It holds the tail",
-        "It prevents a null dereference"
+        "It holds the tail of the sublist",
+        "It prevents a null dereference",
+        "It must be relinked to the new head"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "The predecessor's next pointer is what reattaches the reversed segment to the rest of the list.",
       "irt": {
         "a": 1.5,
@@ -3562,12 +3562,12 @@
       "subskill_id": "hp.two_heaps",
       "question": "In the two-heap median structure, which heap holds the larger half?",
       "options": [
-        "A min-heap, so its root is the smallest of the upper half",
-        "A max-heap, so its root is the largest",
-        "Both hold the same values",
-        "Neither, values are split by index"
+        "A max-heap holding the upper half",
+        "A max-heap holding the lower half",
+        "A min-heap holding the lower half",
+        "A min-heap holding the upper half"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "The upper half needs its minimum at the root, which is exactly what a min-heap provides.",
       "irt": {
         "a": 1.5,
@@ -3640,12 +3640,12 @@
       "subskill_id": "bt.grid_search",
       "question": "A grid path search marks cells visited and unmarks them. What is the time cost of the unmark?",
       "options": [
-        "O(1), one write per cell per branch",
-        "O(n) per cell",
+        "O(n) per cell, one per visited cell",
         "O(log n) per branch",
-        "Nothing, it is free"
+        "O(k) where k is the path length",
+        "O(1): one write per cell per branch"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Restoring the cell is a single assignment, so backtracking adds constant work per node of the search tree.",
       "irt": {
         "a": 1.5,
@@ -3867,12 +3867,12 @@
       "subskill_id": "gi.intervals",
       "question": "Merging intervals after sorting by start, when do two intervals merge?",
       "options": [
-        "When the next start is at or before the current end",
-        "When they have equal lengths",
+        "When the two lengths are equal",
         "When the next end is smaller",
-        "When the starts are equal"
+        "When the two starts are equal",
+        "When next start <= current end"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Overlap is decided by comparing the next start with the running end, and equality means they touch.",
       "irt": {
         "a": 1.5,
@@ -3889,12 +3889,12 @@
       "subskill_id": "gi.greedy_choice",
       "question": "Activity selection picks the earliest finishing activity. What property makes that choice safe?",
       "options": [
-        "It leaves the most room for the remaining activities, and any optimum can be exchanged to start with it",
-        "It has the largest value, so the most profit is taken first",
-        "It starts earliest, so the schedule begins as soon as possible",
-        "It has the longest duration, so it covers the most time slots"
+        "It takes the highest value first, so profit is maximised",
+        "It starts earliest, so the schedule begins soonest",
+        "It has the longest duration, so it covers the most slots",
+        "It leaves the most room, and an exchange argument holds"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "An exchange argument shows swapping the first activity of an optimal solution for the earliest-ending one never reduces the count.",
       "irt": {
         "a": 1.5,
@@ -4087,12 +4087,12 @@
       "subskill_id": "os.io_filesystems",
       "question": "A benchmark reads the same 100 MB file twice. Why is the second read far faster?",
       "options": [
-        "The file is in the page cache, so no disk read happens",
-        "The disk spins faster",
-        "The file is compressed",
-        "The second read skips validation"
+        "The disk spins faster once warmed up",
+        "The file is decompressed on the second read",
+        "The second read skips integrity checks",
+        "The page cache serves it, so no disk read"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "The kernel keeps recently read blocks in memory, so a repeat read is served without device I/O.",
       "irt": {
         "a": 1.5,
@@ -4131,12 +4131,12 @@
       "subskill_id": "dbms.transactions_acid",
       "question": "Where must a committed transaction's changes be for durability?",
       "options": [
-        "In the write-ahead log on durable storage",
-        "In the heap pages",
-        "In the buffer pool",
-        "In the page cache only"
+        "In the heap pages, written at checkpoint",
+        "In the buffer pool's dirty page list",
+        "In the OS page cache until it flushes",
+        "In the write-ahead log on durable storage"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "The log flush at commit is what survives a crash; heap pages can lag and be rebuilt by replay.",
       "irt": {
         "a": 1.5,
@@ -4324,12 +4324,12 @@
       "subskill_id": "conc.atomics_memory_model",
       "question": "A producer writes data then sets a flag with relaxed ordering. What can the consumer see?",
       "options": [
-        "The flag set while the data is still stale",
-        "Nothing until a fence runs",
-        "The data first, always",
-        "A guaranteed crash"
+        "Nothing at all until a full fence runs",
+        "The data first, always, because of the flag",
+        "A crash, because relaxed writes race",
+        "The flag set while the data is still stale"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Relaxed ordering permits the flag store to become visible before the data writes.",
       "irt": {
         "a": 1.5,
@@ -4390,12 +4390,12 @@
       "subskill_id": "lang.memory_model",
       "question": "A Go function returns a pointer to a local struct. What does escape analysis do?",
       "options": [
-        "Allocates the struct on the heap so it outlives the frame",
-        "Copies the struct to the caller",
-        "Rejects the code",
-        "Keeps it on the stack and dangles"
+        "It copies the struct into the caller's frame",
+        "It rejects the code at compile time",
+        "It keeps it on the stack and dangles",
+        "It moves the struct to the heap"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "A value whose address escapes its frame cannot live on the stack, so the compiler moves it to the heap.",
       "irt": {
         "a": 1.5,
@@ -4522,12 +4522,12 @@
       "subskill_id": "staff.multi_region_active",
       "question": "What does active-active require that active-passive does not?",
       "options": [
-        "A conflict resolution rule for concurrent writes",
-        "A single elected leader",
-        "Synchronous replication only",
-        "One shared database"
+        "A single elected leader for writes",
+        "Synchronous replication to every region",
+        "One shared database for both regions",
+        "A conflict rule for concurrent writes"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "Two regions accepting writes can diverge, so a merge rule must exist before the first conflict.",
       "irt": {
         "a": 1.5,
@@ -4632,12 +4632,12 @@
       "subskill_id": "staff.paxos_linearizability",
       "question": "What does a stable leader give Multi-Paxos?",
       "options": [
-        "One prepare per leadership term instead of per value",
-        "Faster disks",
-        "Fewer replicas",
-        "Stronger consistency than Paxos"
+        "Faster disks, since fewer writes are logged",
+        "Fewer replicas are needed for the same safety",
+        "Stronger consistency than plain Paxos",
+        "One prepare per term, not per value"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "rationale": "With a stable leader each entry needs only the accept phase, which is where the throughput comes from.",
       "irt": {
         "a": 1.5,
@@ -5169,6 +5169,864 @@
       },
       "median_response_time_ms": 45000,
       "verified_at": "2026-12-22T21:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.capacity.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.capacity_estimation",
+      "question": "A service answers 1,000 requests per second with 10 KB responses. What egress does that need?",
+      "options": [
+        "About 10 MB/s, which is 80 Mbps",
+        "About 1 MB/s, which is 8 Mbps",
+        "About 100 MB/s, which is 800 Mbps",
+        "About 10 GB/s, which is 80 Gbps"
+      ],
+      "correct_index": 0,
+      "rationale": "1,000 x 10 KB = 10 MB per second. Multiplying by 8 gives about 80 Mbps, so the first option is right and the third is off by ten.",
+      "irt": {
+        "a": 3,
+        "b": -0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.capacity.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.capacity_estimation",
+      "question": "Which mistake most often makes a storage estimate an order of magnitude too small?",
+      "options": [
+        "Assuming peak traffic equals average traffic",
+        "Forgetting the replication factor and index overhead",
+        "Using decimal units instead of binary units",
+        "Rounding row sizes to whole kilobytes"
+      ],
+      "correct_index": 1,
+      "rationale": "Leaving out replicas (often 3x) and index or write amplification is what turns a right-sized estimate into one that is several times short. Peak-versus-average affects compute sizing more than stored bytes, and unit choices move the number by a few percent.",
+      "irt": {
+        "a": 3,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 35000,
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.api.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.api_contract_design",
+      "question": "Which change to a JSON response is backward compatible for existing clients?",
+      "options": [
+        "Adding a new optional field",
+        "Renaming an existing field",
+        "Removing a field clients read",
+        "Changing a field from a number to a string"
+      ],
+      "correct_index": 0,
+      "rationale": "Adding an optional field is additive: clients that ignore unknown fields keep working. Renames, removals and type changes all break readers.",
+      "irt": {
+        "a": 3,
+        "b": -1.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 25000,
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.api.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.api_contract_design",
+      "question": "A client's POST times out and it retries. What actually prevents a duplicate side effect on the server?",
+      "options": [
+        "An idempotency key stored with the first attempt's result",
+        "A longer server timeout",
+        "Returning 202 Accepted instead of 201 Created",
+        "Sending the request over TLS"
+      ],
+      "correct_index": 0,
+      "rationale": "The server has to recognise the retry as the same request, which only a stored idempotency key does. Timeouts, status codes and transport encryption do not deduplicate.",
+      "irt": {
+        "a": 3,
+        "b": -1.0,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.cache.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.caching_strategies",
+      "question": "A cache with a 5-minute TTL serves a value that was changed 10 seconds ago. Which statement is correct?",
+      "options": [
+        "The cache can serve the stale value for up to 5 more minutes",
+        "The write is lost",
+        "The cache is corrupt",
+        "TTL guarantees the value is never stale"
+      ],
+      "correct_index": 0,
+      "rationale": "A TTL only bounds how long a stale entry may live; between the write and the expiry the cache keeps returning the old value. That is why invalidation on write is a separate mechanism.",
+      "irt": {
+        "a": 3,
+        "b": -0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.cache.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.caching_strategies",
+      "question": "Which access pattern makes a plain LRU cache evict the data it should have kept?",
+      "options": [
+        "A sequential scan over far more distinct keys than the cache holds",
+        "Repeated reads of the same 100 keys",
+        "Random reads over a working set smaller than the cache",
+        "Writes followed by reads of the same key"
+      ],
+      "correct_index": 0,
+      "rationale": "A scan larger than the cache walks through and evicts everything, including the hot working set, which is why scan-resistant policies such as segmented LRU exist. The other patterns all fit in the cache.",
+      "irt": {
+        "a": 3,
+        "b": 0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.cdn.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.cdn_edge_caching",
+      "question": "A public JSON endpoint has a poor CDN hit rate although the responses are identical for every caller. What is the most likely cause?",
+      "options": [
+        "The CDN's TTL is far too long, so objects go stale before they expire",
+        "The origin is too slow, so fills time out before they are cached",
+        "The responses are too large for the CDN's object size limit",
+        "The cache key includes parameters that do not change the response"
+      ],
+      "correct_index": 3,
+      "rationale": "Extra query parameters, tracking strings or Vary headers fragment the key space so identical responses are stored under many keys. TTL, origin latency and object size affect efficiency but not whether two identical requests share an entry.",
+      "irt": {
+        "a": 3,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.cdn.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.cdn_edge_caching",
+      "question": "A deploy must be visible immediately for static assets. Which approach actually achieves that?",
+      "options": [
+        "Content-hashed filenames so the new build references new URLs",
+        "Purging every URL on the CDN at deploy time",
+        "Setting a shorter TTL on all assets",
+        "Adding a cache-busting timestamp to the query string of every request"
+      ],
+      "correct_index": 0,
+      "rationale": "Content hashing makes each build's assets immutable and uniquely keyed, so no purge is needed and old objects stay cached harmlessly. Purging everything is slow to propagate and destroys the cache; a timestamp query string does the same damage per request.",
+      "irt": {
+        "a": 3,
+        "b": 0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.queue.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "question": "A consumer commits its offset before processing a message, then crashes mid-processing. What is the delivery guarantee?",
+      "options": [
+        "At-most-once: the message is not redelivered",
+        "At-least-once: the message is redelivered",
+        "Exactly-once: the broker tracks the crash",
+        "At-least-once only if the consumer is idempotent"
+      ],
+      "correct_index": 0,
+      "rationale": "Committing first means the broker considers the message done, so the crash loses it: that is at-most-once. Committing after the work would give at-least-once.",
+      "irt": {
+        "a": 3,
+        "b": -0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.queue.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "question": "Which addition turns an at-least-once consumer into an effectively exactly-once one?",
+      "options": [
+        "Increasing the number of retries until one succeeds",
+        "Committing offsets more often, so replays are shorter",
+        "Using a bigger consumer batch to cut duplicates",
+        "Deduping on a stable key in the same transaction"
+      ],
+      "correct_index": 3,
+      "rationale": "Duplicates are inevitable, so the consumer must recognise and absorb them atomically with the effect. Retries, commit frequency and batch size change the window but not the duplicates.",
+      "irt": {
+        "a": 3,
+        "b": -1.0,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.async.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.async_runtime",
+      "question": "An async server's p99 latency spikes under load while CPU utilisation stays near 20%. What is the most likely cause?",
+      "options": [
+        "A blocking call on the event loop",
+        "Too many worker threads",
+        "A slow network interface",
+        "Excessive garbage collection"
+      ],
+      "correct_index": 0,
+      "rationale": "Idle CPU with high latency is the signature of the loop being stalled by blocking work: no callback can run while it waits, so every connection queues behind it.",
+      "irt": {
+        "a": 3,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.async.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.async_runtime",
+      "question": "What does applying backpressure mean in a service that consumes from a queue?",
+      "options": [
+        "The producer is slowed or rejected when the consumer's bounded queue is full",
+        "The queue is allowed to grow so nothing is ever dropped",
+        "The consumer retries failed messages",
+        "The queue is replicated for durability"
+      ],
+      "correct_index": 0,
+      "rationale": "Backpressure propagates the consumer's capacity limit upstream through a bounded buffer; an unbounded queue just converts overload into memory exhaustion and stale work.",
+      "irt": {
+        "a": 3,
+        "b": -0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.shard.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.sharding_partitioning",
+      "question": "Which shard key causes the worst write hotspot?",
+      "options": [
+        "An auto-incrementing id",
+        "A high-cardinality user id",
+        "A randomly generated uuid",
+        "A composite of tenant and uuid"
+      ],
+      "correct_index": 0,
+      "rationale": "Monotonic keys send every new row to the last shard, so one node takes all the writes while the others idle. The other keys spread writes across shards.",
+      "irt": {
+        "a": 3,
+        "b": 0.5,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.shard.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.sharding_partitioning",
+      "question": "Why does consistent hashing move less data than modulo hashing when a node is added?",
+      "options": [
+        "Only the keys in the range the new node takes over move",
+        "Every key is rehashed to a new bucket",
+        "It stores fewer replicas",
+        "It avoids rebalancing entirely"
+      ],
+      "correct_index": 0,
+      "rationale": "On a ring, a new node takes over only its neighbours' range, so the rest of the keys keep their placement. Modulo hashing remaps almost every key, and consistent hashing still moves data, just far less.",
+      "irt": {
+        "a": 3,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.consistency.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.read_write_consistency",
+      "question": "A client writes to the leader and immediately reads from an asynchronous replica. What is the risk?",
+      "options": [
+        "The write is lost if the leader fails before it replicates",
+        "The leader rejects reads that arrive too soon",
+        "The replica serves a stale schema and errors",
+        "The read may miss the client's own write"
+      ],
+      "correct_index": 3,
+      "rationale": "Replication is asynchronous, so the follower can be behind. That is exactly what read-your-writes has to be engineered around, by routing to the leader or waiting for a log position.",
+      "irt": {
+        "a": 3,
+        "b": -1.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.consistency.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.read_write_consistency",
+      "question": "What do monotonic reads prevent?",
+      "options": [
+        "Two clients disagreeing about the same value",
+        "A write being applied more than once",
+        "A replica falling behind the leader",
+        "A client's view moving backwards over time"
+      ],
+      "correct_index": 3,
+      "rationale": "Monotonic reads are a per-client guarantee that once you have seen newer data you will not be served older data, which sticky routing to one replica provides cheaply.",
+      "irt": {
+        "a": 3,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.lock.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.distributed_locking",
+      "question": "A worker's lease expires during a long GC pause and a second worker takes the lock. What prevents the first worker's write from corrupting state?",
+      "options": [
+        "A longer lease TTL, so the pause cannot outlast it",
+        "A heartbeat from the lock service to the worker",
+        "Retrying the write once the lock is reacquired",
+        "A fencing token that storage checks and rejects"
+      ],
+      "correct_index": 3,
+      "rationale": "The lease can always expire mid-work, so correctness has to come from the resource refusing writes carrying an older token. A longer TTL only narrows the window.",
+      "irt": {
+        "a": 3,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.lock.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.distributed_locking",
+      "question": "When should a distributed lock be replaced with something else?",
+      "options": [
+        "When the critical section is short enough to spin",
+        "When the lock service is highly available",
+        "When there are only a handful of clients competing",
+        "When the work can be partitioned or made idempotent"
+      ],
+      "correct_index": 3,
+      "rationale": "If one owner per key can be arranged structurally, or the write can be made idempotent, coordination disappears and with it the failure modes of leases.",
+      "irt": {
+        "a": 3,
+        "b": -0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.retry.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.retry_backoff",
+      "question": "Why does exponential backoff without jitter still cause a retry storm?",
+      "options": [
+        "All clients that failed together retry together",
+        "The delays are too short",
+        "The delays are too long",
+        "It retries non-idempotent requests"
+      ],
+      "correct_index": 0,
+      "rationale": "Backoff alone keeps the retries synchronised, just later; the wave re-arrives at once. Randomising the delay spreads them out.",
+      "irt": {
+        "a": 3,
+        "b": -0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.retry.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.retry_backoff",
+      "question": "Which response should never be retried as-is?",
+      "options": [
+        "422 Unprocessable Entity from validation",
+        "503 Service Unavailable",
+        "429 Too Many Requests",
+        "A connection reset before any response"
+      ],
+      "correct_index": 0,
+      "rationale": "A validation failure is deterministic: the same request will fail the same way and the retry only adds load. The other three are transient conditions that may succeed later.",
+      "irt": {
+        "a": 3,
+        "b": -1.0,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.slo.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.slo_error_budget",
+      "question": "An SLO is 99.9% of requests successful over 28 days. What is the error budget?",
+      "options": [
+        "0.1% of requests over 28 days",
+        "1% of requests over 28 days",
+        "99.9% of requests over 28 days",
+        "0.1% of requests over 24 hours"
+      ],
+      "correct_index": 0,
+      "rationale": "The error budget is the complement of the SLO over the same window: 0.1% of valid requests across 28 days.",
+      "irt": {
+        "a": 3,
+        "b": -1.0,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.slo.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.slo_error_budget",
+      "question": "Why do mature teams alert on burn rate instead of a fixed error-rate threshold?",
+      "options": [
+        "It removes the need to define an SLO in the first place",
+        "It only fires when the service is fully down",
+        "It measures latency rather than error rates",
+        "It ties alerts to budget burn across several windows"
+      ],
+      "correct_index": 3,
+      "rationale": "Burn-rate rules express both fast outages and slow erosion against the same budget, with different windows and severities. A fixed threshold pages on noise at high traffic and stays silent at low traffic.",
+      "irt": {
+        "a": 3,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.cicd.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.cicd_pipeline",
+      "question": "Why must the same artifact be promoted through every environment?",
+      "options": [
+        "So what was tested is what ships; rebuilding per environment breaks that guarantee",
+        "Because registries cannot store more than one version",
+        "Because tests only run in staging",
+        "Because builds are always deterministic"
+      ],
+      "correct_index": 0,
+      "rationale": "Building again per environment produces a different binary from different inputs, so the test result no longer describes what runs in production.",
+      "irt": {
+        "a": 3,
+        "b": -0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.cicd.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.cicd_pipeline",
+      "question": "Which stage is unsafe to cache purely on its declared inputs?",
+      "options": [
+        "A test stage that writes to a shared database",
+        "Dependency installation keyed on the lockfile",
+        "Type checking keyed on source files",
+        "Linting keyed on source files"
+      ],
+      "correct_index": 0,
+      "rationale": "A stage with side effects on shared state can pass or fail depending on what else ran, so its result is not a function of its inputs and caching it hides that.",
+      "irt": {
+        "a": 3,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.deploy.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.deployment_strategies",
+      "question": "What does a canary release give you that blue-green does not?",
+      "options": [
+        "Instant rollback by switching traffic back",
+        "Two environments running side by side",
+        "Zero-downtime deployment during the switch",
+        "A small blast radius that metrics widen"
+      ],
+      "correct_index": 3,
+      "rationale": "Both avoid downtime and both allow rollback, but only the canary limits how many users see a bad version while you compare its error rate and latency against the baseline.",
+      "irt": {
+        "a": 3,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.deploy.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.deployment_strategies",
+      "question": "Which migration sequence keeps a rollback possible during a rollout?",
+      "options": [
+        "Drop the old column and add the new one in one deploy",
+        "Rename the column in place during the deploy",
+        "Backfill inside the deploy transaction",
+        "Expand, dual-write, backfill, contract"
+      ],
+      "correct_index": 3,
+      "rationale": "Expand-then-contract keeps both versions of the code able to run against the schema at every step; a destructive change in the same deploy leaves the old code with nothing to read.",
+      "irt": {
+        "a": 3,
+        "b": -0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.test.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.testing_strategy",
+      "question": "What does the shape of the test pyramid actually encode?",
+      "options": [
+        "Feedback cost: many cheap unit tests, few slow end-to-end tests",
+        "That unit tests find more bugs than integration tests",
+        "That end-to-end tests are unnecessary",
+        "That coverage percentage is the goal"
+      ],
+      "correct_index": 0,
+      "rationale": "The pyramid is about how fast and how precisely each layer reports a problem, which is why the cheap, localising layers carry most of the tests.",
+      "irt": {
+        "a": 3,
+        "b": -0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.test.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.testing_strategy",
+      "question": "What does shrinking do in a property-based test?",
+      "options": [
+        "Reduces a failing input to a minimal case that still fails",
+        "Runs the test on smaller data sets",
+        "Reduces the number of generated cases",
+        "Compresses the test output"
+      ],
+      "correct_index": 0,
+      "rationale": "After a failure, the framework searches for a smaller input with the same failure so the report is a minimal reproduction rather than a random large one.",
+      "irt": {
+        "a": 3,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sec.input.01",
+      "domain": "core_cs",
+      "subskill_id": "sec.web_input_handling",
+      "question": "Why do parameterised queries stop SQL injection where escaping does not?",
+      "options": [
+        "Escaping is slower at runtime, so it is skipped",
+        "Parameters are encrypted on the wire",
+        "Parameters bypass the query planner entirely",
+        "Parsing happens before binding, so data stays data"
+      ],
+      "correct_index": 3,
+      "rationale": "Binding happens after parsing, which makes injection structurally impossible; escaping tries to sanitise a string that is still parsed as SQL.",
+      "irt": {
+        "a": 3,
+        "b": -0.8,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sec.input.02",
+      "domain": "core_cs",
+      "subskill_id": "sec.web_input_handling",
+      "question": "Why is an allowlist of destinations the reliable defence against SSRF?",
+      "options": [
+        "Encodings, redirects and DNS rebinding defeat blocklists",
+        "Blocklists are slower to evaluate",
+        "Allowlists do not need DNS",
+        "Blocklists cannot express IP ranges"
+      ],
+      "correct_index": 0,
+      "rationale": "There are too many ways to spell an internal address and too many ways to be redirected to one, so permitting only known hosts and re-checking the resolved address is what holds.",
+      "irt": {
+        "a": 3,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sec.secrets.01",
+      "domain": "core_cs",
+      "subskill_id": "sec.secrets_identity",
+      "question": "What is the main security benefit of short-lived workload credentials over a static API key?",
+      "options": [
+        "They are faster to verify at the gateway",
+        "They remove the need for access control",
+        "They cannot be written to logs",
+        "A leaked credential expires on its own"
+      ],
+      "correct_index": 3,
+      "rationale": "The blast radius of a leak is bounded by the credential's lifetime, and there is no long-lived copy to rotate after an incident.",
+      "irt": {
+        "a": 3,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sec.secrets.02",
+      "domain": "core_cs",
+      "subskill_id": "sec.secrets_identity",
+      "question": "What does envelope encryption let you do that a single shared key does not?",
+      "options": [
+        "Encrypt data without any key management service",
+        "Avoid per-tenant access control on keys",
+        "Use shorter passwords for each tenant",
+        "Rotate the master key without re-encrypting data"
+      ],
+      "correct_index": 3,
+      "rationale": "Data keys are wrapped by the master key, so rotating the master only rewraps keys; the bulk data stays as it is.",
+      "irt": {
+        "a": 3,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sec.secrets.03",
+      "domain": "core_cs",
+      "subskill_id": "sec.secrets_identity",
+      "question": "Why are environment variables a poor place for a database password?",
+      "options": [
+        "They are encrypted at rest, so rotation is hard",
+        "They cannot be read by the application",
+        "They expire too quickly to be useful",
+        "They leak into child processes, dumps and debug output"
+      ],
+      "correct_index": 3,
+      "rationale": "Environment variables spread to everything the process spawns and to diagnostic output, and they cannot be rotated without a restart.",
+      "irt": {
+        "a": 3,
+        "b": -0.6,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.profile.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.profiling_performance",
+      "question": "A CPU flame graph shows one frame occupying 40% of samples. What can you conclude?",
+      "options": [
+        "That this call is the slowest single call in the request",
+        "That 40% of requests execute that function",
+        "That the function contains the bug to fix first",
+        "It was on-stack for 40% of on-CPU samples, not I/O time"
+      ],
+      "correct_index": 3,
+      "rationale": "Width is the share of samples where the frame appeared, and on-CPU sampling cannot see blocked time or per-call latency.",
+      "irt": {
+        "a": 3,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.profile.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.profiling_performance",
+      "question": "Which is the most likely cause of a bad p99 with a healthy p50?",
+      "options": [
+        "A slow algorithm in the median request",
+        "Too many unit tests in the CI pipeline",
+        "A large static asset on the critical path",
+        "Queueing behind a saturated shared resource"
+      ],
+      "correct_index": 3,
+      "rationale": "The median request never waits, so the tail is where queueing, lock contention and pauses show up.",
+      "irt": {
+        "a": 3,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.stream.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.stream_processing",
+      "question": "Why must windowed aggregates use event time to be reproducible?",
+      "options": [
+        "Event time is cheaper to compute",
+        "Processing time is not monotonic across partitions",
+        "Watermarks are defined on processing time",
+        "Replays give the same windows"
+      ],
+      "correct_index": 3,
+      "rationale": "Replay changes the order and timing in which events are processed, so processing-time windows differ run to run while event-time windows do not.",
+      "irt": {
+        "a": 3,
+        "b": 0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.stream.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.stream_processing",
+      "question": "What does a watermark let a stream processor do?",
+      "options": [
+        "Guarantee that no event can ever be late",
+        "Encrypt the stream for the downstream sink",
+        "Order events inside each partition",
+        "Close a window once no earlier events can arrive"
+      ],
+      "correct_index": 3,
+      "rationale": "A watermark is a bound on lateness, so the processor can finalise a window; it is an estimate, which is why allowed lateness and corrections exist.",
+      "irt": {
+        "a": 3,
+        "b": -0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.olap.01",
+      "domain": "core_cs",
+      "subskill_id": "sys.data_modeling_olap",
+      "question": "Why is a columnar layout faster for a scan of three columns over a billion rows?",
+      "options": [
+        "It stores fewer rows than a row-oriented layout",
+        "It avoids the query planner entirely",
+        "It indexes every column by default",
+        "It reads only those columns, well compressed"
+      ],
+      "correct_index": 3,
+      "rationale": "Column pruning and compression cut the bytes read by orders of magnitude, which is the dominant cost of an analytical scan.",
+      "irt": {
+        "a": 3,
+        "b": -0.4,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "mcq.sys.olap.02",
+      "domain": "core_cs",
+      "subskill_id": "sys.data_modeling_olap",
+      "question": "A report must reproduce what a customer's region was when an order shipped, even though the region changed later. Which dimension design does that?",
+      "options": [
+        "A type 2 dimension with validity dates, joined on event time",
+        "A type 1 dimension that overwrites the value",
+        "A denormalised copy of the current region on the fact table",
+        "A separate table of current customers"
+      ],
+      "correct_index": 0,
+      "rationale": "Type 2 keeps every version with valid-from and valid-to, so the fact can join the version that was current at the event's time.",
+      "irt": {
+        "a": 3,
+        "b": 0.2,
+        "c": 0.25
+      },
+      "median_response_time_ms": 30000,
+      "verified_at": "2026-12-23T10:05:00Z",
       "source": "cadence-original"
     }
   ]

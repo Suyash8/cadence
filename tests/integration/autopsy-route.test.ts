@@ -68,7 +68,7 @@ describe("Item 4: AI Mistake Autopsy route and gating", () => {
                 content: JSON.stringify({
                   title: "Off-By-One Window Fix Drill",
                   prompt:
-                    "Your sliding window returned one element too early. Fix the right-pointer boundary condition and handle empty arrays.",
+                    "Your sliding window returned one element too early. Fix the right-pointer boundary condition and handle empty arrays. The inputs are nums, the array of integers, and target, the window sum to reach.",
                   hints: ["Shrink while sum >= target.", "Update best length inside the while loop."],
                   archetype: "mistake_autopsy",
                   difficulty_elo: 1400,
@@ -79,6 +79,12 @@ describe("Item 4: AI Mistake Autopsy route and gating", () => {
                       id: "tc_1",
                       input_json: '{"nums":[2,3,1,2,4,3],"target":7}',
                       expected_json: "2",
+                      is_sample: true,
+                    },
+                    {
+                      id: "tc_2",
+                      input_json: '{"nums":[1,4,4],"target":4}',
+                      expected_json: "1",
                       is_sample: true,
                     },
                   ],

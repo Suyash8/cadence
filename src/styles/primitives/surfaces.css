@@ -288,3 +288,12 @@
   font: var(--t-micro);
   color: var(--ink-muted);
 }
+
+/* A keycap is a desktop artifact: a phone has no Space, Esc or Cmd key.
+ * Everything marked cadence-kbd-desktop goes away on a touch-first pointer,
+ * including the sentences that are made of nothing but keycaps. */
+@media (pointer: coarse) {
+  .cadence-kbd-desktop {
+    display: none !important;
+  }
+}

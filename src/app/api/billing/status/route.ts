@@ -13,7 +13,9 @@ export async function GET(req: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
 
   const [entitlement, invoices] = await Promise.all([
-    getUserEntitlement(ctx.db.orm, auth.session.userId),
+    // Pass the app clock: without it this resolves against real time, which reads a trial as
+    // expired whenever the process clock and the request clock disagree.
+    getUserEntitlement(ctx.db.orm, auth.session.userId, ctx.clock.nowMs()),
     listUserInvoices(ctx.db.orm, auth.session.userId),
   ]);
 

@@ -111,7 +111,7 @@ describe("PGlite migrations, persistence across restart & userId registry enforc
           expect(profile?.email).toBe("persist@example.com");
 
           const skills = await repos2.skills.getAllSkills(signupRes.userId);
-          expect(skills).toHaveLength(120);
+          expect(skills.length).toBe(loadSkillDag().nodes.length);
 
           const events = await repos2.telemetry.listEvents(signupRes.userId);
           expect(events).toHaveLength(1);

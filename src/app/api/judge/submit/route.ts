@@ -57,7 +57,9 @@ export async function POST(req: Request): Promise<Response> {
     const rows = await ctx.db.orm
       .select({ id: timerSessions.id })
       .from(timerSessions)
-      .where(and(eq(timerSessions.id, timerSessionId), eq(timerSessions.userId, auth.session.userId)))
+      .where(
+        and(eq(timerSessions.id, timerSessionId), eq(timerSessions.userId, auth.session.userId)),
+      )
       .limit(1);
     if (rows.length > 0) {
       timed = true;
@@ -240,14 +242,67 @@ export async function POST(req: Request): Promise<Response> {
     testCases: raw.test_cases,
   });
 
-  if (result.verdict === "UNCONFIGURED") {
+  if (result.verdict === "UNCONFIGURED" && result.unsupportedLanguage) {
+    // The judge works, it just cannot run this language. Nothing is recorded: a refusal is not a
+    // submission, and it must not be stored as a miss the learner never made.
     return NextResponse.json(
       {
-        code: "SANDBOX_NOT_CONFIGURED",
-        error: "Server judging is not set up on this deployment.",
+        code: "SANDBOX_LANGUAGE_UNSUPPORTED",
+        error: result.failureSummary ?? "This deployment cannot run that language.",
+        languages: ["python", "sql"],
       },
       { status: 503 },
     );
+  }
+
+  if (result.verdict === "UNCONFIGURED") {
+    // No code sandbox on this deployment. A plain submit cannot be judged, so it stays a hard
+    // refusal: nothing is ever recorded as a pass that nobody ran. But the learner can still be
+    // asked for their own assessment, and that has to be recorded somewhere or /api/attempts
+    // reads the missing submission as a miss they never made. So a self-assessment is stored as
+    // an unverified submission - the same shape the Core CS recall path already uses - and it can
+    // only ever be T3 evidence, never a verified pass.
+    if (selfReportedPassed === undefined) {
+      return NextResponse.json(
+        {
+          code: "SANDBOX_NOT_CONFIGURED",
+          error: "Server judging is not set up on this deployment.",
+        },
+        { status: 503 },
+      );
+    }
+    const selfVerdict = selfReportedPassed ? "PASS" : "WA";
+    await ctx.db.orm.insert(judgeSubmissions).values({
+      id: ctx.idGen.nextId(),
+      userId: auth.session.userId,
+      itemId,
+      language,
+      verdict: selfVerdict,
+      passedCases: selfReportedPassed ? 1 : 0,
+      totalCases: 1,
+      runtimeMs: 0,
+      hintsUsed,
+      timed,
+      timerSessionId: validTimerSessionId,
+      codeSha256,
+      verified: false,
+      failureSummary: selfReportedPassed
+        ? "Self-assessed. No code was run or verified on this deployment."
+        : "Self-assessed miss. No code was run on this deployment.",
+      attemptEventId: null,
+      createdAt: nowMs,
+    });
+    return authedJsonResponse(auth, {
+      verdict: selfVerdict,
+      passedCases: selfReportedPassed ? 1 : 0,
+      totalCases: 1,
+      runtimeMs: 0,
+      failureSummary: selfReportedPassed
+        ? "Self-assessed. No code was run or verified on this deployment."
+        : "Self-assessed miss.",
+      selfAssessed: true,
+      verified: false,
+    });
   }
 
   await ctx.db.orm.insert(judgeSubmissions).values({

@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import crypto from "node:crypto";
 import { createInitialEngineState, type EngineConfig, type SkillDag } from "@/domain/engine";
+import { isSignupTrialEnabled } from "@/domain/engine/entitlements";
+import { grantSignupTrial } from "../billing/entitlement-service";
 import type { CadenceEnv } from "../config/env";
-import type { CadenceDb } from "../db/client";
+import type { CadenceDb, DrizzleDb } from "../db/client";
 import { users } from "../db/schema";
 import { createPostgresRepositories } from "../repositories/postgres-repositories";
 import { constantTimeEqual } from "./csrf";
@@ -32,7 +34,14 @@ export interface LoginInput {
 }
 
 export type AuthResult =
-  | { ok: true; userId: string; email: string; createdSession: CreatedSession }
+  | {
+      ok: true;
+      userId: string;
+      email: string;
+      createdSession: CreatedSession;
+      /** Set only when the signup trial was granted; the visible end date for signup. */
+      trialEndsAt?: number | null;
+    }
   | { ok: false; status: number; error: string; retryAfterSeconds?: number };
 
 const DEFAULT_USER_CONFIG: EngineConfig = {
@@ -59,7 +68,11 @@ function isInviteCodeValid(provided: string | undefined, validCodes: readonly st
 export async function signupUser(
   db: CadenceDb,
   input: SignupInput,
-  env: Pick<CadenceEnv, "ALLOW_SIGNUP" | "INVITE_CODES">,
+  // The trial flag is optional here rather than required: it defaults to off everywhere else, and
+  // making every existing caller pass it turns one feature into a change at nine call sites.
+  env: Pick<CadenceEnv, "ALLOW_SIGNUP" | "INVITE_CODES"> & {
+    TRIAL_SIGNUP_ENABLED?: CadenceEnv["TRIAL_SIGNUP_ENABLED"];
+  },
   dag: SkillDag,
   nowMs: number,
 ): Promise<AuthResult> {
@@ -118,6 +131,8 @@ export async function signupUser(
   const repos = createPostgresRepositories(db);
 
   let createdSession: CreatedSession;
+  let trialEndsAt: number | null = null;
+  const trialEnabled = isSignupTrialEnabled(env.TRIAL_SIGNUP_ENABLED);
   try {
     createdSession = await db.withTransaction(async (tx) => {
       await tx.insert(users).values({
@@ -160,6 +175,14 @@ export async function signupUser(
         tx,
       );
 
+      // The trial is written inside the signup transaction, so an account that exists either
+      // has its trial or the whole signup rolled back. Flag off writes no entitlement row at
+      // all, which is exactly the behaviour before this feature.
+      if (trialEnabled) {
+        const granted = await grantSignupTrial(tx as unknown as DrizzleDb, { userId, nowMs });
+        trialEndsAt = granted.trialEndsAt;
+      }
+
       return createSession(db, userId, normalizedEmail, nowMs, tx);
     });
   } catch (err) {
@@ -176,7 +199,7 @@ export async function signupUser(
   if (signupKey) {
     await rateLimiter.recordFailure(signupKey, nowMs, RATE_LIMIT_SIGNUP_MAX_ATTEMPTS);
   }
-  return { ok: true, userId, email: normalizedEmail, createdSession };
+  return { ok: true, userId, email: normalizedEmail, createdSession, trialEndsAt };
 }
 
 export async function loginUser(

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import {
   CloseDayRebalanceUseCase,
   CompileBridgePromptUseCase,
+  EnsureTodayPlanUseCase,
   ImportContentBundleUseCase,
   LogAttemptUseCase,
   PullForwardUseCase,
@@ -20,6 +21,11 @@ import { createCodeExecutionAdapter } from "@/infrastructure/adapters/code-execu
 import { createFileContentCatalog } from "@/infrastructure/adapters/content-catalog";
 import { LeetCodeGraphQLAdapter } from "@/infrastructure/adapters/leetcode-adapter";
 import { createPostgresUnitOfWork } from "@/infrastructure/adapters/unit-of-work";
+import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
+import {
+  formatTodayPlanPayloadFromState,
+  persistTodayPlanCompact,
+} from "@/infrastructure/db/today-plan-compact";
 import { parseEnv, type CadenceEnv } from "@/infrastructure/config/env";
 import { createPgliteDb, createPostgresDb, type CadenceDb } from "@/infrastructure/db/client";
 import { runMigrations } from "@/infrastructure/db/migrate";
@@ -37,6 +43,7 @@ export interface AppContext {
   runDiagnosticStep: RunDiagnosticStepUseCase;
   logAttempt: LogAttemptUseCase;
   closeDayRebalance: CloseDayRebalanceUseCase;
+  ensureTodayPlan: EnsureTodayPlanUseCase;
   pullForward: PullForwardUseCase;
   syncPlatform: SyncPlatformUseCase;
   importContentBundle: ImportContentBundleUseCase;
@@ -75,7 +82,22 @@ export function createAppContext(options: CreateAppContextOptions): AppContext {
     runDiagnosticStep: new RunDiagnosticStepUseCase(uow, catalog, codeExecutor, clock, idGen),
     logAttempt: new LogAttemptUseCase(uow, catalog, clock, idGen),
     closeDayRebalance: new CloseDayRebalanceUseCase(uow, catalog, clock, idGen),
-    pullForward: new PullForwardUseCase(uow, catalog, clock, idGen),
+    ensureTodayPlan: new EnsureTodayPlanUseCase(uow, catalog, clock, idGen, {
+      resolvePlanTier: async (userId) => (await getUserEntitlement(options.db.orm, userId)).tier,
+      onPlanBuilt: async ({ userId, profile, state, nowMs }) => {
+        // Refresh the compact projection so /api/bootstrap serves the new day without re-reading
+        // engine state on its own fast path.
+        try {
+          const payload = formatTodayPlanPayloadFromState({ profile, state, nowMs });
+          await persistTodayPlanCompact(options.db.orm, userId, payload, nowMs);
+        } catch {
+          // Projection refresh is best-effort; the plan itself is already persisted.
+        }
+      },
+    }),
+    pullForward: new PullForwardUseCase(uow, catalog, clock, idGen, {
+      resolvePlanTier: async (userId) => (await getUserEntitlement(options.db.orm, userId)).tier,
+    }),
     syncPlatform: new SyncPlatformUseCase(uow, catalog, leetcodeAdapter, clock, idGen),
     importContentBundle: new ImportContentBundleUseCase(
       uow,

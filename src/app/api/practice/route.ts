@@ -15,9 +15,6 @@ interface ItemMetadata {
   verified_at: string | null;
   difficulty_elo: number;
   par_minutes: number;
-  prompt: string | null;
-  answer: string | null;
-  key_points: string[];
 }
 
 export interface PracticeMistakeItem {
@@ -49,9 +46,6 @@ export interface PracticeCardEntry {
   verified_at: string | null;
   difficulty_elo: number;
   par_minutes: number;
-  prompt: string | null;
-  answer: string | null;
-  key_points: string[];
   reps: number;
   lapses: number;
   stability: number;
@@ -94,84 +88,79 @@ export async function GET(req: Request): Promise<Response> {
       nodeDomainMap.set(node.id, node.domain);
     }
 
-    const metaMap = new Map<string, ItemMetadata>();
+    // Id-indexed lookups instead of a metadata object per catalog item: at 240 DSA + 78 SQL +
+    // 460 Core CS the old map allocated ~780 objects per request, most never read. A lookup is
+    // only materialised for an item that actually appears in one of the returned lists.
+    const itemById = new Map(effectiveItems.map((item) => [item.id, item]));
+    const dsaById = new Map(ctx.catalog.dsaProblems.map((p) => [p.id, p]));
+    const sqlById = new Map(ctx.catalog.sqlDrills.map((d) => [d.id, d]));
+    const coreById = new Map(ctx.catalog.coreCsCards.map((c) => [c.id, c]));
+    const userCardById = new Map(userCards.map((c) => [c.cardId, c]));
 
-    for (const item of effectiveItems) {
-      metaMap.set(item.id, {
-        title: item.title,
-        domain: item.domain,
-        url: item.url ?? null,
-        verified_at: null,
-        difficulty_elo: item.difficulty_elo,
-        par_minutes: item.par_minutes ?? 25,
-        prompt: null,
-        answer: null,
-        key_points: [],
-      });
-    }
-
-    for (const p of ctx.catalog.dsaProblems) {
-      if (flaggedIds.has(p.id)) continue;
-      metaMap.set(p.id, {
-        title: p.title,
-        domain: "dsa",
-        url: p.url,
-        verified_at: p.verified_at,
-        difficulty_elo: p.difficulty_elo,
-        par_minutes: p.par_minutes,
-        prompt: null,
-        answer: null,
-        key_points: [],
-      });
-    }
-
-    for (const d of ctx.catalog.sqlDrills) {
-      if (flaggedIds.has(d.id)) continue;
-      metaMap.set(d.id, {
-        title: d.title,
-        domain: "sql",
-        url: null,
-        verified_at: d.verified_at,
-        difficulty_elo: d.difficulty_elo,
-        par_minutes: d.par_minutes,
-        prompt: d.prompt,
-        answer: null,
-        key_points: [],
-      });
-    }
-
-    for (const c of ctx.catalog.coreCsCards) {
-      if (flaggedIds.has(c.id)) continue;
-      metaMap.set(c.id, {
-        title: c.prompt.length > 72 ? `${c.prompt.slice(0, 69)}...` : c.prompt,
-        domain: "core_cs",
-        url: null,
-        verified_at: c.verified_at,
-        difficulty_elo: c.difficulty_elo,
-        par_minutes: 10,
-        prompt: c.prompt,
-        answer: c.answer,
-        key_points: c.key_points,
-      });
-    }
-
-    for (const uc of userCards) {
-      if (flaggedIds.has(uc.cardId)) continue;
-      metaMap.set(uc.cardId, {
-        title: uc.prompt.length > 72 ? `${uc.prompt.slice(0, 69)}...` : uc.prompt,
-        domain: nodeDomainMap.get(uc.subskillId) ?? "core_cs",
-        url: null,
-        verified_at: null,
-        difficulty_elo: 1400,
-        par_minutes: 10,
-        prompt: uc.prompt,
-        answer: uc.answer,
-        key_points: [],
-      });
+    function metaFor(itemId: string): ItemMetadata | undefined {
+      const item = itemById.get(itemId);
+      if (item) {
+        return {
+          title: item.title,
+          domain: item.domain,
+          url: item.url ?? null,
+          verified_at: null,
+          difficulty_elo: item.difficulty_elo,
+          par_minutes: item.par_minutes ?? 25,
+        };
+      }
+      const problem = dsaById.get(itemId);
+      if (problem && !flaggedIds.has(problem.id)) {
+        return {
+          title: problem.title,
+          domain: "dsa",
+          url: problem.url,
+          verified_at: problem.verified_at,
+          difficulty_elo: problem.difficulty_elo,
+          par_minutes: problem.par_minutes,
+        };
+      }
+      const drill = sqlById.get(itemId);
+      if (drill && !flaggedIds.has(drill.id)) {
+        return {
+          title: drill.title,
+          domain: "sql",
+          url: null,
+          verified_at: drill.verified_at,
+          difficulty_elo: drill.difficulty_elo,
+          par_minutes: drill.par_minutes,
+        };
+      }
+      const card = coreById.get(itemId);
+      if (card && !flaggedIds.has(card.id)) {
+        return {
+          title: card.prompt.length > 72 ? `${card.prompt.slice(0, 69)}...` : card.prompt,
+          domain: "core_cs",
+          url: null,
+          verified_at: card.verified_at,
+          difficulty_elo: card.difficulty_elo,
+          par_minutes: 10,
+        };
+      }
+      const userCard = userCardById.get(itemId);
+      if (userCard && !flaggedIds.has(userCard.cardId)) {
+        return {
+          title:
+            userCard.prompt.length > 72
+              ? `${userCard.prompt.slice(0, 69)}...`
+              : userCard.prompt,
+          domain: nodeDomainMap.get(userCard.subskillId) ?? "core_cs",
+          url: null,
+          verified_at: null,
+          difficulty_elo: 1400,
+          par_minutes: 10,
+        };
+      }
+      return undefined;
     }
 
     function resolveDomain(itemId: string, subskills: readonly string[]): Domain {
-      const m = metaMap.get(itemId);
+      const m = metaFor(itemId);
       if (m) return m.domain;
       for (const s of subskills) {
         const nd = nodeDomainMap.get(s);
@@ -180,11 +169,15 @@ export async function GET(req: Request): Promise<Response> {
       return "dsa";
     }
 
+    const mistakeTotal = state.attempts.filter(
+      (a) => !a.solved || a.failure_tags.length > 0 || a.hints_used > 0,
+    ).length;
     const mistakes: PracticeMistakeItem[] = state.attempts
       .filter((a) => !a.solved || a.failure_tags.length > 0 || a.hints_used > 0)
       .sort((a, b) => b.occurred_at - a.occurred_at || a.event_id.localeCompare(b.event_id))
+      .slice(0, itemLimit)
       .map((a) => {
-        const m = metaMap.get(a.item_id);
+        const m = metaFor(a.item_id);
         return {
           event_id: a.event_id,
           item_id: a.item_id,
@@ -216,7 +209,7 @@ export async function GET(req: Request): Promise<Response> {
     const buildCardEntry = (cardId: string, urgency: number): PracticeCardEntry | null => {
       const card = state.cards[cardId];
       if (!card) return null;
-      const m = metaMap.get(cardId);
+      const m = metaFor(cardId);
       const retrievability = computeCardRetrievability(card, nowMs);
       return {
         item_id: card.item_id,
@@ -227,9 +220,6 @@ export async function GET(req: Request): Promise<Response> {
         verified_at: m?.verified_at ?? null,
         difficulty_elo: m?.difficulty_elo ?? 1400,
         par_minutes: m?.par_minutes ?? 15,
-        prompt: m?.prompt ?? null,
-        answer: m?.answer ?? null,
-        key_points: m?.key_points ?? [],
         reps: card.reps,
         lapses: card.lapses,
         stability: card.stability,
@@ -249,21 +239,27 @@ export async function GET(req: Request): Promise<Response> {
       if (entry) dueRecallItems.push(entry);
     }
 
-    const reviewedCards: PracticeCardEntry[] = Object.values(state.cards)
+    const reviewedCandidates = Object.values(state.cards)
       .filter((c) => c.reps > 0 && !flaggedIds.has(c.item_id))
-      .map((c) => buildCardEntry(c.item_id, urgencyMap.get(c.item_id) ?? 0))
-      .filter((e): e is PracticeCardEntry => e !== null)
-      .sort((a, b) => a.retrievability - b.retrievability || a.item_id.localeCompare(b.item_id));
+      .map((c) => ({ card: c, retrievability: computeCardRetrievability(c, nowMs) }))
+      .sort(
+        (a, b) =>
+          a.retrievability - b.retrievability || a.card.item_id.localeCompare(b.card.item_id),
+      );
+    const reviewedCards: PracticeCardEntry[] = reviewedCandidates
+      .slice(0, itemLimit)
+      .map(({ card }) => buildCardEntry(card.item_id, urgencyMap.get(card.item_id) ?? 0))
+      .filter((e): e is PracticeCardEntry => e !== null);
 
     return authedJsonResponse(auth, {
-      mistakes: mistakes.slice(0, itemLimit),
+      mistakes,
       dueRecallItems: dueRecallItems.slice(0, itemLimit),
-      reviewedCards: reviewedCards.slice(0, itemLimit),
+      reviewedCards,
       stats: {
         totalAttempts: state.attempts.length,
-        mistakeCount: mistakes.length,
+        mistakeCount: mistakeTotal,
         dueCount: dueRecallItems.length,
-        reviewedCount: reviewedCards.length,
+        reviewedCount: reviewedCandidates.length,
       },
     });
   });

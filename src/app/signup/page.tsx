@@ -3,9 +3,10 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { MS_PER_DAY_BILLING, TRIAL_DURATION_DAYS } from "@/domain/engine/entitlements";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { apiFetch, setCsrfToken } from "../_components/api-client";
 import { CadenceMark } from "../_components/CadenceMark";
@@ -15,6 +16,7 @@ interface AuthResponse {
   userId: string;
   email: string;
   csrfToken: string;
+  trialEndsAt?: number | null;
 }
 
 export default function SignupPage() {
@@ -25,6 +27,25 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [trialDays, setTrialDays] = useState<number | null>(null);
+
+  // The trial offer and its end date are shown before the account exists, so the date is on
+  // screen at the moment of signup rather than only afterwards in an email.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const res = await apiFetch<{ trialEnabled?: boolean; trialDays?: number }>(
+        "/api/capabilities",
+      );
+      if (!active) return;
+      if (res.ok && res.data?.trialEnabled) {
+        setTrialDays(res.data.trialDays ?? TRIAL_DURATION_DAYS);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
@@ -89,6 +110,23 @@ export default function SignupPage() {
                 {WORKSPACE_COPY["signup.sub"]}
               </p>
             </div>
+
+            {trialDays !== null && (
+              <div className="border border-line bg-sunk px-3 py-2 text-caption leading-normal text-ink-soft">
+                <span className="font-medium text-ink">
+                  {trialDays} days of Pro. No card.
+                </span>{" "}
+                Starts when you create this account and ends on{" "}
+                <span className="font-medium text-ink">
+                  {new Date(Date.now() + trialDays * MS_PER_DAY_BILLING).toLocaleDateString(
+                    undefined,
+                    { day: "numeric", month: "short", year: "numeric" },
+                  )}
+                </span>
+                . After that the account moves to Starter: your plan, streak, mastery and review
+                cards all stay.
+              </div>
+            )}
 
             {error && (
               <div

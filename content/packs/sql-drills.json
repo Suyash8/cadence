@@ -106,21 +106,24 @@
       "difficulty_elo": 1250,
       "par_minutes": 12,
       "title": "Customer Order Totals",
-      "prompt": "Return customer name and order total_cents for all orders, ordered by order id ASC.",
+      "prompt": "Return customer name, order total_cents and order id as order_id for all orders, ordered by order_id ASC.",
       "schema_sql": "CREATE TABLE customers (id INT PRIMARY KEY, name TEXT NOT NULL); CREATE TABLE orders (id INT PRIMARY KEY, customer_id INT NOT NULL, total_cents INT NOT NULL);",
       "seed_sql": "INSERT INTO customers VALUES (1,'Alice'),(2,'Bob'); INSERT INTO orders VALUES (10,1,300),(11,2,450),(12,1,150);",
-      "reference_query": "SELECT c.name, o.total_cents FROM orders o INNER JOIN customers c ON c.id = o.customer_id ORDER BY o.id ASC;",
+      "reference_query": "SELECT c.name, o.total_cents, o.id AS order_id FROM orders o INNER JOIN customers c ON c.id = o.customer_id ORDER BY o.id ASC;",
       "expected_rows": [
         {
           "name": "Alice",
+          "order_id": 10,
           "total_cents": 300
         },
         {
           "name": "Bob",
+          "order_id": 11,
           "total_cents": 450
         },
         {
           "name": "Alice",
+          "order_id": 12,
           "total_cents": 150
         }
       ],
@@ -1031,20 +1034,23 @@
       "difficulty_elo": 1850,
       "par_minutes": 18,
       "title": "Autovacuum Bloat Threshold Candidates",
-      "prompt": "Given table_stats(relname, n_live_tup, n_dead_tup), return relname for tables where n_dead_tup > 50 + 0.2 * n_live_tup (PostgreSQL default autovacuum trigger), ordered by n_dead_tup DESC.",
+      "prompt": "Given table_stats(relname, n_live_tup, n_dead_tup), return relname and n_dead_tup for tables where n_dead_tup > 50 + 0.2 * n_live_tup (PostgreSQL default autovacuum trigger), ordered by n_dead_tup DESC.",
       "schema_sql": "CREATE TABLE table_stats (relname TEXT PRIMARY KEY, n_live_tup INT NOT NULL, n_dead_tup INT NOT NULL);",
       "seed_sql": "INSERT INTO table_stats VALUES ('sessions',1000,320),('users',5000,200),('events',100,90),('audit',10000,2500);",
-      "reference_query": "SELECT relname FROM table_stats WHERE n_dead_tup > 50 + 0.2 * n_live_tup ORDER BY n_dead_tup DESC;",
+      "reference_query": "SELECT relname, n_dead_tup FROM table_stats WHERE n_dead_tup > 50 + 0.2 * n_live_tup ORDER BY n_dead_tup DESC;",
       "order_sensitive": true,
       "tags": ["mvcc", "autovacuum", "staff"],
       "expected_rows": [
         {
+          "n_dead_tup": 2500,
           "relname": "audit"
         },
         {
+          "n_dead_tup": 320,
           "relname": "sessions"
         },
         {
+          "n_dead_tup": 90,
           "relname": "events"
         }
       ],
@@ -1108,20 +1114,22 @@
       "difficulty_elo": 1900,
       "par_minutes": 18,
       "title": "Streaming Replicas Breaching Lag SLA",
-      "prompt": "Return replica_name and lag_mb (rounded to 1 decimal as TEXT) for streaming replicas where (sent_lsn_mb - replay_lsn_mb) > 10.0, ordered by (sent_lsn_mb - replay_lsn_mb) DESC.",
+      "prompt": "Return replica_name, lag_mb (rounded to 1 decimal as TEXT) and lag_raw (the unrounded sent_lsn_mb - replay_lsn_mb) for streaming replicas where lag_raw > 10.0, ordered by lag_raw DESC.",
       "schema_sql": "CREATE TABLE repl_status (replica_name TEXT PRIMARY KEY, state TEXT NOT NULL, sent_lsn_mb NUMERIC NOT NULL, replay_lsn_mb NUMERIC NOT NULL);",
       "seed_sql": "INSERT INTO repl_status VALUES ('rep-us-1','streaming',120.5,118.0),('rep-eu-1','streaming',120.5,95.0),('rep-ap-1','streaming',120.5,105.0),('rep-dr','backup',120.5,10.0);",
-      "reference_query": "SELECT replica_name, ROUND(sent_lsn_mb - replay_lsn_mb, 1)::TEXT AS lag_mb FROM repl_status WHERE state = 'streaming' AND (sent_lsn_mb - replay_lsn_mb) > 10.0 ORDER BY (sent_lsn_mb - replay_lsn_mb) DESC;",
+      "reference_query": "SELECT replica_name, ROUND(sent_lsn_mb - replay_lsn_mb, 1)::TEXT AS lag_mb, (sent_lsn_mb - replay_lsn_mb) AS lag_raw FROM repl_status WHERE state = 'streaming' AND (sent_lsn_mb - replay_lsn_mb) > 10.0 ORDER BY lag_raw DESC;",
       "order_sensitive": true,
       "tags": ["replication", "cdc", "staff"],
       "expected_rows": [
         {
-          "replica_name": "rep-eu-1",
-          "lag_mb": "25.5"
+          "lag_mb": "25.5",
+          "lag_raw": "25.5",
+          "replica_name": "rep-eu-1"
         },
         {
-          "replica_name": "rep-ap-1",
-          "lag_mb": "15.5"
+          "lag_mb": "15.5",
+          "lag_raw": "15.5",
+          "replica_name": "rep-ap-1"
         }
       ],
       "verified_at": "2026-12-22T15:30:00Z",
@@ -1221,7 +1229,7 @@
       "difficulty_elo": 1650,
       "par_minutes": 12,
       "title": "Find the Plan Node With the Worst Estimate",
-      "prompt": "plan_nodes holds EXPLAIN ANALYZE output per node: query_id, node, est_rows and act_rows. Return query_id, node and est_error as the larger of act_rows/est_rows and est_rows/act_rows (treat est_rows = 0 as an error of 1000000), for nodes where the two differ by more than 10x, ordered by est_error descending. Round est_error to 2 decimals.",
+      "prompt": "plan_nodes holds EXPLAIN ANALYZE output per node: query_id, node, est_rows and act_rows. Return query_id, node and est_error as the larger of act_rows/est_rows and est_rows/act_rows (treat est_rows = 0 as an error of 1000000), for nodes where the two differ by more than 10x, ordered by est_error descending. est_error is returned as text formatted to two decimals.",
       "schema_sql": "CREATE TABLE plan_nodes (query_id INT NOT NULL, node TEXT NOT NULL, est_rows INT NOT NULL, act_rows INT NOT NULL);",
       "seed_sql": "INSERT INTO plan_nodes VALUES (1,'Seq Scan',10,900000),(1,'Hash Join',1000,1000),(2,'Index Scan',500,50),(2,'Nested Loop',0,500),(3,'Sort',2000,1800);",
       "reference_query": "SELECT query_id, node, ROUND(GREATEST(act_rows::numeric / NULLIF(est_rows,0), est_rows::numeric / NULLIF(act_rows,0), CASE WHEN est_rows = 0 OR act_rows = 0 THEN 1000000 ELSE 0 END), 2) AS est_error FROM plan_nodes WHERE GREATEST(act_rows::numeric / NULLIF(est_rows,0), est_rows::numeric / NULLIF(act_rows,0), CASE WHEN est_rows = 0 OR act_rows = 0 THEN 1000000 ELSE 0 END) > 10 ORDER BY est_error DESC;",
@@ -1637,6 +1645,553 @@
           "total": 900
         }
       ]
+    },
+    {
+      "id": "sql.dml.upsert-returning",
+      "subskills": [
+        "sql.dml_constraints"
+      ],
+      "archetype": "upsert_returning",
+      "difficulty_elo": 1350,
+      "par_minutes": 10,
+      "title": "Upsert a Counter and Return It",
+      "prompt": "Upsert a counter row for id 1 with delta 5 and return id and value. If the row exists, add delta to its value.",
+      "schema_sql": "CREATE TABLE counters (id INT PRIMARY KEY, value INT NOT NULL DEFAULT 0);",
+      "seed_sql": "INSERT INTO counters VALUES (1,10),(2,4);",
+      "reference_query": "INSERT INTO counters (id, value) VALUES (1, 5) ON CONFLICT (id) DO UPDATE SET value = counters.value + EXCLUDED.value RETURNING id, value;",
+      "expected_rows": [
+        {
+          "id": 1,
+          "value": 15
+        }
+      ],
+      "order_sensitive": false,
+      "tags": [
+        "upsert",
+        "returning"
+      ],
+      "verified_at": "2026-12-23T12:00:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.dml.check-rejected-rows",
+      "subskills": [
+        "sql.dml_constraints"
+      ],
+      "archetype": "constraint_rejection_scan",
+      "difficulty_elo": 1300,
+      "par_minutes": 10,
+      "title": "Rows a Check Constraint Would Reject",
+      "prompt": "scores_import has a CHECK (score <= 100) constraint on the destination table. Return the id and score of every staging row that the constraint would reject, ordered by id.",
+      "schema_sql": "CREATE TABLE scores_import (id INT PRIMARY KEY, score INT NOT NULL);",
+      "seed_sql": "INSERT INTO scores_import VALUES (1,10),(2,140),(3,100),(4,101);",
+      "reference_query": "SELECT id, score FROM scores_import WHERE score > 100 ORDER BY id ASC;",
+      "expected_rows": [
+        {
+          "id": 2,
+          "score": 140
+        },
+        {
+          "id": 4,
+          "score": 101
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "check",
+        "filter"
+      ],
+      "verified_at": "2026-12-23T12:00:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.idx.recent-per-user",
+      "subskills": [
+        "sql.indexing_plans"
+      ],
+      "archetype": "composite_prefix_order",
+      "difficulty_elo": 1350,
+      "par_minutes": 10,
+      "title": "Two Most Recent Orders for One User",
+      "prompt": "Return id and created_at of the two most recent orders for user 1, newest first.",
+      "schema_sql": "CREATE TABLE orders (id INT PRIMARY KEY, user_id INT NOT NULL, created_at TEXT NOT NULL);",
+      "seed_sql": "INSERT INTO orders VALUES (1,1,'2026-01-01'),(2,1,'2026-02-01'),(3,1,'2026-03-01'),(4,2,'2026-04-01');",
+      "reference_query": "SELECT id, created_at FROM orders WHERE user_id = 1 ORDER BY created_at DESC LIMIT 2;",
+      "expected_rows": [
+        {
+          "created_at": "2026-03-01",
+          "id": 3
+        },
+        {
+          "created_at": "2026-02-01",
+          "id": 2
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "composite-index",
+        "limit"
+      ],
+      "verified_at": "2026-12-23T12:00:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.idx.range-count",
+      "subskills": [
+        "sql.indexing_plans"
+      ],
+      "archetype": "range_predicate_count",
+      "difficulty_elo": 1300,
+      "par_minutes": 8,
+      "title": "Count Events in a Date Range",
+      "prompt": "Return how many events have occurred on or after 2026-02-01 and before 2026-03-01, as a single column n.",
+      "schema_sql": "CREATE TABLE events (id INT PRIMARY KEY, occurred_on DATE NOT NULL);",
+      "seed_sql": "INSERT INTO events VALUES (1,'2026-01-15'),(2,'2026-02-01'),(3,'2026-02-20'),(4,'2026-03-01'),(5,'2026-03-10');",
+      "reference_query": "SELECT COUNT(*) AS n FROM events WHERE occurred_on >= DATE '2026-02-01' AND occurred_on < DATE '2026-03-01';",
+      "expected_rows": [
+        {
+          "n": 2
+        }
+      ],
+      "order_sensitive": false,
+      "tags": [
+        "range-scan",
+        "count"
+      ],
+      "verified_at": "2026-12-23T12:00:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.filter.in-with-null",
+      "subskills": [
+        "sql.select_filter"
+      ],
+      "archetype": "in_list_null_semantics",
+      "difficulty_elo": 1250,
+      "par_minutes": 8,
+      "title": "IN List That Contains NULL",
+      "prompt": "Return the names of users whose plan is in the list (pro, NULL), ordered by name. Note that NULL in an IN list never matches.",
+      "schema_sql": "CREATE TABLE users (id INT PRIMARY KEY, name TEXT NOT NULL, plan TEXT);",
+      "seed_sql": "INSERT INTO users VALUES (1,'ana','pro'),(2,'bo','free'),(3,'cy',NULL),(4,'di','pro');",
+      "reference_query": "SELECT name FROM users WHERE plan IN ('pro', NULL) ORDER BY name ASC;",
+      "expected_rows": [
+        {
+          "name": "ana"
+        },
+        {
+          "name": "di"
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "in",
+        "null"
+      ],
+      "verified_at": "2026-12-23T12:00:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.filter.between-order",
+      "subskills": [
+        "sql.select_filter"
+      ],
+      "archetype": "range_filter_order",
+      "difficulty_elo": 1200,
+      "par_minutes": 8,
+      "title": "Prices in a Band, Cheapest First",
+      "prompt": "Return id and price for products priced between 10 and 20 inclusive, cheapest first, and for equal prices by id ascending.",
+      "schema_sql": "CREATE TABLE products (id INT PRIMARY KEY, price INT NOT NULL);",
+      "seed_sql": "INSERT INTO products VALUES (1,10),(2,20),(3,15),(4,15),(5,21);",
+      "reference_query": "SELECT id, price FROM products WHERE price BETWEEN 10 AND 20 ORDER BY price ASC, id ASC;",
+      "expected_rows": [
+        {
+          "id": 1,
+          "price": 10
+        },
+        {
+          "id": 3,
+          "price": 15
+        },
+        {
+          "id": 4,
+          "price": 15
+        },
+        {
+          "id": 2,
+          "price": 20
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "between",
+        "order"
+      ],
+      "verified_at": "2026-12-23T12:00:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.set.union-dup-count",
+      "subskills": [
+        "sql.set_ops_null"
+      ],
+      "archetype": "union_vs_union_all",
+      "difficulty_elo": 1250,
+      "par_minutes": 10,
+      "title": "UNION Removes the Duplicate",
+      "prompt": "Return the distinct tags that appear in either table, as a single column tag ordered ascending.",
+      "schema_sql": "CREATE TABLE a_tags (tag TEXT); CREATE TABLE b_tags (tag TEXT);",
+      "seed_sql": "INSERT INTO a_tags VALUES ('red'),('blue'),('red'); INSERT INTO b_tags VALUES ('blue'),('green');",
+      "reference_query": "SELECT tag FROM a_tags UNION SELECT tag FROM b_tags ORDER BY tag ASC;",
+      "expected_rows": [
+        {
+          "tag": "blue"
+        },
+        {
+          "tag": "green"
+        },
+        {
+          "tag": "red"
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "union",
+        "distinct"
+      ],
+      "verified_at": "2026-12-23T12:00:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.set.except-null-rows",
+      "subskills": [
+        "sql.set_ops_null"
+      ],
+      "archetype": "except_null_equality",
+      "difficulty_elo": 1400,
+      "par_minutes": 12,
+      "title": "EXCEPT Treats NULLs as Equal",
+      "prompt": "Return the ids present in all_ids but not in done_ids, ordered ascending. Rows with a NULL id count as equal to each other for EXCEPT.",
+      "schema_sql": "CREATE TABLE all_ids (id INT); CREATE TABLE done_ids (id INT);",
+      "seed_sql": "INSERT INTO all_ids VALUES (1),(2),(NULL),(3); INSERT INTO done_ids VALUES (2),(NULL);",
+      "reference_query": "SELECT id FROM all_ids EXCEPT SELECT id FROM done_ids ORDER BY id ASC;",
+      "expected_rows": [
+        {
+          "id": 1
+        },
+        {
+          "id": 3
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "except",
+        "null"
+      ],
+      "verified_at": "2026-12-23T12:00:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.jn.full-outer-symdiff",
+      "subskills": [
+        "sql.joins"
+      ],
+      "archetype": "full_outer_symdiff",
+      "difficulty_elo": 1500,
+      "par_minutes": 12,
+      "title": "Ids Present in Exactly One Table",
+      "prompt": "Return every id that appears in a_ids or b_ids but not both, as a single column id ordered ascending.",
+      "schema_sql": "CREATE TABLE a_ids (id INT); CREATE TABLE b_ids (id INT);",
+      "seed_sql": "INSERT INTO a_ids VALUES (1),(2),(3); INSERT INTO b_ids VALUES (3),(4),(5);",
+      "reference_query": "SELECT COALESCE(a.id, b.id) AS id FROM a_ids a FULL OUTER JOIN b_ids b ON a.id = b.id WHERE a.id IS NULL OR b.id IS NULL ORDER BY id ASC;",
+      "expected_rows": [
+        {
+          "id": 1
+        },
+        {
+          "id": 2
+        },
+        {
+          "id": 4
+        },
+        {
+          "id": 5
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "full-outer-join",
+        "symmetric-difference"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.ag.group-two-columns",
+      "subskills": [
+        "sql.aggregation_groupby"
+      ],
+      "archetype": "composite_group_by",
+      "difficulty_elo": 1350,
+      "par_minutes": 10,
+      "title": "Revenue by Region and Channel Above a Floor",
+      "prompt": "Return region, channel and total amount for each (region, channel) pair whose total exceeds 100, ordered by region then channel.",
+      "schema_sql": "CREATE TABLE sales (id INT PRIMARY KEY, region TEXT NOT NULL, channel TEXT NOT NULL, amount INT NOT NULL);",
+      "seed_sql": "INSERT INTO sales VALUES (1,'eu','web',60),(2,'eu','web',50),(3,'eu','store',40),(4,'us','web',30),(5,'us','store',80),(6,'us','store',40);",
+      "reference_query": "SELECT region, channel, SUM(amount) AS total FROM sales GROUP BY region, channel HAVING SUM(amount) > 100 ORDER BY region ASC, channel ASC;",
+      "expected_rows": [
+        {
+          "channel": "web",
+          "region": "eu",
+          "total": 110
+        },
+        {
+          "channel": "store",
+          "region": "us",
+          "total": 120
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "group-by",
+        "having"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.mvcc.xid-wraparound-budget",
+      "subskills": [
+        "staff.postgres_mvcc_vacuum"
+      ],
+      "archetype": "xid_age_wraparound",
+      "difficulty_elo": 1750,
+      "par_minutes": 12,
+      "title": "Remaining XID Budget Before Wraparound",
+      "prompt": "For every database whose transaction id age exceeds 1,500,000,000, return its name, its age, and the remaining budget before the 2,000,000,000 wraparound limit as remaining, ordered by age DESC (largest age first).",
+      "schema_sql": "CREATE TABLE db_xid_age (datname TEXT PRIMARY KEY, xid_age BIGINT NOT NULL);",
+      "seed_sql": "INSERT INTO db_xid_age VALUES ('app', 1600000000), ('audit', 900000000), ('staging', 1990000000);",
+      "reference_query": "SELECT datname AS name, xid_age AS age, 2000000000 - xid_age AS remaining FROM db_xid_age WHERE xid_age > 1500000000 ORDER BY age DESC;",
+      "expected_rows": [
+        {
+          "age": 1990000000,
+          "name": "staging",
+          "remaining": 10000000
+        },
+        {
+          "age": 1600000000,
+          "name": "app",
+          "remaining": 400000000
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "vacuum",
+        "wraparound"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.mvcc.stale-autovacuum",
+      "subskills": [
+        "staff.postgres_mvcc_vacuum"
+      ],
+      "archetype": "autovacuum_staleness",
+      "difficulty_elo": 1700,
+      "par_minutes": 12,
+      "title": "Tables With Dead Tuples and a Stale Vacuum",
+      "prompt": "Return the name and dead_tuples of every table with more than 1,000 dead tuples that has either never been autovacuumed or was last autovacuumed more than 7 days ago, ordered by dead_tuples DESC.",
+      "schema_sql": "CREATE TABLE autovac_stats (relname TEXT PRIMARY KEY, n_dead_tup INT NOT NULL, days_since_autovacuum INT);",
+      "seed_sql": "INSERT INTO autovac_stats VALUES ('orders', 5000, 12), ('users', 800, 30), ('events', 20000, NULL), ('sessions', 4000, 2);",
+      "reference_query": "SELECT relname AS name, n_dead_tup AS dead_tuples FROM autovac_stats WHERE n_dead_tup > 1000 AND (days_since_autovacuum IS NULL OR days_since_autovacuum > 7) ORDER BY dead_tuples DESC;",
+      "expected_rows": [
+        {
+          "dead_tuples": 20000,
+          "name": "events"
+        },
+        {
+          "dead_tuples": 5000,
+          "name": "orders"
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "vacuum",
+        "staleness"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.planner.worst-row-loss",
+      "subskills": [
+        "staff.postgres_query_planner"
+      ],
+      "archetype": "plan_row_loss",
+      "difficulty_elo": 1700,
+      "par_minutes": 12,
+      "title": "Plan Nodes That Discard the Most Rows",
+      "prompt": "Return the query_id and node of the three plan nodes that lose the largest fraction of their input rows, largest fraction first, breaking ties by query_id then node.",
+      "schema_sql": "CREATE TABLE plan_rows (query_id INT NOT NULL, node TEXT NOT NULL, rows_in BIGINT NOT NULL, rows_out BIGINT NOT NULL);",
+      "seed_sql": "INSERT INTO plan_rows VALUES (1,'Seq Scan',100000,1000),(1,'Hash Join',1000,900),(2,'Index Scan',500,500),(3,'Nested Loop',20000,50),(3,'Aggregate',50,1),(4,'Sort',8000,8000);",
+      "reference_query": "SELECT query_id, node FROM plan_rows WHERE rows_in > 0 ORDER BY (rows_in - rows_out)::numeric / rows_in DESC, query_id ASC, node ASC LIMIT 3;",
+      "expected_rows": [
+        {
+          "node": "Nested Loop",
+          "query_id": 3
+        },
+        {
+          "node": "Seq Scan",
+          "query_id": 1
+        },
+        {
+          "node": "Aggregate",
+          "query_id": 3
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "planner",
+        "plan-analysis"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.planner.unused-large-index",
+      "subskills": [
+        "staff.postgres_query_planner"
+      ],
+      "archetype": "index_usage_stats",
+      "difficulty_elo": 1650,
+      "par_minutes": 10,
+      "title": "Large Indexes That Are Never Scanned",
+      "prompt": "Return the name of every index that has never been scanned and is larger than 100 MB, ordered by size descending.",
+      "schema_sql": "CREATE TABLE index_stats (index_name TEXT PRIMARY KEY, idx_scan BIGINT NOT NULL, size_mb INT NOT NULL);",
+      "seed_sql": "INSERT INTO index_stats VALUES ('orders_pkey', 900000, 40), ('orders_legacy_idx', 0, 250), ('users_email_idx', 0, 60), ('events_created_idx', 12, 800);",
+      "reference_query": "SELECT index_name AS name FROM index_stats WHERE idx_scan = 0 AND size_mb > 100 ORDER BY size_mb DESC;",
+      "expected_rows": [
+        {
+          "name": "orders_legacy_idx"
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "indexes",
+        "unused"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.pgpart.default-partition-rows",
+      "subskills": [
+        "staff.postgres_partitioning"
+      ],
+      "archetype": "default_partition_rows",
+      "difficulty_elo": 1650,
+      "par_minutes": 10,
+      "title": "Rows That Landed in the Default Partition",
+      "prompt": "Return the name of every default partition that currently holds rows, ordered by row count descending.",
+      "schema_sql": "CREATE TABLE part_rows (partition_name TEXT PRIMARY KEY, is_default BOOLEAN NOT NULL, n_rows BIGINT NOT NULL);",
+      "seed_sql": "INSERT INTO part_rows VALUES ('orders_2026_01', false, 900000), ('orders_default', true, 4200), ('orders_2026_02', false, 850000), ('audit_default', true, 0);",
+      "reference_query": "SELECT partition_name AS name FROM part_rows WHERE is_default AND n_rows > 0 ORDER BY n_rows DESC;",
+      "expected_rows": [
+        {
+          "name": "orders_default"
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "partitioning",
+        "default-partition"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.pgpart.partition-size-skew",
+      "subskills": [
+        "staff.postgres_partitioning"
+      ],
+      "archetype": "partition_size_skew",
+      "difficulty_elo": 1700,
+      "par_minutes": 12,
+      "title": "Partitions More Than Twice the Average Size",
+      "prompt": "Return the name and size_mb of every partition larger than twice the average partition size, largest first.",
+      "schema_sql": "CREATE TABLE part_sizes (name TEXT PRIMARY KEY, size_mb INT NOT NULL);",
+      "seed_sql": "INSERT INTO part_sizes VALUES ('p1', 100),('p2', 100),('p3', 100),('p4', 900),('p5', 50);",
+      "reference_query": "SELECT name, size_mb FROM part_sizes WHERE size_mb > 2 * (SELECT AVG(size_mb) FROM part_sizes) ORDER BY size_mb DESC;",
+      "expected_rows": [
+        {
+          "name": "p4",
+          "size_mb": 900
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "partitioning",
+        "skew"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.pgrepl.replay-conflict-totals",
+      "subskills": [
+        "staff.postgres_replication"
+      ],
+      "archetype": "replay_conflict_totals",
+      "difficulty_elo": 1700,
+      "par_minutes": 12,
+      "title": "Standbys With Replay Conflicts",
+      "prompt": "Return the name of every standby that has recorded any replay conflict, with the total conflict count as conflicts, ordered by conflicts descending then name ascending.",
+      "schema_sql": "CREATE TABLE standby_conflicts (replica TEXT NOT NULL, conflict_type TEXT NOT NULL, n INT NOT NULL);",
+      "seed_sql": "INSERT INTO standby_conflicts VALUES ('r1','lock',3),('r1','snapshot',2),('r2','lock',0),('r3','tablespace',1);",
+      "reference_query": "SELECT replica AS name, SUM(n) AS conflicts FROM standby_conflicts GROUP BY replica HAVING SUM(n) > 0 ORDER BY conflicts DESC, name ASC;",
+      "expected_rows": [
+        {
+          "conflicts": 5,
+          "name": "r1"
+        },
+        {
+          "conflicts": 1,
+          "name": "r3"
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "replication",
+        "conflicts"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
+    },
+    {
+      "id": "sql.pgrepl.sync-standby-not-streaming",
+      "subskills": [
+        "staff.postgres_replication"
+      ],
+      "archetype": "sync_quorum_config",
+      "difficulty_elo": 1650,
+      "par_minutes": 10,
+      "title": "Synchronous Standbys That Are Not Streaming",
+      "prompt": "Return the name of every standby configured as synchronous that is not currently streaming, ordered by name ascending.",
+      "schema_sql": "CREATE TABLE standbys (name TEXT PRIMARY KEY, is_sync BOOLEAN NOT NULL, state TEXT NOT NULL);",
+      "seed_sql": "INSERT INTO standbys VALUES ('r1', true, 'streaming'), ('r2', true, 'catchup'), ('r3', false, 'streaming'), ('r4', true, 'streaming');",
+      "reference_query": "SELECT name FROM standbys WHERE is_sync AND state <> 'streaming' ORDER BY name ASC;",
+      "expected_rows": [
+        {
+          "name": "r2"
+        }
+      ],
+      "order_sensitive": true,
+      "tags": [
+        "replication",
+        "synchronous"
+      ],
+      "verified_at": "2026-12-23T12:30:00Z",
+      "source": "cadence-sql"
     }
   ]
 }

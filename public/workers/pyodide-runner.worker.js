@@ -128,6 +128,19 @@ def __cadence_judge__(user_code, spec_json, cases_json):
     })
 `;
 
+// A Pyodide fatal error (a WASM trap, an out-of-memory abort, a broken interpreter) leaves the
+// module alive but unusable: every later run throws the same error. Probe with a trivial
+// evaluation so the client can throw this worker away and the next run starts a fresh one.
+async function interpreterIsAlive() {
+  if (!pyodide) return false;
+  try {
+    await pyodide.runPythonAsync("1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function ensurePyodide(sab) {
   if (pyodide) {
     if (sab && !interruptBuf) {
@@ -187,6 +200,7 @@ self.onmessage = async (event) => {
       } catch {
         expectedTotal = 0;
       }
+      const alive = isTle ? true : await interpreterIsAlive();
       self.postMessage({
         id,
         type: "JUDGE_RESULT",
@@ -196,6 +210,7 @@ self.onmessage = async (event) => {
         elapsedMs: Math.round(performance.now() - t0),
         error: isTle ? "Time Limit Exceeded (3.0s)." : msg.slice(0, 800),
         cases: [],
+        ...(alive ? {} : { fatal: true }),
       });
     }
     return;
@@ -221,6 +236,7 @@ self.onmessage = async (event) => {
     } catch (err) {
       const msg = String(err);
       const isTle = msg.includes("KeyboardInterrupt");
+      const alive = isTle ? true : await interpreterIsAlive();
       self.postMessage({
         id,
         type: "RUN_RESULT",
@@ -229,6 +245,7 @@ self.onmessage = async (event) => {
         stdout: stdout.slice(0, 4096),
         stderr: isTle ? "Time Limit Exceeded (3.0s)." : msg.slice(0, 1200),
         elapsedMs: Math.round(performance.now() - t0),
+        ...(alive ? {} : { fatal: true }),
       });
     }
   }

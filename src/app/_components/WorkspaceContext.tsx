@@ -10,6 +10,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  clearCatalogCache,
+  readCatalogCache,
+  reportCatalogCacheMiss,
+  writeCatalogCache,
+} from "@/lib/ux/catalog-cache";
 import { apiFetch, setCsrfToken } from "./api-client";
 import type { SqlDrillSpec } from "./sql-runner-utils";
 
@@ -66,6 +72,7 @@ export interface PlanTodaySummary {
   assessedSkillCount?: number;
   confirmedCount: number;
   totalSkills: number;
+  plannedSkillCount?: number;
 }
 
 export interface PlanFsrsCardDto {
@@ -106,7 +113,10 @@ export interface CatalogItemDto {
   statement_md?: string;
   hints?: string[];
   starter_code?: Record<string, string>;
-  judge_spec?: { entry_fn: string; comparator?: "exact" | "unordered_list" | "unordered_nested" | "float_1e5" };
+  judge_spec?: {
+    entry_fn: string;
+    comparator?: "exact" | "unordered_list" | "unordered_nested" | "float_1e5";
+  };
   test_cases?: Array<{
     name: string;
     args?: unknown[];
@@ -115,6 +125,21 @@ export interface CatalogItemDto {
     visibility?: "public" | "hidden";
   }>;
 }
+
+// The per-item half of the catalog: fetched when a drill is selected, never shipped with the
+// index. See /api/content/item.
+export interface CatalogItemContent {
+  id: string;
+  statement_md?: string;
+  hints?: string[];
+  starter_code?: Record<string, string>;
+  judge_spec?: CatalogItemDto["judge_spec"];
+  test_cases?: CatalogItemDto["test_cases"];
+}
+
+// One map for the whole session: selecting back and forth must not refetch a statement.
+const itemContentCache = new Map<string, CatalogItemContent>();
+const itemContentInFlight = new Map<string, Promise<CatalogItemContent | null>>();
 
 export interface DagNodeDto {
   id: string;
@@ -202,9 +227,12 @@ interface WorkspaceContextValue {
   setBridgeCache: (data: unknown) => void;
   refreshMe: () => Promise<AuthMeResponse | null>;
   refreshCatalog: () => Promise<CatalogPayload | null>;
+  fetchItemContent: (itemId: string) => Promise<CatalogItemContent | null>;
+  getItemContent: (itemId: string) => CatalogItemContent | null;
   refreshPlan: () => Promise<PlanTodayResponse | null>;
   refreshAll: () => Promise<void>;
   optimisticCompletePlanItem: (itemId: string) => void;
+  revertOptimisticCompletePlanItem: (itemId: string) => void;
   optimisticFlagItem: (itemId: string) => void;
   updateMeProfile: (patch: Partial<AuthMeResponse["profile"]>) => void;
   clearWorkspace: () => void;
@@ -315,6 +343,35 @@ export function WorkspaceProvider({
     return null;
   }, []);
 
+  const fetchItemContent = useCallback(
+    async (itemId: string): Promise<CatalogItemContent | null> => {
+      const cached = itemContentCache.get(itemId);
+      if (cached) return cached;
+      const inFlight = itemContentInFlight.get(itemId);
+      if (inFlight) return inFlight;
+      const pending = (async () => {
+        try {
+          const res = await apiFetch<CatalogItemContent>(
+            `/api/content/item?id=${encodeURIComponent(itemId)}`,
+          );
+          if (!res.ok || !res.data) return null;
+          itemContentCache.set(itemId, res.data);
+          return res.data;
+        } finally {
+          itemContentInFlight.delete(itemId);
+        }
+      })();
+      itemContentInFlight.set(itemId, pending);
+      return pending;
+    },
+    [],
+  );
+
+  const getItemContent = useCallback(
+    (itemId: string): CatalogItemContent | null => itemContentCache.get(itemId) ?? null,
+    [],
+  );
+
   const refreshPlan = useCallback(async (): Promise<PlanTodayResponse | null> => {
     setPlanLoading(true);
     const res = await apiFetch<PlanTodayResponse>("/api/plan/today");
@@ -339,15 +396,10 @@ export function WorkspaceProvider({
 
       let loadedFromCache = false;
       if (boot.catalogVersion) {
-        try {
-          const cachedVer = window.localStorage.getItem(`cadence-catalog-ver:${boot.userId}`);
-          const cachedRaw = window.localStorage.getItem(`cadence-catalog-json:${boot.userId}`);
-          if (cachedVer === boot.catalogVersion && cachedRaw) {
-            setCatalog(JSON.parse(cachedRaw) as CatalogPayload);
-            loadedFromCache = true;
-          }
-        } catch {
-          loadedFromCache = false;
+        const cached = readCatalogCache<CatalogPayload>(boot.userId, boot.catalogVersion);
+        if (cached) {
+          setCatalog(cached);
+          loadedFromCache = true;
         }
       }
 
@@ -356,12 +408,11 @@ export function WorkspaceProvider({
         pending.push(
           refreshCatalog().then((fresh) => {
             if (fresh && boot.catalogVersion) {
-              try {
-                window.localStorage.setItem(`cadence-catalog-ver:${boot.userId}`, boot.catalogVersion);
-                window.localStorage.setItem(`cadence-catalog-json:${boot.userId}`, JSON.stringify(fresh));
-              } catch {
-                // Ignore localStorage quota errors
-              }
+              // The size budget and the failure path live in catalog-cache: a write that is
+              // skipped or refused now says so instead of disappearing into a catch.
+              reportCatalogCacheMiss(
+                writeCatalogCache(boot.userId, boot.catalogVersion, fresh),
+              );
             }
           }),
         );
@@ -407,6 +458,31 @@ export function WorkspaceProvider({
     });
   }, []);
 
+  // Undo of optimisticCompletePlanItem for a write that never landed: the item goes back to
+  // open and the minutes it added come off the day, so the checkbox and the ring both tell
+  // the truth again before the plan refetch arrives.
+  const revertOptimisticCompletePlanItem = useCallback((itemId: string) => {
+    setPlanToday((prev) => {
+      if (!prev || !prev.plan) return prev;
+      let removedMinutes = 0;
+      const items = prev.plan.items.map((it) => {
+        if (it.item_id === itemId && it.completed) {
+          removedMinutes += it.expected_minutes;
+          return { ...it, completed: false };
+        }
+        return it;
+      });
+      return {
+        ...prev,
+        plan: {
+          ...prev.plan,
+          items,
+          completed_minutes: Math.max(0, prev.plan.completed_minutes - removedMinutes),
+        },
+      };
+    });
+  }, []);
+
   const optimisticFlagItem = useCallback((itemId: string) => {
     setCatalog((prev) => {
       if (!prev) return prev;
@@ -425,6 +501,7 @@ export function WorkspaceProvider({
   }, []);
 
   const clearWorkspace = useCallback(() => {
+    const userId = me?.userId;
     setMe(null);
     setBootstrapMeta(null);
     setCatalog(null);
@@ -432,15 +509,20 @@ export function WorkspaceProvider({
     setProfileCache(null);
     setPracticeCache(null);
     setBridgeCache(null);
+    itemContentCache.clear();
+    itemContentInFlight.clear();
+    if (userId) clearCatalogCache(userId);
     try {
       for (let i = window.localStorage.length - 1; i >= 0; i--) {
         const k = window.localStorage.key(i);
-        if (k && (k.startsWith("cadence-catalog-") || k.startsWith("cadence-bandit-"))) {
+        if (k && k.startsWith("cadence-bandit-")) {
           window.localStorage.removeItem(k);
         }
       }
-    } catch { /* ignore */ }
-  }, []);
+    } catch {
+      /* ignore */
+    }
+  }, [me?.userId]);
 
   const catalogItemMap = useMemo(() => {
     const map = new Map<string, CatalogItemDto>();
@@ -480,9 +562,12 @@ export function WorkspaceProvider({
       setBridgeCache,
       refreshMe,
       refreshCatalog,
+      fetchItemContent,
+      getItemContent,
       refreshPlan,
       refreshAll,
       optimisticCompletePlanItem,
+      revertOptimisticCompletePlanItem,
       optimisticFlagItem,
       updateMeProfile,
       clearWorkspace,
@@ -505,9 +590,12 @@ export function WorkspaceProvider({
       bridgeCache,
       refreshMe,
       refreshCatalog,
+      fetchItemContent,
+      getItemContent,
       refreshPlan,
       refreshAll,
       optimisticCompletePlanItem,
+      revertOptimisticCompletePlanItem,
       optimisticFlagItem,
       updateMeProfile,
       clearWorkspace,

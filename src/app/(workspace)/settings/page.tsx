@@ -213,7 +213,7 @@ export default function SettingsPage() {
               type="button"
               onClick={() => setTab(t.id)}
               aria-current={tab === t.id ? "page" : undefined}
-              className={`h-8 w-full cursor-pointer rounded-sm border-0 px-2.5 text-left text-caption transition-colors ${
+              className={`cd-tap-target h-8 w-full cursor-pointer rounded-sm border-0 px-2.5 text-left text-caption transition-colors ${
                 tab === t.id
                   ? "bg-sunk font-semibold text-ink"
                   : "bg-transparent text-ink-muted hover:bg-sunk hover:text-ink"
@@ -224,13 +224,13 @@ export default function SettingsPage() {
           ))}
           <Link
             href="/bridge"
-            className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink"
+            className="cd-tap-target flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink"
           >
             AI bridge
           </Link>
           <Link
             href="/settings/billing"
-            className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink"
+            className="cd-tap-target flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink"
           >
             Plan and billing
           </Link>
@@ -260,7 +260,7 @@ export default function SettingsPage() {
                     type="button"
                     aria-pressed={themePref === id}
                     onClick={() => handleSelectTheme(id)}
-                    className={`flex h-9 items-center justify-center gap-2 rounded-sm border text-caption font-medium cursor-pointer transition-colors ${
+                    className={`cd-tap-target flex h-9 items-center justify-center gap-2 rounded-sm border text-caption font-medium cursor-pointer transition-colors ${
                       themePref === id
                         ? "border-ink bg-ink text-ground"
                         : "border-line-strong bg-transparent text-ink hover:bg-sunk"
@@ -276,9 +276,7 @@ export default function SettingsPage() {
 
           {(tab === "editor" || tab === "fsrs") && (
             <form onSubmit={(e) => void handleSaveSettings(e)} className="plate p-5 space-y-4">
-              <h2 className="type-micro m-0">
-                {tab === "editor" ? "Editor" : "Scheduling"}
-              </h2>
+              <h2 className="type-micro m-0">{tab === "editor" ? "Editor" : "Scheduling"}</h2>
 
               {tab === "editor" ? (
                 <div className="space-y-4">
@@ -310,9 +308,7 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="space-y-1.5 border-t border-line pt-4">
-                    <div className="text-caption font-medium text-ink">
-                      Explanation depth
-                    </div>
+                    <div className="text-caption font-medium text-ink">Explanation depth</div>
                     <div className="flex flex-wrap gap-2">
                       {(
                         [
@@ -453,7 +449,7 @@ export default function SettingsPage() {
               <section className="border-t border-action-deep pt-5 space-y-3">
                 <h2 className="type-micro m-0 text-action-text">Delete account</h2>
                 <p className="m-0 text-caption text-ink-soft">
-                  This deletes your account, all 120 skill records and your review history. Export
+                  This deletes your account, every skill record and your review history. Export
                   first. There is no undo.
                 </p>
                 <div>

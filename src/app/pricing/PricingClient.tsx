@@ -2,7 +2,7 @@
 
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { SegmentedTabs } from "@/components/ui/Tabs";
 import {
@@ -12,6 +12,7 @@ import {
   formatMinorCurrency,
   PLAN_CATALOG,
   type PlanTier,
+  TRIAL_DURATION_DAYS,
 } from "@/domain/engine/entitlements";
 import { getDisplayPrice } from "@/lib/ux/pricingDisplay";
 import { apiFetch } from "../_components/api-client";
@@ -20,6 +21,20 @@ import { Button } from "@/components/ui/Button";
 interface CheckoutStatus {
   tier: PlanTier;
   message: string;
+}
+
+interface TrialInfo {
+  state: "none" | "active" | "expired";
+  endsAt: number | null;
+  daysLeft: number;
+}
+
+function formatEndDate(ms: number): string {
+  return new Date(ms).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function loadRazorpayScript(): Promise<boolean> {
@@ -50,6 +65,7 @@ export function PricingClient({
   razorpayConfigured = false,
   stripeConfigured = false,
   gstinConfigured = false,
+  trialEnabled = false,
 }: {
   initialCurrency: CurrencyCode;
   aiConfigured?: boolean;
@@ -57,11 +73,39 @@ export function PricingClient({
   razorpayConfigured?: boolean;
   stripeConfigured?: boolean;
   gstinConfigured?: boolean;
+  trialEnabled?: boolean;
 }) {
   const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
   const [cycle, setCycle] = useState<BillingCycle>("sprint_90d");
   const [busyTier, setBusyTier] = useState<PlanTier | null>(null);
   const [status, setStatus] = useState<CheckoutStatus | null>(null);
+  const [trial, setTrial] = useState<TrialInfo | null>(null);
+
+  // Trial state comes from the same entitlement payload settings/billing reads, so the end
+  // date on the paywall is the date stored on the account, not a date computed here.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const res = await apiFetch<{
+        entitlement?: {
+          trialState?: string;
+          trialEndsAt?: number | null;
+          trialDaysRemaining?: number;
+        };
+      }>("/api/billing/status");
+      if (!active) return;
+      const ent = res.ok ? res.data?.entitlement : undefined;
+      if (!ent) return;
+      setTrial({
+        state: (ent.trialState ?? "none") as TrialInfo["state"],
+        endsAt: ent.trialEndsAt ?? null,
+        daysLeft: ent.trialDaysRemaining ?? 0,
+      });
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleCheckout(tier: "pro" | "elite") {
     setBusyTier(tier);
@@ -273,11 +317,34 @@ export function PricingClient({
       </div>
 
       {status && (
-        <div
-          role="alert"
-          className="border-l-2 border-action pl-4 py-1 text-caption text-ink"
-        >
+        <div role="alert" className="border-l-2 border-action pl-4 py-1 text-caption text-ink">
           {status.message}
+        </div>
+      )}
+
+      {trial?.state === "active" && trial.endsAt !== null && (
+        <div className="border-l-2 border-ink pl-4 py-1 text-caption text-ink-soft">
+          <span className="font-medium text-ink">Pro trial</span> · ends{" "}
+          {formatEndDate(trial.endsAt)} · {trial.daysLeft} {trial.daysLeft === 1 ? "day" : "days"}{" "}
+          left. When it ends the account moves to Starter: the plan, streak, mastery and review
+          cards all stay.
+        </div>
+      )}
+
+      {trial?.state === "expired" && trial.endsAt !== null && (
+        <div className="border-l-2 border-line pl-4 py-1 text-caption text-ink-soft">
+          The Pro trial ended {formatEndDate(trial.endsAt)}. The account is on Starter now, and
+          nothing you built was lost. Pro is below whenever you want it back.
+        </div>
+      )}
+
+      {trialEnabled && trial?.state === "none" && (
+        <div className="border-l-2 border-ink pl-4 py-1 text-caption text-ink-soft">
+          <span className="font-medium text-ink">
+            {TRIAL_DURATION_DAYS} days of Pro on signup. No card.
+          </span>{" "}
+          When it ends the account moves to Starter, with the plan, streak, mastery and review cards
+          kept.
         </div>
       )}
 
@@ -300,11 +367,11 @@ export function PricingClient({
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-caption font-semibold text-ink">
-                        {plan.name}
-                      </span>
+                      <span className="text-caption font-semibold text-ink">{plan.name}</span>
                       {isPro && <Badge variant="confirmed">For SDE-1 and SDE-2 loops</Badge>}
-                      {tierKey === "elite" && <Badge variant="neutral">For staff-level loops</Badge>}
+                      {tierKey === "elite" && (
+                        <Badge variant="neutral">For staff-level loops</Badge>
+                      )}
                     </div>
                     <p className="mt-1 mb-0 text-caption font-normal text-ink-muted">
                       {plan.tagline}
@@ -317,7 +384,8 @@ export function PricingClient({
                     </div>
                     {currency === "INR" && display.amountMinor > 0 && gstinConfigured && (
                       <div className="mt-1 font-mono-tabular text-micro font-normal text-ink-muted">
-                        Incl. 18% GST ({formatMinorCurrency(gst.gstMinor, "INR")}) · SAC {gst.sacCode}
+                        Incl. 18% GST ({formatMinorCurrency(gst.gstMinor, "INR")}) · SAC{" "}
+                        {gst.sacCode}
                       </div>
                     )}
                     <div className="mt-3">{renderPlanCta(tierKey, isPro)}</div>
@@ -370,9 +438,7 @@ export function PricingClient({
               }`}
             >
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
-                  {plan.name}
-                </span>
+                <span className="text-micro  text-ink-muted">{plan.name}</span>
                 <div>
                   <span className="type-kpi text-ink">{display.formatted}</span>
                   <span className="ml-1 font-mono-tabular text-micro text-ink-muted">
@@ -407,7 +473,7 @@ export function PricingClient({
         </div>
         <Link
           href="/settings/billing"
-          className="font-mono-tabular text-micro uppercase  text-ink hover:underline no-underline"
+          className="text-micro  text-ink hover:underline no-underline"
         >
           Manage your subscription
         </Link>

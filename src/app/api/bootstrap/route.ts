@@ -8,7 +8,21 @@ import { authedJsonResponse, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 import { ServerTiming } from "../_lib/timing";
 
-const CATALOG_VERSION_BASE = "v4.1.0-dag120";
+// The catalog payload contract changed when the index split from the per-item content, so the
+// version carries that: a browser holding the old body under the old key reads it as a miss
+// and fetches the index once.
+const CATALOG_VERSION_BASE = "v4.1.0-dag140-index1";
+
+function projectTodayPlan(
+  stateRow: { todayPlanCompact: unknown } | null,
+  currentLocalDate: string,
+): unknown {
+  const compact = stateRow?.todayPlanCompact;
+  if (!compact || typeof compact !== "object" || !("localDate" in compact)) {
+    return null;
+  }
+  return (compact as { localDate?: unknown }).localDate === currentLocalDate ? compact : null;
+}
 
 export async function GET(req: Request): Promise<Response> {
   const timing = new ServerTiming();
@@ -113,13 +127,22 @@ export async function GET(req: Request): Promise<Response> {
     userRow.timezone ?? "UTC",
     userRow.rollover_hour ?? 4,
   );
-  const projectedTodayPlan =
-    stateRow?.todayPlanCompact &&
-    typeof stateRow.todayPlanCompact === "object" &&
-    "localDate" in (stateRow.todayPlanCompact as Record<string, unknown>) &&
-    (stateRow.todayPlanCompact as { localDate?: unknown }).localDate === currentLocalDate
-      ? stateRow.todayPlanCompact
-      : null;
+  let projectedTodayPlan = projectTodayPlan(stateRow, currentLocalDate);
+
+  // Bootstrap is the first call of the day for most sessions: make sure the day has a plan before
+  // reporting it, so a fresh day is not served as "no plan" until some other screen fixes it.
+  if (!projectedTodayPlan && userRow.onboarding_completed) {
+    const ensured = await ctx.ensureTodayPlan.execute({ userId });
+    if (ensured.built) {
+      const rows = await ctx.db.orm
+        .select()
+        .from(userEngineStateV3)
+        .where(eq(userEngineStateV3.userId, userId))
+        .limit(1);
+      stateRow = rows[0] ?? stateRow;
+      projectedTodayPlan = projectTodayPlan(stateRow, currentLocalDate);
+    }
+  }
 
   return timing.apply(
     authedJsonResponse(auth, {

@@ -19,13 +19,69 @@
 /* -------------------------------------------------------------- primitives
  * The palette itself. Only these two blocks carry hex, and every other
  * colour token in this file is an alias onto one of them.
+ *
+ * Dark is the product's default theme (owner's call, 2026-12-24). It is a warm
+ * dark: the cream ground at night, not the neutral grey-black that was rejected
+ * on sight. The green is the same green as light, so the product still reads as
+ * itself after dark. Light stays fully supported and is one toggle away.
  */
 :root,
+[data-theme="dark"] {
+  --confetti-streak-third: var(--ink-muted);
+  --path-road-fill: var(--line);
+  --path-road-outline: transparent;
+  color-scheme: dark;
+
+  --c-ground: #1e1813;
+  --c-surface: #282119;
+  --c-surface-sunk: #332a21;
+
+  --c-ink: #f7f2e8;
+  --c-ink-soft: #ded7c9;
+  /* #b5ac9c is 7.3:1 on the card and 7.9:1 on the ground. */
+  --c-ink-muted: #b5ac9c;
+
+  --c-line: #433a2f;
+  --c-line-strong: #584d3f;
+
+  /* The light theme's green, kept: dark is the same product at night. */
+  --c-action: #22c55e;
+  --c-action-deep: #1fae52;
+  --c-action-soft: #1f3528;
+  /* #22c55e as text: 7.2:1 on the card, 7.8:1 on the ground. */
+  --c-action-text: #22c55e;
+  /* Warm ink on the green fill, 7.8:1. The label is dark in dark, the same
+   * convention the approved reference file uses. */
+  --c-on-action: #1a1410;
+
+  --c-reward: #fbbf24;
+  --c-reward-deep: #d99a06;
+  --c-reward-text: #fbbf24;
+  --c-reward-soft: #3a2d12;
+
+  --c-info: #38bdf8;
+  --c-info-text: #38bdf8;
+  --c-info-soft: #16323e;
+
+  --c-danger: #f87171;
+  --c-danger-deep: #b03a3a;
+  --c-danger-text: #f87171;
+  --c-danger-shadow: #8f2e2e;
+  --c-danger-soft: #3a2020;
+  --c-on-danger: #1b1712;
+
+  /* The information blue, which clears 3:1 on every dark surface it rings. */
+  --c-focus: #38bdf8;
+  --c-scrim: rgba(12, 9, 6, 0.68);
+  --c-inverse: #1e1813;
+}
+
 [data-theme="light"] {
+  color-scheme: light;
+
   --confetti-streak-third: var(--line);
   --path-road-fill: color-mix(in srgb, var(--line) 55%, var(--ink-muted));
   --path-road-outline: color-mix(in srgb, var(--line) 25%, var(--ink-muted));
-  color-scheme: light dark;
 
   --c-ground: #fffdf7;
   --c-surface: #ffffff;
@@ -65,103 +121,13 @@
   --c-on-danger: #ffffff;
 
   /* Focus is the information blue, as the approved plates draw it (img-13,
-   * img-24). The written spec's ink ring was overruled on review. */
-  --c-focus: #38bdf8;
+   * img-24). The written spec's ink ring was overruled on review.
+   * The light ring is the readable info blue, not the sky-400 tint: #38bdf8 sits at
+   * 2.1:1 on cream, under the 3:1 a focus indicator needs (WCAG 2.2 SC 1.4.11).
+   * #0369a1 is 5.8:1 on cream and 5.9:1 on a white card, and is already a token value. */
+  --c-focus: #0369a1;
   --c-scrim: rgba(27, 27, 31, 0.42);
   --c-inverse: #ffffff;
-}
-
-:root[data-theme="dark"],
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  --c-ground: #16151a;
-  --c-surface: #1e1d24;
-  --c-surface-sunk: #26252d;
-
-  --c-ink: #f4f1ea;
-  --c-ink-soft: #d6d2ca;
-  /* #b9b9c4 on --c-surface is 8.6:1. It is this light to hold the floor. */
-  --c-ink-muted: #b9b9c4;
-
-  --c-line: #3a3944;
-  --c-line-strong: #4a4956;
-
-  --c-action: #34d399;
-  --c-action-deep: #0f8a5f;
-  --c-action-soft: #17352a;
-  --c-action-text: #34d399;
-  --c-on-action: #16151a;
-  --confetti-streak-third: var(--ink-muted);
-  --path-road-fill: var(--line);
-  --path-road-outline: transparent;
-
-  --c-reward: #fbbf24;
-  --c-reward-deep: #b98305;
-  --c-reward-text: #fbbf24;
-  --c-reward-soft: #3b2e12;
-
-  --c-info: #38bdf8;
-  --c-info-text: #38bdf8;
-  --c-info-soft: #102f3d;
-
-  --c-danger: #f87171;
-  --c-danger-deep: #b03a3a;
-  --c-danger-text: #f87171;
-  --c-danger-shadow: #8f2e2e;
-  --c-danger-soft: #3a1f1f;
-  --c-on-danger: #ffffff;
-
-  --c-focus: #38bdf8;
-  --c-scrim: rgba(8, 7, 10, 0.66);
-  --c-inverse: #16151a;
-}
-
-/* System dark before JS sets data-theme. Same primitives as the block above. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-
-    --c-ground: #16151a;
-    --c-surface: #1e1d24;
-    --c-surface-sunk: #26252d;
-
-    --c-ink: #f4f1ea;
-    --c-ink-soft: #d6d2ca;
-    --c-ink-muted: #b9b9c4;
-
-    --c-line: #3a3944;
-    --c-line-strong: #4a4956;
-
-    --c-action: #34d399;
-    --c-action-deep: #0f8a5f;
-    --c-action-soft: #17352a;
-    --c-action-text: #34d399;
-    --c-on-action: #16151a;
-    --confetti-streak-third: var(--ink-muted);
-    --path-road-fill: var(--line);
-    --path-road-outline: transparent;
-
-    --c-reward: #fbbf24;
-    --c-reward-deep: #b98305;
-    --c-reward-text: #fbbf24;
-    --c-reward-soft: #3b2e12;
-
-    --c-info: #38bdf8;
-    --c-info-text: #38bdf8;
-    --c-info-soft: #102f3d;
-
-    --c-danger: #f87171;
-    --c-danger-deep: #b03a3a;
-    --c-danger-text: #f87171;
-    --c-danger-shadow: #8f2e2e;
-    --c-danger-soft: #3a1f1f;
-    --c-on-danger: #ffffff;
-
-    --c-focus: #38bdf8;
-    --c-scrim: rgba(8, 7, 10, 0.66);
-    --c-inverse: #16151a;
-  }
 }
 
 /* ----------------------------------------------------------------- colour

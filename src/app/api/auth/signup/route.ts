@@ -62,6 +62,9 @@ export async function POST(req: Request): Promise<Response> {
       userId: res.userId,
       email: res.email,
       csrfToken: res.createdSession.session.csrfToken,
+      // The trial end date is returned at signup so the client can show the same date the
+      // account will actually end on, not a date recomputed somewhere else.
+      trialEndsAt: res.trialEndsAt ?? null,
     },
     201,
     {

@@ -14,6 +14,7 @@ import { apiFetch, makeClientEventId } from "./api-client";
 import { CodeEditor } from "./CodeEditor";
 import {
   runSqlDrillQuery,
+  sqlExecutorIsAlive,
   type SqlDrillRunOutcome,
   type SqlDrillSpec,
   type SqlExecutor,
@@ -95,10 +96,13 @@ export function SqlDrillRunner({
   const [cellDiff, setCellDiff] = useState<SqlDiffResult | null>(null);
   const [explainLines, setExplainLines] = useState<string[] | null>(null);
   const [outputTab, setOutputTab] = useState<"diff" | "plan" | "reference">("diff");
-  const [mobilePane, setMobilePane] = useState<"schema" | "query" | "diff">("query");
+  const [mobilePane, setMobilePane] = useState<"schema" | "query" | "output">("query");
   const [hintsUsed, setHintsUsed] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [logging, setLogging] = useState(false);
+  // The grade the learner pressed, lit while the server verifies and records it. The SQL judge
+  // runs a real database, so this press can take seconds: the bar has to show the choice at once.
+  const [chosenGrade, setChosenGrade] = useState<FsrsGrade | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const activeDrillIdRef = useRef(drill.id);
@@ -173,6 +177,23 @@ export function SqlDrillRunner({
           return;
         }
 
+        if (!raced.ok) {
+          // A WASM abort leaves PGlite unusable for the rest of the session. Probe it and throw a
+          // dead instance away, so the next run rebuilds the database and the panel recovers.
+          const alive = await sqlExecutorIsAlive(db);
+          if (!alive) {
+            resetBrowserPglite();
+            setOutcome({
+              ok: false,
+              error: `${raced.error} The in-browser database crashed; the next run starts a fresh one.`,
+              durationMs: raced.durationMs,
+            });
+            setCellDiff(null);
+            setMobilePane("output");
+            return;
+          }
+        }
+
         setOutcome(raced);
 
         if (raced.ok) {
@@ -191,7 +212,7 @@ export function SqlDrillRunner({
           );
           setCellDiff(diff);
           setOutputTab(withExplain ? "plan" : "diff");
-          setMobilePane("diff");
+          setMobilePane("output");
 
           if (withExplain) {
             try {
@@ -205,9 +226,12 @@ export function SqlDrillRunner({
           }
         } else {
           setCellDiff(null);
-          setMobilePane("diff");
+          setMobilePane("output");
         }
       } catch (err) {
+        // A failure to reach PGlite at all means the singleton is unusable (or never booted), so
+        // drop it and let the next run build a fresh one.
+        resetBrowserPglite();
         setOutcome({
           ok: false,
           error: err instanceof Error ? err.message : "Failed to initialize PGlite worker.",
@@ -238,7 +262,10 @@ export function SqlDrillRunner({
   }, [handleRunSql]);
 
   async function handleCommitFsrs(grade: FsrsGrade) {
+    const gradeLabel = grade === 1 ? "Again" : grade === 2 ? "Hard" : grade === 3 ? "Good" : "Easy";
+    setChosenGrade(grade);
     setLogging(true);
+    setFeedback(`Rated ${gradeLabel}. Saving...`);
     const submitRes = await apiFetch<{ verdict?: string }>("/api/judge/submit", {
       method: "POST",
       body: {
@@ -248,12 +275,11 @@ export function SqlDrillRunner({
         hintsUsed,
       },
     });
-    if (!submitRes.ok) {
-      setLogging(false);
-      setFeedback(submitRes.error ?? "Server-side SQL verification failed.");
-      return;
-    }
-    const solved = grade >= 2 && submitRes.data?.verdict === "PASS";
+    // A miss has to reach the queue even when the verification submit fails: /api/attempts
+    // records a T3 miss from the absence of a submission, so a failed judge call must not be the
+    // end of the write. The learner's own rating is the evidence for a miss.
+    const verifiedPass = submitRes.ok && submitRes.data?.verdict === "PASS";
+    const solved = grade >= 2 && verifiedPass;
     const res = await apiFetch("/api/attempts", {
       method: "POST",
       body: {
@@ -261,13 +287,21 @@ export function SqlDrillRunner({
         itemId: drill.id,
         elapsedMinutes: Math.max(1, Math.round(elapsedSeconds / 60)),
         failureTags: solved ? [] : [cellDiff?.columnMismatch ? "off_by_one" : "sql_join_logic"],
+        selfAssessedMiss: !solved,
       },
     });
     setLogging(false);
     if (res.ok) {
-      setFeedback("Saved recall grade and updated your Skill DAG.");
+      setFeedback(
+        solved
+          ? `Rated ${gradeLabel}. Saved recall grade and updated your Skill DAG.`
+          : !submitRes.ok
+            ? `Rated ${gradeLabel}. The server could not verify the query, so it is saved as an unverified miss.`
+            : `Rated ${gradeLabel}. Saved recall grade and updated your Skill DAG.`,
+      );
       onAttemptLogged();
     } else {
+      setChosenGrade(null);
       setFeedback(res.error ?? "Failed to save attempt.");
     }
   }
@@ -283,23 +317,33 @@ export function SqlDrillRunner({
   );
 
   return (
-    <div className="flex h-full flex-col bg-ground">
+    <div className="flex h-full flex-col bg-card">
       {/* Mobile 3-Segment Switcher (<1024px) */}
       <div className="flex items-center justify-between border-b border-line bg-sunk px-3 py-2 lg:hidden">
         <SegmentedTabs
           ariaLabel="SQL studio view"
           value={mobilePane}
-          onChange={(v) => setMobilePane(v as "schema" | "query" | "diff")}
+          onChange={(v) => setMobilePane(v as "schema" | "query" | "output")}
           tabs={[
             { id: "schema", label: "Schema" },
             { id: "query", label: "Query" },
-            { id: "diff", label: "Diff" },
+            { id: "output", label: "Output" },
           ]}
         />
-        <Button variant="primary" size="sm" loading={running} onClick={() => void handleRunSql(false)}>
+        <Button
+          variant="primary"
+          size="sm"
+          loading={running}
+          onClick={() => void handleRunSql(false)}
+        >
           <Play size={13} />
           Run
         </Button>
+      </div>
+
+      {/* The question, where it can be read: it used to live in small type inside the schema rail */}
+      <div className="shrink-0 border-b border-line px-4 py-3 md:px-5">
+        <p className="m-0 max-w-3xl text-body leading-normal text-ink">{drill.prompt}</p>
       </div>
 
       {/* Main Split: 220px Schema Explorer + 1fr SQL Editor & Cell Diff */}
@@ -318,16 +362,9 @@ export function SqlDrillRunner({
             <Badge variant="neutral">PG 16</Badge>
           </div>
 
-          <p className="m-0 text-caption leading-normal text-ink-soft">
-            {drill.prompt}
-          </p>
-
           <div className="space-y-2.5">
             {parsedTables.map((tbl) => (
-              <div
-                key={tbl.name}
-                className="rounded-sm border border-line bg-card overflow-hidden"
-              >
+              <div key={tbl.name} className="rounded-sm border border-line bg-card overflow-hidden">
                 <div className="border-b border-line bg-sunk px-2.5 py-1.5 font-mono text-micro font-semibold text-ink">
                   {tbl.name}
                 </div>
@@ -373,9 +410,7 @@ export function SqlDrillRunner({
           {/* 40px Editor Toolbar */}
           <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-sunk px-3">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-caption font-semibold text-ink">
-                PostgreSQL 16
-              </span>
+              <span className="font-mono text-caption font-semibold text-ink">PostgreSQL 16</span>
               <span className="hidden sm:inline font-mono text-micro text-ink-muted">
                 {drill.order_sensitive ? "Row order matters" : "Row order does not matter"}
               </span>
@@ -399,24 +434,30 @@ export function SqlDrillRunner({
               >
                 <Play size={13} />
                 Run
-                <Kbd className="bg-white/15 border-white/25 text-white">⌘↵</Kbd>
+                <Kbd className="bg-on-action/15 border-on-action/30 text-on-action">⌘↵</Kbd>
               </Button>
             </div>
           </div>
 
           {/* SQL CodeMirror Editor */}
           <div
-            className={`flex-1 min-h-50 overflow-auto ${
-              mobilePane === "diff" ? "hidden lg:block" : "block"
+            className={`min-h-40 flex-1 overflow-auto lg:h-52 lg:flex-none ${
+              mobilePane === "query" ? "block" : "hidden lg:block"
             }`}
           >
-            <CodeEditor value={sqlText} onChange={setSqlText} language="sql" showToolbar={false} onRun={() => void handleRunSql(false)} />
+            <CodeEditor
+              value={sqlText}
+              onChange={setSqlText}
+              language="sql"
+              showToolbar={false}
+              onRun={() => void handleRunSql(false)}
+            />
           </div>
 
           {/* Output Tabs & Cell Diff Grid */}
           <div
-            className={`border-t border-line bg-sunk ${
-              mobilePane === "query" ? "hidden lg:block" : "block"
+            className={`overflow-auto border-t border-line bg-card lg:min-h-0 lg:flex-1 ${
+              mobilePane === "output" ? "block" : "hidden lg:block"
             }`}
           >
             <div className="flex h-9 items-center justify-between px-3 border-b border-line">
@@ -464,8 +505,19 @@ export function SqlDrillRunner({
             {outputTab === "diff" && (
               <>
                 {!outcome ? (
-                  <div className="px-4 py-6 text-caption text-ink-muted">
-                    Run the query (<Kbd hideOnTouch={false}>⌘↵</Kbd>) to see the cell diff.
+                  <div className="flex flex-col items-center gap-3 px-4 py-9 text-center">
+                    <p className="m-0 max-w-sm text-caption leading-normal text-ink-muted">
+                      Run the query to see your result next to the expected one, cell by cell.
+                    </p>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={running}
+                      onClick={() => void handleRunSql(false)}
+                    >
+                      <Play size={13} />
+                      Run query
+                    </Button>
                   </div>
                 ) : !outcome.ok ? (
                   <div
@@ -484,16 +536,30 @@ export function SqlDrillRunner({
               </>
             )}
 
-            {outputTab === "plan" && (
-              <pre className="m-0 max-h-55 overflow-auto bg-ground p-3 font-mono text-caption leading-normal text-ink-soft">
-                {explainLines
-                  ? explainLines.join("\n")
-                  : "Press ⌘⇧E or click EXPLAIN to inspect the PostgreSQL query plan."}
-              </pre>
-            )}
+            {outputTab === "plan" &&
+              (explainLines ? (
+                <pre className="m-0 max-h-55 overflow-auto bg-ground p-3 font-mono text-caption leading-normal text-ink-soft">
+                  {explainLines.join("\n")}
+                </pre>
+              ) : (
+                <div className="flex flex-col items-center gap-3 px-4 py-9 text-center">
+                  <p className="m-0 max-w-sm text-caption leading-normal text-ink-muted">
+                    Explain the query to see how PostgreSQL plans to run it.
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={running}
+                    onClick={() => void handleRunSql(true)}
+                  >
+                    <Terminal size={13} />
+                    Explain query
+                  </Button>
+                </div>
+              ))}
 
-            {outputTab === "reference" && (
-              drill.reference_query ? (
+            {outputTab === "reference" &&
+              (drill.reference_query ? (
                 <pre className="m-0 max-h-55 overflow-auto bg-ground p-3 font-mono text-caption leading-normal text-ink">
                   {drill.reference_query}
                 </pre>
@@ -502,8 +568,7 @@ export function SqlDrillRunner({
                   Reference SQL solutions for this tier are included in Cadence Pro. You can still
                   read the full schema, run queries, and inspect cell diffs here.
                 </div>
-              )
-            )}
+              ))}
 
             {feedback && (
               <div className="border-t border-line bg-action-soft px-3 py-1.5 text-caption font-medium text-action-text">
@@ -516,6 +581,7 @@ export function SqlDrillRunner({
               <FsrsBar
                 options={fsrsOptions}
                 disabled={logging}
+                chosen={chosenGrade}
                 onRate={(g) => void handleCommitFsrs(g)}
               />
             )}

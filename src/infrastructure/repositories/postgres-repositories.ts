@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import crypto from "node:crypto";
 import type {
   BridgeRequest,
@@ -289,6 +289,28 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
         .select()
         .from(telemetryEvents)
         .where(eq(telemetryEvents.userId, userId))
+        .orderBy(desc(telemetryEvents.eventSeq))
+        .limit(safeLimit);
+      return rows.reverse().map(mapTelemetryRow);
+    },
+
+    async listRecentEventsOfTypes(
+      userId: string,
+      eventTypes: readonly TelemetryEventType[],
+      limit: number,
+      tx?: DrizzleDb,
+    ): Promise<TelemetryEventRecord[]> {
+      if (eventTypes.length === 0) return [];
+      const safeLimit = Math.max(1, Math.min(1000, Math.floor(limit)));
+      const rows = await executor(tx)
+        .select()
+        .from(telemetryEvents)
+        .where(
+          and(
+            eq(telemetryEvents.userId, userId),
+            inArray(telemetryEvents.eventType, [...eventTypes]),
+          ),
+        )
         .orderBy(desc(telemetryEvents.eventSeq))
         .limit(safeLimit);
       return rows.reverse().map(mapTelemetryRow);

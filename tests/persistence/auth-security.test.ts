@@ -250,7 +250,7 @@ describe("Auth, Argon2id, sessions, CSRF, Postgres rate limiting & account lifec
         const repos = createPerUserRepositories(db);
         const exported = await repos.userData.exportAllUserData(signed.userId, t0 + 13_000);
         expect(exported?.profile.email).toBe("user@example.com");
-        expect(exported?.skills).toHaveLength(120);
+        expect(exported?.skills.length).toBe(loadSkillDag().nodes.length);
         expect(JSON.stringify(exported)).not.toContain("passwordHash");
 
         expect(await repos.userData.deleteAccount(signed.userId)).toBe(true);

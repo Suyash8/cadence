@@ -81,6 +81,12 @@ describe("Item 2: Generate -> validate -> commit -> catalog round-trip", () => {
                       expected_json: "2",
                       is_sample: true,
                     },
+                    {
+                      id: "tc_2",
+                      input_json: '{"nums":[1,2,3],"k":3}',
+                      expected_json: "2",
+                      is_sample: true,
+                    },
                   ],
                 }),
               },

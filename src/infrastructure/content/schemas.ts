@@ -10,7 +10,7 @@ export const DagNodePackSchema = z
     domain: DomainSchema,
     category: z.string().min(1),
     tier: z.number().int().min(0).max(5).optional(),
-    slotIndex: z.number().int().min(0).max(119).optional(),
+    slotIndex: z.number().int().min(0).optional(),
     prerequisites: z.array(z.string().min(1)).max(3),
     aliases: z.array(z.string().trim().min(1)).min(1),
     interview_weights: z.record(z.string().min(1), z.number().gt(0).lte(1)),
@@ -21,9 +21,36 @@ export const DagNodePackSchema = z
 export const SkillDagPackSchema = z
   .object({
     version: z.string().min(1),
-    nodes: z.array(DagNodePackSchema).length(120),
+    nodes: z.array(DagNodePackSchema).min(1),
   })
-  .strict();
+  .strict()
+  .superRefine((pack, ctx) => {
+    // The graph's size is whatever the graph says it is; slotIndex only has to
+    // be a unique index into it. Pinning the count here would mean growing the
+    // graph breaks the loader, which is a gate nobody would look at.
+    const seen = new Map<number, string>();
+    pack.nodes.forEach((node, i) => {
+      if (node.slotIndex === undefined) return;
+      if (node.slotIndex >= pack.nodes.length) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `node "${node.id}" has slotIndex ${node.slotIndex} outside 0..${pack.nodes.length - 1}`,
+          path: ["nodes", i, "slotIndex"],
+        });
+        return;
+      }
+      const owner = seen.get(node.slotIndex);
+      if (owner !== undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `nodes "${owner}" and "${node.id}" share slotIndex ${node.slotIndex}`,
+          path: ["nodes", i, "slotIndex"],
+        });
+        return;
+      }
+      seen.set(node.slotIndex, node.id);
+    });
+  });
 
 export const RoleTrackPackSchema = z
   .object({

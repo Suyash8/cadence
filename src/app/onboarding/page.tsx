@@ -18,6 +18,7 @@ import { CodeEditor } from "../_components/CodeEditor";
 import { PhaseTimer, type TimerSessionDto } from "../_components/PhaseTimer";
 import { ThemeToggle } from "../_components/ThemeToggle";
 import { formatDomainShort } from "../_components/ui-labels";
+import { SKILL_COUNT } from "@/lib/copy/skill-count";
 
 type Domain = "dsa" | "sql" | "core_cs";
 
@@ -66,7 +67,7 @@ const TRACK_CARDS = [
     trackId: "general-sde",
     loopProfileId: "standard-swe-loop",
     title: "General SWE",
-    body: "Algorithms, SQL and core CS, spread across all 120 skills.",
+    body: `Algorithms, SQL and core CS, spread across all ${SKILL_COUNT} skills`,
     sprintDays: 30,
   },
   {
@@ -194,9 +195,7 @@ export default function OnboardingPage() {
       setCsrfToken(authRes.data.csrfToken);
       setMe(authRes.data);
       setLeetcodeUsername(authRes.data.profile.leetcode_username ?? "");
-      const matchingCard = TRACK_CARDS.find(
-        (c) => c.trackId === authRes.data?.profile.track_id,
-      );
+      const matchingCard = TRACK_CARDS.find((c) => c.trackId === authRes.data?.profile.track_id);
       if (matchingCard) {
         setSelectedTrack(matchingCard.id);
       }
@@ -350,7 +349,9 @@ export default function OnboardingPage() {
     }>("/api/leetcode/sync", { method: "POST", body: { username: trimmed } });
     setBusy(false);
     if (!syncRes.ok || !syncRes.data) {
-      setSyncMessage(syncRes.error ?? "LeetCode did not respond. Try again, or set it up later in Settings.");
+      setSyncMessage(
+        syncRes.error ?? "LeetCode did not respond. Try again, or set it up later in Settings.",
+      );
       return;
     }
     setSyncMessage(
@@ -461,8 +462,10 @@ export default function OnboardingPage() {
     }>("/api/profile")
       .then((res) => {
         if (!active || !res.ok || !res.data) return;
-        const assessed = res.data.measurement?.assessedSkillCount ?? res.data.calibratedSkillCount ?? 0;
-        const threshold = res.data.measurement?.evidenceThreshold ?? res.data.evidenceThreshold ?? 16;
+        const assessed =
+          res.data.measurement?.assessedSkillCount ?? res.data.calibratedSkillCount ?? 0;
+        const threshold =
+          res.data.measurement?.evidenceThreshold ?? res.data.evidenceThreshold ?? 16;
         setServerEvidence({
           calibratedSkillCount: assessed,
           evidenceThreshold: threshold,
@@ -493,9 +496,7 @@ export default function OnboardingPage() {
           <div className="flex items-center gap-2 font-semibold text-body text-ink">
             <CadenceMark size={14} />
             <span>Cadence</span>
-            <span className="ml-2 font-mono-tabular text-micro uppercase  text-ink-muted">
-              Step {stepIndex} of 3
-            </span>
+            <span className="ml-2 text-micro  text-ink-muted">Step {stepIndex} of 3</span>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -516,9 +517,9 @@ export default function OnboardingPage() {
         >
           {[
             { num: "01", label: WORKSPACE_COPY["onb.step0"], done: true, active: false },
-            { num: "02", label: "Target loop", done: stepIndex > 1, active: stepIndex === 1 },
-            { num: "03", label: "The check", done: stepIndex > 2, active: stepIndex === 2 },
-            { num: "04", label: "Starting point", done: false, active: stepIndex === 3 },
+            { num: "01", label: "Target loop", done: stepIndex > 1, active: stepIndex === 1 },
+            { num: "02", label: "The check", done: stepIndex > 2, active: stepIndex === 2 },
+            { num: "03", label: "Starting point", done: false, active: stepIndex === 3 },
           ].map((node) => (
             <div
               key={node.label}
@@ -531,7 +532,11 @@ export default function OnboardingPage() {
               }`}
             >
               <span className="font-mono-tabular text-micro text-ink-muted">
-                {node.done ? <Check size={11} strokeWidth={2.5} className="inline text-ink" /> : node.num}
+                {node.done ? (
+                  <Check size={11} strokeWidth={2.5} className="inline text-ink" />
+                ) : (
+                  node.num
+                )}
               </span>
               <span className="truncate">{node.label}</span>
             </div>
@@ -552,9 +557,7 @@ export default function OnboardingPage() {
           <section className="space-y-6">
             <div className="space-y-1.5">
               <div className="type-micro">Step 1 · Target loop</div>
-              <h1 className="type-h1 m-0 text-ink">
-                {WORKSPACE_COPY["onb.step1.title"]}
-              </h1>
+              <h1 className="type-h1 m-0 text-ink">{WORKSPACE_COPY["onb.step1.title"]}</h1>
               <p className="m-0 text-body text-ink-soft">
                 Pick the loop closest to what you are preparing for. You can change it later in
                 Settings.
@@ -571,9 +574,7 @@ export default function OnboardingPage() {
                     aria-pressed={active}
                     onClick={() => setSelectedTrack(card.id)}
                     className={`flex flex-col justify-between gap-2 border-0 p-4 text-left cursor-pointer transition-colors ${
-                      active
-                        ? "border-t-2 border-t-ink bg-sunk"
-                        : "bg-transparent hover:bg-sunk"
+                      active ? "border-t-2 border-t-ink bg-sunk" : "bg-transparent hover:bg-sunk"
                     }`}
                   >
                     <div className="space-y-1.5">
@@ -588,9 +589,7 @@ export default function OnboardingPage() {
                           {card.sprintDays}d
                         </span>
                       </div>
-                      <p className="m-0 text-caption leading-normal text-ink-soft">
-                        {card.body}
-                      </p>
+                      <p className="m-0 text-caption leading-normal text-ink-soft">{card.body}</p>
                     </div>
                   </button>
                 );
@@ -652,13 +651,11 @@ export default function OnboardingPage() {
                     Import
                   </Button>
                 </div>
-                {syncMessage && (
-                  <p className="m-0 text-caption text-ink-soft">{syncMessage}</p>
-                )}
+                {syncMessage && <p className="m-0 text-caption text-ink-soft">{syncMessage}</p>}
               </div>
             )}
 
-            <div className="flex items-center justify-between border-t border-line pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -669,7 +666,13 @@ export default function OnboardingPage() {
               >
                 Skip the check
               </Button>
-              <Button variant="primary" size="lg" onClick={() => void handleContinueTrack()}>
+              <Button
+                variant="primary"
+                size="lg"
+                className="max-w-full"
+                style={{ whiteSpace: "normal" }}
+                onClick={() => void handleContinueTrack()}
+              >
                 Next: where you are starting from
                 <ArrowRight size={14} />
               </Button>
@@ -682,9 +685,7 @@ export default function OnboardingPage() {
           <section className="space-y-6">
             <div className="space-y-1.5">
               <div className="type-micro">Step 1 · Starting point</div>
-              <h1 className="type-h1 m-0 text-ink">
-                Where are you starting from?
-              </h1>
+              <h1 className="type-h1 m-0 text-ink">Where are you starting from?</h1>
               <p className="m-0 text-body text-ink-soft">
                 This sets the difficulty of your first drill and how much starter code you get.
               </p>
@@ -707,17 +708,11 @@ export default function OnboardingPage() {
                       }
                     }}
                     className={`flex w-full flex-col gap-1 border-0 py-3.5 px-3 text-left cursor-pointer transition-colors ${
-                      active
-                        ? "border-l-2 border-l-ink bg-sunk"
-                        : "bg-transparent hover:bg-sunk"
+                      active ? "border-l-2 border-l-ink bg-sunk" : "bg-transparent hover:bg-sunk"
                     }`}
                   >
-                    <span className="text-body font-semibold text-ink">
-                      {card.title}
-                    </span>
-                    <span className="text-caption leading-normal text-ink-soft">
-                      {card.sub}
-                    </span>
+                    <span className="text-body font-semibold text-ink">{card.title}</span>
+                    <span className="text-caption leading-normal text-ink-soft">{card.sub}</span>
                   </button>
                 );
               })}
@@ -725,9 +720,7 @@ export default function OnboardingPage() {
 
             <div className="border-t border-line pt-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-caption font-medium text-ink">
-                  Explanation depth
-                </div>
+                <div className="text-caption font-medium text-ink">Explanation depth</div>
                 <div className="text-caption text-ink-muted">
                   Changes how much detail lessons and generated prompts include.
                 </div>
@@ -775,14 +768,10 @@ export default function OnboardingPage() {
                     Question {mcqAnswered + 1} of {Math.max(mcqAnswered + 1, mcqCap)}
                   </span>
                 </div>
-                <span className="font-mono-tabular text-micro uppercase  text-ink-muted">
-                  Untimed · Keyboard 1–4
-                </span>
+                <span className="text-micro  text-ink-muted">Untimed · Keyboard 1–4</span>
               </div>
 
-              <h1 className="type-h2 m-0 text-ink leading-normal">
-                {step.item.question}
-              </h1>
+              <h1 className="type-h2 m-0 text-ink leading-normal">{step.item.question}</h1>
 
               <div className="border-t border-line" role="radiogroup" aria-label="Answer options">
                 {step.item.options.map((opt, idx) => {
@@ -812,12 +801,10 @@ export default function OnboardingPage() {
               {lastOutcome && (
                 <div
                   className={`border-l-2 pl-3 py-1 text-caption ${
-                    lastOutcome.correct
-                      ? "border-ink text-ink"
-                      : "border-action text-ink-soft"
+                    lastOutcome.correct ? "border-ink text-ink" : "border-action text-ink-soft"
                   }`}
                 >
-                  <span className="mr-2 font-mono-tabular text-micro uppercase">
+                  <span className="mr-2 font-mono-tabular text-micro">
                     {lastOutcome.correct ? "OK" : "MISS"}
                   </span>
                   {lastOutcome.rationale}
@@ -892,9 +879,7 @@ export default function OnboardingPage() {
                 Skip coding check
               </Button>
             </div>
-            <p className="m-0 text-body leading-normal text-ink-soft">
-              {step.probe.prompt}
-            </p>
+            <p className="m-0 text-body leading-normal text-ink-soft">{step.probe.prompt}</p>
             <PhaseTimer
               itemId={step.probe.id}
               onSessionUpdate={(session, totalMs) => {
@@ -934,11 +919,10 @@ export default function OnboardingPage() {
           <section className="border-t-2 border-ink pt-5 space-y-6">
             <div className="space-y-1.5">
               <div className="type-micro">Step 3 · Starting point</div>
-              <h1 className="type-h1 m-0 text-ink">
-                {WORKSPACE_COPY["onb.step3.title"]}
-              </h1>
+              <h1 className="type-h1 m-0 text-ink">{WORKSPACE_COPY["onb.step3.title"]}</h1>
               <p className="m-0 text-body text-ink-soft">
-                Your 120-skill graph is ready. Today&apos;s queue starts with the biggest gaps.
+                Your {SKILL_COUNT}-skill graph is ready. Today&apos;s queue starts with the biggest
+                gaps.
               </p>
             </div>
 
@@ -950,9 +934,7 @@ export default function OnboardingPage() {
                     ? `${baselinePriorRange[0]}–${baselinePriorRange[1]}%`
                     : "Pending"}
                 </div>
-                <div className="mt-1.5 text-caption text-ink-muted">
-                  {baselineProgressText}
-                </div>
+                <div className="mt-1.5 text-caption text-ink-muted">{baselineProgressText}</div>
               </div>
 
               <div className="space-y-2">
@@ -960,13 +942,13 @@ export default function OnboardingPage() {
                 <div className="divide-y divide-line border-t border-line">
                   {(["dsa", "sql", "core_cs"] as const).map((d) => {
                     const est =
-                      step?.stepType === "ready_to_synthesize" ? step.domainEstimates[d] : undefined;
+                      step?.stepType === "ready_to_synthesize"
+                        ? step.domainEstimates[d]
+                        : undefined;
                     const human = humanizeEstimate(est);
                     return (
                       <div key={d} className="flex items-center justify-between py-2 text-caption">
-                        <span className="font-medium text-ink">
-                          {formatDomainShort(d)}
-                        </span>
+                        <span className="font-medium text-ink">{formatDomainShort(d)}</span>
                         <Badge variant={human.variant}>{human.label}</Badge>
                       </div>
                     );

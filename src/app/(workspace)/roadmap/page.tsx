@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
-import { LearningPath, type LearningPathNode } from "@/components/ui/LearningPath";
+import { LearningPath, type LearningPathGroup } from "@/components/ui/LearningPath";
 import { Kbd } from "@/components/ui/Kbd";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
 import { hoursUntilRetrievabilityBelow } from "@/domain/engine";
@@ -28,6 +28,7 @@ import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import type { MeasurementSummary } from "@/lib/ux/measurement";
 import { translateSkillTelemetry, type HumanSkillStatus } from "@/lib/ux/telemetryTranslator";
 import { apiFetch } from "../../_components/api-client";
+import { formatDomainShort } from "../../_components/ui-labels";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { useWorkspace, type DagNodeDto } from "../../_components/WorkspaceContext";
 
@@ -64,6 +65,8 @@ interface PositionedNode {
   planLocked: boolean;
   requiredTier: "pro" | "elite" | null;
   status: HumanSkillStatus;
+  /** Prerequisites still below the unlock threshold, by node id. */
+  unmetPrereqs: string[];
 }
 
 const NODE_W = 190;
@@ -213,6 +216,9 @@ function computeTopologicalLayout(
         planLocked,
         requiredTier: node.requiredTier ?? null,
         status,
+        unmetPrereqs: node.prerequisites.filter(
+          (pid) => (skillMap.get(pid)?.p_mastery ?? 0.1) < 0.45,
+        ),
       });
     });
   });
@@ -243,7 +249,25 @@ function RoadmapDagInner() {
   }>({ open: false, nodeName: "", requiredTier: "pro" });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tier0Collapsed, setTier0Collapsed] = useState(false);
-  const [view, setView] = useState<"road" | "graph" | "list">("road");
+  // The chosen view is a preference, not a page visit: it survives leaving the
+  // page and coming back, which is what a learner who reads in List expects.
+  const [view, setViewState] = useState<"road" | "graph" | "list">("road");
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("cadence-roadmap-view");
+      if (saved === "road" || saved === "graph" || saved === "list") setViewState(saved);
+    } catch {
+      // private mode, storage disabled: keep the default
+    }
+  }, []);
+  const setView = useCallback((next: "road" | "graph" | "list") => {
+    setViewState(next);
+    try {
+      window.localStorage.setItem("cadence-roadmap-view", next);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Hardware-composited pan & zoom state
   const [zoom, setZoom] = useState(0.92);
@@ -313,21 +337,55 @@ function RoadmapDagInner() {
   // The road reads the same layout the graph does: a skill is done when its
   // mastery is confirmed, current when it is the first thing still open, and
   // locked until its prerequisites are met.
-  const pathNodes = useMemo<LearningPathNode[]>(() => {
-    const ordered = [...positioned].sort((a, b) => a.tier - b.tier || a.y - b.y);
+  // The road shows the whole curriculum, grouped by stage. It used to slice(0, 7),
+  // which is why the learning path showed seven of 120 skills and then a void.
+  const pathGroups = useMemo<LearningPathGroup[]>(() => {
+    // The catalog's tier, not the graph's layout column: the column is where the
+    // solver had room, the tier is what the plan gates on.
+    const tierOf = (p: PositionedNode) => (typeof p.node.tier === "number" ? p.node.tier : p.tier);
+    const ordered = [...positioned].sort((a, b) => tierOf(a) - tierOf(b) || a.y - b.y);
     const firstOpen = ordered.find((p) => p.pKnown < 0.8 && !p.locked)?.node.id ?? null;
-    return ordered.slice(0, 7).map((p) => ({
-      id: p.node.id,
-      label: p.node.name,
-      caption:
-        p.pKnown >= 0.8
-          ? "Complete"
-          : p.node.id === firstOpen
-            ? `Up next · ${p.node.domain}`
-            : "Locked",
-      state: p.pKnown >= 0.8 ? "completed" : p.node.id === firstOpen ? "current" : "locked",
-    }));
-  }, [positioned]);
+    const nameById = new Map(allNodes.map((node) => [node.id, node.name]));
+    const byTier = new Map<number, PositionedNode[]>();
+    for (const p of ordered) {
+      const tier = tierOf(p);
+      if (tier0Collapsed && tier === 0) continue;
+      const list = byTier.get(tier) ?? [];
+      list.push(p);
+      byTier.set(tier, list);
+    }
+    return [...byTier.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([tier, items]): LearningPathGroup => {
+        const categories = [...new Set(items.map((p) => p.node.category))]
+          .slice(0, 2)
+          .join(", ");
+        return {
+          id: `tier-${tier}`,
+          title: `Tier ${tier} · ${items.length} ${items.length === 1 ? "skill" : "skills"}${categories ? ` · ${categories}` : ""}`,
+          nodes: items.map((p) => {
+            const complete = p.pKnown >= 0.8;
+            const current = p.node.id === firstOpen;
+            const unmetNames = p.unmetPrereqs.map((pid) => nameById.get(pid) ?? pid);
+            return {
+              id: p.node.id,
+              label: p.node.name,
+              state: complete ? "completed" : current ? "current" : p.locked ? "locked" : "open",
+              caption: complete
+                ? "Complete"
+                : current
+                  ? `Up next · ${formatDomainShort(p.node.domain)}`
+                  : p.planLocked
+                    ? `Locked · ${p.requiredTier === "elite" ? "Elite" : "Pro"} set`
+                    : p.locked && unmetNames.length > 0
+                      ? `Locked · needs ${unmetNames[0]}${unmetNames.length > 1 ? ` +${unmetNames.length - 1}` : ""}`
+                      : p.status.label,
+              ...(p.attempts > 0 ? { meta: `${p.masteryPct}%` } : {}),
+            };
+          }),
+        };
+      });
+  }, [positioned, allNodes, tier0Collapsed]);
 
   // Visible filter
   const visibleIds = useMemo(() => {
@@ -453,6 +511,13 @@ function RoadmapDagInner() {
     sql: allNodes.filter((n) => n.domain === "sql").length,
     core_cs: allNodes.filter((n) => n.domain === "core_cs").length,
   };
+
+  function resetFilters() {
+    setSearch("");
+    setDomainFilter("all");
+    setBottlenecksOnly(false);
+    setTier0Collapsed(false);
+  }
 
   function openNode(node: PositionedNode) {
     if (node.planLocked) {
@@ -604,7 +669,7 @@ function RoadmapDagInner() {
         <section aria-label="Learning path" className="border-b border-line bg-ground px-4 py-5">
           <Card variant="plain" className="mx-auto w-full max-w-5xl">
             <LearningPath
-              nodes={pathNodes}
+              groups={pathGroups}
               ariaLabel="Learning path"
               onSelect={(id) => setSelectedId(id)}
             />
@@ -617,9 +682,14 @@ function RoadmapDagInner() {
           {(!visibleIds.size ||
             (tier0Collapsed &&
               positioned.every((p) => p.tier === 0 || !visibleIds.has(p.node.id)))) && (
-            <p className="m-0 rounded-md border border-line bg-card p-4 text-caption text-ink-soft">
-              No skills match these filters.
-            </p>
+            <div className="rounded-md border border-line bg-card p-4">
+              <p className="m-0 text-caption text-ink-soft">
+                No skill matches {search.trim() ? `"${search.trim()}"` : "these filters"}.
+              </p>
+              <Button variant="secondary" size="sm" className="mt-3" onClick={resetFilters}>
+                Reset filters
+              </Button>
+            </div>
           )}
           {[0, 1, 2, 3, 4, 5].map((tier) => {
             const tierNodes = positioned.filter(
@@ -630,7 +700,7 @@ function RoadmapDagInner() {
             return (
               <section key={tier} className="space-y-2">
                 <div className="type-micro text-ink-muted">
-                  Tier {tier + 1} · {tierNodes.length} skills
+                  Tier {tier} · {tierNodes.length} {tierNodes.length === 1 ? "skill" : "skills"}
                 </div>
                 <div className="space-y-2">
                   {tierNodes.map((p) => (
@@ -716,9 +786,14 @@ function RoadmapDagInner() {
             className="cadence-dag-grid cd-roadmap-graph__viewport relative min-w-0 touch-none overflow-hidden cursor-grab active:cursor-grabbing"
           >
             {visibleIds.size === 0 && (
-              <p className="absolute inset-x-4 top-4 z-10 m-0 rounded-md border border-line bg-card p-4 text-caption text-ink-soft">
-                No skills match these filters.
-              </p>
+              <div className="absolute inset-x-4 top-4 z-10 rounded-md border border-line bg-card p-4">
+                <p className="m-0 text-caption text-ink-soft">
+                  No skill matches {search.trim() ? `"${search.trim()}"` : "these filters"}.
+                </p>
+                <Button variant="secondary" size="sm" className="mt-3" onClick={resetFilters}>
+                  Reset filters
+                </Button>
+              </div>
             )}
             <div
               style={{
@@ -1096,7 +1171,7 @@ function RoadmapDagInner() {
               </div>
             </div>
 
-            <div className="pt-1 font-mono text-micro text-ink-muted">
+            <div className="cadence-kbd-desktop pt-1 font-mono text-micro text-ink-muted">
               <Kbd>Esc</Kbd> closes this. <Kbd>G</Kbd> then <Kbd>T</Kbd> opens today&apos;s queue.
             </div>
           </div>

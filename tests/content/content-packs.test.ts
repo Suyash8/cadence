@@ -41,6 +41,19 @@ describe("content packs", () => {
     expect(new Set(allIds).size).toBe(allIds.length);
   });
 
+  it("never lists the same problem twice under different IDs", () => {
+    // Two IDs for one problem means the learner meets it twice in rotation and the second copy
+    // teaches nothing. The packs carried nine of these across three authoring waves; one problem
+    // appeared three times. Distinct sub-skills justify a repeat, so the key is problem + sub-skills.
+    const seen = new Map<string, string>();
+    for (const item of packs.dsaProblems) {
+      const key = `${item.slug}::${[...(item.subskills ?? [])].sort().join(",")}`;
+      const prior = seen.get(key);
+      expect(prior, `${item.id} duplicates ${prior} (${item.slug})`).toBeUndefined();
+      seen.set(key, item.id);
+    }
+  });
+
   it("covers all 61 DSA sub-skills in DAG with valid problem references and verified_at timestamps", () => {
     const counts = new Map<string, { count: number; archetypes: Set<string> }>();
     for (const node of packs.dag.nodes) {
@@ -61,7 +74,7 @@ describe("content packs", () => {
       }
     }
 
-    expect(counts.size).toBe(61);
+    expect(counts.size).toBe(62);
     const coveredCount = [...counts.values()].filter((e) => e.count >= 1).length;
     expect(coveredCount).toBeGreaterThanOrEqual(42);
   });
@@ -88,7 +101,7 @@ describe("content packs", () => {
       }
     }
 
-    expect(cardCounts.size).toBe(44);
+    expect(cardCounts.size).toBe(63);
     const fullCovered = [...cardCounts.values()].filter((c) => c >= 8).length;
     expect(fullCovered).toBeGreaterThanOrEqual(22);
     for (const [subId, langs] of langsByNode.entries()) {
@@ -127,8 +140,10 @@ describe("content packs", () => {
     }
   });
 
-  it("executes all 60 SQL drills against PGlite and matches expected rows", async () => {
-    expect(packs.sqlDrills).toHaveLength(60);
+  it("executes every SQL drill against PGlite and matches expected rows", async () => {
+    // A pinned count breaks on every content wave without testing anything; the work is executing
+    // each drill below. Keep a floor so a truncated pack still fails.
+    expect(packs.sqlDrills.length).toBeGreaterThanOrEqual(60);
     const coveredSql = new Set<string>();
     const pglite = new PGlite();
 

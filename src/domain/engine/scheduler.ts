@@ -16,7 +16,7 @@ import { clamp } from "./elo";
 import { rankRecallDueItems } from "./fsrs";
 import { computeCognitiveProfile } from "./profiler";
 import { applyDecay, cloneEngineState } from "./skill-model";
-import { daysBetweenLocalDates } from "./time";
+import { daysBetweenLocalDates, getLocalDateKey } from "./time";
 
 export interface BuildPlanOptions {
   is_recovery_day?: boolean;
@@ -212,9 +212,10 @@ export function buildDailyPlan(
   let hardCount = 0;
 
   const eligibleItems = options.allowed_subskills
-    ? items.filter((item) =>
-        item.subskills.length === 0 ||
-        item.subskills.some((s) => options.allowed_subskills!.has(s)),
+    ? items.filter(
+        (item) =>
+          item.subskills.length === 0 ||
+          item.subskills.some((s) => options.allowed_subskills!.has(s)),
       )
     : items;
 
@@ -500,30 +501,48 @@ export function buildDailyPlan(
   const markedItems = mandatoryBlockSet
     ? placedItems.map((it) => (mandatoryBlockSet.has(it.block) ? { ...it, mandatory: true } : it))
     : placedItems;
+
+  // Re-planning a day that already has a plan (a diagnostic retest re-runs this for today) must
+  // not throw away the work already done on it: carry completion across by item_id, and keep a
+  // closed day closed.
+  const previousItemsById = new Map<string, PlanItem>();
+  for (const item of existingDayPlan?.items ?? []) {
+    previousItemsById.set(item.item_id, item);
+  }
   const finalItems = orderPlanItems(markedItems, mandatoryBlockSet).map((it, index) => ({
     ...it,
     position: index,
+    completed: previousItemsById.get(it.item_id)?.completed ?? false,
   }));
+  const completedMinutes = finalItems
+    .filter((it) => it.completed)
+    .reduce((acc, it) => acc + it.expected_minutes, 0);
 
   const plan: PlanDay = {
     local_date: localDate,
     day_number: dayNumber,
     phase,
     planned_minutes: totalUsed,
-    completed_minutes: 0,
+    completed_minutes: completedMinutes,
     throttle_percent: next.throttle_percent,
     is_recovery_day: isRecoveryDay,
     blocks: blockBudgets,
     items: finalItems,
-    closed: false,
-    slipped: false,
-    pull_forward_count: 0,
+    closed: existingDayPlan?.closed ?? false,
+    slipped: existingDayPlan?.slipped ?? false,
+    pull_forward_count: finalItems.filter((it) => it.badge === "FAST-TRACK").length,
   };
 
   next.plan_days[localDate] = plan;
   next.carry_over_items = nextCarryOver;
   next.sprint_day_counter = dayNumber;
-  next.last_active_local_date = localDate;
+  // "Last active" records activity, not plan construction. close-day builds tomorrow's plan while
+  // the user is still on today, so stamping localDate unconditionally put last_active in the future
+  // and swallowed the first idle day of the next absence (the recovery day then never fired).
+  const todayKey = getLocalDateKey(nowMs, next.config.timezone, next.config.rollover_hour);
+  if (localDate <= todayKey) {
+    next.last_active_local_date = localDate;
+  }
 
   newDecisions.push({
     timestamp: nowMs,
@@ -606,7 +625,8 @@ export function closeDay(
 
   const plan = next.plan_days[localDate];
   if (!plan) {
-    next.last_active_local_date = localDate;
+    // Nothing was planned, so nothing was done: do not claim the user was active today. Stamping
+    // the date here hid the next absence from the idle-gap check.
     next.decisions.push(...newDecisions);
     if (newDecisions.length > 0) next.state_version += 1;
     return { state: next, plan: null, recoveryNeeded, decisions: newDecisions };
@@ -620,7 +640,15 @@ export function closeDay(
     completedMinutes < SCHEDULER_CONSTANTS.SLIP_COMPLETION_RATIO * plan.planned_minutes ||
     mandatoryIncomplete;
 
-  if (slipped) {
+  // A day with nothing scheduled is not evidence either way: it is neither a slip nor a clean day.
+  // Closing one used to read as clean (0 completed is not < 0.6 x 0 planned) and hand back load
+  // capacity the learner never earned. Empty days are reachable: a recovery day in maintenance
+  // budgets 15 minutes, less than the shortest item.
+  const isEmptyDay = plan.items.length === 0;
+
+  if (isEmptyDay) {
+    // leave consecutive_slips and throttle_percent untouched
+  } else if (slipped) {
     next.consecutive_slips += 1;
     if (next.consecutive_slips >= SCHEDULER_CONSTANTS.SLIPS_FOR_THROTTLE) {
       const nextThrottle = Math.min(
@@ -793,9 +821,18 @@ export function pullForwardFastTrack(
   }
 
   if (existingPlan) {
+    // The pulled items are real work for today: grow the day's planned minutes and the block they
+    // land in, so the plan's own accounting still bounds its items and close-day measures
+    // completion against the work the day actually contains.
+    const pulledMinutes = pulledItems.reduce((acc, i) => acc + i.expected_minutes, 0);
     next.plan_days[localDate] = {
       ...existingPlan,
       items: [...existingPlan.items, ...pulledItems],
+      planned_minutes: existingPlan.planned_minutes + pulledMinutes,
+      blocks: {
+        ...existingPlan.blocks,
+        timed_stretch: existingPlan.blocks.timed_stretch + pulledMinutes,
+      },
       pull_forward_count: existingPlan.pull_forward_count + pulledItems.length,
     };
   }

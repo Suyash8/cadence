@@ -39,6 +39,23 @@ describe("WCAG 2.1 AA contrast ratios & keyboard shortcuts", () => {
     }
   });
 
+  it("keeps the focus ring above 3:1 on both grounds in both themes", () => {
+    // WCAG 2.2 SC 1.4.11 asks a focus indicator to reach 3:1 against what it sits on.
+    // The light ring used to be the sky-400 tint at 2.1:1 on cream.
+    for (const theme of [
+      { name: "light", tokens: LIGHT_TOKENS },
+      { name: "dark", tokens: DARK_TOKENS },
+    ]) {
+      for (const bgKey of ["canvas", "surface"] as const) {
+        const ratio = contrastRatio(theme.tokens.focus, theme.tokens[bgKey]);
+        expect(
+          ratio,
+          `${theme.name} focus (${theme.tokens.focus}) on ${bgKey} (${theme.tokens[bgKey]}) = ${ratio.toFixed(2)}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   it("maps global shortcuts 1-6, /, Space, T and suppresses them inside inputs and CodeMirror 6", () => {
     expect(mapGlobalShortcut("1")).toEqual({ type: "navigate", path: "/today" });
     expect(mapGlobalShortcut("2")).toEqual({ type: "navigate", path: "/roadmap" });

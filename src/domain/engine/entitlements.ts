@@ -2,15 +2,13 @@
 // Zero node:* imports, zero Date.now(), zero Math.random() (strict domain purity).
 
 import { LOOP_PROFILES } from "./loop-profiles";
+import { SKILL_COUNT } from "../../lib/copy/skill-count";
 
 export type PlanTier = "starter" | "pro" | "elite";
 export type EntitlementStatus = "active" | "past_due" | "grace_period" | "canceled" | "refunded";
 export type BillingCycle = "monthly" | "sprint_90d" | "yearly";
 export type BillingRail =
-  | "none"
-  | "razorpay_upi_autopay"
-  | "razorpay_upi_prepaid"
-  | "stripe_global";
+  "none" | "razorpay_upi_autopay" | "razorpay_upi_prepaid" | "stripe_global";
 export type CurrencyCode = "INR" | "USD";
 
 export type GatedFeature =
@@ -33,7 +31,6 @@ export interface PlanPricing {
   /** Minor units: INR paise (₹1 = 100), USD cents ($1 = 100) */
   readonly pricesMinor: Record<CurrencyCode, Record<BillingCycle, number>>;
   readonly maxDagTier: number;
-  readonly accessibleNodesCount: number;
   readonly dailyDrillsCap: number | null; // null = unlimited
   readonly directAiMonthlyLimit: number;
   readonly choppedPromptsMonthlyLimit: number;
@@ -52,7 +49,6 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
       USD: { monthly: 0, sprint_90d: 0, yearly: 0 },
     },
     maxDagTier: 0,
-    accessibleNodesCount: 28,
     dailyDrillsCap: 3,
     directAiMonthlyLimit: 0,
     choppedPromptsMonthlyLimit: 2,
@@ -74,14 +70,13 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
       USD: { monthly: 1_900, sprint_90d: 4_900, yearly: 14_900 },
     },
     maxDagTier: 4,
-    accessibleNodesCount: 90,
     dailyDrillsCap: null,
     directAiMonthlyLimit: 40,
     choppedPromptsMonthlyLimit: 40,
     browserWasmDailyLimit: null,
     remoteSandboxDailyLimit: 50,
     highlights: [
-      "Tiers 0 to 4: 90 skills · no daily drill cap",
+      "Tiers 0 to 4: 107 skills · no daily drill cap",
       "Full scheduler · FSRS-6, SSP-MMC, DAS3H, FIRe",
       "40 generated drills a month, including mistake autopsies",
       "Unlimited browser runs + 50 server runs a day",
@@ -91,20 +86,19 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
   elite: {
     tier: "elite",
     name: "Elite",
-    tagline: "All 120 skills, company sprints, and a transcript",
+    tagline: `All ${SKILL_COUNT} skills, company sprints, and a transcript`,
     pricesMinor: {
       INR: { monthly: 119_900, sprint_90d: 299_900, yearly: 999_900 },
       USD: { monthly: 3_900, sprint_90d: 9_900, yearly: 29_900 },
     },
     maxDagTier: 5,
-    accessibleNodesCount: 120,
     dailyDrillsCap: null,
     directAiMonthlyLimit: 150,
     choppedPromptsMonthlyLimit: 150,
     browserWasmDailyLimit: null,
     remoteSandboxDailyLimit: 250,
     highlights: [
-      "All 120 skills, tiers 0 to 5",
+      `All ${SKILL_COUNT} skills, tiers 0 to 5`,
       "150 generated drills a month, including company sprints",
       "Custom skills + 250 server runs a day",
       `All ${LOOP_PROFILES.length} loop templates + the three biggest levers`,
@@ -115,6 +109,59 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
 
 export const MS_PER_DAY_BILLING = 86_400_000;
 export const GRACE_PERIOD_MS = 72 * 3_600_000; // 72 hours for UPI AutoPay retry
+
+/**
+ * Signup trial: 14 days of Pro, no card, degrading to Starter when it ends.
+ *
+ * 14 days and Pro, not 7 days and Elite, because 14 days is the length of a sprint — a trial
+ * user can watch one sprint finish — and the trial should be the plan they are meant to buy.
+ * Elite's differentiators only become visible after someone has worked through the lower
+ * tiers, so they would be invisible inside two weeks.
+ */
+export const TRIAL_DURATION_DAYS = 14;
+export const TRIAL_TIER: PlanTier = "pro";
+
+export interface TrialWindow {
+  readonly startsAt: number;
+  readonly endsAt: number;
+}
+
+/** The exact window a trial granted at `nowMs` covers. Pure: no clock reads. */
+export function computeTrialWindow(nowMs: number): TrialWindow {
+  const startsAt = Math.floor(nowMs);
+  return { startsAt, endsAt: startsAt + TRIAL_DURATION_DAYS * MS_PER_DAY_BILLING };
+}
+
+export type TrialState = "none" | "active" | "expired";
+
+/**
+ * Trial state from the entitlement row. Agrees exactly with `resolveEffectiveTier`: a trial is
+ * still active at the instant it ends and lapses at the first millisecond after it.
+ */
+export function resolveTrialState(
+  trialConsumedAtMs: number | null,
+  trialEndsAtMs: number | null,
+  nowMs: number,
+): TrialState {
+  if (trialConsumedAtMs === null || trialEndsAtMs === null) return "none";
+  return trialEndsAtMs >= nowMs ? "active" : "expired";
+}
+
+/** Whole days left in the trial, rounded up, never negative. */
+export function trialDaysRemaining(trialEndsAtMs: number | null, nowMs: number): number {
+  if (trialEndsAtMs === null) return 0;
+  const remainingMs = trialEndsAtMs - nowMs;
+  if (remainingMs <= 0) return 0;
+  return Math.ceil(remainingMs / MS_PER_DAY_BILLING);
+}
+
+/**
+ * The signup-trial feature flag. Off by default: the payment rail is not live yet, and a trial
+ * that ends with no way to pay is a dead end. Enabling it is a config change, not a build.
+ */
+export function isSignupTrialEnabled(rawFlag: string | undefined): boolean {
+  return (rawFlag ?? "").trim().toLowerCase() === "true";
+}
 
 export function getCycleDurationDays(cycle: BillingCycle): number {
   switch (cycle) {
@@ -272,6 +319,31 @@ export function canAccessNodeTier(
   if (nodeTier <= 0) return true;
   if (planTier === "starter" && nodeTier === 1 && isStarterPreviewNode) return true;
   return nodeTier <= PLAN_CATALOG[planTier].maxDagTier;
+}
+
+/** Number of tier-1 nodes a Starter plan may preview. */
+export const STARTER_PREVIEW_NODE_COUNT = 10;
+
+/**
+ * The DAG nodes a plan tier may be scheduled. One rule, used by the diagnostic's first plan and by
+ * every later day, so a plan never offers a node the learner cannot open.
+ */
+export function allowedSubskillsForTier(
+  dag: { nodes: ReadonlyArray<{ id: string }> },
+  planTier: PlanTier,
+): Set<string> {
+  const allowed = new Set<string>();
+  let tier1PreviewCount = 0;
+  for (const node of dag.nodes) {
+    const explicitTier = (node as { tier?: number }).tier;
+    const tier = typeof explicitTier === "number" ? explicitTier : 0;
+    const isPreview = tier === 1 && tier1PreviewCount < STARTER_PREVIEW_NODE_COUNT;
+    if (tier === 1) tier1PreviewCount += 1;
+    if (canAccessNodeTier(planTier, tier, isPreview)) {
+      allowed.add(node.id);
+    }
+  }
+  return allowed;
 }
 
 export function requiredTierForNodeTier(

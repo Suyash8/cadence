@@ -15,6 +15,13 @@ import {
 } from "@/infrastructure/billing/entitlement-service";
 import { userContentEdges, userContentItems, userContentNodes } from "@/infrastructure/db/schema";
 import { ContentBundleV2Schema } from "@/lib/schemas/content-v3";
+import {
+  assembleStatement,
+  buildFactsBlock,
+  checkDrillSelfConsistency,
+  deriveDrillFacts,
+} from "@/domain/engine/drill-facts";
+import { executeDsaServerJudge, resolveJudgeBackend } from "@/infrastructure/sandbox/server-judge";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
@@ -56,6 +63,11 @@ const GeneratedDrillSchema = z.object({
       }),
     )
     .min(1),
+  // Generation-only, stripped at the response boundary and never part of the bundle: the entry
+  // function and a solution the generator claims passes its own cases. Only asked for when a judge
+  // is configured; without one there is nothing to execute them with.
+  entry_fn: z.string().min(1).max(64).optional(),
+  reference_solution: z.string().min(10).max(20_000).optional(),
   // Company Sprint only: what to prioritise this week. Accepts plain strings or {reason}.
   plan_hints: z
     .array(z.union([z.string().min(8).max(240), z.object({ reason: z.string().min(8).max(240) })]))
@@ -84,6 +96,57 @@ async function callAiStructured(
   } catch {
     return { ok: false, rawText: res.text };
   }
+}
+
+/**
+ * Layer 3 of the generation gate: run the generator's own reference solution against the drill's
+ * own cases. Only reachable where a judge backend exists; with none configured the caller skips it
+ * entirely rather than pretending to check. Returns the failure summary, or null when the solution
+ * passes (or when the model returned nothing to run).
+ */
+async function judgeReferenceSolution(
+  candidate: {
+    entry_fn?: string | undefined;
+    reference_solution?: string | undefined;
+    test_cases: ReadonlyArray<{ id: string; input_json: string; expected_json: string }>;
+  },
+  facts: ReturnType<typeof deriveDrillFacts>,
+  language: "python" | "cpp" | "java" | "go",
+): Promise<string | null> {
+  const entryFn = candidate.entry_fn?.trim();
+  const code = candidate.reference_solution;
+  if (!entryFn || !code || facts.runnableCases.length === 0) return null;
+
+  const spec = { entry_fn: entryFn, time_limit_ms: 4000 };
+
+  // A named case can describe positional arguments (the names are labels for them) or one object
+  // argument. Try the positional reading first, then the object reading, so a drill is only called
+  // inconsistent when its own solution fails both.
+  const readings: Array<Array<{ name: string; args: unknown[]; expected: unknown }>> = [
+    facts.runnableCases.map((c) => ({
+      name: c.id,
+      args: c.named ? Object.values(c.named) : c.args,
+      expected: c.expected,
+    })),
+  ];
+  if (facts.runnableCases.some((c) => c.named)) {
+    readings.push(
+      facts.runnableCases.map((c) => ({
+        name: c.id,
+        args: c.named ? [c.named] : c.args,
+        expected: c.expected,
+      })),
+    );
+  }
+
+  let lastFailure: string | null = null;
+  for (const testCases of readings) {
+    const result = await executeDsaServerJudge({ language, code, spec, testCases });
+    if (result.verdict === "PASS" || result.verdict === "UNCONFIGURED") return null;
+    lastFailure = result.failureSummary ?? `The reference solution failed its own cases (${result.verdict}).`;
+  }
+
+  return `The generator's reference solution does not pass its own test cases: ${lastFailure}`;
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -245,6 +308,11 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
+  const judgeBackend = resolveJudgeBackend();
+  // url only exists for the piston and remote_http backends; the wasm backend runs in-process and
+  // has none by design, so requiring one would skip the reference-solution check on the only
+  // backend a host-less deployment can have.
+  const judgeConfigured = judgeBackend.backend !== "disabled";
   const sysPrompt =
     'You are Cadence Labs interview curriculum generator. Return ONLY valid JSON matching {"title": string, "prompt": string, "hints": string[], "archetype": string, "difficulty_elo": integer, "par_minutes": integer, "complexity_target": {"time": string, "space": string}, "test_cases": [{"id": string, "input_json": string, "expected_json": string, "is_sample": boolean}]}. Include at least 2 worked test_cases, keep each hint under 300 characters, keep the title under 90 characters, keep par_minutes between 10 and 45, and keep complexity_target.time / space concise (e.g. "O(n log n)").' +
     (body.mode === "mistake_autopsy"
@@ -252,6 +320,11 @@ export async function POST(req: Request): Promise<Response> {
       : '') +
     (body.mode === "jd_sprint"
       ? ' Also return "plan_hints": an array of 2 to 4 short strings (each under 200 characters) naming what to prioritise this week, ordered most important first.'
+      : '') +
+    // Only asked for when there is something to run them with. Both fields stay inside this route:
+    // they are stripped before the bundle is built and never reach the client.
+    (judgeConfigured
+      ? ' Also return "entry_fn": the name of the function your test cases call, and "reference_solution": a complete solution that defines that function and passes every test case you returned.'
       : '');
   const truncatedCode = body.userCode ? body.userCode.slice(0, 8000) : "";
   const userPrompt =
@@ -279,30 +352,99 @@ export async function POST(req: Request): Promise<Response> {
       { status: 502 },
     );
   }
-  const drillData = llmRes.parsed;
+  let candidate = llmRes.parsed;
   const generatedVia = `${aiProvider.name}:${aiProvider.model}`;
+
+  // A generated drill has to agree with itself before the learner sees it. The statement is checked
+  // against the cases it will be graded on, and where a judge exists the generator's own reference
+  // solution is run against those cases. One regeneration with the problems quoted, then an honest
+  // refusal with the quota refunded: an inconsistent drill is never shown.
+  const inspect = async (
+    data: typeof candidate,
+  ): Promise<{ facts: ReturnType<typeof deriveDrillFacts>; issues: string[] }> => {
+    const facts = deriveDrillFacts(data.test_cases);
+    const issues = checkDrillSelfConsistency({
+      statement: data.prompt,
+      testCases: data.test_cases,
+      facts,
+    });
+    if (judgeConfigured) {
+      const failure = await judgeReferenceSolution(data, facts, targetLanguage);
+      if (failure) issues.push(failure);
+    }
+    return { facts, issues };
+  };
+
+  let { facts, issues: consistencyIssues } = await inspect(candidate);
+  if (consistencyIssues.length > 0) {
+    const repairPrompt = [
+      'Rewrite this drill so that it agrees with itself. Fix every problem below and keep the JSON shape identical:',
+      ...consistencyIssues.map((issue) => `- ${issue}`),
+      '',
+      'Current output:',
+      JSON.stringify(candidate).slice(0, 6000),
+    ].join('\n');
+    const retry = await callAiStructured(aiProvider, sysPrompt, repairPrompt);
+    if (retry.ok && retry.parsed) {
+      candidate = retry.parsed;
+      ({ facts, issues: consistencyIssues } = await inspect(candidate));
+    }
+  }
+
+  if (consistencyIssues.length > 0) {
+    await refundAiQuota(ctx.db.orm, auth.session.userId, "direct");
+    const requestId = req.headers.get("x-request-id")?.trim() || crypto.randomUUID();
+    console.error(
+      JSON.stringify({
+        level: "error",
+        requestId,
+        path: "/api/ai/generate",
+        code: "AI_DRILL_INCONSISTENT",
+        issues: consistencyIssues,
+        timestamp: new Date().toISOString(),
+      }),
+    );
+    return NextResponse.json(
+      {
+        code: "AI_DRILL_INCONSISTENT",
+        error:
+          "The generator produced a drill that contradicts its own test cases. Your monthly quota was refunded.",
+        issues: consistencyIssues,
+        requestId,
+      },
+      { status: 502 },
+    );
+  }
 
   // Repair the model's fields into the bundle schema's limits instead of discarding a whole
   // generation: one over-long title must never throw away the drill the learner paid for.
-  const titleClipped = drillData.title.trim().slice(0, 96);
+  const titleClipped = candidate.title.trim().slice(0, 96);
   const safeTitle =
     titleClipped.length >= 4 ? titleClipped : `${skillNameForPrompt} drill`.slice(0, 96);
-  const statementRaw = drillData.prompt.trim();
-  const safeStatement = (
-    statementRaw.length >= 24
-      ? statementRaw
-      : `${statementRaw} Solve the problem described in the title.`
+  const statementRaw = candidate.prompt.trim();
+  // The learner-facing statement is the model's prose without its input definitions, plus the
+  // Inputs and Example blocks built from the cases. The parts that must be true come from the
+  // cases, so a mislabel in the prose cannot survive into them.
+  const safeStatement = assembleStatement(
+    statementRaw.length >= 24 ? statementRaw : `${statementRaw} Solve the problem described in the title.`,
+    facts,
   ).slice(0, 4000);
-  const safeArchetype = (drillData.archetype.trim() || "ai_generated").slice(0, 64);
-  const safeElo = Math.min(2400, Math.max(800, drillData.difficulty_elo));
-  const safeParMinutes = Math.min(45, Math.max(5, drillData.par_minutes));
+  const factsBlock = buildFactsBlock(facts);
+  const constraints = [
+    ...(factsBlock.constraint ? [factsBlock.constraint] : []),
+    `Time target: ${candidate.complexity_target.time}`,
+    `Space target: ${candidate.complexity_target.space}`,
+  ];
+  const safeArchetype = (candidate.archetype.trim() || "ai_generated").slice(0, 64);
+  const safeElo = Math.min(2400, Math.max(800, candidate.difficulty_elo));
+  const safeParMinutes = Math.min(45, Math.max(5, candidate.par_minutes));
 
   // Company Sprint promises "2-4 plan_hints + tailored drills", so the bundle always carries
   // 2 to 4 hints: the model's own reasons first, topped up from the chosen skill and role.
   const sprintHintReasons =
     body.mode === "jd_sprint"
       ? [
-          ...(drillData.plan_hints ?? [])
+          ...(candidate.plan_hints ?? [])
             .map((h) => (typeof h === "string" ? h : h.reason).trim())
             .filter((r) => r.length >= 8),
           `Prioritise ${subskillId.replace(/_/g, " ")} this week: it is the flagship drill for the ${body.topicName} role.`,
@@ -331,11 +473,8 @@ export async function POST(req: Request): Promise<Response> {
         par_minutes: safeParMinutes,
         title: safeTitle,
         statement_md: safeStatement,
-        constraints: [
-          `Time target: ${drillData.complexity_target.time}`,
-          `Space target: ${drillData.complexity_target.space}`,
-        ],
-        test_cases: drillData.test_cases,
+        constraints,
+        test_cases: candidate.test_cases,
       },
     ],
     sql_drills: [],
@@ -381,14 +520,14 @@ export async function POST(req: Request): Promise<Response> {
         userId: auth.session.userId,
         itemId,
         domain: "dsa",
-        title: drillData.title,
+        title: safeTitle,
         url: null,
         subskills: [subskillId],
-        archetype: drillData.archetype,
-        difficultyElo: drillData.difficulty_elo,
-        parMinutes: drillData.par_minutes,
+        archetype: safeArchetype,
+        difficultyElo: safeElo,
+        parMinutes: safeParMinutes,
         tags: [mode, difficultyLabel, "ai_generated"],
-        notes: `${drillData.prompt}\n\n### Complexity Target\n- Time: ${drillData.complexity_target.time}\n- Space: ${drillData.complexity_target.space}\n\n---HINTS---\n${drillData.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}`,
+        notes: `${safeStatement}\n\n### Complexity Target\n${constraints.map((c) => `- ${c}`).join("\n")}\n\n---HINTS---\n${candidate.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}`,
         createdAt: Date.now(),
       })
       .onConflictDoNothing();
@@ -405,8 +544,8 @@ export async function POST(req: Request): Promise<Response> {
     persistedItemId: persisted ? itemId : null,
     generatedVia,
     mode: body.mode,
-    hints: drillData.hints,
-    complexity_target: drillData.complexity_target,
+    hints: candidate.hints,
+    complexity_target: candidate.complexity_target,
     bundle: validatedBundle.data,
   });
 }

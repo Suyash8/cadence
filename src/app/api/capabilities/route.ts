@@ -1,4 +1,8 @@
 // src/app/api/capabilities/route.ts — Reports which optional paid integrations are configured on this instance.
+import {
+  isSignupTrialEnabled,
+  TRIAL_DURATION_DAYS,
+} from "@/domain/engine/entitlements";
 import { createAiProvider, isAiConfigured, isTranscriptConfigured } from "@/infrastructure/ai/provider";
 import { probeJudgeBackend } from "@/infrastructure/sandbox/server-judge";
 import { jsonResponse } from "../_lib/http";
@@ -39,5 +43,8 @@ export async function GET(): Promise<Response> {
     sandboxLanguages: sandbox.availableLanguages,
     ...payments,
     emailConfigured,
+    // Lets the signup page state the trial offer and its end date before the account exists.
+    trialEnabled: isSignupTrialEnabled(process.env.TRIAL_SIGNUP_ENABLED),
+    trialDays: TRIAL_DURATION_DAYS,
   });
 }

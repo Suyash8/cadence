@@ -1,15 +1,16 @@
 // src/lib/copy/dictionary.ts — Cadence Verbatim Editorial Copy Dictionary
 // Sentence case, concrete nouns, zero hype words, zero exclamation marks.
 
+import { SKILL_COUNT, SQL_DRILL_COUNT } from "./skill-count";
+
 export const WORKSPACE_COPY = {
   // Public Landing
   "nav.logo": "Cadence",
   "nav.signin": "Sign in",
   "nav.cta": "Start free",
-  "hero.kicker": "120 skills · 3 domains · 60 SQL drills",
+  "hero.kicker": `${SKILL_COUNT} skills · 3 domains · ${SQL_DRILL_COUNT} SQL drills`,
   "hero.h1": "Practice the skills your interview loop tests.",
-  "hero.sub":
-    "Cadence tracks 120 skills across algorithms, SQL and core CS. It rebuilds your queue after every attempt and simulates 1,000 hiring loops to estimate your pass odds.",
+  "hero.sub": `Cadence tracks ${SKILL_COUNT} skills across algorithms, SQL and core CS. It rebuilds your queue after every attempt and simulates 1,000 hiring loops to estimate your pass odds.`,
   "hero.cta.primary": "Take the free check",
   "hero.cta.secondary": "See how it works",
   "hero.trust": "Free to start. No card. A short check sets your starting point. UPI and cards.",
@@ -43,7 +44,7 @@ export const WORKSPACE_COPY = {
   // Onboarding
   "onb.step0": "Workspace ready",
   "onb.step1.title": "What loop are you preparing for?",
-  "onb.step1.card1": "General SWE: algorithms, SQL and core CS across all 120 skills.",
+  "onb.step1.card1": `General SWE: algorithms, SQL and core CS across all ${SKILL_COUNT} skills`,
   "onb.step1.card2": "Systems and backend: concurrency, database internals, graphs, SQL.",
   "onb.step1.card3": "Startup sprint: the patterns that come up most, practical SQL, 14 days.",
   "onb.step1.date": "Interview date (optional). It sets your sprint length.",
@@ -67,14 +68,13 @@ export const WORKSPACE_COPY = {
   "sql.schema.header": "Schema",
   "sql.explain.toggle": "Query plan",
   "peakend.title": "Today's queue is done",
-  "peakend.sub":
-    "Nothing is due until tomorrow morning. Stop here, or add one more drill.",
+  "peakend.sub": "Nothing is due until tomorrow morning. Stop here, or add one more drill.",
   "peakend.cta1": "Add a bonus drill",
   "peakend.cta2": "Open the skill graph",
 
   // Skill Graph, Readiness & AI Bridge
   "dag.title": "Skill graph",
-  "dag.filter.all": "All (120)",
+  "dag.filter.all": `All (${SKILL_COUNT})`,
   "dag.filter.dsa": "DSA (61)",
   "dag.filter.sql": "SQL (15)",
   "dag.filter.cs": "Core CS (44)",
@@ -86,34 +86,28 @@ export const WORKSPACE_COPY = {
   "prof.circadian.title": "Your best hours",
   "prof.traps.title": "Recurring mistakes",
   "bridge.title": "AI bridge",
-  "bridge.sub":
-    "Build a prompt for Claude, ChatGPT or Gemini, then paste the JSON back here.",
+  "bridge.sub": "Build a prompt for Claude, ChatGPT or Gemini, then paste the JSON back here.",
   "bridge.copy": "Copy prompt",
   "bridge.validate": "Validate and import",
 
   // Errors, Empty States & Confirmations
-  "err.auth401":
-    "Your session ended. Your draft is saved in this browser.",
+  "err.auth401": "Your session ended. Your draft is saved in this browser.",
   "err.authInvalid":
     "That email and password do not match. Check caps lock, or reset your password.",
   "err.offline":
     "You are offline. SQL and code editing still work here. Sync resumes when you reconnect.",
   "err.pgliteTimeout":
     "The query ran past 5 seconds and was stopped. Check for a recursive query with no exit condition, or a join without a key.",
-  "err.notFound":
-    "That page does not exist. G then T opens today's queue.",
+  "err.notFound": "That page does not exist. G then T opens today's queue.",
   "err.crashBoundary":
     "Something broke while this page was loading. Reload, or send us the reference below if it keeps happening.",
   "empty.traps": "No recurring mistakes yet. Two misses on the same skill are logged here.",
-  "empty.notes":
-    "No notes yet. Write down the one thing you do not want to forget.",
+  "empty.notes": "No notes yet. Write down the one thing you do not want to forget.",
   "toast.draftSaved": "Draft saved",
   "confirm.strictMode":
     "Start strict mode? The playbook and hints lock until you submit or leave strict mode.",
-  "confirm.deleteAccount":
-    "This deletes your account, all 120 skill records and your review history. It cannot be undone. Type RESET and enter your password.",
-  "confirm.wipeProgress":
-    "Reset every skill score and review interval? Type RESET to confirm.",
+  "confirm.deleteAccount": `This deletes your account, all ${SKILL_COUNT} skill records and your review history. It cannot be undone. Type RESET and enter your password.`,
+  "confirm.wipeProgress": "Reset every skill score and review interval? Type RESET to confirm.",
   "loading.queue": "Building today's queue...",
 } as const;
 

@@ -64,9 +64,34 @@ export function diffSqlResult(
   trapDetectors: SqlTrapDetector[],
   orderSensitive: boolean,
 ): SqlDiffResult {
+  // A column-order slip and a wrong-column slip are different mistakes and need different
+  // instructions. When the query returns the same columns holding the same values and only the
+  // order differs, say that, with both lists, instead of leaving the learner to re-read the schema.
+  const sameColumnSet =
+    actualCols.length === expectedCols.length &&
+    [...actualCols].sort().join("\u0000") === [...expectedCols].sort().join("\u0000");
+  const rowValueKey = (row: Record<string, unknown> | undefined, cols: string[]) =>
+    cols
+      .map((c) => normVal(row?.[c]))
+      .sort()
+      .join("\u0000");
+  const onlyOrderDiffers =
+    sameColumnSet &&
+    actualRows.length === expectedRows.length &&
+    actualRows
+      .map((r) => rowValueKey(r, actualCols))
+      .sort()
+      .join("\u0001") ===
+      expectedRows
+        .map((r) => rowValueKey(r, expectedCols))
+        .sort()
+        .join("\u0001");
+
   const colMismatch =
     actualCols.join(",") !== expectedCols.join(",")
-      ? `Column mismatch: expected [${expectedCols.join(", ")}], got [${actualCols.join(", ")}].`
+      ? onlyOrderDiffers
+        ? `Column order: your query returns [${actualCols.join(", ")}], the drill expects [${expectedCols.join(", ")}]. Same values and same rows - reorder the SELECT list to match.`
+        : `Column mismatch: expected [${expectedCols.join(", ")}], got [${actualCols.join(", ")}].`
       : null;
 
   const sortKey = (r: Record<string, unknown>) =>

@@ -232,3 +232,30 @@ export function formatTargetLanguage(lang: string): string {
       return lang;
   }
 }
+
+export interface BundleCounts {
+  micro_lessons: readonly unknown[];
+  dsa_problems: readonly unknown[];
+  sql_drills: readonly unknown[];
+  core_cs_cards: readonly unknown[];
+  nodes: readonly unknown[];
+  plan_hints: readonly unknown[];
+}
+
+/**
+ * One sentence describing everything a validated bundle will import. Every part of the bundle is
+ * counted, plan hints included: a Company Sprint bundle carries 2-4 plan hints, and a summary
+ * that leaves them out reads as if the sprint arrived with nothing to prioritise.
+ */
+export function describeBundleCounts(bundle: BundleCounts): string {
+  const plural = (n: number, one: string, many: string): string =>
+    `${n} ${n === 1 ? one : many}`;
+  return [
+    `Valid. ${plural(bundle.micro_lessons.length, "lesson", "lessons")}`,
+    plural(bundle.dsa_problems.length, "problem", "problems"),
+    plural(bundle.sql_drills.length, "SQL drill", "SQL drills"),
+    plural(bundle.core_cs_cards.length, "card", "cards"),
+    plural(bundle.nodes.length, "skill", "skills"),
+    plural(bundle.plan_hints.length, "plan hint", "plan hints"),
+  ].join(", ") + ".";
+}

@@ -4,6 +4,10 @@
 // values for the contrast gate in tests/, which measures every pair the
 // system actually draws: text on ground, text on card, and the label on an
 // action fill. Keep the two files in step; the hexes are the same ones.
+//
+// Dark is the product's default theme. Its palette is warm: a brown-black
+// ground rather than the neutral grey it replaced, carrying the same green as
+// light so the product keeps its identity after dark.
 
 export interface ThemeTokens {
   canvas: string;
@@ -15,12 +19,14 @@ export interface ThemeTokens {
   border: string;
   accentText: string;
   brandFill: string;
-  /** Label colour on a brand fill: white in light, ink in dark, as approved. */
+  /** Label colour on a brand fill: white in light, warm ink in dark, as approved. */
   onAction: string;
   confirmed: string;
   provisional: string;
   weak: string;
   info: string;
+  /** The focus ring. Measured against canvas and surface by the contrast gate. */
+  focus: string;
 }
 
 export const LIGHT_TOKENS: ThemeTokens = {
@@ -38,23 +44,25 @@ export const LIGHT_TOKENS: ThemeTokens = {
   provisional: "#7A5200",
   weak: "#C92F2F",
   info: "#0369A1",
+  focus: "#0369A1",
 };
 
 export const DARK_TOKENS: ThemeTokens = {
-  canvas: "#16151A",
-  surface: "#1E1D24",
-  elevated: "#1E1D24",
-  ink: "#F4F1EA",
-  secondary: "#D6D2CA",
-  muted: "#B9B9C4",
-  border: "#3A3944",
-  accentText: "#34D399",
-  brandFill: "#34D399",
-  onAction: "#16151A",
-  confirmed: "#34D399",
+  canvas: "#1E1813",
+  surface: "#282119",
+  elevated: "#282119",
+  ink: "#F7F2E8",
+  secondary: "#DED7C9",
+  muted: "#B5AC9C",
+  border: "#433A2F",
+  accentText: "#22C55E",
+  brandFill: "#22C55E",
+  onAction: "#1A1410",
+  confirmed: "#22C55E",
   provisional: "#FBBF24",
   weak: "#F87171",
   info: "#38BDF8",
+  focus: "#38BDF8",
 };
 
 function srgbToLinear(channel8Bit: number): number {

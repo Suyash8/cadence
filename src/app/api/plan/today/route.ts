@@ -2,13 +2,13 @@ import { eq } from "drizzle-orm";
 import { getLocalDateKey } from "@/domain/engine";
 import { users } from "@/infrastructure/db/schema";
 import { buildTodayPlanPayload } from "@/infrastructure/db/today-plan-compact";
-import { authedJsonResponse, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, requireAuth, serverErrorResponse } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 import { ServerTiming } from "../../_lib/timing";
 
 const LOCAL_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function GET(req: Request): Promise<Response> {
+async function handleGet(req: Request): Promise<Response> {
   const timing = new ServerTiming();
   const endSession = timing.start("session");
   const ctx = await resolveAppContext(req);
@@ -38,6 +38,7 @@ export async function GET(req: Request): Promise<Response> {
       timezone: users.timezone,
       rolloverHour: users.rolloverHour,
       sprintDays: users.sprintDays,
+      maintenanceDailyMinutes: users.maintenanceDailyMinutes,
     })
     .from(users)
     .where(eq(users.id, auth.session.userId))
@@ -58,14 +59,24 @@ export async function GET(req: Request): Promise<Response> {
       summary: {
         sprintDays: userMeta?.sprintDays ?? 15,
         dayNumber: 0,
+        sprintEndDate: null,
+        maintenanceDailyMinutes: userMeta?.maintenanceDailyMinutes ?? 60,
         streakDays: 0,
         overallMasteryPct: null,
         assessedSkillCount: 0,
         confirmedCount: 0,
         totalSkills: ctx.catalog.dag.nodes.length,
+        plannedSkillCount: 0,
       },
       recentFailuresBySkill: {},
     });
+  }
+
+  // A plan is only ever built at onboarding and inside close-day, and nothing in the client closes
+  // a day, so without this the workspace runs out of plan one day after signup. Only the current
+  // day is built on read: asking for a specific date stays a pure read of history.
+  if (requestedDate === null) {
+    await ctx.ensureTodayPlan.execute({ userId: auth.session.userId });
   }
 
   const endState = timing.start("state");
@@ -81,4 +92,15 @@ export async function GET(req: Request): Promise<Response> {
   endState();
 
   return timing.apply(authedJsonResponse(auth, payload));
+}
+
+export async function GET(req: Request): Promise<Response> {
+  try {
+    return await handleGet(req);
+  } catch (err) {
+    return serverErrorResponse(req, err, {
+      code: "PLAN_TODAY_ERROR",
+      publicMessage: "Failed to load today's plan.",
+    });
+  }
 }

@@ -130,9 +130,28 @@ export async function runPythonJudgeInWasm(
 
     const onMessage = (ev: MessageEvent) => {
       if (settled || ev.data?.id !== id) return;
+      if (ev.data.type === "ERROR") {
+        // The worker could not boot (the runtime failed to load). Throw it away so the next run
+        // spawns a fresh one instead of waiting on a worker that will never answer.
+        settled = true;
+        cleanup();
+        resetWorker();
+        resolve({
+          verdict: "RE",
+          passedCount: 0,
+          totalCount: cases.length,
+          elapsedMs: 0,
+          error: String(ev.data.error ?? "Python WASM worker failed to start."),
+          cases: [],
+        });
+        return;
+      }
       if (ev.data.type === "JUDGE_RESULT") {
         settled = true;
         cleanup();
+        // A fatal interpreter error leaves the worker alive but unusable; every later run would
+        // throw the same error. Terminate it so the next run gets a clean worker.
+        if (ev.data.fatal === true) resetWorker();
         resolve({
           verdict: ev.data.verdict,
           passedCount: ev.data.passedCount ?? 0,
@@ -209,9 +228,25 @@ export async function runPythonInWasm(
 
     const onMessage = (ev: MessageEvent) => {
       if (settled || ev.data?.id !== id) return;
+      if (ev.data.type === "ERROR") {
+        settled = true;
+        cleanup();
+        resetWorker();
+        resolve({
+          ok: false,
+          stdout: "",
+          stderr: String(ev.data.error ?? "Python WASM worker failed to start."),
+          elapsedMs: 0,
+          errorType: "RUNTIME",
+        });
+        return;
+      }
       if (ev.data.type === "RUN_RESULT") {
         settled = true;
         cleanup();
+        // See runPythonJudgeInWasm: a fatal interpreter error kills this worker for good, so the
+        // next run has to start a fresh one.
+        if (ev.data.fatal === true) resetWorker();
         resolve({
           ok: Boolean(ev.data.ok),
           stdout: String(ev.data.stdout ?? ""),

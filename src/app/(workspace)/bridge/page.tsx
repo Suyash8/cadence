@@ -22,6 +22,7 @@ import {
   sanitizeAndAutoRepairBundle,
 } from "@/domain/engine/bridge-ingest-v2";
 import { exportPlanToMarkdown } from "@/lib/ux/planExport";
+import { describeBundleCounts } from "../../_components/ui-labels";
 import {
   buildOneClickRepairPrompt,
   type ValidationIssue,
@@ -490,7 +491,7 @@ export default function BridgePage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
             onClick={() => {
@@ -543,6 +544,13 @@ export default function BridgePage() {
                   : "Generate a drill"
                 : "Generation not set up"}
           </Button>
+          {!aiConfigured && (
+            <p className="m-0 w-full text-caption text-ink-muted">
+              This deployment has no AI provider configured, so generation is off. Build the
+              prompt below, paste it into any model, and bring the JSON back in step 2. That path
+              needs no key.
+            </p>
+          )}
           <div className="lg:hidden">
             <SegmentedTabs
               ariaLabel="AI bridge step"
@@ -905,6 +913,19 @@ export default function BridgePage() {
                     </div>
                   </div>
                 ))}
+                {parsedBundle.plan_hints.map((h) => (
+                  <div
+                    key={h.id}
+                    className="field p-3 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-caption font-semibold text-ink">
+                        {h.reason}
+                      </span>
+                      <Badge variant="provisional">Plan hint</Badge>
+                    </div>
+                  </div>
+                ))}
               </div>
             )
           )}
@@ -978,11 +999,7 @@ export default function BridgePage() {
           {parsedBundle && issues.length === 0 && (
             <div className="flex items-center gap-2 rounded-sm border border-action-deep bg-action-soft px-3 py-2 text-caption font-medium text-action-text">
               <CheckCircle2 size={14} />
-              <span>
-                Valid. {parsedBundle.micro_lessons.length} lessons,{" "}
-                {parsedBundle.dsa_problems.length} problems, {parsedBundle.sql_drills.length} SQL drills,{" "}
-                {parsedBundle.core_cs_cards.length} cards, {parsedBundle.nodes.length} skills.
-              </span>
+              <span>{describeBundleCounts(parsedBundle)}</span>
             </div>
           )}
 

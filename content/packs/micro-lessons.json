@@ -40,12 +40,12 @@
       "check_probe": {
         "question": "Why is appending to a dynamic array (Python list / C++ std::vector) O(1) amortized even though resizing copies all elements?",
         "options": [
-          "Resizing uses a linked list internally",
-          "Doubling capacity makes copies occur at powers of 2, so total copies across n appends sum to < 2n",
-          "The OS extends virtual memory without copying",
-          "Dynamic arrays never exceed initial capacity"
-        ],
-        "correct_index": 1,
+        "Resizing uses a linked list internally",
+        "The OS extends virtual memory without copying",
+        "Dynamic arrays never exceed initial capacity",
+        "Doubling makes total copies under 2n"
+      ],
+        "correct_index": 3,
         "explanation": "Geometric growth (2x) means copies happen at 1, 2, 4, ..., n, whose geometric sum is < 2n, or < 2 copies per element on average."
       }
     },
@@ -64,12 +64,12 @@
       "check_probe": {
         "question": "What is the time complexity of building a string of length n by repeatedly executing `out = out + ch` inside a loop in Java or Go?",
         "options": [
-          "O(n) because strings are mutated in place",
-          "O(n log n) due to rope balancing",
-          "O(n^2) because each concatenation allocates and copies the growing string",
-          "O(1) per character amortized"
-        ],
-        "correct_index": 2,
+        "O(n) because strings are mutated in place",
+        "O(n log n) due to rope balancing",
+        "O(1) per character amortized",
+        "Each append copies the whole string"
+      ],
+        "correct_index": 3,
         "explanation": "Immutable string concatenation copies k characters on step k, summing to n(n+1)/2 = O(n^2)."
       }
     },
@@ -112,12 +112,12 @@
       "check_probe": {
         "question": "You initialize `max_sum = 0` when finding the maximum subarray sum of `[-5, -2, -8]`. What happens?",
         "options": [
-          "It returns 0 instead of -2 because 0 is larger than every element",
-          "It returns -2 correctly",
-          "It raises an IndexError",
-          "It loops infinitely"
-        ],
-        "correct_index": 0,
+        "It returns -2 correctly, since -2 is the maximum",
+        "It raises an IndexError on empty input",
+        "It loops forever because max never updates",
+        "It returns 0 instead of -2"
+      ],
+        "correct_index": 3,
         "explanation": "Initializing to 0 breaks the invariant when all valid non-empty subarrays have negative sums; initialize to `nums[0]` or `-math.inf`."
       }
     },
@@ -160,12 +160,12 @@
       "check_probe": {
         "question": "Why can `return a - b;` inside a Java/C++ integer comparator fail on extreme inputs?",
         "options": [
-          "It runs in O(n^2) time",
-          "Comparators cannot return negative numbers",
-          "32-bit signed integer overflow when `a` is negative and `b` is large positive",
-          "It violates sort stability"
-        ],
-        "correct_index": 2,
+        "It runs in O(n^2) time on extreme inputs",
+        "Comparators cannot return negative numbers",
+        "It breaks sort stability on equal keys",
+        "a - b overflows 32-bit signed ints"
+      ],
+        "correct_index": 3,
         "explanation": "For example, `Integer.MIN_VALUE - 1` overflows to a positive int, flipping the comparison result. Use `Integer.compare(a, b)`."
       }
     },
@@ -184,11 +184,11 @@
       "check_probe": {
         "question": "What is the main advantage of prepending a dummy sentinel node (`dummy = ListNode(0, head)`) before mutating a linked list?",
         "options": [
-          "It reduces traversal time from O(n) to O(1)",
-          "It prevents cycles automatically",
-          "It halves memory usage",
-          "It gives the head node a valid predecessor so head deletion/insertion needs no special branch"
-        ],
+        "It reduces traversal from O(n) to O(1)",
+        "It prevents cycles automatically",
+        "It halves the memory per node",
+        "It gives the head a valid predecessor"
+      ],
         "correct_index": 3,
         "explanation": "Every real node—including `head`—has a predecessor, so pointer rewiring logic is identical for all positions."
       }
@@ -208,12 +208,12 @@
       "check_probe": {
         "question": "Why should you use `collections.deque` instead of a Python `list` for a BFS queue?",
         "options": [
-          "`list.pop(0)` is O(n) due to shifting, whereas `deque.popleft()` is O(1)",
-          "`list` cannot hold tuples",
-          "`deque` sorts elements automatically",
-          "`list.append()` is O(n)"
-        ],
-        "correct_index": 0,
+        "list cannot hold tuples, deque can",
+        "deque sorts elements automatically",
+        "list.append() is O(n) per call",
+        "pop(0) is O(n); popleft is O(1)"
+      ],
+        "correct_index": 3,
         "explanation": "Popping from index 0 of a contiguous array shifts all remaining elements left in O(n); a deque pops from either end in O(1)."
       }
     },
@@ -232,12 +232,12 @@
       "check_probe": {
         "question": "In Java/C++, why is `int mid = lo + (hi - lo) / 2;` preferred over `(lo + hi) / 2`?",
         "options": [
-          "It rounds up instead of down",
-          "It prevents signed 32-bit integer overflow when `lo + hi > Integer.MAX_VALUE`",
-          "It avoids division instructions",
-          "It works on unsorted arrays"
-        ],
-        "correct_index": 1,
+        "It rounds up instead of down",
+        "It avoids a division instruction",
+        "It works on unsorted arrays",
+        "It avoids signed 32-bit overflow"
+      ],
+        "correct_index": 3,
         "explanation": "When `lo` and `hi` are both > 10^9, `lo + hi` overflows 32-bit signed int; `lo + (hi - lo) / 2` stays within bounds."
       }
     },
@@ -403,7 +403,7 @@
       "id": "ml.found.git_testing_debug",
       "subskill_id": "found.git_testing_debug",
       "tier": 0,
-      "title": "Deterministic Testing & Edge-Case Harness",
+      "title": "Edge-Case Checklist & Debug Pass",
       "mental_model": "Before declaring a solution done, dry-run a 5-case adversarial checklist by hand: (1) empty / min size, (2) single element, (3) all duplicates, (4) already sorted / reverse sorted, and (5) negative / max-bound values.",
       "visual_trace": [
         "Bug hunt on `two_sum([3, 3], 6)`: pre-building a dict `{v: i}` overwrites index 0 with 1; checking `target - x in seen` before inserting `seen[x] = i` handles duplicates cleanly.",
@@ -414,12 +414,12 @@
       "check_probe": {
         "question": "Why does pre-populating `idx = {v: i for i, v in enumerate(nums)}` fail on `two_sum([3, 3], 6)`?",
         "options": [
-          "Dictionaries cannot store integer keys",
-          "The second `3` overwrites index 0, and checking `target - x in idx` can reuse the same index if you don't guard `idx[comp] != i`",
-          "It runs in O(n^2)",
-          "Python dicts are unsorted"
-        ],
-        "correct_index": 1,
+        "Dicts cannot store integer keys",
+        "The lookup runs in O(n^2)",
+        "Python dicts are unsorted, so the guard fails",
+        "The second 3 overwrites index 0"
+      ],
+        "correct_index": 3,
         "explanation": "Building the map one-pass as you scan guarantees `seen[target - x]` is always a strictly earlier index."
       }
     },
@@ -438,12 +438,12 @@
       "check_probe": {
         "question": "How can you find the top `k` most frequent elements in an array of length `n` in O(n) worst-case time?",
         "options": [
-          "Sort the array and scan",
-          "Insert all elements into a balanced BST",
-          "Count frequencies in a hash map, then place elements into frequency buckets `0..n` and read from `n` down",
-          "Use nested loops to count each distinct element"
-        ],
-        "correct_index": 2,
+        "Sort the array and scan the tail",
+        "Insert all elements into a balanced BST",
+        "Nested loops over each distinct element",
+        "Bucket by frequency and read down"
+      ],
+        "correct_index": 3,
         "explanation": "Since max frequency is bounded by `n`, bucket sort by frequency takes O(n) time and O(n) space."
       }
     },
@@ -463,11 +463,11 @@
       "check_probe": {
         "question": "Why does `subarray_sum_equals_k` require Prefix Sum + Hash Map instead of a two-pointer Sliding Window?",
         "options": [
-          "Sliding window cannot sum integers",
-          "Prefix sums use O(1) space",
-          "Hash maps are faster than pointers",
-          "Negative numbers break monotonicity: shrinking a window can increase its sum"
-        ],
+        "Sliding window cannot sum integers",
+        "Prefix sums use O(1) space",
+        "Hash maps are faster than pointers",
+        "Negatives break window monotonicity"
+      ],
         "correct_index": 3,
         "explanation": "Sliding window relies on window sum moving monotonically as pointers advance; negative numbers violate that property."
       }
@@ -487,12 +487,12 @@
       "check_probe": {
         "question": "To rotate an N x N matrix 90 degrees clockwise in place, which two operations in sequence produce the exact result?",
         "options": [
-          "Transpose (`m[i][j] <-> m[j][i]` for `j > i`), then reverse each row",
-          "Reverse each row, then reverse each column",
-          "Transpose, then reverse each column",
-          "Swap diagonals only"
-        ],
-        "correct_index": 0,
+        "Reverse each row, then each column",
+        "Transpose, then reverse each column",
+        "Swap the two diagonals only",
+        "Transpose, then reverse each row"
+      ],
+        "correct_index": 3,
         "explanation": "Transpose maps `(r, c) -> (c, r)`, then reversing each row maps `(c, r) -> (c, n-1-r)`, which is a 90-degree clockwise rotation."
       }
     },
@@ -511,12 +511,12 @@
       "check_probe": {
         "question": "In Longest Consecutive Sequence, what check ensures the inner `while` loop executes O(n) times total across the whole array?",
         "options": [
-          "Sorting the set first",
-          "Only entering the `while` loop when `num - 1` is NOT in the set",
-          "Breaking when length exceeds 100",
-          "Removing elements during iteration"
-        ],
-        "correct_index": 1,
+        "Sort the set before scanning",
+        "Break when the run exceeds 100",
+        "Remove elements during iteration",
+        "Enter only when num-1 is absent"
+      ],
+        "correct_index": 3,
         "explanation": "Starting only at sequence heads ensures each contiguous run is walked exactly once from its minimum element."
       }
     },
@@ -583,12 +583,12 @@
       "check_probe": {
         "question": "When merging sorted `nums2` into the trailing buffer of `nums1` in O(1) extra space, which direction should you write?",
         "options": [
-          "Right-to-left starting at index `m + n - 1`, placing the larger element each step",
-          "Left-to-right starting at index 0",
-          "From the middle outward",
-          "Copy `nums2` first, then run insertion sort"
-        ],
-        "correct_index": 0,
+        "Left to right from index 0",
+        "From the middle outward",
+        "Copy nums2 first, then insertion sort",
+        "Right to left from index m+n-1"
+      ],
+        "correct_index": 3,
         "explanation": "Writing right-to-left fills the empty tail first, guaranteeing `k >= i` so unread values in `nums1` are never overwritten."
       }
     },
@@ -627,12 +627,12 @@
       "check_probe": {
         "question": "Why must you write `l = max(l, last_seen[ch] + 1)` when jumping the left pointer in Longest Substring Without Repeating Characters?",
         "options": [
-          "To prevent `l` from moving past `r`",
-          "To handle empty strings",
-          "Because `last_seen[ch]` might point to an index already to the left of `l`, and `l` must never move backward",
-          "To reduce space from O(n) to O(1)"
-        ],
-        "correct_index": 2,
+        "To prevent l from moving past r",
+        "To handle empty strings",
+        "To reduce space from O(n) to O(1)",
+        "l must never move backward"
+      ],
+        "correct_index": 3,
         "explanation": "For `'abba'`, at the final `'a'` (`r=3`), `l` is `2` while `last_seen['a']` is `0`; without `max`, `l` would regress to `1` and include `'bb'`."
       }
     },
@@ -651,11 +651,11 @@
       "check_probe": {
         "question": "How does the shrinking condition differ between 'longest valid window' and 'shortest valid cover'?",
         "options": [
-          "Both shrink while valid",
-          "Shortest uses two nested loops of O(n^2)",
-          "Longest never moves `l`",
-          "Longest shrinks while INVALID and records after; shortest shrinks while VALID and records inside the shrink loop"
-        ],
+        "Both shrink while the window is valid, recording each step",
+        "Longest never moves the left pointer, only the right",
+        "Shortest re-scans with two nested loops, O(n^2)",
+        "Longest shrinks while invalid; shortest while valid"
+      ],
         "correct_index": 3,
         "explanation": "For longest, you restore validity then maximize; for shortest, you greedily minimize every valid window as you tighten `l`."
       }
@@ -675,12 +675,12 @@
       "check_probe": {
         "question": "How does `MinStack` support `push`, `pop`, `top`, and `getMin` all in O(1) time?",
         "options": [
-          "Storing a paired `(value, min_so_far)` on every push (or a parallel min-stack)",
-          "Re-scanning the stack on `getMin`",
-          "Maintaining a sorted array",
-          "Using a heap alongside the stack"
-        ],
-        "correct_index": 0,
+        "Re-scan the stack on every getMin",
+        "Keep a sorted array beside the stack",
+        "Keep a heap alongside the stack",
+        "Store (value, min so far) per push"
+      ],
+        "correct_index": 3,
         "explanation": "Each stack entry records the minimum at or below it, so popping restores the prior minimum in O(1)."
       }
     },
@@ -699,12 +699,12 @@
       "check_probe": {
         "question": "Why is a monotonic stack algorithm O(n) despite having a `while` loop nested inside a `for` loop?",
         "options": [
-          "The `while` loop runs at most 10 times",
-          "Each array index is pushed onto the stack once and popped at most once, so total pops <= n",
-          "The stack size never exceeds log n",
-          "It skips half the array each iteration"
-        ],
-        "correct_index": 1,
+        "The while loop runs at most ten times",
+        "The stack never grows beyond log n",
+        "It skips half the array each pass",
+        "Each index is pushed once and popped once"
+      ],
+        "correct_index": 3,
         "explanation": "Amortized analysis: n pushes + at most n pops = at most 2n stack operations total -> O(n)."
       }
     },
@@ -723,12 +723,12 @@
       "check_probe": {
         "question": "In Python, what is the difference between `-3 // 2` and `int(-3 / 2)` when evaluating integer division that truncates toward zero?",
         "options": [
-          "They both evaluate to -1",
-          "`int(-3 / 2)` raises a ValueError",
-          "`-3 // 2` evaluates to `-2` (floor), whereas `int(-3 / 2)` evaluates to `-1` (truncates toward zero)",
-          "`-3 // 2` evaluates to `0`"
-        ],
-        "correct_index": 2,
+        "Both evaluate to -1, since both truncate",
+        "int(-3 / 2) raises a ValueError",
+        "-3 // 2 evaluates to 0 by rounding up",
+        "-3 // 2 is -2; int(-3/2) is -1"
+      ],
+        "correct_index": 3,
         "explanation": "Python's `//` floors toward negative infinity; expression evaluators specifying truncation toward zero require `int(a / b)`."
       }
     },
@@ -747,11 +747,11 @@
       "check_probe": {
         "question": "In `lower_bound` (`while lo < hi`), why should `hi` be initialized to `len(nums)` rather than `len(nums) - 1`?",
         "options": [
-          "To avoid integer overflow",
-          "Because `nums[len(nums)]` is always checked first",
-          "To skip the first element",
-          "Because if `target` is greater than all elements, the valid insertion index is `len(nums)`"
-        ],
+        "To avoid integer overflow in the midpoint",
+        "Because nums[len] is always probed first",
+        "To skip the first element",
+        "The insertion index can be len(nums)"
+      ],
         "correct_index": 3,
         "explanation": "The half-open interval `[0, n)` includes `n` as the convergence point when no existing index satisfies `nums[i] >= target`."
       }
@@ -771,12 +771,12 @@
       "check_probe": {
         "question": "In `find_min` on a rotated sorted array with unique elements, comparing `nums[mid]` against which endpoint reliably tells you which side holds the pivot?",
         "options": [
-          "`nums[hi]` (if `nums[mid] > nums[hi]`, the minimum must be strictly right of `mid`)",
-          "`nums[0]` only",
-          "`nums[mid - 1]`",
-          "The array average"
-        ],
-        "correct_index": 0,
+        "nums[0] only, since it is the smallest",
+        "nums[mid - 1], the element before mid",
+        "The array average, as a pivot estimate",
+        "Compare nums[mid] with nums[hi]"
+      ],
+        "correct_index": 3,
         "explanation": "Comparing `nums[mid] > nums[hi]` works cleanly even when the array is unrotated (0 rotations), whereas comparing against `nums[lo]` requires an extra unrotated check."
       }
     },
@@ -795,12 +795,12 @@
       "check_probe": {
         "question": "For 'Capacity To Ship Packages Within D Days', what is the tightest valid lower bound `lo` for the binary search?",
         "options": [
-          "`0`",
-          "`max(weights)` (the ship must carry the heaviest single package)",
-          "`1`",
-          "`sum(weights)`"
-        ],
-        "correct_index": 1,
+        "lo = 0, the smallest possible capacity",
+        "lo = 1, one package per day",
+        "lo = sum(weights), the whole shipment",
+        "lo = max(weights)"
+      ],
+        "correct_index": 3,
         "explanation": "Packages cannot be split, so capacity must be at least `max(weights)` and at most `sum(weights)`."
       }
     },
@@ -843,11 +843,11 @@
       "check_probe": {
         "question": "Why must each node in an O(1) LRU Cache's doubly linked list store both `key` and `value`?",
         "options": [
-          "To sort the cache alphabetically",
-          "To prevent hash collisions",
-          "To support duplicate keys",
-          "Because when evicting the LRU tail node, you need `tail_node.key` to remove its entry from the hash map in O(1)"
-        ],
+        "To sort the cache alphabetically",
+        "To prevent hash collisions",
+        "To support duplicate keys in the map",
+        "You need tail_node.key to evict"
+      ],
         "correct_index": 3,
         "explanation": "The hash map is keyed by `key`; when evicting `tail.prev`, you must read `node.key` to execute `del cache[node.key]` in O(1)."
       }
@@ -962,12 +962,12 @@
       "check_probe": {
         "question": "Why does WHERE rn = 1 fail when rn comes from ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC)?",
         "options": [
-          "WHERE runs before the window is computed, so the alias does not exist yet",
-          "ROW_NUMBER cannot be combined with ORDER BY",
-          "WHERE only accepts aggregate functions",
-          "The alias must be double-quoted to be visible"
-        ],
-        "correct_index": 0,
+        "ROW_NUMBER cannot be combined with ORDER BY",
+        "WHERE only accepts aggregate functions",
+        "The alias must be double-quoted to be visible",
+        "WHERE runs before the window exists"
+      ],
+        "correct_index": 3,
         "explanation": "SQL evaluates WHERE, then GROUP BY, then window functions, then SELECT aliases. The alias is only visible to a query that reads this one as a subquery or CTE."
       },
       "tier": 4
@@ -1078,7 +1078,7 @@
       "title": "Graph & Matrix BFS/DFS Traversals",
       "mental_model": "A grid is a graph whose edges join each cell to its in-bounds neighbours. Mark a cell visited when you enqueue it, not when you dequeue it, or the frontier fills with duplicates and BFS depth stops meaning distance.",
       "visual_trace": [
-        "BFS from a corner of a 3x3 grid visits 1 cell at distance 0, 2 at distance 1, 2 at distance 2, 2 at distance 3, 2 at distance 4 - the frontier is a ring, not a path.",
+        "BFS from a corner of a 3x3 grid visits 1 cell at distance 0, 2 at distance 1, 3 at distance 2, 2 at distance 3, 1 at distance 4 - a ring that widens to the middle and then narrows.",
         "Marking on dequeue lets two neighbours enqueue the same cell, so a 10^6-cell grid can hold millions of duplicates.",
         "Multi-source BFS seeds every source at distance 0 in one queue; each cell then gets the distance to its nearest source in a single pass.",
         "DFS over 10^6 cells needs an explicit stack and one shared visited set - recursion overflows the default limit long before the grid ends."
@@ -1128,7 +1128,7 @@
       "title": "String DP, LCS & Edit Distance",
       "mental_model": "dp[i][j] compares the first i characters of one string with the first j of the other. A match moves diagonally at no cost; a mismatch takes the best of delete, insert and substitute, each costing one edit.",
       "visual_trace": [
-        "'abc' vs 'ac': a matches a so dp[1][1] = dp[0][0] = 0; b against c mismatches so dp[2][2] = min(1,1,1)+1 = 2; the final cell is 1.",
+        "'abc' vs 'ac': a matches so dp[1][1] = 0. b vs c: dp[2][2] = 1 + min(1, 1, 0) = 1, substituting b. The last c matches, so dp[3][2] = dp[2][1] = 1: delete the b.",
         "LCS keeps the diagonal on a match and max(up, left) otherwise, giving length 2 for 'abc' against 'ac'.",
         "Edit distance charges 1 for a substitution; when the statement forbids substitution the mismatch branch drops the diagonal and the answer grows.",
         "Two rows of length min(n,m) replace the whole n x m table when only the final number is needed - O(min(n,m)) space."
@@ -1137,12 +1137,12 @@
       "check_probe": {
         "question": "In the edit-distance table, what is dp[i][j] when s1[i-1] != s2[j-1]?",
         "options": [
-          "1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])",
-          "1 + dp[i-1][j-1] only",
-          "min(dp[i-1][j], dp[i][j-1])",
-          "dp[i-1][j-1] + 2"
-        ],
-        "correct_index": 0,
+        "1 + dp[i-1][j-1], the substitution case only",
+        "min(dp[i-1][j], dp[i][j-1]) with no plus one",
+        "dp[i-1][j-1] + 2, counting both characters",
+        "1 + min(del, ins, sub)"
+      ],
+        "correct_index": 3,
         "explanation": "A mismatch can be resolved by deleting, inserting or substituting, so the cell takes the cheapest of the three predecessor cells and adds one edit."
       },
       "tier": 4
@@ -1432,12 +1432,12 @@
       "check_probe": {
         "question": "Why does an LSM-tree usually beat a B+tree on write-heavy ingestion?",
         "options": [
-          "Writes append to memory and sorted runs instead of updating pages in place",
-          "It keeps every key in memory",
-          "It skips the write-ahead log",
-          "Its pages are larger"
-        ],
-        "correct_index": 0,
+        "It keeps every key in memory",
+        "It skips the write-ahead log",
+        "Its pages are larger, so fewer exist",
+        "Writes append to memory, not pages"
+      ],
+        "correct_index": 3,
         "explanation": "Appending to a memtable and flushing immutable files avoids random page updates; the merge work is deferred to compaction, which batches it."
       },
       "tier": 2
@@ -1453,7 +1453,7 @@
         "Write skew survives repeatable read: two doctors each check 'the other is on call' and both go off call, since neither saw the other's write.",
         "Serializable catches that with predicate locks or SSI, and the price is aborts the application must retry."
       ],
-      "common_pitfall": "Assuming repeatable read prevents lost updates. Two transactions reading then writing the same row both succeed unless the write takes a lock (SELECT FOR UPDATE) or the level is serializable.",
+      "common_pitfall": "Assuming repeatable read alone prevents lost updates. Postgres aborts the second writer with 'could not serialize access due to concurrent update'; InnoDB lets it overwrite, which is the lost update. Both allow write skew.",
       "check_probe": {
         "question": "Two sessions each read that the other doctor is on call, then both go off call. Which anomaly is this?",
         "options": [
@@ -1496,12 +1496,13 @@
       "id": "ml.dbms.relational_normalization",
       "subskill_id": "dbms.relational_normalization",
       "title": "Relational Model & Normalization",
-      "mental_model": "Normalization removes redundancy so one fact lives in one place. 1NF has atomic columns, 2NF removes partial dependencies on part of a composite key, 3NF removes transitive dependencies between non-key columns.",
+      "mental_model": "Normalization removes redundancy so one fact lives in one place. 1NF has atomic columns, 2NF removes partial dependencies on part of a composite key, 3NF removes transitive dependencies between non-key columns, and BCNF tightens 3NF so every determinant is a candidate key.",
       "visual_trace": [
         "orders(order_id, customer_name, customer_city) repeats the city for every order, so a city change touches many rows: 3NF splits customers out.",
         "orders(order_id, product_id, product_name, qty) has product_name depending on half the key, which is a 2NF violation.",
         "A comma-separated tag column is not 1NF; a tags table makes each tag a row and lets an index find it.",
-        "Denormalizing back is a deliberate read optimisation: a cached total is a stored duplicate that some code must keep correct."
+        "Denormalizing back is a deliberate read optimisation: a cached total is a stored duplicate that some code must keep correct.",
+        "BCNF: (student, subject) -> teacher and teacher -> subject. Both are candidate keys, so the table is 3NF, but teacher is not a superkey, so BCNF splits off (teacher, subject)."
       ],
       "common_pitfall": "Normalizing the write model and then joining six tables for every read without measuring. 3NF is the default, not a rule against a measured denormalization.",
       "check_probe": {
@@ -1793,6 +1794,32 @@
       "tier": 3
     },
     {
+      "id": "ml.gr.mst",
+      "subskill_id": "gr.mst",
+      "tier": 3,
+      "title": "Minimum Spanning Trees: Prim, Kruskal & the Cut Property",
+      "mental_model": "An MST is the cheapest n-1 edges that connect every vertex. Prim adds the cheapest edge leaving the tree; Kruskal adds the cheapest edge joining two components. Both rely on the cut property: the cheapest edge across a cut is in some MST.",
+      "visual_trace": [
+        "Kruskal on edges 1-2:1, 3-4:1, 2-3:2, 1-4:5: take both weight-1 edges, then 2-3 at 2; 1-4 at 5 now closes a cycle, so it is skipped and the total is 4.",
+        "Prim from node 1 on the same graph: tree {1} takes 1-2:1, then {1,2} takes 2-3:2, then {1,2,3} takes 3-4:1; total 4, the same tree.",
+        "Negative weights are fine for both: the cost is a sum of edges, never a distance accumulated along a path, which is the assumption that fails for Dijkstra.",
+        "Kruskal is a sort plus union-find, O(E log E); Prim with a binary heap is O(E log V), and a dense graph favours Prim on an adjacency matrix at O(V^2).",
+        "Equal weights break uniqueness: four weight-1 edges on a square give four different MSTs, so a judge comparing edge lists needs a tie rule."
+      ],
+      "common_pitfall": "Running Dijkstra and calling the result an MST. A shortest-path tree minimises distance from one source; an MST minimises total edge weight, so the trees differ as soon as a cheap detour exists.",
+      "check_probe": {
+        "question": "Edges 1-2:1, 3-4:1, 2-3:2, 1-4:5. What does Kruskal return, and why is 1-4 skipped?",
+        "options": [
+          "Weight 4: edges 1-2, 3-4 and 2-3; 1-4 is skipped because it closes a cycle",
+          "Weight 6: edges 1-2, 2-3 and 1-4",
+          "Weight 4: edges 1-2, 3-4 and 1-4, because it is the cheapest edge out of node 1",
+          "Weight 3: edges 1-2 and 3-4 only"
+        ],
+        "correct_index": 0,
+        "explanation": "Kruskal takes edges in weight order and skips any that would close a cycle. After 1-2, 3-4 and 2-3 all four nodes are connected, so 1-4 at 5 is skipped and the total is 4."
+      }
+    },
+    {
       "id": "ml.dp.grid_2d",
       "subskill_id": "dp.grid_2d",
       "title": "2D Grid Dynamic Programming",
@@ -1832,12 +1859,12 @@
       "check_probe": {
         "question": "Why does interval DP iterate over increasing interval length?",
         "options": [
-          "Each interval depends on strictly shorter intervals inside it",
-          "It keeps the memory access sequential",
-          "Longer intervals have larger values",
-          "It avoids recursion"
-        ],
-        "correct_index": 0,
+        "It keeps memory access sequential",
+        "Longer intervals have larger values",
+        "It avoids recursion entirely",
+        "Each interval uses shorter ones"
+      ],
+        "correct_index": 3,
         "explanation": "A range is solved from the splits of its own subranges, so every shorter length must already be computed before a longer one is reached."
       },
       "tier": 4
@@ -1907,12 +1934,12 @@
       "check_probe": {
         "question": "Why does a trie answer prefix queries that a hash set cannot?",
         "options": [
-          "Keys sharing a prefix share a path, so the subtree holds them",
-          "It keeps keys sorted in an array",
-          "It hashes each prefix separately",
-          "It stores a count at every node"
-        ],
-        "correct_index": 0,
+        "It keeps keys sorted in an array",
+        "It hashes each prefix separately",
+        "It stores a count at every node",
+        "Shared prefixes share a path"
+      ],
+        "correct_index": 3,
         "explanation": "The shared path makes the prefix a node, and enumerating its subtree enumerates exactly the keys with that prefix."
       },
       "tier": 2
@@ -2001,7 +2028,7 @@
         "SYN, SYN-ACK, ACK: three messages before the first byte, and each side's initial sequence number is echoed in an acknowledgement.",
         "The receive window states the buffer the receiver has; the congestion window estimates what the network carries. The sender uses the smaller.",
         "Three duplicate ACKs trigger a fast retransmit, so the lost segment is resent without waiting for the retransmission timer.",
-        "Slow start doubles the congestion window each round trip until a loss, then halves it, which is the sawtooth behind AIMD."
+        "Slow start doubles the window each round trip until ssthresh, then congestion avoidance adds about one MSS per round trip; a loss halves it, and that climb-and-halve is the AIMD sawtooth."
       ],
       "common_pitfall": "Reading a slow transfer as a bandwidth limit. Packet loss shrinks the congestion window, and throughput drops even on a fast link.",
       "check_probe": {
@@ -2032,12 +2059,12 @@
       "check_probe": {
         "question": "For https://example.com with nothing cached, which step happens first?",
         "options": [
-          "DNS resolution of example.com",
-          "The TLS handshake",
-          "The HTTP GET",
-          "The TCP handshake"
-        ],
-        "correct_index": 0,
+        "The TLS handshake with the server",
+        "The HTTP GET for the document",
+        "The TCP handshake on port 443",
+        "DNS resolution"
+      ],
+        "correct_index": 3,
         "explanation": "The address must be known before a socket can be opened, so name resolution precedes the TCP and TLS handshakes."
       },
       "tier": 3
@@ -2076,7 +2103,7 @@
         "A bounded queue of 100 with a blocking put makes a fast producer wait, which keeps memory flat under a slow consumer.",
         "An unbounded queue never blocks the producer, so a slow consumer becomes growing memory and eventually an out-of-memory kill.",
         "Close semantics matter: a consumer must see a closed-and-drained queue as finished, not as empty-and-blocking forever.",
-        "One queue per consumer group partitions work; one shared queue serialises it, which is rarely the intent."
+        "One queue per consumer group keeps ordering per group; one shared queue with several consumers load-balances but drops per-key ordering and lets one slow consumer hold up the rest."
       ],
       "common_pitfall": "Signalling end-of-stream with a sentinel value. A real payload equal to the sentinel terminates the consumer early, so use a close flag instead.",
       "check_probe": {
@@ -2196,7 +2223,7 @@
       "id": "ml.staff.raft_consensus",
       "subskill_id": "staff.raft_consensus",
       "title": "Raft Leader Election & Log Replication",
-      "mental_model": "Raft elects one leader per term and replicates a log to a majority. An entry is committed once a majority has appended it, so a leader that loses its majority stops committing instead of splitting the cluster.",
+      "mental_model": "Raft elects one leader per term and replicates a log to a majority. A leader commits its own term's entry once a majority has it, and an earlier term's entry only once a current-term entry commits, so a leader without a majority stops committing.",
       "visual_trace": [
         "Election: a follower times out, becomes a candidate, increments the term and requests votes; a majority makes it leader for that term.",
         "AppendEntries carries the previous index and term, so a follower rejects a gap and the leader rewinds to the matching point.",
@@ -2232,12 +2259,12 @@
       "check_probe": {
         "question": "What does the prepare phase guarantee?",
         "options": [
-          "A majority will accept nothing below that ballot number",
-          "The value is already chosen",
-          "Every replica holds the value",
-          "The leader is elected permanently"
-        ],
-        "correct_index": 0,
+        "The value is already chosen, so the phase is a formality",
+        "Every replica holds the value before the phase ends",
+        "The leader is elected permanently for the term",
+        "A majority accepts nothing below that ballot"
+      ],
+        "correct_index": 3,
         "explanation": "Prepare reserves the ballot and reports any prior accepted value, which is what forces a later proposer to keep an already chosen value."
       },
       "tier": 5
@@ -2282,12 +2309,12 @@
       "check_probe": {
         "question": "Two replicas hold vector clocks (2,1) and (1,2). What is their relation?",
         "options": [
-          "Concurrent: neither dominates the other",
-          "(2,1) dominates (1,2)",
-          "(1,2) dominates (2,1)",
-          "They are identical"
-        ],
-        "correct_index": 0,
+        "(2,1) dominates, since its first component is larger",
+        "(1,2) dominates, since its second component is larger",
+        "Identical clocks, so they are in sync",
+        "Concurrent: neither dominates"
+      ],
+        "correct_index": 3,
         "explanation": "Domination requires every component to be at least as large, and each clock is larger in a different position, so the events are concurrent."
       },
       "tier": 5
@@ -2357,12 +2384,12 @@
       "check_probe": {
         "question": "Why does ARIES redo everything before undoing anything?",
         "options": [
-          "So page state matches the log, which makes undo deterministic",
-          "Because undo cannot read pages",
-          "To skip the analysis pass",
-          "To shorten the checkpoint"
-        ],
-        "correct_index": 0,
+        "Because the undo pass cannot read pages from disk",
+        "To skip the analysis pass and its dirty-page table",
+        "To shorten the checkpoint interval on restart",
+        "Page state matches the log, so undo is deterministic"
+      ],
+        "correct_index": 3,
         "explanation": "Restoring the exact logged state first means every undo sees the same pages it would have seen before the crash."
       },
       "tier": 5
@@ -2475,20 +2502,20 @@
       "visual_trace": [
         "Physical standby: the primary streams WAL, the standby replays it, and lag is the gap between the primary's LSN and the last replayed LSN.",
         "A standby serves read-only queries, so a read replica trades freshness for capacity and a lagging replica returns stale rows.",
-        "Synchronous commit waits for one standby to acknowledge the WAL, which bounds data loss at the cost of write latency.",
+        "Synchronous commit waits for a standby's WAL flush once synchronous_standby_names names one; with none named it waits only for the local WAL flush.",
         "Logical replication decodes WAL into row changes, so it can carry a table subset and cross major versions."
       ],
       "common_pitfall": "Pointing read traffic at a replica without watching lag. A replica seconds behind serves stale data and the symptom looks like a caching bug.",
       "check_probe": {
-        "question": "What does synchronous_commit = on guarantee?",
+        "question": "A primary names one standby in synchronous_standby_names and sets synchronous_commit = on. What does a COMMIT wait for?",
         "options": [
-          "The commit waits for a standby to confirm the WAL",
-          "The standby has applied the change to its tables",
-          "No data can ever be lost",
-          "Writes complete faster"
+          "That standby to confirm it has flushed the WAL",
+          "That standby to replay the change into its tables",
+          "The local WAL flush only, since on is the default",
+          "Every replica in the cluster to acknowledge"
         ],
         "correct_index": 0,
-        "explanation": "It waits for the WAL flush acknowledgement from a synchronous standby, which bounds loss to that point but says nothing about when replay applies it."
+        "explanation": "A named standby plus on waits for that standby's WAL flush; remote_apply waits for replay. With synchronous_standby_names empty, on waits only for the local flush."
       },
       "tier": 5
     },
@@ -2532,12 +2559,12 @@
       "check_probe": {
         "question": "Why does HTTP/3 avoid TCP head-of-line blocking?",
         "options": [
-          "Streams are independent in QUIC, so one loss blocks only its stream",
-          "It retransmits more aggressively",
-          "It sends over UDP with no ordering",
-          "It disables congestion control"
-        ],
-        "correct_index": 0,
+        "It retransmits lost packets more aggressively",
+        "It sends over UDP with no ordering at all",
+        "It disables congestion control for streams",
+        "QUIC streams are independent"
+      ],
+        "correct_index": 3,
         "explanation": "Recovery happens per stream inside QUIC, so an unrecovered packet only holds back the stream it belongs to."
       },
       "tier": 5
@@ -2582,12 +2609,12 @@
       "check_probe": {
         "question": "What does PKCE protect against?",
         "options": [
-          "An intercepted authorization code being redeemed by someone else",
-          "A stolen refresh token",
-          "A forged TLS certificate",
-          "A weak client secret"
-        ],
-        "correct_index": 0,
+        "A stolen refresh token being replayed",
+        "A forged TLS certificate on the token endpoint",
+        "A weak client secret being brute-forced",
+        "An intercepted code redeemed by another client"
+      ],
+        "correct_index": 3,
         "explanation": "The verifier never leaves the client, so a code stolen in transit cannot be exchanged without it."
       },
       "tier": 5
@@ -2632,12 +2659,12 @@
       "check_probe": {
         "question": "Where must the idempotency key come from?",
         "options": [
-          "The client, reused across retries of the same operation",
-          "The server, generated per request",
-          "A hash of the request body alone",
-          "The payment provider"
-        ],
-        "correct_index": 0,
+        "From the server, generated per request",
+        "A hash of the request body alone",
+        "From the payment provider's transaction id",
+        "From the client, reused across retries"
+      ],
+        "correct_index": 3,
         "explanation": "Only the client knows that a retry is the same intent, so the key has to be created once on that side and resent unchanged."
       },
       "tier": 5
@@ -2657,12 +2684,12 @@
       "check_probe": {
         "question": "What does singleflight change under a stampede?",
         "options": [
-          "Concurrent misses for one key share a single origin fetch",
-          "It extends the key's TTL",
-          "It removes the cache entirely",
-          "It shards the key across nodes"
-        ],
-        "correct_index": 0,
+        "It extends the key's TTL on each miss",
+        "It removes the cache entirely during spikes",
+        "It shards the hot key across nodes",
+        "Misses share one origin fetch"
+      ],
+        "correct_index": 3,
         "explanation": "Only the first caller performs the fetch while the others attach to it, so the origin sees one request instead of thousands."
       },
       "tier": 5
@@ -2680,15 +2707,15 @@
       ],
       "common_pitfall": "Emitting metrics with unbounded label values such as user_id. Cardinality explodes and the metrics backend falls over instead of the service.",
       "check_probe": {
-        "question": "Which signal shows which hop of a request took 800ms?",
+        "question": "Your tracing bill is dominated by fast successful requests, but you need every slow and failed trace kept. Which change does that?",
         "options": [
-          "A distributed trace with per-hop spans",
-          "A request-rate metric",
-          "A log line with a level",
-          "A CPU profile of the service"
+          "Sample at the collector by latency and error status, after the trace finishes",
+          "Raise the head-sampling rate so that every trace is kept",
+          "Keep only the traces whose root span reports an error",
+          "Drop the metrics pipeline and keep traces instead"
         ],
         "correct_index": 0,
-        "explanation": "Spans record start and end per hop, so the trace attributes the latency to the exact segment where it was spent."
+        "explanation": "Head sampling decides at trace start, before the outcome is known, so raising it keeps everything. Tail sampling decides on the finished trace, keeping the slow and failed ones."
       },
       "tier": 5
     },
@@ -2703,16 +2730,16 @@
         "Circuit breaker: after N consecutive failures it opens, fails fast through a cooldown, then half-opens with a single probe.",
         "Retries with exponential backoff and jitter avoid the herd that turns a blip into an outage."
       ],
-      "common_pitfall": "Shedding after the request has waited in the queue. The work is already done, and the only thing saved is the response.",
+      "common_pitfall": "Shedding after the request has already waited in the queue. The wait and the caller's deadline are spent by then, so the shed saves the work and not the latency the caller needed.",
       "check_probe": {
         "question": "What does a circuit breaker do while it is open?",
         "options": [
-          "Fails requests immediately without calling the dependency",
-          "Retries every request",
-          "Queues requests until recovery",
-          "Scales capacity up"
-        ],
-        "correct_index": 0,
+        "Retries every request until one succeeds",
+        "Queues requests until the dependency recovers",
+        "Scales capacity up automatically",
+        "Fails fast without calling the dependency"
+      ],
+        "correct_index": 3,
         "explanation": "Open means the call is short-circuited, which gives the dependency room to recover and keeps caller latency bounded."
       },
       "tier": 5
@@ -2732,12 +2759,12 @@
       "check_probe": {
         "question": "What does active-active require that active-passive does not?",
         "options": [
-          "A conflict resolution rule for concurrent writes",
-          "A single elected leader",
-          "Synchronous replication only",
-          "One shared database instance"
-        ],
-        "correct_index": 0,
+        "A single elected leader to serialise writes",
+        "Synchronous replication to every region",
+        "One shared database instance for both",
+        "A conflict rule for concurrent writes"
+      ],
+        "correct_index": 3,
         "explanation": "Two regions accepting writes can produce divergent versions of the same record, so a merge rule has to exist before the first conflict."
       },
       "tier": 5
@@ -2757,12 +2784,12 @@
       "check_probe": {
         "question": "Why is a single-producer ring lock-free with plain indices?",
         "options": [
-          "Each index has exactly one writer, so no compare-and-swap is needed",
-          "The ring can never fill",
-          "The kernel serialises the accesses",
-          "Indices are atomic by default"
-        ],
-        "correct_index": 0,
+        "The ring can never fill, so no lock is needed",
+        "The kernel serialises the index accesses",
+        "Indices are atomic by default on x86",
+        "One writer per index, so no CAS"
+      ],
+        "correct_index": 3,
         "explanation": "With one writer per index there is no lost update to defend against; only the ordering between data and index needs a release/acquire pair."
       },
       "tier": 5
@@ -2770,7 +2797,7 @@
     {
       "id": "ml.staff.search_inverted_index",
       "subskill_id": "staff.search_inverted_index",
-      "title": "Inverted Indexes, BM25 & Vector HNSW",
+      "title": "Inverted Indexes & BM25 Ranking",
       "mental_model": "An inverted index maps each term to the documents containing it, with positions for phrase queries. BM25 ranks a document by term frequency, inverse document frequency and length normalisation.",
       "visual_trace": [
         "Postings for 'raft' are [doc3:2, doc7:1], meaning doc3 holds the term twice; a phrase query intersects positions.",
@@ -2782,12 +2809,12 @@
       "check_probe": {
         "question": "What does the inverse document frequency term do in BM25?",
         "options": [
-          "Down-weights terms that appear in many documents",
-          "Boosts long documents",
-          "Counts term positions",
-          "Normalises the query length"
-        ],
-        "correct_index": 0,
+        "Boosts long documents so they rank above short ones",
+        "Counts term positions for phrase queries",
+        "Normalises the query length before scoring",
+        "Down-weights terms common across documents"
+      ],
+        "correct_index": 3,
         "explanation": "A term present in most documents carries little discriminating power, so its weight shrinks as document frequency grows."
       },
       "tier": 5
@@ -2857,12 +2884,12 @@
       "check_probe": {
         "question": "What does the KMP failure value at position i mean?",
         "options": [
-          "The longest proper prefix of s[0..i] that is also its suffix",
-          "The number of matches found so far",
-          "The index of the next occurrence",
-          "The length of the whole pattern"
-        ],
-        "correct_index": 0,
+        "The number of full matches found so far in the text",
+        "The index of the next occurrence of the pattern",
+        "The length of the whole pattern, clamped at i",
+        "Longest proper prefix that is also a suffix"
+      ],
+        "correct_index": 3,
         "explanation": "It records where the scan can resume after a mismatch, which is exactly the longest prefix that still matches the text just consumed."
       },
       "tier": 5
@@ -2873,7 +2900,7 @@
       "title": "Binary Lifting LCA & Tree Path Queries",
       "mental_model": "Heavy-light decomposition follows the heaviest child into a chain, so any root path crosses O(log n) chains. Binary lifting answers ancestor and LCA queries in O(log n) through a jump table.",
       "visual_trace": [
-        "Binary lifting: up[k][v] is the 2^k-th ancestor, built as up[k-1][up[k-1][v]], so a jump of 13 is two lookups.",
+        "Binary lifting: up[k][v] is the 2^k-th ancestor, built as up[k-1][up[k-1][v]], so a jump of 13 is three lookups, for 8, 4 and 1.",
         "LCA: lift the deeper node to the same depth, then lift both from the largest k down while their ancestors differ.",
         "Heavy-light: continuing along the heaviest child, a light edge at least halves the subtree, so a path meets log n chains.",
         "With chains, a path sum is one segment-tree range query per chain, which is why path updates cost O(log^2 n)."
@@ -2907,12 +2934,12 @@
       "check_probe": {
         "question": "Why does the residual graph need reverse edges?",
         "options": [
-          "So a later augmenting path can cancel earlier flow",
-          "To store the total flow value",
-          "To keep the graph connected",
-          "To make BFS terminate"
-        ],
-        "correct_index": 0,
+        "To store the total flow on each edge",
+        "To keep the residual graph connected",
+        "To let BFS terminate on the last level",
+        "So later paths can cancel earlier flow"
+      ],
+        "correct_index": 3,
         "explanation": "Undoing a bad routing decision requires pushing flow back along the edge it came from, which is what the reverse capacity represents."
       },
       "tier": 5
@@ -2931,8 +2958,13 @@
       "common_pitfall": "Using 2^n states when n is 30. The table no longer fits in memory, so meet-in-the-middle or a different state definition is the only way out.",
       "check_probe": {
         "question": "What does sum-over-subsets DP cost for n bits?",
-        "options": ["n * 2^n", "3^n", "2^n", "n^2"],
-        "correct_index": 0,
+        "options": [
+        "3^n, one pass per submask",
+        "2^n, one pass per subset",
+        "n^2, one pass per pair of bits",
+        "n * 2^n"
+      ],
+        "correct_index": 3,
         "explanation": "Each of the n passes touches every mask once, so the total work is n times the table size."
       },
       "tier": 5

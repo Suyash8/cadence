@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Filter, Search, Zap } from "lucide-react";
+import { ArrowRight, Filter, Lock, Search, Zap } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -15,18 +15,29 @@ import { useToast } from "../../_components/ToastProvider";
 import { useWorkspace } from "../../_components/WorkspaceContext";
 import { Card } from "@/components/ui/Card";
 import { Progress } from "@/components/ui/Progress";
+import { SKILL_COUNT } from "@/lib/copy/skill-count";
 
 type HubMode = "drills" | "speedrun" | "sql";
 
 const SPEEDRUN_PROMPTS = [
   {
     constraint: "Find the longest subarray with at most K distinct integers in O(N) time.",
-    options: ["Variable Sliding Window", "Binary Search on Answer", "Union-Find (DSU)", "Interval DP"],
+    options: [
+      "Variable Sliding Window",
+      "Binary Search on Answer",
+      "Union-Find (DSU)",
+      "Interval DP",
+    ],
     answer: 0,
   },
   {
     constraint: "Return a valid course completion order given directed prerequisite pairs [a, b].",
-    options: ["Monotonic Stack", "Topological Sort (Kahn)", "Two Heaps Median", "Trie Prefix Search"],
+    options: [
+      "Monotonic Stack",
+      "Topological Sort (Kahn)",
+      "Two Heaps Median",
+      "Trie Prefix Search",
+    ],
     answer: 1,
   },
   {
@@ -40,7 +51,8 @@ const SPEEDRUN_PROMPTS = [
     answer: 1,
   },
   {
-    constraint: "Maintain the running median of an unbounded integer stream in O(log N) per insert.",
+    constraint:
+      "Maintain the running median of an unbounded integer stream in O(log N) per insert.",
     options: ["Two Heaps (Min + Max)", "Segment Tree", "Sliding Window", "Topological Sort"],
     answer: 0,
   },
@@ -86,9 +98,13 @@ function PracticeHubInner() {
     window.sessionStorage.setItem("cadence-practice-search", search);
   }, [search]);
   const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
+  // The grid grew with the DAG: 140 cards is 140 progress bars, badges and buttons mounted at
+  // once, and every keystroke in the filter box re-rendered all of them. The grid draws a page
+  // at a time and the rest arrive on request.
+  const [visibleSkillCount, setVisibleSkillCount] = useState(30);
   const [selectedSqlId, setSelectedSqlId] = useState("");
   const [skills, setSkills] = useState<ProfileSkillRow[]>(
-    ((profileCache as { skills?: ProfileSkillRow[] } | null)?.skills ?? []),
+    (profileCache as { skills?: ProfileSkillRow[] } | null)?.skills ?? [],
   );
 
   // 60-second Pattern Speedrun state
@@ -182,12 +198,17 @@ function PracticeHubInner() {
           pKnown,
           attempts,
           gapPct,
-          nextReview: attempts === 0 ? "Not started" : pKnown >= 0.8 ? "Scheduled" : "Due for review",
+          nextReview:
+            attempts === 0 ? "Not started" : pKnown >= 0.8 ? "Scheduled" : "Due for review",
         };
       })
       .filter((r) => {
         if (domainFilter !== "all" && r.node.domain !== domainFilter) return false;
-        if (q && !r.node.name.toLowerCase().includes(q) && !r.node.category.toLowerCase().includes(q)) {
+        if (
+          q &&
+          !r.node.name.toLowerCase().includes(q) &&
+          !r.node.category.toLowerCase().includes(q)
+        ) {
           return false;
         }
         return true;
@@ -229,28 +250,25 @@ function PracticeHubInner() {
         </Button>
       </section>
 
-      {/* 3-Position Ruled Mode Selector */}
-      <div className="grid grid-cols-1 md:grid-cols-3 border-t border-line-strong">
+      {/* Three ways in, as cards rather than ruled columns */}
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
         {[
           {
             id: "drills" as const,
-            idx: "01",
             title: "Drills",
-            desc: "All 120 skills, sorted by how much each would move your pass odds.",
+            desc: `All ${SKILL_COUNT} skills, sorted by how much each would move your pass odds.`,
           },
           {
             id: "speedrun" as const,
-            idx: "02",
             title: "60-second speedrun",
             desc: "Read a constraint, pick the pattern. Keys 1 to 4.",
           },
           {
             id: "sql" as const,
-            idx: "03",
             title: "SQL lab",
             desc: `${catalog.sqlDrills.length} PostgreSQL drills that run in your browser.`,
           },
-        ].map((card, i) => {
+        ].map((card) => {
           const active = mode === card.id;
           return (
             <button
@@ -258,23 +276,14 @@ function PracticeHubInner() {
               type="button"
               aria-pressed={active}
               onClick={() => setMode(card.id)}
-              className={`relative flex min-w-0 flex-col gap-1 border-0 border-b md:border-b-0 ${
-                i > 0 ? "md:border-l" : ""
-              } border-line bg-transparent px-3 py-3 text-left cursor-pointer transition-colors hover:bg-sunk md:px-4`}
+              className={`flex min-w-0 flex-col gap-1 rounded-md border px-4 py-3 text-left cursor-pointer transition-colors ${
+                active
+                  ? "border-action bg-action-soft"
+                  : "border-line bg-card hover:border-line-strong"
+              }`}
             >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 top-0 h-0.5 bg-ink"
-                />
-              )}
-              <span className="flex items-baseline gap-2 text-caption font-semibold text-ink">
-                <span className="font-mono-tabular text-micro font-normal text-ink-muted">
-                  {card.idx}
-                </span>
-                <span>{card.title}</span>
-              </span>
-              <p className="m-0 pl-6 text-caption leading-normal break-words text-ink-muted">
+              <span className="text-caption font-semibold text-ink">{card.title}</span>
+              <p className="m-0 text-caption leading-normal break-words text-ink-muted">
                 {card.desc}
               </p>
             </button>
@@ -289,7 +298,7 @@ function PracticeHubInner() {
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
-                  { id: "all", label: "All (120)" },
+                  { id: "all", label: `All (${SKILL_COUNT})` },
                   { id: "dsa", label: "DSA" },
                   { id: "sql", label: "SQL" },
                   { id: "core_cs", label: "Core CS" },
@@ -363,7 +372,7 @@ function PracticeHubInner() {
             <EmptyState
               icon={<Filter size={18} />}
               title={`No skill matches "${search || domainFilter}"`}
-              description="Clear the filters to see all 120 skills."
+              description={`Clear the filters to see all ${SKILL_COUNT} skills.`}
               action={
                 <Button
                   variant="secondary"
@@ -377,28 +386,33 @@ function PracticeHubInner() {
               }
             />
           ) : (
+            <>
             <div className="cd-practice-grid grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2 xl:grid-cols-3">
-              {rows.map((r) => {
+              {rows.slice(0, visibleSkillCount).map((r) => {
                 const expanded = expandedSkillId === r.node.id;
                 const pct = Math.round(r.pKnown * 100);
                 return (
-                  <Card
-                    key={r.node.id}
-                    variant="plain"
-                    className="cd-practice-skill"
-                  >
+                  <Card key={r.node.id} variant="plain" className="cd-practice-skill">
                     <div className="flex items-start justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-micro font-bold text-ink-soft">
                         <span className="cd-badge__dot text-action" aria-hidden="true" />
                         {r.node.domain === "core_cs" ? "Core CS" : r.node.domain}
                       </span>
-                      <Badge
-                        variant={
-                          r.attempts === 0 ? "neutral" : pct >= 70 ? "confirmed" : "provisional"
-                        }
-                      >
-                        {r.attempts === 0 ? "New" : `${pct}%`}
-                      </Badge>
+                      <div className="flex items-center gap-1.5">
+                        {r.node.locked && (
+                          <Badge variant="neutral" className="inline-flex items-center gap-1">
+                            <Lock size={10} aria-hidden="true" />
+                            {r.node.requiredTier === "elite" ? "Elite" : "Pro"}
+                          </Badge>
+                        )}
+                        <Badge
+                          variant={
+                            r.attempts === 0 ? "neutral" : pct >= 70 ? "confirmed" : "provisional"
+                          }
+                        >
+                          {r.attempts === 0 ? "New" : `${pct}%`}
+                        </Badge>
+                      </div>
                     </div>
 
                     <div>
@@ -413,7 +427,10 @@ function PracticeHubInner() {
                           {r.attempts === 0 ? "Not assessed" : `${pct}%`}
                         </span>
                       </div>
-                      <Progress value={r.attempts > 0 ? pct : 0} ariaLabel={`${r.node.name} mastery`} />
+                      <Progress
+                        value={r.attempts > 0 ? pct : 0}
+                        ariaLabel={`${r.node.name} mastery`}
+                      />
                     </div>
 
                     {expanded && (
@@ -429,21 +446,45 @@ function PracticeHubInner() {
                         type="button"
                         onClick={() => setExpandedSkillId(expanded ? null : r.node.id)}
                         aria-expanded={expanded}
-                        className="cursor-pointer border-0 bg-transparent p-0 text-micro text-ink-muted hover:text-ink"
+                        className="cd-tap-target cursor-pointer border-0 bg-transparent p-0 text-micro text-ink-muted hover:text-ink"
                       >
                         {r.attempts === 0 ? "No attempts" : `${r.gapPct}% gap`} · {r.nextReview}
                       </button>
-                      <Button asChild variant="primary" size="sm">
-                        <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
-                          {r.attempts === 0 ? "Start" : "Practice"}
-                          <ArrowRight size={14} />
-                        </Link>
-                      </Button>
+                      {r.node.locked ? (
+                        <Button asChild variant="secondary" size="sm">
+                          <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
+                            Preview
+                            <ArrowRight size={14} />
+                          </Link>
+                        </Button>
+                      ) : (
+                        <Button asChild variant="primary" size="sm">
+                          <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
+                            {r.attempts === 0 ? "Start" : "Practice"}
+                            <ArrowRight size={14} />
+                          </Link>
+                        </Button>
+                      )}
                     </div>
                   </Card>
                 );
               })}
             </div>
+            {rows.length > visibleSkillCount && (
+              <div className="mt-4 flex flex-col items-center gap-2 border-t border-line pt-4">
+                <p className="m-0 text-caption text-ink-muted">
+                  Showing {Math.min(visibleSkillCount, rows.length)} of {rows.length} skills
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setVisibleSkillCount((n) => n + 30)}
+                >
+                  Show 30 more
+                </Button>
+              </div>
+            )}
+            </>
           )}
         </div>
       )}
@@ -454,9 +495,7 @@ function PracticeHubInner() {
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
               <div className="type-micro text-action-text">60-second speedrun</div>
-              <h2 className="type-h2 m-0 text-ink">
-                Match the constraint to the pattern
-              </h2>
+              <h2 className="type-h2 m-0 text-ink">Match the constraint to the pattern</h2>
             </div>
             <div className="font-mono text-h3 font-bold tabular-nums text-ink">
               00:{String(secondsLeft).padStart(2, "0")}
@@ -595,9 +634,7 @@ function PracticeHubInner() {
           <div className="min-h-135 overflow-hidden rounded-sm border border-line">
             <SqlDrillRunner
               drill={activeSql}
-              onAttemptLogged={() =>
-                pushToast({ title: "Attempt logged", tone: "success" })
-              }
+              onAttemptLogged={() => pushToast({ title: "Attempt logged", tone: "success" })}
             />
           </div>
         </div>

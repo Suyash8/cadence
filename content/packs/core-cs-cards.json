@@ -5033,6 +5033,2874 @@
       "tags": ["streaming", "kafka"],
       "verified_at": "2026-12-22T20:00:00Z",
       "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.capacity.01",
+      "subskill_id": "sys.capacity_estimation",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "A service handles 5,000 requests per second and each response is 20 KB. What egress bandwidth does that require, and how much data leaves per day?",
+      "answer": "5,000 x 20 KB = 100 MB per second, which is 800 Mbps (100 MB/s x 8 bits). Over a day that is 100 MB/s x 86,400 s = 8.64 TB.",
+      "key_points": [
+        "Bytes per second times 8 gives bits per second; network links are sold in bits",
+        "100 MB/s is 800 Mbps, not 100 Mbps",
+        "A day of egress at 100 MB/s is 8.64 TB, so egress cost usually dominates at this rate"
+      ],
+      "tags": ["capacity", "bandwidth", "egress"],
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.capacity.02",
+      "subskill_id": "sys.capacity_estimation",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "An events table takes 2,000 inserts per second, each row is 300 bytes, retention is 90 days and the cluster keeps 3 replicas. Estimate the storage.",
+      "answer": "2,000 x 300 B = 600 KB/s. Per day: 600 KB/s x 86,400 s = 51.84 GB. For 90 days: about 4.67 TB. With 3 replicas: about 14 TB.",
+      "key_points": [
+        "Write rate times row size gives bytes per second, then scale by seconds per day",
+        "Retention multiplies the daily figure by the number of days kept",
+        "Replication factor multiplies again; forgetting it is the most common way to be 3x short",
+        "Indexes and write amplification add more, so treat the result as a floor"
+      ],
+      "tags": ["capacity", "storage", "retention"],
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.capacity.03",
+      "subskill_id": "sys.capacity_estimation",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why do capacity estimates size for peak traffic rather than average traffic, and what headroom is usually kept?",
+      "answer": "Capacity must cover the busiest interval, not the mean: queues and latency grow non-linearly as utilisation approaches 100%, so a system sized at average utilisation collapses at peak. Consumer traffic commonly peaks at 2-5x the daily average, and a further 2x headroom is kept for failover and growth.",
+      "key_points": [
+        "Queueing delay rises sharply above roughly 70-80% utilisation",
+        "Peak-to-average of 2-5x is typical for consumer workloads; batch workloads differ",
+        "Headroom covers replica loss and organic growth, not just spikes",
+        "Fan-out (one request causing many backend calls) multiplies the real load"
+      ],
+      "tags": ["capacity", "peak", "utilisation"],
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.api.01",
+      "subskill_id": "sys.api_contract_design",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Why does cursor pagination stay stable while offset pagination skips or repeats rows under concurrent writes?",
+      "answer": "Offset pagination re-counts from the start of the result set on every request, so an insert or delete before the current offset shifts every later row and the client sees duplicates or gaps. A cursor encodes the position in a stable ordering (for example the last seen created_at plus id), so the next page continues from that key regardless of what was inserted ahead of it.",
+      "key_points": [
+        "OFFSET n means 'skip n rows of the current result set', which moves as rows are added",
+        "A cursor is a key into a stable sort, usually (created_at, id) to break ties",
+        "The ordering must be total, or the cursor cannot resume deterministically",
+        "Cursors can expire or be invalidated when the sort key changes"
+      ],
+      "tags": ["api", "pagination", "cursor"],
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.api.02",
+      "subskill_id": "sys.api_contract_design",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "How does an idempotency key stop a retried POST from creating a duplicate record?",
+      "answer": "The client sends a unique key with the request. The server records the key with the outcome of the first attempt, typically in the same transaction as the effect. A retry with the same key finds the stored outcome and returns it without repeating the effect; a retry with a different key is treated as a new request.",
+      "key_points": [
+        "The key must be stored atomically with the effect, or a crash between them still duplicates",
+        "The stored response is replayed, including its status code",
+        "Keys need a scope (per account) and a retention window",
+        "Keys only help if the client actually reuses the same key on retry"
+      ],
+      "tags": ["api", "idempotency", "retry"],
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.api.03",
+      "subskill_id": "sys.api_contract_design",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Which API changes are backward compatible, and how should a genuinely breaking change be shipped?",
+      "answer": "Adding an optional request field, adding a response field, and adding a new endpoint are backward compatible; renaming or removing a field, tightening validation, and changing a field's type or meaning are not. A breaking change ships as a new version (path or media type), with the old version kept working through a published deprecation window and a migration path.",
+      "key_points": [
+        "Clients break on removals, renames and type changes, not on additions",
+        "Tightening validation on an existing field is a breaking change even though the shape is unchanged",
+        "Versioning needs a deprecation policy with dates, not just a v2 prefix",
+        "Error responses are part of the contract: stable machine-readable codes, not prose"
+      ],
+      "tags": ["api", "versioning", "compatibility"],
+      "verified_at": "2026-12-23T09:00:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cache.01",
+      "subskill_id": "sys.caching_strategies",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Compare cache-aside, write-through and write-back, and say what each costs you.",
+      "answer": "Cache-aside: the application reads the cache, and on a miss reads the source of truth and populates the cache; writes go to the source and the key is invalidated. It is simple and only caches what is used, but a miss costs a full round trip and stale data can be served until the key is invalidated. Write-through: every write goes to the cache and the store synchronously, so the cache stays warm and consistent, at the cost of slower writes and caching data that may never be read. Write-back: the write lands in the cache and is flushed to the store later, which is the fastest write path and the only one that loses acknowledged writes on a crash.",
+      "key_points": [
+        "Cache-aside: read-through on miss, invalidate on write, staleness bounded by invalidation or TTL",
+        "Write-through: consistent cache, slower writes, wastes memory on cold data",
+        "Write-back: fastest writes, loses data on crash unless the cache is durable",
+        "The choice follows the read/write ratio and how much stale data the product tolerates"
+      ],
+      "tags": ["caching", "cache-aside", "write-through"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cache.02",
+      "subskill_id": "sys.caching_strategies",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why is a TTL not the same thing as cache invalidation?",
+      "answer": "A TTL bounds how long a stale value can be served; it does not prevent staleness. Between a write and the key's expiry the cache keeps answering with the old value, so any read-after-write expectation is violated for up to the TTL. Explicit invalidation on write is what makes a change visible; the TTL is only a backstop for missed invalidations and for bounding memory. Expiring many keys at the same instant also concentrates the refill traffic, which is why TTLs are usually jittered.",
+      "key_points": [
+        "TTL bounds staleness, it does not eliminate it",
+        "Read-your-writes needs invalidation (or write-through), not a shorter TTL",
+        "Simultaneous expiry of hot keys causes a refill stampede, so jitter the TTL",
+        "A TTL is still needed as a backstop for invalidations that are lost"
+      ],
+      "tags": ["caching", "ttl", "invalidation"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cache.03",
+      "subskill_id": "sys.caching_strategies",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How does an LRU cache achieve O(1) get and put, and when does LRU evict badly?",
+      "answer": "A hash map from key to a node in a doubly linked list gives O(1) lookup, and the list keeps recency order with the most recent at the head and the least recent at the tail; a get moves the node to the head and a put evicts the tail. LRU evicts badly on scans: a sequential pass over more distinct keys than the cache holds evicts the entire working set, so hit rate collapses for the data that was actually hot.",
+      "key_points": [
+        "Hash map plus doubly linked list gives O(1) get and put",
+        "get and put both move the node to the head; eviction takes the tail",
+        "A scan larger than the cache flushes the working set (LRU is not scan-resistant)",
+        "LFU, segmented LRU or admission policies exist to survive scans"
+      ],
+      "tags": ["caching", "lru", "eviction"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cdn.01",
+      "subskill_id": "sys.cdn_edge_caching",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What goes into a CDN cache key, and what quietly destroys hit rate?",
+      "answer": "The cache key is normally the path plus the query string, plus whatever the response varies on (usually Accept-Encoding and Accept-Language). Query parameters that do not change the response (tracking parameters, cache-busting timestamps), cookies that the origin does not actually vary on, and header-based variance that differs per request all fragment the key space, so the same object is stored many times and the hit rate falls.",
+      "key_points": [
+        "Key = path + meaningful query parameters + declared Vary headers",
+        "Ignoring or normalising irrelevant query parameters raises hit rate",
+        "Varying on cookies or user agent fragments the cache per user",
+        "Assets should be keyed by content hash so they are immutable and cacheable forever"
+      ],
+      "tags": ["cdn", "cache-key", "hit-rate"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cdn.02",
+      "subskill_id": "sys.cdn_edge_caching",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How do you make a deploy visible at the edge immediately?",
+      "answer": "Two mechanisms, usually together: content-hashed asset URLs, so a new build produces new keys and the old ones can stay cached; and explicit purge (by URL or by surrogate/tag key) for HTML and API responses that cannot be hashed. Purges propagate to every edge location asynchronously, so a purge is not instantaneous, and stale-while-revalidate lets an edge serve the old copy while it refetches rather than blocking on the origin.",
+      "key_points": [
+        "Content-hashed filenames make assets immutable; a deploy simply changes the key",
+        "HTML and JSON need purge by URL or tag, and propagation is asynchronous",
+        "stale-while-revalidate trades a short staleness window for origin protection",
+        "Purging everything on every deploy throws away the cache you paid for"
+      ],
+      "tags": ["cdn", "purge", "deploy"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cdn.03",
+      "subskill_id": "sys.cdn_edge_caching",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What does an origin shield (tiered caching) buy you, and what does it cost?",
+      "answer": "Instead of every edge location missing to the origin, edges miss to a regional shield layer that collapses concurrent misses into one origin request. Origin load drops sharply for objects that are hot in many regions at once. The cost is an extra network hop on a miss and a second place where a stale or misconfigured object can live, plus one more cache to purge.",
+      "key_points": [
+        "Collapses many edge misses into one origin fetch",
+        "Most valuable for objects hot across regions, and for expensive origins",
+        "Adds a hop on miss and another layer to invalidate",
+        "Does nothing for objects that are cold everywhere"
+      ],
+      "tags": ["cdn", "tiered-cache", "origin"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.queue.01",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What delivery guarantees can a queue actually give, and what does exactly-once really mean?",
+      "answer": "At-most-once delivers each message zero or one time: the consumer acknowledges before processing, so a crash loses the message. At-least-once delivers one or more times: the consumer acknowledges after processing, so a crash redelivers. Exactly-once as an end-to-end guarantee is not achievable across a network with independent failure domains; what is achievable is at-least-once delivery plus an idempotent or deduplicating consumer, or a transactional log where the offset commit and the state change are one atomic write.",
+      "key_points": [
+        "At-most-once = ack before work; may lose messages",
+        "At-least-once = ack after work; may duplicate",
+        "Exactly-once is really at-least-once plus deduplication (or a transactional log)",
+        "The consumer, not the broker, is where the duplicate is absorbed"
+      ],
+      "tags": ["queue", "delivery", "exactly-once"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.queue.02",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Where should a consumer commit its offset, and why does it matter?",
+      "answer": "Committing after the work succeeds gives at-least-once: a crash between processing and commit replays the message, which is safe only if the work is idempotent. Committing before the work gives at-most-once and silently loses messages on a crash. Batching commits improves throughput but widens the replay window, so a batch that is half-processed replays from the last committed offset.",
+      "key_points": [
+        "Commit after the effect = at-least-once",
+        "Commit before the effect = at-most-once and message loss",
+        "Batched commits trade throughput for a larger replay window",
+        "A rebalance mid-batch replays everything since the last commit"
+      ],
+      "tags": ["queue", "offset", "rebalance"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.queue.03",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What problem does the transactional outbox solve?",
+      "answer": "Writing to the database and publishing to the queue are two systems, so a crash between them either loses the event or publishes one for a change that rolled back. The outbox pattern writes the domain row and an outbox row in the same local transaction, then a separate relay reads unpublished outbox rows and publishes them. Delivery is at-least-once, so consumers must dedupe on the event id.",
+      "key_points": [
+        "Two writes to two systems cannot be made atomic without a distributed transaction",
+        "Domain change and outbox row commit in one local transaction",
+        "A relay publishes outbox rows and marks them sent; it can crash and republish",
+        "Consumers dedupe on event id, which is why the outbox implies at-least-once"
+      ],
+      "tags": ["queue", "outbox", "atomicity"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.async.01",
+      "subskill_id": "sys.async_runtime",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How does an event loop serve many connections on one thread, and what breaks it?",
+      "answer": "The loop waits for readiness events from the operating system (epoll, kqueue, io_uring), dispatches the ready callbacks, and returns to waiting. A task yields at every I/O point, so thousands of in-flight connections share one thread cheaply. What breaks it is blocking: a synchronous database call, a large file read, CPU-heavy work or a lock held across an await stalls the entire loop, so every connection waits and latency spikes while the CPU looks idle.",
+      "key_points": [
+        "Readiness-based multiplexing, not one thread per connection",
+        "Tasks must never block the loop; blocking work goes to a worker pool",
+        "One stalled callback delays every connection on that loop",
+        "CPU-bound work in the loop wastes the concurrency the model provides"
+      ],
+      "tags": ["async", "event-loop", "non-blocking"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.async.02",
+      "subskill_id": "sys.async_runtime",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What is backpressure, and what happens without it?",
+      "answer": "Backpressure is the mechanism that slows a producer when the consumer cannot keep up: a bounded queue, a credit count, or a blocking write that propagates the slowdown upstream. Without it the queue grows without bound, latency climbs as work ages, memory is exhausted, and the process dies. Load shedding, where excess work is rejected quickly, is the companion decision when slowing the producer is impossible.",
+      "key_points": [
+        "Backpressure = producer rate limited by consumer capacity",
+        "Unbounded queues convert overload into memory exhaustion and stale work",
+        "Bounded queue plus reject-or-slow is the usual pair",
+        "Dropping or shedding early is often better than queueing work nobody will use"
+      ],
+      "tags": ["async", "backpressure", "queueing"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.async.03",
+      "subskill_id": "sys.async_runtime",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "When is a thread pool the better choice than an async runtime?",
+      "answer": "Async is better when work is dominated by waiting on I/O and the number of concurrent operations is large: each task costs a small allocation instead of a stack. Threads are better when work is CPU-bound, because the operating system can run them on multiple cores, and when the code must call blocking libraries you do not control. Most servers mix the two: async for the network edge, a bounded worker pool for CPU or blocking calls.",
+      "key_points": [
+        "Async wins on I/O concurrency and memory per connection",
+        "Threads win on CPU parallelism and for blocking libraries",
+        "A blocking call inside an async handler belongs on a worker pool",
+        "Pool sizing follows the bottleneck: cores for CPU, latency for I/O"
+      ],
+      "tags": ["async", "threads", "concurrency"],
+      "verified_at": "2026-12-23T09:20:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.shard.01",
+      "subskill_id": "sys.sharding_partitioning",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What makes a good shard key, and what are the three failure modes of a bad one?",
+      "answer": "A good shard key spreads both reads and writes evenly, is present in almost every query so requests can be routed without fan-out, and has high cardinality so it can be split later. The three failure modes: a low-cardinality key creates hot shards; a key that is not in the query forces scatter-gather across all shards; and a key whose values cluster by time makes the newest shard take all the writes while old shards idle.",
+      "key_points": [
+        "Even write and read distribution is the first requirement",
+        "The key should appear in the routing predicate, or every query becomes a scatter-gather",
+        "High cardinality keeps the key splittable as data grows",
+        "Monotonic keys (timestamps, auto-increment ids) concentrate writes on the newest shard"
+      ],
+      "tags": ["sharding", "shard-key", "hotspot"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.shard.02",
+      "subskill_id": "sys.sharding_partitioning",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "Why is resharding expensive, and how do consistent hashing and virtual nodes reduce it?",
+      "answer": "Resharding means moving rows and rewriting routing, and with modulo-N hashing every key changes bucket when N changes, so almost all data moves. Consistent hashing places keys and nodes on a ring so adding a node only takes over its neighbours' range, and virtual nodes (many ring positions per physical node) smooth the distribution and let capacity be weighted. Rebalancing still moves data, just far less of it.",
+      "key_points": [
+        "Modulo hashing moves nearly every key when the shard count changes",
+        "Consistent hashing moves only the keys in the range a new node takes over",
+        "Virtual nodes even out distribution and allow weighted capacity",
+        "A directory or lookup service trades a routing hop for full control of placement"
+      ],
+      "tags": ["sharding", "consistent-hashing", "rebalance"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.shard.03",
+      "subskill_id": "sys.sharding_partitioning",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What breaks when a query needs data from several shards?",
+      "answer": "Cross-shard queries lose the single-node plan: they fan out, then merge, so latency follows the slowest shard, sorting and limits must be applied after the merge, and any aggregate over all data becomes a scatter-gather. Cross-shard transactions need two-phase commit or a saga, and cross-shard uniqueness needs a separate allocator. Denormalising or duplicating data along a second key is the usual escape hatch.",
+      "key_points": [
+        "Fan-out latency is bounded by the slowest shard, not the average",
+        "ORDER BY and LIMIT must be applied after merging, which costs memory or a second pass",
+        "Cross-shard writes need 2PC or a saga with compensations",
+        "Denormalisation along a second access path is often cheaper than a distributed join"
+      ],
+      "tags": ["sharding", "cross-shard", "query"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.consistency.01",
+      "subskill_id": "sys.read_write_consistency",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What does read-your-writes require from a replicated system?",
+      "answer": "After a client writes, its next read must see that write. With asynchronous replicas the read may land on a lagging follower, so the system must either route the client's reads to the leader for a window, carry a version or log position with the write and require the replica to have caught up to it, or pin the session to a replica known to be current. All three trade availability or latency for the guarantee.",
+      "key_points": [
+        "A synchronous write to the leader does not make a follower current",
+        "Route to leader, or track a log position/version the replica must have reached",
+        "Session pinning is the cheap version of the same idea",
+        "The window only needs to cover the client's own writes, not all writes"
+      ],
+      "tags": ["consistency", "read-your-writes", "replication"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.consistency.02",
+      "subskill_id": "sys.read_write_consistency",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "What are monotonic reads and consistent prefix reads, and why do they matter to a user?",
+      "answer": "Monotonic reads guarantee a client never sees older data after newer data: without it, two reads served by different replicas can appear to move backwards in time, which users experience as a message disappearing and reappearing. Consistent prefix reads guarantee that if a client sees event B it has also seen everything that preceded B, which matters when events are written to different shards and can arrive out of order.",
+      "key_points": [
+        "Monotonic reads: a client's view never goes backwards",
+        "Consistent prefix: seeing a later event implies seeing its predecessors",
+        "Both are per-client guarantees, cheaper than global linearizability",
+        "Sticky routing to one replica gives monotonic reads cheaply"
+      ],
+      "tags": ["consistency", "monotonic", "prefix"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.consistency.03",
+      "subskill_id": "sys.read_write_consistency",
+      "language": "any",
+      "difficulty_elo": 1700,
+      "prompt": "How do you measure and bound replica lag, and what do you do when it grows?",
+      "answer": "Measure it as the difference between the leader's current log position and the replica's applied position, exported as a gauge, rather than as wall-clock delay. Bound it by alerting on the percentile, not the mean; when it grows, shed or reroute reads that require freshness to the leader, pause background jobs that compete for the replica, and investigate the causes: long transactions holding back the snapshot, single-threaded replay, or a saturated network link.",
+      "key_points": [
+        "Lag is a log position difference, not a clock difference",
+        "Alert on high percentiles; the mean hides the users who get stale data",
+        "Reroute freshness-critical reads to the leader during lag",
+        "Long-running transactions and single-threaded replay are the usual causes"
+      ],
+      "tags": ["consistency", "replication-lag", "operations"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.lock.01",
+      "subskill_id": "sys.distributed_locking",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "Why does a distributed lock need a fencing token?",
+      "answer": "A lease can expire while the holder is still working (a long GC pause, a stalled network), so two processes can believe they hold the lock. A monotonically increasing fencing token issued with each acquisition lets the storage layer reject writes from an older holder: the resource records the highest token it has seen and refuses anything lower. Without it, the lock only reduces the chance of overlap rather than preventing damage.",
+      "key_points": [
+        "Leases expire under pauses, so two holders are possible",
+        "A monotonic token lets the resource reject the stale holder's writes",
+        "The token must be checked by the resource, not by the lock service",
+        "Locks are an optimisation on top of an idempotent, token-checked write path"
+      ],
+      "tags": ["locks", "lease", "fencing"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.lock.02",
+      "subskill_id": "sys.distributed_locking",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What are the practical requirements of a correct lease-based lock?",
+      "answer": "A lease needs a TTL longer than the expected critical section, a way for the holder to renew while it is alive, an expiry that cannot be extended by a paused holder, and a clock model you can reason about. The holder must also treat losing the lease as fatal to its work, stopping rather than finishing and writing, and the critical section must stay short enough that renewal is realistic.",
+      "key_points": [
+        "TTL must exceed the critical section, with renewal while alive",
+        "A paused holder must not be able to extend the lease after it resumes",
+        "Losing the lease must abort the work, not just log it",
+        "Clock skew is the reason lease-based locks are described as best-effort"
+      ],
+      "tags": ["locks", "lease", "ttl"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.lock.03",
+      "subskill_id": "sys.distributed_locking",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "When is a distributed lock the wrong tool?",
+      "answer": "When the operation can be made idempotent or partitioned instead: a unique constraint, an upsert keyed on a business key, or sharding the work by a key removes the need for coordination entirely. Locks also fail as a throughput mechanism: holding one across a slow external call serialises the system and turns a partial outage into a full one. Prefer single-writer partitioning, then idempotency, then a lock.",
+      "key_points": [
+        "Idempotent writes and unique constraints remove most locking needs",
+        "Partition by key so one owner per shard is structural, not negotiated",
+        "Holding a lock across a network call serialises and amplifies failures",
+        "Coordination is the last resort, not the first design move"
+      ],
+      "tags": ["locks", "idempotency", "coordination"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.retry.01",
+      "subskill_id": "sys.retry_backoff",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why does exponential backoff need jitter?",
+      "answer": "Without jitter, every client that failed at the same moment retries at the same moment, so the retry wave arrives synchronised and re-creates the overload that caused the failure. Randomising the delay (full jitter: uniform between zero and the cap; equal jitter: half fixed plus half random) spreads the retries over the window and lets the recovering service drain gradually.",
+      "key_points": [
+        "Synchronised retries recreate the original overload",
+        "Full jitter spreads retries uniformly up to the cap",
+        "Backoff without jitter is only a slower stampede",
+        "The cap matters: unbounded exponential backoff turns a short blip into a long outage"
+      ],
+      "tags": ["retry", "backoff", "jitter"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.retry.02",
+      "subskill_id": "sys.retry_backoff",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Which failures should be retried, and which must not be?",
+      "answer": "Retry only transient failures: connection resets, timeouts where the request may not have been applied, 429 with Retry-After, and 503. Do not retry deterministic failures such as 400, 401, 403, 404 or a 422 validation error, because the retry will fail identically and multiply load. Retrying a non-idempotent POST without an idempotency key turns one uncertain outcome into duplicates.",
+      "key_points": [
+        "Retry timeouts, resets, 429 and 503; never 4xx validation or auth errors",
+        "Honour Retry-After when the server sends it",
+        "Non-idempotent writes need an idempotency key before retrying",
+        "A retry budget stops retries from amplifying an outage"
+      ],
+      "tags": ["retry", "error-classes", "idempotency"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.retry.03",
+      "subskill_id": "sys.retry_backoff",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "How do timeouts compose across a call chain, and what is a retry budget?",
+      "answer": "A caller's timeout must be larger than the callee's own timeout plus network time, or the caller gives up while the callee keeps working, wasting capacity and producing retries that duplicate in-flight work. Deadline propagation passes the remaining budget down the chain so every hop knows how long it still has. A retry budget caps retries as a fraction of total requests (for example 10%), which keeps a failing dependency from being hit with several times its normal load.",
+      "key_points": [
+        "Each hop's timeout must exceed the next hop's, or work is orphaned",
+        "Propagate a deadline rather than a per-hop timeout",
+        "A retry budget (retries as a fraction of requests) caps amplification",
+        "Timeouts that are too short convert slow responses into failures and retries"
+      ],
+      "tags": ["retry", "timeout", "deadline"],
+      "verified_at": "2026-12-23T09:35:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.slo.01",
+      "subskill_id": "sys.slo_error_budget",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What is the difference between an SLI, an SLO and an error budget?",
+      "answer": "An SLI is a measured ratio of good events to valid events (successful requests over total requests, or requests under 300 ms over all requests). An SLO is a target for that SLI over a window, such as 99.9% of requests successful over 28 days. The error budget is the complement, the amount of badness the SLO permits: 0.1% of requests over 28 days. The budget converts reliability into a quantity that can be spent deliberately.",
+      "key_points": [
+        "SLI is the measurement, SLO is the target, error budget is 1 - SLO",
+        "Express SLIs as a ratio of good events to valid events",
+        "The window matters: 99.9% per day and per quarter are very different promises",
+        "A budget turns 'should we ship' into a spending decision"
+      ],
+      "tags": ["slo", "sli", "error-budget"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.slo.02",
+      "subskill_id": "sys.slo_error_budget",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "How does a burn-rate alert differ from an alert on a raw error rate?",
+      "answer": "A burn rate is how fast the budget is being consumed relative to the rate that would exhaust it exactly at the end of the window: a burn rate of 1 spends the whole budget over the window, 14.4 spends it in a fiftieth of the window. Alerting on burn rate gives multi-window rules: a fast burn (say 14.4x over one hour) pages immediately, a slow burn (6x over six hours) opens a ticket, and both are tied to the same budget rather than to an arbitrary threshold.",
+      "key_points": [
+        "Burn rate = consumption rate relative to the SLO window",
+        "A 1x burn spends exactly the whole budget over the window",
+        "Multi-window, multi-burn-rate alerts catch both outages and slow erosion",
+        "Raw error-rate thresholds page on traffic noise and miss low-traffic failures"
+      ],
+      "tags": ["slo", "burn-rate", "alerting"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.slo.03",
+      "subskill_id": "sys.slo_error_budget",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "Why is a 100% SLO a bad target, and what should the number be set from?",
+      "answer": "A 100% target is unachievable once there are dependencies, deploys and networks, so it either forces absurd spend or is permanently breached and ignored. The SLO should be set from what users actually need and from what the system currently delivers, slightly above current performance so it is a real constraint but not an aspiration. Internal services can usually be looser than the user-facing SLO, because errors compound along the call path.",
+      "key_points": [
+        "100% leaves no budget for change and is effectively unreachable",
+        "Set from user expectations and current measured performance, not from ambition",
+        "Dependencies must be stricter than the service they support, or budgets multiply",
+        "An SLO that is always met is not constraining anything and should be tightened"
+      ],
+      "tags": ["slo", "targets", "reliability"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cicd.01",
+      "subskill_id": "sys.cicd_pipeline",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "What belongs in the pipeline before an artifact can be promoted, and why build once?",
+      "answer": "Build the artifact once, from a pinned commit, and promote that same artifact through environments. Tests run against it: unit tests, lint and type checks first because they fail fast, then integration tests, then a smoke test in staging. Building separately per environment means the thing you tested is not the thing you shipped, because the build is not reproducible.",
+      "key_points": [
+        "One build, promoted unchanged through environments",
+        "Fast checks first so failures cost minutes, not the whole pipeline",
+        "The artifact must be identified by commit and content hash",
+        "Rebuilding per environment breaks the guarantee that what was tested is what ships"
+      ],
+      "tags": ["ci", "artifacts", "promotion"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cicd.02",
+      "subskill_id": "sys.cicd_pipeline",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "What makes a pipeline stage cacheable and safe to parallelise?",
+      "answer": "A stage is cacheable when its inputs fully determine its output and it has no side effects on shared state: dependency installs keyed on the lockfile, compilation keyed on source, tests keyed on artifact plus test files. Stages are safe to parallelise when they do not share mutable resources: two test suites that both write to the same database will interfere, so each needs its own schema or container.",
+      "key_points": [
+        "Cache keyed on the inputs that actually determine the output (lockfile, source)",
+        "Only side-effect-free stages can be cached safely",
+        "Parallel stages must not share a mutable resource like a database",
+        "A cache that is not invalidated on input change produces phantom passes"
+      ],
+      "tags": ["ci", "caching", "parallelism"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cicd.03",
+      "subskill_id": "sys.cicd_pipeline",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does a rollback path have to be tested like a feature?",
+      "answer": "Rollback is only reliable if it has been exercised: the migration must be reversible or the old code must tolerate the new schema, the artifact must still be available in the registry, and the configuration for the previous version must still exist. A rollback that has never run is a hypothesis, and the moment it is needed is the worst time to discover that the previous image was garbage-collected.",
+      "key_points": [
+        "Rollback needs the previous artifact, config and schema compatibility",
+        "Migrations should be expand-then-contract so old code runs against the new schema",
+        "An untested rollback is a guess under pressure",
+        "Rollback time is a reliability metric worth measuring"
+      ],
+      "tags": ["ci", "rollback", "migrations"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.deploy.01",
+      "subskill_id": "sys.deployment_strategies",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Compare blue-green and canary deployment, and say what each protects against.",
+      "answer": "Blue-green runs two identical environments and switches traffic at once: rollback is instant because the old environment is still warm, but the switch exposes the whole fleet to the new version at the same moment. Canary sends a small slice of traffic (1%, then 5%, 25%) and watches error rate and latency before widening: it catches a bad version early at limited blast radius, but rollback is gradual and detection depends on the metrics you watch.",
+      "key_points": [
+        "Blue-green: instant switch and instant rollback, full blast radius at once",
+        "Canary: small blast radius, needs metrics and time to decide",
+        "Canary requires automated comparison of the new slice against the baseline",
+        "Both need the ability to run two versions against one schema"
+      ],
+      "tags": ["deploy", "blue-green", "canary"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.deploy.02",
+      "subskill_id": "sys.deployment_strategies",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What does a feature flag give you that a deploy does not, and what does it cost?",
+      "answer": "A flag separates releasing code from enabling behaviour: the code can be deployed dark, enabled for one account or one percent of users, and turned off in seconds without a rollback. The costs are real: every flag is a branch that multiplies test paths, stale flags accumulate into unreadable conditionals, and a flag evaluated per request becomes a dependency on the flag service's availability.",
+      "key_points": [
+        "Deploy and release become separate events",
+        "Flags allow instant disable without a deploy and per-audience rollout",
+        "Every flag adds a code path to test and eventually to remove",
+        "Flag evaluation must not become a hard runtime dependency"
+      ],
+      "tags": ["deploy", "feature-flags", "rollout"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.deploy.03",
+      "subskill_id": "sys.deployment_strategies",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why must schema changes be backward compatible with the version being rolled back to?",
+      "answer": "During a rollout both versions run at once, and a rollback puts the old code in front of a database that the new code already migrated. The safe sequence is expand then contract: add the new column or table and write to both, deploy code that reads the new shape, backfill, then remove the old path in a later release. A destructive migration in the same deploy as the code change removes the option to roll back.",
+      "key_points": [
+        "Two versions coexist during rollout and after a rollback",
+        "Expand: add new structures and dual-write; contract: remove old ones later",
+        "Destructive migrations in the same release eliminate rollback",
+        "Backfills should be resumable and throttled, not part of the deploy"
+      ],
+      "tags": ["deploy", "migrations", "rollback"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.test.01",
+      "subskill_id": "sys.testing_strategy",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "What is the test pyramid, and what does the shape actually encode?",
+      "answer": "Many fast unit tests, fewer integration tests, very few end-to-end tests. The shape encodes cost and feedback: unit tests run in milliseconds and pinpoint the failure, integration tests catch wiring and contract mistakes, and end-to-end tests catch only what nothing else can, at the price of minutes and flakiness. An inverted pyramid, heavy on end-to-end, produces slow pipelines and failures nobody can localise.",
+      "key_points": [
+        "Unit tests are cheap and localise failures precisely",
+        "Integration tests cover wiring, serialisation and real database behaviour",
+        "End-to-end tests are slow, flaky, and should be few",
+        "The pyramid is about feedback cost, not about which layer is more valuable"
+      ],
+      "tags": ["testing", "test-pyramid", "feedback"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.test.02",
+      "subskill_id": "sys.testing_strategy",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "What does a property-based test give you that an example-based test does not?",
+      "answer": "An example-based test asserts one input and one output. A property test states an invariant that must hold for all inputs (sorting is idempotent, decoding an encoding returns the original, the output is a permutation of the input) and lets the framework generate hundreds of cases, including edge cases you did not think of, and then shrinks a failure to a minimal counterexample.",
+      "key_points": [
+        "Properties state invariants over a whole input space",
+        "Generation finds cases a hand-written list misses",
+        "Shrinking turns a failure into a minimal reproducible input",
+        "A property is only as good as the invariant: a tautological property tests nothing"
+      ],
+      "tags": ["testing", "property-based", "shrinking"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.test.03",
+      "subskill_id": "sys.testing_strategy",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "How do you test a service that depends on another service, without making the tests slow and flaky?",
+      "answer": "Use contract tests: the consumer asserts the subset of the provider's behaviour it relies on, and the provider verifies that contract in its own pipeline, so neither side needs the other running. For integration paths use a stub or a recorded fixture at the boundary, and keep a small number of real end-to-end tests for the critical journeys. Calling the real dependency in unit tests couples your pipeline to its availability.",
+      "key_points": [
+        "Contract tests pin the consumer's expectations without a live dependency",
+        "The provider runs the same contract, so drift is caught on its side",
+        "Stub at the boundary, not deep inside the code",
+        "Keep a few real end-to-end tests for critical paths"
+      ],
+      "tags": ["testing", "contracts", "stubs"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.input.01",
+      "subskill_id": "sec.web_input_handling",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why are parameterised queries the fix for SQL injection rather than escaping?",
+      "answer": "Parameterised queries send the statement and the values over separate channels, so a value can never change the parse tree of the statement: the database compiles the query first and binds the data afterwards. Escaping tries to neutralise dangerous characters inside a string that is still parsed as SQL, so every new syntax edge case, encoding or database quirk is a potential bypass.",
+      "key_points": [
+        "Parameters are bound after parsing, so data cannot become syntax",
+        "Escaping is a string transformation in a language you do not fully control",
+        "The same rule applies to shell, LDAP and template injection",
+        "Stored procedures with bound parameters are equivalent; concatenation is not"
+      ],
+      "tags": ["security", "injection", "parameterisation"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.input.02",
+      "subskill_id": "sec.web_input_handling",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What is SSRF, and what makes an allowlist stronger than a blocklist?",
+      "answer": "Server-side request forgery is making the server fetch a URL the attacker chooses, which reaches internal services the attacker cannot reach directly: metadata endpoints, admin ports, internal DNS names. Blocklists fail because there are many encodings (decimal IPs, IPv6 forms, redirects, DNS rebinding) and the internal surface keeps changing. An allowlist of permitted hosts and schemes, with the resolved IP checked after DNS and redirects disabled or re-validated, is the reliable form.",
+      "key_points": [
+        "SSRF turns the server into a proxy into the internal network",
+        "Blocklists lose to encodings, redirects and DNS rebinding",
+        "Allowlist hosts and schemes, then re-check the resolved address",
+        "Cloud metadata endpoints are the highest-value SSRF target"
+      ],
+      "tags": ["security", "ssrf", "allowlist"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.input.03",
+      "subskill_id": "sec.web_input_handling",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Where does output encoding belong, and why is validating input not enough?",
+      "answer": "Encoding belongs at the point of output, chosen for the destination context: HTML body, attribute, URL, JavaScript, CSS and SQL each need different escaping. Validating input cannot substitute, because the same string may be safe in one context and dangerous in another, and validation that is strict enough to prevent all injection would reject legitimate data. Input validation is for shape and business rules; output encoding is what prevents injection.",
+      "key_points": [
+        "Encode at the sink, for that sink's context",
+        "The same value needs different encoding in HTML, an attribute, a URL and JS",
+        "Input validation is for shape and policy, not for injection safety",
+        "Contexts that build markup by concatenation are where these bugs live"
+      ],
+      "tags": ["security", "encoding", "xss"],
+      "verified_at": "2026-12-23T09:50:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.secrets.01",
+      "subskill_id": "sec.secrets_identity",
+      "language": "any",
+      "difficulty_elo": 1850,
+      "prompt": "Why are long-lived static credentials a liability, and what replaces them?",
+      "answer": "A static key is valid until someone rotates it, so every copy (a laptop, an env var, a log line, a build cache) is a permanent risk and rotation is an outage waiting to happen. Short-lived credentials issued to a workload identity remove the copy problem: the process authenticates as itself (instance role, service account, SPIFFE identity, OIDC token exchange) and receives a credential with minutes of life, so a leak expires on its own.",
+      "key_points": [
+        "A static secret is valid until rotated, and copies are forever",
+        "Workload identity binds a credential to the process, not to a stored string",
+        "Short TTLs turn a leak into a bounded incident",
+        "Rotation must be automatic or it will not happen"
+      ],
+      "tags": ["secrets", "workload-identity", "rotation"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.secrets.02",
+      "subskill_id": "sec.secrets_identity",
+      "language": "any",
+      "difficulty_elo": 1800,
+      "prompt": "What is the difference between encryption at rest with a shared key and envelope encryption?",
+      "answer": "Envelope encryption wraps each data key with a master key held in a KMS: data is encrypted with a per-object or per-tenant key, and that key is stored encrypted alongside the data. Rotating or revoking the master key does not require re-encrypting everything, access to a single object can be revoked by discarding its wrapped key, and the KMS only ever sees small key operations rather than bulk data.",
+      "key_points": [
+        "Data keys encrypt data; the KMS master key encrypts the data keys",
+        "Rotation of the master key does not rewrite the data",
+        "Revoking one object is possible by discarding its wrapped key",
+        "The KMS stays off the bulk-data path, which is why it scales"
+      ],
+      "tags": ["secrets", "kms", "envelope-encryption"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.secrets.03",
+      "subskill_id": "sec.secrets_identity",
+      "language": "any",
+      "difficulty_elo": 1750,
+      "prompt": "What belongs in a secret manager that does not belong in environment variables?",
+      "answer": "Anything that must be rotated, audited or scoped: database passwords, API keys, signing keys. A secret manager gives access control per secret, an audit trail of reads, versioning and rotation, and injection at runtime rather than at build. Environment variables are visible to child processes, dumped in crash reports, inherited by debug endpoints, and impossible to rotate without a restart; they are acceptable for non-secret configuration only.",
+      "key_points": [
+        "Secrets need per-secret access control, audit and rotation",
+        "Environment variables leak into child processes, crash dumps and debug output",
+        "Injection at runtime avoids baking secrets into images or build logs",
+        "Configuration that is not secret does not need the same machinery"
+      ],
+      "tags": ["secrets", "configuration", "audit"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.profile.01",
+      "subskill_id": "sys.profiling_performance",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What does a flame graph show, and what does it not show?",
+      "answer": "A flame graph aggregates sampled stacks: width is the share of samples in which a frame was on the stack, and depth is call nesting, so the widest frames are where the time went. It shows where time is spent, not why, and it cannot show blocked or off-CPU time (waiting on I/O, locks or the scheduler) unless you capture off-CPU samples too. It also hides per-call latency: a wide frame may be many fast calls rather than one slow one.",
+      "key_points": [
+        "Width = share of samples, depth = call stack",
+        "It answers where time is spent, not why",
+        "On-CPU samples miss time blocked on I/O or locks",
+        "Aggregation hides tail latency and call counts"
+      ],
+      "tags": ["profiling", "flamegraph", "cpu"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.profile.02",
+      "subskill_id": "sys.profiling_performance",
+      "language": "any",
+      "difficulty_elo": 1650,
+      "prompt": "A service's p50 is fine but p99 is terrible. Where do you look first?",
+      "answer": "Tail latency usually comes from queueing and from shared resources: a request that waits behind others in a pool or queue, a lock held by a slow caller, a garbage collection pause, a connection pool exhaustion, a slow dependency called without a timeout, or a retry that adds a second attempt. Look at saturation of the shared resources (pool sizes, queue depth, GC pauses) and at per-dependency latency rather than at average CPU.",
+      "key_points": [
+        "Tail latency is a queueing and shared-resource problem",
+        "Check pool exhaustion, queue depth and lock hold times",
+        "GC pauses and retries both create long tails",
+        "Averages hide the tail, so measure percentiles per dependency"
+      ],
+      "tags": ["profiling", "tail-latency", "queueing"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.profile.03",
+      "subskill_id": "sys.profiling_performance",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "How do you tell an algorithmic problem from a constant-factor problem in a profile?",
+      "answer": "An algorithmic problem shows time growing faster than the input (or a frame whose sample share grows with load) and is fixed by changing the approach. A constant-factor problem shows the same shape as the input but a large per-call cost: allocation churn, repeated serialisation, string concatenation, small synchronous writes, lock contention on a hot mutex. Amdahl's law applies either way: optimise the widest frame first, then re-measure, because the second bottleneck is usually different.",
+      "key_points": [
+        "Scaling behaviour separates algorithmic from constant-factor cost",
+        "Optimise the widest frame, then re-measure",
+        "Allocation and serialisation dominate many 'slow' services",
+        "Amdahl's law caps the win from optimising a frame that is only part of the time"
+      ],
+      "tags": ["profiling", "complexity", "optimisation"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.stream.01",
+      "subskill_id": "sys.stream_processing",
+      "language": "any",
+      "difficulty_elo": 1900,
+      "prompt": "What is event time versus processing time, and why does the difference matter?",
+      "answer": "Event time is when the event happened; processing time is when the processor saw it. They diverge because of network delay, retries and backfills, so a window computed on processing time gives a different answer from the same window on event time, and re-running a job produces different results. Correct stream aggregates window on event time and use watermarks to decide when a window is complete.",
+      "key_points": [
+        "Event time vs processing time diverge under delay and reprocessing",
+        "Only event-time windows are reproducible on replay",
+        "Watermarks estimate how far event time has progressed",
+        "Processing-time windows are cheaper but not replayable"
+      ],
+      "tags": ["streaming", "event-time", "windowing"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.stream.02",
+      "subskill_id": "sys.stream_processing",
+      "language": "any",
+      "difficulty_elo": 1950,
+      "prompt": "What is a watermark, and what are the options for data that arrives after it?",
+      "answer": "A watermark is the processor's assertion that no events older than a given time are expected, which lets it close a window and emit a result. Late events then have three treatments: drop them, accept them and emit a corrected result (retractions or upserts downstream), or hold the window open for an allowed lateness period before finalising. The choice is a product decision about correctness versus latency.",
+      "key_points": [
+        "A watermark declares a bound on how late events may still arrive",
+        "Late data can be dropped, corrected, or absorbed within allowed lateness",
+        "Emitted-before-final results require downstream upsert or retraction support",
+        "A watermark that is too eager produces corrections; too lazy produces latency"
+      ],
+      "tags": ["streaming", "watermark", "late-data"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.stream.03",
+      "subskill_id": "sys.stream_processing",
+      "language": "any",
+      "difficulty_elo": 1900,
+      "prompt": "Why is exactly-once processing in a stream pipeline really idempotent output?",
+      "answer": "A pipeline that reads, transforms and writes cannot make the read and the write atomic across systems, so a failure between them replays input and repeats the write. What makes it look exactly-once is that the output is keyed and idempotent (upserts on a deterministic key, or a transactional sink that commits offsets with the output), so a replay overwrites rather than duplicates. Checkpointing offsets with the sink's transaction is the common mechanism.",
+      "key_points": [
+        "Replay is unavoidable; duplicate effects are avoidable",
+        "Deterministic keys plus upserts make the sink idempotent",
+        "Checkpoint offsets atomically with the output, or dedupe downstream",
+        "Non-idempotent side effects (emails, charges) need a dedupe store"
+      ],
+      "tags": ["streaming", "exactly-once", "idempotency"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.olap.01",
+      "subskill_id": "sys.data_modeling_olap",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Why does a star schema beat a normalised schema for analytical queries?",
+      "answer": "Analytics scans few columns over many rows and joins a large fact table to small dimension tables, so a star schema keeps the fact table narrow and the joins simple, which the planner can execute as a scan plus hash joins. Full normalisation spreads attributes across many tables, so every query re-joins the same chains and the cost is paid on every scan rather than once at write time.",
+      "key_points": [
+        "Analytics is scan-heavy and join-light; normalisation optimises the opposite",
+        "A narrow fact table plus small dimensions keeps scans cheap",
+        "Normalised schemas pay the join cost on every query",
+        "Denormalisation trades write cost and consistency for read cost"
+      ],
+      "tags": ["olap", "star-schema", "modelling"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.olap.02",
+      "subskill_id": "sys.data_modeling_olap",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "Why is columnar storage so much faster for analytical scans?",
+      "answer": "A column store keeps each column contiguously, so a scan of three columns reads only those three instead of every row's unused fields, compression works far better on homogeneous values (dictionary and run-length encoding, delta encoding for sorted timestamps), and the engine can operate on compressed vectors without materialising rows. The cost is that point updates and single-row fetches are expensive, which is why transactional workloads stay row-oriented.",
+      "key_points": [
+        "Only the referenced columns are read",
+        "Homogeneous values compress far better",
+        "Vectorised execution over compressed data",
+        "Row-level updates are the weak point"
+      ],
+      "tags": ["olap", "columnar", "compression"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.olap.03",
+      "subskill_id": "sys.data_modeling_olap",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What is a slowly changing dimension, and how do types 1 and 2 differ?",
+      "answer": "A dimension attribute that changes over time: a customer's region or a product's price. Type 1 overwrites the old value, which is simple and loses history. Type 2 adds a new row per version with validity dates and a current flag, so a fact can be joined to the dimension version that was true when the event happened, which is what makes historical reports reproducible.",
+      "key_points": [
+        "Type 1 overwrites: simple, no history",
+        "Type 2 versions rows with valid-from/valid-to and a current flag",
+        "Type 2 lets facts join to the version valid at event time",
+        "Type 3 keeps a previous-value column for a single prior state"
+      ],
+      "tags": ["olap", "dimensions", "history"],
+      "verified_at": "2026-12-23T10:05:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.capacity.04",
+      "subskill_id": "sys.capacity_estimation",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "A service takes 40 ms per request and receives 2,000 requests per second. How many requests are in flight on average, and why does that matter for sizing?",
+      "answer": "Little's Law: in-flight = arrival rate x time in system, so 2,000 x 0.04 = 80 concurrent requests. That number, not the request rate, sets the thread or connection pool size and the memory reserved per connection.",
+      "key_points": [
+        "In-flight = arrival rate x latency (Little's Law)",
+        "Concurrency, not throughput, sizes pools and per-connection memory",
+        "Doubling latency doubles the concurrency needed for the same rate"
+      ],
+      "tags": [
+        "capacity",
+        "little-law",
+        "concurrency"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.capacity.05",
+      "subskill_id": "sys.capacity_estimation",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "One user request fans out to 12 backend calls. How does that change your capacity estimate compared with counting user requests?",
+      "answer": "Size the backend for the fan-out, not the edge: 1,000 user requests per second is 12,000 backend calls per second, and each hop has its own latency budget. Retries multiply it again, so a 10% retry rate at three hops is roughly 1.33x the base traffic.",
+      "key_points": [
+        "Backend load = edge rate x fan-out",
+        "Retries compound per hop, not once per user request",
+        "Per-hop latency budgets shrink as fan-out grows"
+      ],
+      "tags": [
+        "capacity",
+        "fan-out",
+        "retries"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.capacity.06",
+      "subskill_id": "sys.capacity_estimation",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "A consumer falls behind by 5 million messages and processes 500 messages per second with 4 workers. How long until it catches up, and what actually determines that?",
+      "answer": "At 2,000 messages per second of capacity, draining 5 million takes 2,500 seconds only if no new messages arrive. The real drain rate is capacity minus arrival rate, so at 1,800 per second incoming the drain takes about 25,000 seconds - which is why the arrival rate is the number that decides whether a backlog is recoverable.",
+      "key_points": [
+        "Drain time = backlog / (capacity - arrival rate)",
+        "A backlog near capacity never drains, however large the fleet",
+        "Scale consumers or increase parallelism per consumer, and check partition count first"
+      ],
+      "tags": [
+        "capacity",
+        "queues",
+        "backlog"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.capacity.07",
+      "subskill_id": "sys.capacity_estimation",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How do you turn a request-rate estimate into a monthly cost figure, and which term people usually forget?",
+      "answer": "Cost per request = (compute seconds x price per second) + (bytes transferred x price per byte) + per-request charges, multiplied by monthly volume. The forgotten term is usually storage and its growth: retention multiplies stored bytes by days, and indexes and replicas multiply it again.",
+      "key_points": [
+        "Cost = compute + egress + per-request + storage",
+        "Storage grows with retention x replication x index overhead",
+        "Egress is often the largest line for read-heavy services"
+      ],
+      "tags": [
+        "capacity",
+        "cost",
+        "unit-economics"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.capacity.08",
+      "subskill_id": "sys.capacity_estimation",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Your service holds 50 KB of state per connection and must support 100,000 concurrent connections. What does that imply, and what breaks first?",
+      "answer": "That is 5 GB of connection state before any application data, so memory per connection decides the box size and the failure mode. What breaks first is usually file descriptors or the accept queue, not RAM, because both are per-connection limits with much lower defaults than people assume.",
+      "key_points": [
+        "Memory = connections x per-connection state",
+        "File descriptor and accept-queue limits bite before RAM",
+        "Idle connections still cost memory, which is why keepalive tuning matters"
+      ],
+      "tags": [
+        "capacity",
+        "connections",
+        "memory"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.api.04",
+      "subskill_id": "sys.api_contract_design",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "When should a retried request get 409 Conflict rather than 422 Unprocessable Entity, and why does the distinction matter to a client?",
+      "answer": "409 says the request conflicts with current server state and a retry might succeed later or after a change; 422 says the payload is semantically wrong and retrying the same body cannot help. Clients retry on 409 and must not retry on 422, so getting this backwards either duplicates work or hides a bug.",
+      "key_points": [
+        "409 = state conflict, retryable after a change",
+        "422 = payload is wrong, retrying cannot help",
+        "The status code is the retry contract, not just a label"
+      ],
+      "tags": [
+        "api",
+        "status-codes",
+        "retries"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.api.05",
+      "subskill_id": "sys.api_contract_design",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why must a client ignore fields it does not recognise in a JSON response?",
+      "answer": "Because additions are the only change a producer can make safely: if clients reject unknown fields, every new field becomes a breaking change and the API can never grow. Strict validation belongs on what the client sends, not on what it receives.",
+      "key_points": [
+        "Unknown response fields must be ignored, not rejected",
+        "Additive changes are the only safe evolution path",
+        "Strict parsing of responses turns additions into outages"
+      ],
+      "tags": [
+        "api",
+        "evolution",
+        "json"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.api.06",
+      "subskill_id": "sys.api_contract_design",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What does a rate-limit response need beyond the 429 status to be usable by a client?",
+      "answer": "It needs to say when to retry and how much budget remains: Retry-After plus a limit/remaining/reset header set. Without them every client retries on its own schedule, which is the thundering herd the limiter was meant to prevent.",
+      "key_points": [
+        "429 needs Retry-After and remaining-budget headers",
+        "Clients that cannot see the budget retry in lockstep",
+        "Per-key limits must be visible per key, not as one global number"
+      ],
+      "tags": [
+        "api",
+        "rate-limiting",
+        "headers"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.api.07",
+      "subskill_id": "sys.api_contract_design",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "A webhook consumer must assume what about delivery, and what must the producer provide to make that survivable?",
+      "answer": "Assume at-least-once and out-of-order delivery. The producer must therefore send a stable event id for deduplication, a signature with a timestamp so replays and forgeries are detectable, and a documented retry schedule with a way to fetch missed events after downtime.",
+      "key_points": [
+        "Webhooks are at-least-once and unordered",
+        "A stable event id is what makes deduplication possible",
+        "Signature plus timestamp lets the receiver reject replays"
+      ],
+      "tags": [
+        "api",
+        "webhooks",
+        "delivery"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.api.08",
+      "subskill_id": "sys.api_contract_design",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What is the difference between a null field and an absent field in a PATCH body, and why does it need an explicit decision?",
+      "answer": "Absent means leave unchanged; null usually means set to nothing. Without a stated rule, one client clears a field by omitting it and another expects the old value, and the server cannot satisfy both - so the contract has to name the behaviour and the merge semantics for arrays too.",
+      "key_points": [
+        "Absent = unchanged, null = cleared, but only if the contract says so",
+        "Array merge semantics (replace versus append) need the same decision",
+        "Ambiguity here produces silent data loss that looks like a client bug"
+      ],
+      "tags": [
+        "api",
+        "patch",
+        "semantics"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cache.04",
+      "subskill_id": "sys.caching_strategies",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "A popular key expires and 5,000 requests miss at once. What is that called and what are the two standard mitigations?",
+      "answer": "That is a cache stampede or thundering herd. Either let one request recompute while the others wait on the same in-flight result (request coalescing or single-flight), or serve slightly stale data while one caller refreshes (stale-while-revalidate), and stagger TTLs with jitter so keys do not expire together.",
+      "key_points": [
+        "Stampede: many misses for one key at the same moment",
+        "Coalesce recomputation behind a single flight",
+        "Jitter TTLs so expiries do not synchronise"
+      ],
+      "tags": [
+        "caching",
+        "stampede",
+        "ttl"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cache.05",
+      "subskill_id": "sys.caching_strategies",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "When should a cache store a negative result, and what can go wrong if it does?",
+      "answer": "Cache misses for nonexistent keys when the lookup is expensive and the answer is stable, which protects the database from repeated pointless queries. The risk is that a create-then-read sequence sees the cached absence, so a negative entry must be invalidated on write and kept short-lived.",
+      "key_points": [
+        "Negative caching protects against repeated lookups of absent keys",
+        "A create after a cached miss can read its own absence",
+        "Negative entries need shorter TTLs and write-path invalidation"
+      ],
+      "tags": [
+        "caching",
+        "negative-cache",
+        "invalidation"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cache.06",
+      "subskill_id": "sys.caching_strategies",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why does one hot key defeat a sharded cache, and what do you do about it?",
+      "answer": "A single key lives on one shard, so traffic for it concentrates on one node however many shards exist. Split the key into N sub-keys with random or per-request suffixes and merge on read, or keep the hot value in a local in-process cache so most requests never reach the shared tier.",
+      "key_points": [
+        "A key maps to one shard, so hot keys concentrate load",
+        "Key splitting trades read cost for distribution",
+        "A local tier absorbs the hottest keys without a network hop"
+      ],
+      "tags": [
+        "caching",
+        "hot-key",
+        "sharding"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cache.07",
+      "subskill_id": "sys.caching_strategies",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "A request for a nonexistent id reaches the database on every call. Which cache pattern stops that, and why is a Bloom filter relevant?",
+      "answer": "That is cache penetration: no value exists, so nothing is ever cached and every call hits storage. A Bloom filter in front of the store answers definitely-absent cheaply, and a short-lived negative cache entry covers the rest.",
+      "key_points": [
+        "Penetration: absent keys are never cached, so every call hits storage",
+        "A Bloom filter rejects definitely-absent keys in constant space",
+        "Pair the filter with a short negative TTL for keys it cannot reject"
+      ],
+      "tags": [
+        "caching",
+        "bloom-filter",
+        "penetration"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cache.08",
+      "subskill_id": "sys.caching_strategies",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "In a cache-aside design, why is deleting the key after the write commit safer than deleting before it?",
+      "answer": "Deleting before the write opens a window where a concurrent reader repopulates the cache with the old value, and that stale entry then survives until its TTL. Deleting after the commit narrows the window to the gap between commit and delete, which a delayed double-delete or a version-stamped value closes further.",
+      "key_points": [
+        "Delete before write lets a reader cache the old value",
+        "Delete after commit leaves only the commit-to-delete gap",
+        "Version stamps or delayed double-delete close the remaining race"
+      ],
+      "tags": [
+        "caching",
+        "invalidation",
+        "races"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cdn.04",
+      "subskill_id": "sys.cdn_edge_caching",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "What do stale-while-revalidate and stale-if-error do, and why do they improve perceived latency without improving freshness?",
+      "answer": "stale-while-revalidate lets the edge serve a stale object while it refreshes in the background, and stale-if-error serves it when the origin fails. Both cut latency by removing the revalidation wait from the request path, at the cost of serving data that is older than the TTL promises.",
+      "key_points": [
+        "stale-while-revalidate hides the revalidation wait",
+        "stale-if-error turns an origin outage into stale-but-served",
+        "Both trade freshness for latency, and both need a maximum stale bound"
+      ],
+      "tags": [
+        "cdn",
+        "caching",
+        "freshness"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cdn.05",
+      "subskill_id": "sys.cdn_edge_caching",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why does Vary on Accept-Encoding rarely hurt hit rate while Vary on User-Agent destroys it?",
+      "answer": "Accept-Encoding has a handful of real values, so the key space stays small. User-Agent has thousands of distinct strings, so nearly every request is its own cache entry and the hit rate collapses - which is why user-agent-based variation belongs in the application, not the cache key.",
+      "key_points": [
+        "The damage from Vary scales with the number of distinct values",
+        "Accept-Encoding is small and safe; User-Agent is effectively unique",
+        "Vary on Cookie or Authorization usually means the object should not be public at all"
+      ],
+      "tags": [
+        "cdn",
+        "vary",
+        "cache-key"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cdn.06",
+      "subskill_id": "sys.cdn_edge_caching",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What must be true before a response with a Set-Cookie or an Authorization header can be cached at the edge?",
+      "answer": "Nothing - it must not be cached by a shared cache unless it is explicitly marked private-free and the content is identical for every caller. A shared cache that stores an authenticated response serves one user's data to another, which is why Cache-Control: private and no-store exist.",
+      "key_points": [
+        "A shared cache must never store per-user responses",
+        "Cache-Control: private keeps it in the browser only; no-store keeps it nowhere",
+        "Any Vary on Cookie or Authorization is a sign the object is not shareable"
+      ],
+      "tags": [
+        "cdn",
+        "privacy",
+        "cache-control"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cdn.07",
+      "subskill_id": "sys.cdn_edge_caching",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "How can byte hit ratio look healthy while users still wait on the origin, and which metric do you watch instead?",
+      "answer": "Byte hit ratio is dominated by large objects, so a few cached videos can hide a poor hit rate on the many small API responses users actually wait on. Watch request hit ratio by content type, plus origin latency and the fraction of requests that reach the origin at all.",
+      "key_points": [
+        "Byte hit ratio overweights large objects",
+        "Request hit ratio per content type reflects user experience",
+        "Origin request rate is the metric that predicts overload"
+      ],
+      "tags": [
+        "cdn",
+        "metrics",
+        "hit-ratio"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cdn.08",
+      "subskill_id": "sys.cdn_edge_caching",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What does an ETag let the edge and the client each do that a bare Cache-Control TTL does not?",
+      "answer": "An ETag enables conditional revalidation: after the TTL expires the cache or client sends If-None-Match and gets a 304 with no body when nothing changed. That keeps objects fresh without re-downloading them, which a TTL alone cannot do - expiry and change are different events.",
+      "key_points": [
+        "ETag + If-None-Match turns revalidation into a 304",
+        "TTL expiry does not mean the object changed",
+        "Weak ETags compare semantically, strong ETags byte-for-byte"
+      ],
+      "tags": [
+        "cdn",
+        "etag",
+        "revalidation"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.queue.04",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "A message fails every retry and blocks its partition. What is the standard remedy, and what must the dead-letter policy record?",
+      "answer": "A dead-letter queue: after N attempts the message moves aside so the partition continues. The DLQ entry must carry the original payload, the consumer's error, the attempt count and the source partition, because without them a replay after the fix is guesswork.",
+      "key_points": [
+        "Retry a bounded number of times, then dead-letter",
+        "DLQ entries need payload, error, attempts and origin",
+        "Blocking a partition to preserve order is a choice, not a default"
+      ],
+      "tags": [
+        "queues",
+        "dlq",
+        "poison-message"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.queue.05",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "A partition guarantees order, but your consumer processes with a 20-thread pool and still expects ordered effects. What has to give?",
+      "answer": "Either the ordering guarantee or the parallelism: concurrent handlers on one partition finish out of order. Partition by the ordering key and process each partition serially, or accept reordering and make the effect commutative or version-checked.",
+      "key_points": [
+        "Ordering holds per partition only while consumption is serial",
+        "Parallelism inside a partition reorders effects",
+        "The fix is a finer partition key or a commutative effect"
+      ],
+      "tags": [
+        "queues",
+        "ordering",
+        "concurrency"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.queue.06",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What does a visibility timeout do, and what happens when it is shorter than the work?",
+      "answer": "It hides a received message from other consumers for a window while it is being processed, then makes it visible again if it was never deleted. If the window is shorter than the work, a second consumer picks the message up mid-flight and the work runs twice - which is exactly how at-least-once becomes a duplicate.",
+      "key_points": [
+        "Visibility timeout hides an in-flight message",
+        "Timeout shorter than the work means concurrent duplicate processing",
+        "Heartbeat or extend the timeout for long handlers"
+      ],
+      "tags": [
+        "queues",
+        "visibility-timeout",
+        "duplicates"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.queue.07",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why does adding consumers stop helping once every partition is assigned, and what do you change instead?",
+      "answer": "Partitions cap consumer parallelism: extra consumers sit idle because a partition is assigned to one consumer at a time. Past that point you increase partition count, batch more work per message, or move work off the partition key.",
+      "key_points": [
+        "One partition is consumed by one consumer at a time",
+        "Consumer count above partition count adds no throughput",
+        "Partition count is the real scaling lever, and it is hard to raise later"
+      ],
+      "tags": [
+        "queues",
+        "partitions",
+        "scaling"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.queue.08",
+      "subskill_id": "sys.queue_delivery_semantics",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How does a rebalance break exactly-once handling in a consumer group, and what must the handler do about it?",
+      "answer": "During a rebalance partitions move to other consumers while in-flight work continues, so two consumers can hold the same partition briefly and commit offsets out of order. Handlers must stop on revocation, finish or abandon the current batch deliberately, and deduplicate on a business key so a replayed batch is harmless.",
+      "key_points": [
+        "Rebalances hand a partition to a second consumer while work is in flight",
+        "Offset commits from the old owner can land after the new owner's",
+        "Deduplication on a stable key is what makes the overlap survivable"
+      ],
+      "tags": [
+        "queues",
+        "rebalance",
+        "consumer-groups"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.async.04",
+      "subskill_id": "sys.async_runtime",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does a DNS lookup or a blocking file read inside an async handler hurt far more than its own latency?",
+      "answer": "It blocks the loop thread, so every other task on that loop waits for it - one 50 ms blocking call at 1,000 concurrent tasks turns into a 50 s queue. Async libraries provide async DNS and file APIs precisely because the loop cannot afford any blocking call.",
+      "key_points": [
+        "A blocking call stalls every task sharing the loop",
+        "The damage is the wait multiplied by concurrency",
+        "Use async DNS and file APIs, or offload to a thread pool"
+      ],
+      "tags": [
+        "async",
+        "event-loop",
+        "blocking"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.async.05",
+      "subskill_id": "sys.async_runtime",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What is structured concurrency, and which bug does it prevent in an async service?",
+      "answer": "It ties the lifetime of child tasks to a scope: the scope does not exit until its children finish or are cancelled, and an error cancels the siblings. That prevents orphaned tasks that outlive the request, leak memory, and write to a response nobody is reading.",
+      "key_points": [
+        "Child tasks cannot outlive their scope",
+        "An error cancels siblings instead of leaving them running",
+        "Prevents task leaks and writes to abandoned requests"
+      ],
+      "tags": [
+        "async",
+        "structured-concurrency",
+        "cancellation"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.async.06",
+      "subskill_id": "sys.async_runtime",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "How do you measure event loop lag, and what does a rising p99 lag tell you that CPU utilisation does not?",
+      "answer": "Sample the delay between a scheduled timer and its actual firing; that difference is the lag. Rising lag with modest CPU says the loop is blocked by a few slow callbacks or is starving behind synchronous work, which average CPU hides because the box is not busy, it is stuck.",
+      "key_points": [
+        "Loop lag = scheduled timer time versus actual fire time",
+        "High lag at low CPU means blocking or starving callbacks",
+        "Average CPU hides a stalled loop"
+      ],
+      "tags": [
+        "async",
+        "metrics",
+        "latency"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.async.07",
+      "subskill_id": "sys.async_runtime",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "A CPU-bound task is submitted to the event loop. What happens to other requests, and what is the correct placement?",
+      "answer": "It monopolises the loop thread until it finishes, so every other request waits in full - the loop has no preemption. CPU-bound work belongs on a worker thread or a separate process pool, with the loop awaiting the result.",
+      "key_points": [
+        "The loop has no preemption, so a CPU task runs to completion",
+        "Other requests wait for the whole duration",
+        "CPU work goes to a worker pool or process pool"
+      ],
+      "tags": [
+        "async",
+        "cpu-bound",
+        "workers"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.async.08",
+      "subskill_id": "sys.async_runtime",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How does a timeout propagate through nested awaits, and what goes wrong when it does not?",
+      "answer": "A timeout must be a deadline carried with the request, not a timeout wrapped around each call separately: per-call timeouts multiply the worst case and let a request outlive its own deadline. When a parent is cancelled or its deadline passes, children must observe cancellation and stop work rather than completing into a dead context.",
+      "key_points": [
+        "Carry one deadline with the request, not per-call timeouts",
+        "Nested per-call timeouts multiply the worst-case latency",
+        "Cancellation must reach children or work continues for nobody"
+      ],
+      "tags": [
+        "async",
+        "timeouts",
+        "cancellation"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.shard.04",
+      "subskill_id": "sys.sharding_partitioning",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why does a time-ordered shard key create a hot shard, and how do you keep range queries usable anyway?",
+      "answer": "Every new write lands on the newest shard, so one node takes the whole write load while the rest idle. Prefix the key with a bucket number and store the time inside the bucket, or keep time ordering but pre-split by hash of a tenant id and accept a scatter for global range queries.",
+      "key_points": [
+        "Monotonic keys put all new writes on one shard",
+        "Bucket or salt the prefix to spread writes",
+        "Range queries then need a merge across buckets"
+      ],
+      "tags": [
+        "sharding",
+        "hot-shard",
+        "time-series"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.shard.05",
+      "subskill_id": "sys.sharding_partitioning",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What are the realistic options for a transaction that must touch two shards, and what does each cost?",
+      "answer": "Two-phase commit gives atomicity but holds locks across a network round trip and blocks on coordinator failure; a saga gives availability but only eventual consistency and needs compensating actions; the cheapest option is usually to avoid it by co-locating the data under one shard key.",
+      "key_points": [
+        "2PC: atomic, blocking, lock-holding",
+        "Saga: available, compensating, eventually consistent",
+        "Choosing a shard key that co-locates the data avoids both"
+      ],
+      "tags": [
+        "sharding",
+        "transactions",
+        "saga"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.shard.06",
+      "subskill_id": "sys.sharding_partitioning",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "How do you move data to a new shard layout without downtime, and which step is usually forgotten?",
+      "answer": "Dual-write to old and new layouts, backfill history, shadow-read the new layout to compare answers, then flip reads and finally stop the old write path. The forgotten step is the verification window: without shadow reads comparing old and new results, the cutover is a guess.",
+      "key_points": [
+        "Dual-write, backfill, shadow-read, flip, decommission",
+        "Shadow reads are the step that makes the flip safe",
+        "Keep the old path writable until the new one is proven"
+      ],
+      "tags": [
+        "sharding",
+        "migration",
+        "rollout"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.shard.07",
+      "subskill_id": "sys.sharding_partitioning",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What is the difference between hash-based and directory-based routing, and what does each make hard?",
+      "answer": "Hash routing computes the shard from the key, so it needs no lookup and spreads evenly but cannot move a single key without breaking the formula. Directory routing consults a mapping service, which allows arbitrary placement and easy moves at the cost of one lookup and a component that must be available and cached.",
+      "key_points": [
+        "Hash routing: no lookup, even spread, rigid placement",
+        "Directory routing: flexible placement, extra lookup and dependency",
+        "Directories are usually cached with a short TTL to avoid a hop per query"
+      ],
+      "tags": [
+        "sharding",
+        "routing",
+        "metadata"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.shard.08",
+      "subskill_id": "sys.sharding_partitioning",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "How do secondary indexes work across shards, and why is the choice between local and global indexes a write-versus-read trade?",
+      "answer": "A local index lives with each shard, so a query must fan out to every shard and merge; a global index is itself partitioned by the indexed field, so reads hit one shard but every write must update the index shard too, often asynchronously. Local favours writes, global favours reads, and global indexes are eventually consistent unless you pay for distributed transactions.",
+      "key_points": [
+        "Local index: fan-out reads, single-shard writes",
+        "Global index: single-shard reads, cross-shard writes",
+        "Global indexes are usually maintained asynchronously"
+      ],
+      "tags": [
+        "sharding",
+        "indexes",
+        "tradeoffs"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.consistency.04",
+      "subskill_id": "sys.read_write_consistency",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "With N replicas, what do R and W need to satisfy for a read to see the latest write, and what does that guarantee not cover?",
+      "answer": "R + W > N guarantees the read set and write set overlap in at least one replica, so a read sees the newest acknowledged write. It does not give linearizability: without read repair or session tracking, a later read can still hit a replica that missed the write, and concurrent writes can conflict.",
+      "key_points": [
+        "R + W > N makes read and write sets overlap",
+        "Overlap gives freshness, not a total order",
+        "Sloppy quorums and hinted handoff weaken even that"
+      ],
+      "tags": [
+        "consistency",
+        "quorums",
+        "replication"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.consistency.05",
+      "subskill_id": "sys.read_write_consistency",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "How is linearizability different from serializability, and why do people confuse them?",
+      "answer": "Linearizability is about single-object operations appearing atomic and respecting real-time order; serializability is about a transaction over many objects being equivalent to some serial order. They are orthogonal - a system can be one without the other - and the confusion comes from both being described as if the operations happened one at a time.",
+      "key_points": [
+        "Linearizability: one object, real-time order",
+        "Serializability: many objects, some serial order",
+        "Strict serializability is both together"
+      ],
+      "tags": [
+        "consistency",
+        "linearizability",
+        "transactions"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.consistency.06",
+      "subskill_id": "sys.read_write_consistency",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What is read repair, and how does it interact with a quorum read that finds divergent replicas?",
+      "answer": "Read repair compares versions across the replicas a quorum read touched and writes the newest value back to the stale ones. It makes later reads converge without waiting for anti-entropy, but it only repairs keys that are read, so cold data can stay divergent until the background repair pass runs.",
+      "key_points": [
+        "Read repair fixes replicas during a read",
+        "Only keys that get read are repaired",
+        "Background anti-entropy covers the cold data"
+      ],
+      "tags": [
+        "consistency",
+        "read-repair",
+        "anti-entropy"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.consistency.07",
+      "subskill_id": "sys.read_write_consistency",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "A user writes on their phone and reads on their laptop. Which session guarantee fails, and what carries the state between devices?",
+      "answer": "Read-your-writes is per-session and the laptop has a different session, so it can read a replica that has not caught up. The state has to be carried explicitly - a version or log position in a token the client sends, or routing freshness-sensitive reads to the leader - because the server cannot infer that two connections are the same person.",
+      "key_points": [
+        "Session guarantees are per-session, not per-user",
+        "Cross-device freshness needs an explicit token or leader reads",
+        "Sticky routing alone does not help across devices"
+      ],
+      "tags": [
+        "consistency",
+        "sessions",
+        "cross-device"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.consistency.08",
+      "subskill_id": "sys.read_write_consistency",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "Why does a lease alone not stop an old leader from accepting writes, and what does a fencing token add?",
+      "answer": "A paused leader can wake after its lease expired still believing it holds leadership, and its writes then race the new leader's. A fencing token - a monotonically increasing epoch stamped on every write and checked by storage - makes the old leader's writes fail because its epoch is behind, which a lease check inside the leader cannot do.",
+      "key_points": [
+        "Leases expire but a paused leader does not know it",
+        "Fencing epochs let storage reject the stale leader",
+        "The check must live at the resource, not in the leader"
+      ],
+      "tags": [
+        "consistency",
+        "leases",
+        "fencing"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.lock.04",
+      "subskill_id": "sys.distributed_locking",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "A lock is held across five independent Redis nodes and a majority must agree. Why does that still need a fencing token at the resource?",
+      "answer": "Because majority agreement is about who acquires the lock, not about who is still paused. A holder can stall past its lease on every node, wake up, and write while a new holder is active, and only the resource can tell the two apart - by rejecting writes whose epoch is older than the one it has seen.",
+      "key_points": [
+        "Quorum acquisition does not stop a paused holder from waking",
+        "Clock skew and GC pauses break lease expiry in practice",
+        "Fencing at the resource is the only check the stale holder cannot bypass"
+      ],
+      "tags": [
+        "locking",
+        "fencing",
+        "distributed"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.lock.05",
+      "subskill_id": "sys.distributed_locking",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What does lock granularity cost you, and how do you pick it?",
+      "answer": "A global lock serialises the whole system, so throughput collapses to one worker; per-item locks allow concurrency but multiply lock traffic and the chance of deadlock. Pick the smallest scope that still protects the invariant, and where possible partition work so a single owner exists rather than contending for a lock.",
+      "key_points": [
+        "Global locks serialise everything",
+        "Fine-grained locks raise lock traffic and deadlock risk",
+        "Choose the smallest scope that protects the invariant"
+      ],
+      "tags": [
+        "locking",
+        "granularity",
+        "throughput"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.lock.06",
+      "subskill_id": "sys.distributed_locking",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Two services each take two locks, in opposite orders, under load. What happens and how do you prevent it?",
+      "answer": "Each holds one lock and waits for the other, so both stall until their timeouts fire - a distributed deadlock that looks like latency, not an error. Prevent it by imposing a global acquisition order on lock names, or by taking all locks in one atomic step with a single lease and a bounded hold time.",
+      "key_points": [
+        "Opposite acquisition orders deadlock without any error",
+        "A global ordering of lock names removes the cycle",
+        "Bounded hold times convert a deadlock into a retry"
+      ],
+      "tags": [
+        "locking",
+        "deadlock",
+        "ordering"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.lock.07",
+      "subskill_id": "sys.distributed_locking",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How is leader election different from a mutual-exclusion lock, and why does the difference matter for failover time?",
+      "answer": "Election picks one long-lived owner and the system routes work to it, so failover means detecting loss and re-electing; a lock grants short critical sections that any worker can take. Election therefore needs a lease long enough to avoid churn but short enough to bound failover, while a lock wants holds as short as the work allows.",
+      "key_points": [
+        "Election: long-lived single owner, failover on loss",
+        "Lock: short critical sections, any worker may take it",
+        "Lease length trades churn against failover time"
+      ],
+      "tags": [
+        "locking",
+        "election",
+        "failover"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.lock.08",
+      "subskill_id": "sys.distributed_locking",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "How do you test that a distributed lock is correct, and which failure is easiest to miss?",
+      "answer": "Inject partitions and pauses rather than testing the happy path: hold the lock, freeze the holder past its lease, and assert that a second holder can proceed while the frozen one cannot write. The easiest failure to miss is exactly that - a stale holder whose write is still accepted because nothing checks the epoch.",
+      "key_points": [
+        "Test with pauses and partitions, not just contention",
+        "Assert that a stale holder's write is rejected",
+        "A lock that only works without GC pauses is not a lock"
+      ],
+      "tags": [
+        "locking",
+        "testing",
+        "faults"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.retry.04",
+      "subskill_id": "sys.retry_backoff",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Three layers of your stack each retry twice. What does the deepest service actually see, and what fixes it?",
+      "answer": "Each layer multiplies: 3 levels of 2 retries is 27 attempts for one user request, so an overloaded service gets hammered exactly when it can least cope. Fix it with a retry budget that is shared across the chain, retries at one layer only, and a circuit breaker so failures stop being retried at all.",
+      "key_points": [
+        "Retries multiply across layers, not add",
+        "Three levels of two retries is 27 attempts",
+        "One layer retries, others fail fast, plus a budget"
+      ],
+      "tags": [
+        "retries",
+        "amplification",
+        "backoff"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.retry.05",
+      "subskill_id": "sys.retry_backoff",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What are the states of a circuit breaker, and what has to be true for it to close again?",
+      "answer": "Closed passes traffic, open fails fast, half-open admits a small number of probes. It closes only when those probes succeed consistently over a window - closing on the first success re-opens immediately under a partial outage, which is why the half-open state needs its own success threshold.",
+      "key_points": [
+        "Closed, open, half-open",
+        "Half-open admits limited probes",
+        "Closing needs a success threshold, not one success"
+      ],
+      "tags": [
+        "retries",
+        "circuit-breaker",
+        "resilience"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.retry.06",
+      "subskill_id": "sys.retry_backoff",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "After a 20-minute outage, all clients reconnect at once. What is the failure mode called and what limits it?",
+      "answer": "A retry storm or thundering herd: queued retries and reconnects arrive together, so the service is overloaded the moment it recovers. Jitter spreads the arrival, a token-bucket retry budget caps the retry rate as a fraction of normal traffic, and servers can refuse work with a retry hint rather than accepting and failing.",
+      "key_points": [
+        "Recovery traffic can exceed the load that caused the outage",
+        "Jitter plus a retry budget caps the rate",
+        "Server-side admission control with retry hints"
+      ],
+      "tags": [
+        "retries",
+        "thundering-herd",
+        "recovery"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.retry.07",
+      "subskill_id": "sys.retry_backoff",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Which requests are safe to retry automatically, and what must exist before a write joins that set?",
+      "answer": "Reads and any operation declared idempotent. A write joins the set only when the client sends an idempotency key that the server stores with the effect, so a repeated request returns the original result instead of performing the work twice.",
+      "key_points": [
+        "Only idempotent operations retry automatically",
+        "A write needs a stored idempotency key to qualify",
+        "Transport-level retries of non-idempotent writes duplicate effects"
+      ],
+      "tags": [
+        "retries",
+        "idempotency",
+        "safety"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.retry.08",
+      "subskill_id": "sys.retry_backoff",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Why should a retry's total time budget be smaller than the caller's deadline, and what goes wrong otherwise?",
+      "answer": "A retry that outlives the caller's deadline is work nobody will read: the caller has already failed, but the server keeps a connection and a thread busy. Budget the retry chain inside the deadline minus the time already spent, and cancel the in-flight attempt when the deadline passes.",
+      "key_points": [
+        "Retries must fit inside the caller's remaining deadline",
+        "Work after the deadline is wasted and still costs capacity",
+        "Propagate cancellation so abandoned attempts stop"
+      ],
+      "tags": [
+        "retries",
+        "deadlines",
+        "cancellation"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.slo.04",
+      "subskill_id": "sys.slo_error_budget",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "How does a multi-window burn-rate alert reduce false pages compared with a single threshold?",
+      "answer": "It requires the budget to be burning fast on both a long window and a short one: the long window proves it matters, the short one proves it is still happening. A single threshold either pages on a brief blip or waits too long on a real incident, which is exactly what the pair avoids.",
+      "key_points": [
+        "Long window proves significance, short window proves it is current",
+        "Pages when both burn rates exceed their thresholds",
+        "Multi-window pairs cut both false positives and detection delay"
+      ],
+      "tags": [
+        "slo",
+        "alerting",
+        "burn-rate"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.slo.05",
+      "subskill_id": "sys.slo_error_budget",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What should happen operationally when a service exhausts its error budget?",
+      "answer": "A pre-agreed policy, written before it happens: freeze risky releases, prioritise reliability work, and require an explicit exception to ship anything that is not a fix. Without a policy the budget is a dashboard nobody acts on, and the point of an error budget is that it decides, not that it reports.",
+      "key_points": [
+        "An exhausted budget triggers a written policy",
+        "Freeze risky releases and fund reliability work",
+        "Exceptions are explicit and recorded"
+      ],
+      "tags": [
+        "slo",
+        "policy",
+        "reliability"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.slo.06",
+      "subskill_id": "sys.slo_error_budget",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Why does where you measure an SLI change what it means, and where should a user-facing SLO be measured?",
+      "answer": "Measured at the load balancer you see server latency; measured at the client you see network and retries too. A user-facing SLO belongs as close to the client as possible - synthetic probes or real-user telemetry - because a service that looks healthy at the edge can be failing the users behind a bad network path.",
+      "key_points": [
+        "Measurement point decides what the number means",
+        "Client-side measurement includes network and retries",
+        "Server-side numbers are for diagnosis, not for the SLO"
+      ],
+      "tags": [
+        "slo",
+        "sli",
+        "measurement"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.slo.07",
+      "subskill_id": "sys.slo_error_budget",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "Why can you not average percentile latencies across instances or time buckets to get a true percentile?",
+      "answer": "Percentiles are not additive: the average of two p99s is not the p99 of the combined traffic, and it is usually wrong in the optimistic direction when a slow instance carries little traffic. Keep histograms or sketches and aggregate those, or compute the percentile from merged buckets.",
+      "key_points": [
+        "Percentiles cannot be averaged",
+        "Aggregate histograms or sketches, then compute",
+        "Averaging p99s hides the slowest instance"
+      ],
+      "tags": [
+        "slo",
+        "percentiles",
+        "aggregation"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.slo.08",
+      "subskill_id": "sys.slo_error_budget",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "How do dependency SLOs compose into your own, and why is a dependency at 99.9% a problem for your 99.9% target?",
+      "answer": "Availability multiplies along the serial path, so five dependencies each at 99.9% give about 99.5% if every request needs all of them. Meeting your own 99.9% then requires either a higher dependency target, redundancy so the failure is not on every request's path, or graceful degradation when a dependency is down.",
+      "key_points": [
+        "Serial dependencies multiply, they do not average",
+        "Five 99.9% dependencies is about 99.5% end to end",
+        "Redundancy or degradation breaks the serial chain"
+      ],
+      "tags": [
+        "slo",
+        "dependencies",
+        "availability"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cicd.04",
+      "subskill_id": "sys.cicd_pipeline",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What makes a build reproducible, and why does reproducibility matter more in CI than on a laptop?",
+      "answer": "Pinned tool and dependency versions, a hermetic environment, and no reliance on the clock, network or uncommitted files - so the same commit yields the same artifact. In CI it matters because the artifact is the thing you deploy and audit: a build that varies cannot be bisected, cached safely or verified against a rebuild later.",
+      "key_points": [
+        "Pinned versions and a hermetic environment",
+        "Same commit must produce the same artifact",
+        "Reproducibility is what makes caching and bisection sound"
+      ],
+      "tags": [
+        "ci",
+        "builds",
+        "reproducibility"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cicd.05",
+      "subskill_id": "sys.cicd_pipeline",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "A test fails about one run in twenty. What is the right process for it, and why is retrying it silently the worst option?",
+      "answer": "Quarantine it: move it out of the required set, open a ticket with the failure logs, and keep it visible with an owner and a deadline. Silent retries train the team to ignore red builds, which is how a real failure eventually ships - the retry hides the signal that the suite exists to provide.",
+      "key_points": [
+        "Quarantine with an owner, a ticket and a deadline",
+        "Retrying silently trains people to ignore failures",
+        "Track flake rate so quarantine does not become deletion"
+      ],
+      "tags": [
+        "ci",
+        "flaky-tests",
+        "process"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cicd.06",
+      "subskill_id": "sys.cicd_pipeline",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why are long-lived cloud credentials in CI a bigger risk than in a service, and what replaces them?",
+      "answer": "A CI runner is a shared, often ephemeral machine that any pull request can influence, so a stored credential is reachable by anyone who can change a workflow file. Short-lived tokens minted per job through OIDC federation, scoped to the repository and branch, remove the standing secret entirely.",
+      "key_points": [
+        "Workflow files are code, so stored secrets are reachable by a PR",
+        "OIDC federation mints per-job credentials with no stored secret",
+        "Scope the trust to repository, branch and environment"
+      ],
+      "tags": [
+        "ci",
+        "secrets",
+        "oidc"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cicd.07",
+      "subskill_id": "sys.cicd_pipeline",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What should a deploy gate assert before widening a rollout, and why can it not be the same check as a unit test?",
+      "answer": "The gate reads production signals for the new version - error rate, latency percentiles, saturation - and compares them with the baseline for the same traffic. Unit tests assert code behaviour on fixed inputs; a gate asserts that real traffic is healthy, which is the only thing that catches a regression the tests never modelled.",
+      "key_points": [
+        "Gates compare live signals against a baseline",
+        "Unit tests cannot see production traffic shape",
+        "Automate the widen-or-rollback decision so it is not a judgement call at 3am"
+      ],
+      "tags": [
+        "ci",
+        "deploy",
+        "gates"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.cicd.08",
+      "subskill_id": "sys.cicd_pipeline",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What does pipeline-as-code plus required checks actually enforce, and where does the guarantee leak?",
+      "answer": "It enforces that the checks defined in the repository run on the exact commit before merge. It leaks wherever the pipeline can be changed in the same pull request that it checks, or where an administrator can bypass the rule - so the protected-branch config and who may edit workflow files are part of the control, not an afterthought.",
+      "key_points": [
+        "Required checks bind the merge to a specific commit",
+        "A PR that edits its own pipeline weakens the guarantee",
+        "Admin bypass and workflow-file permissions are part of the control"
+      ],
+      "tags": [
+        "ci",
+        "governance",
+        "branch-protection"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.deploy.04",
+      "subskill_id": "sys.deployment_strategies",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What is a shadow or dark launch, and what does it prove that a canary does not?",
+      "answer": "Real or mirrored traffic is sent to the new version and its responses are discarded or compared, so it never affects users. It proves the new version can handle production traffic shape and that its answers match - a canary only proves a small slice of real users did not complain.",
+      "key_points": [
+        "Shadow traffic exercises the new version without serving users",
+        "Response comparison catches behaviour drift a canary cannot",
+        "Costs double capacity and must not write to shared state"
+      ],
+      "tags": [
+        "deploy",
+        "shadow",
+        "comparison"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.deploy.05",
+      "subskill_id": "sys.deployment_strategies",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why must a rollback be able to run with the new code's data already written?",
+      "answer": "Because rollback happens after the new version has been writing, so the old code must read data the new code produced. That forces expand-and-contract migrations: add the new column, write both, backfill, and only drop the old one in a later release once rollback is no longer needed.",
+      "key_points": [
+        "Rollback runs against data the new version already wrote",
+        "Expand and contract keeps both versions readable",
+        "Dropping a column is a one-way door"
+      ],
+      "tags": [
+        "deploy",
+        "rollback",
+        "migrations"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.deploy.06",
+      "subskill_id": "sys.deployment_strategies",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "How do you decide the size and the widening schedule of a canary?",
+      "answer": "Size it to the smallest slice that can detect the regression you care about within a useful time, and widen in steps with a bake time at each step. Too small and the signal never reaches significance; too large and a bad release is already widespread before the metrics move.",
+      "key_points": [
+        "Canary size must be able to detect the regression",
+        "Bake time at each step is what makes the metrics meaningful",
+        "Widen on evidence, not on a timer alone"
+      ],
+      "tags": [
+        "deploy",
+        "canary",
+        "metrics"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.deploy.07",
+      "subskill_id": "sys.deployment_strategies",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What is the difference between a deploy and a release, and why does separating them help?",
+      "answer": "A deploy puts code on the machines; a release turns a feature on for users. Separating them means the risky part - changing behaviour - can be flipped and unflipped in seconds without a rebuild, and decouples when code lands from when users see it.",
+      "key_points": [
+        "Deploy is code placement, release is exposure",
+        "Decoupling allows instant revert without redeploying",
+        "Requires flags to be well-tested paths, not dead code"
+      ],
+      "tags": [
+        "deploy",
+        "release",
+        "feature-flags"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.deploy.08",
+      "subskill_id": "sys.deployment_strategies",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Two versions of your service run during a rolling deploy. What must be true of your APIs and message formats?",
+      "answer": "Both directions must work: old code reads what new code writes and new code reads what old code writes, because the versions overlap for the whole rollout. That rules out removing fields, changing types, or changing the meaning of an existing field in a single step.",
+      "key_points": [
+        "Versions overlap, so compatibility must be bidirectional",
+        "Add and deprecate; never remove or retype in one release",
+        "Message consumers must tolerate unknown fields"
+      ],
+      "tags": [
+        "deploy",
+        "compatibility",
+        "rolling"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.test.04",
+      "subskill_id": "sys.testing_strategy",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What does a contract test check that a mock of a dependency does not?",
+      "answer": "A mock asserts your code calls what you believe the dependency offers; a contract test asserts the two sides actually agree on the shape - consumer expectations verified against the provider's real contract. Mocks drift silently, which is why a green unit suite can still break on deploy.",
+      "key_points": [
+        "Mocks encode your belief about the dependency",
+        "Contracts are verified by both sides",
+        "Drift between mock and reality is invisible without a contract"
+      ],
+      "tags": [
+        "testing",
+        "contracts",
+        "mocks"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.test.05",
+      "subskill_id": "sys.testing_strategy",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What is a mutation test, and what does a surviving mutant tell you about your suite?",
+      "answer": "It changes the code in a small way - flips a comparison, deletes a statement - and checks whether any test fails. A surviving mutant means a behaviour change went unnoticed, so the suite has a gap even though coverage looks high; coverage says a line ran, mutation says the assertion would have caught a bug.",
+      "key_points": [
+        "Mutants are small deliberate bugs",
+        "A survivor is a hole in the assertions, not the coverage",
+        "Coverage measures execution, mutation measures detection"
+      ],
+      "tags": [
+        "testing",
+        "mutation",
+        "coverage"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.test.06",
+      "subskill_id": "sys.testing_strategy",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "How do you test time-dependent behaviour without making the test slow or flaky?",
+      "answer": "Inject the clock instead of reading the wall clock, and advance a fake clock in the test. Then a 30-day expiry is a test that runs in microseconds and is deterministic - the same trick covers retry schedules, token lifetimes and cache TTLs.",
+      "key_points": [
+        "Inject a clock rather than calling the system time",
+        "Advance a fake clock to cross boundaries instantly",
+        "Deterministic tests catch the boundary the real clock hides"
+      ],
+      "tags": [
+        "testing",
+        "time",
+        "determinism"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.test.07",
+      "subskill_id": "sys.testing_strategy",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What does a load test with a fixed arrival rate tell you that a fixed number of concurrent users does not?",
+      "answer": "Open-loop arrival rates model real traffic and expose queueing: if the system cannot keep up, latency grows without bound. A fixed number of closed-loop users self-throttles - each user waits for a response before sending again - so the system looks stable exactly when it is saturated.",
+      "key_points": [
+        "Open-loop rate exposes queueing and saturation",
+        "Closed-loop users self-throttle and hide overload",
+        "Measure latency percentiles at each rate until they diverge"
+      ],
+      "tags": [
+        "testing",
+        "load",
+        "queueing"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.test.08",
+      "subskill_id": "sys.testing_strategy",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What is the difference between a test double that fakes a dependency and one that simulates its failure modes?",
+      "answer": "A fake returns plausible success values; a failure simulator can time out, return 503, be slow, or return a partial result. Only the second tells you whether your timeouts, retries and degradation actually work, which is the behaviour that decides whether an outage becomes an incident.",
+      "key_points": [
+        "Fakes cover the happy path",
+        "Failure doubles cover timeouts, errors and slowness",
+        "Test the degradation path, not just the success path"
+      ],
+      "tags": [
+        "testing",
+        "faults",
+        "resilience"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.input.04",
+      "subskill_id": "sec.web_input_handling",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How does stored XSS differ from reflected XSS, and why is output encoding still the fix?",
+      "answer": "Stored XSS persists the payload in your data and fires for every reader; reflected XSS bounces it off a single request. Both execute because the browser parses attacker text as markup, so encoding at the point of output - for the right context, HTML versus attribute versus JS - is the fix, not sanitising on the way in.",
+      "key_points": [
+        "Stored persists, reflected is per-request",
+        "The browser executes what looks like markup",
+        "Context-correct output encoding is the control"
+      ],
+      "tags": [
+        "security",
+        "xss",
+        "encoding"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.input.05",
+      "subskill_id": "sec.web_input_handling",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What is CSRF, and why does SameSite plus a token beat either alone?",
+      "answer": "CSRF makes a logged-in browser send a state-changing request the user did not intend, relying on cookies being attached automatically. SameSite stops most cross-site sends, and a per-session token proves the request came from your page; each covers a gap the other leaves, such as older clients or a same-site subdomain.",
+      "key_points": [
+        "CSRF abuses automatic cookie attachment",
+        "SameSite blocks most cross-site requests",
+        "A token proves origin even when cookies travel"
+      ],
+      "tags": [
+        "security",
+        "csrf",
+        "cookies"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.input.06",
+      "subskill_id": "sec.web_input_handling",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why is validating a file upload by extension or content type insufficient, and what actually bounds the risk?",
+      "answer": "Both are attacker-controlled labels. Bound the risk by re-encoding or scanning the bytes server-side, storing uploads outside the web root with no execution permission, serving them from a separate origin, and limiting size - so even a malicious file cannot run or be interpreted as code.",
+      "key_points": [
+        "Extension and Content-Type are attacker-supplied",
+        "Store outside the web root with execution disabled",
+        "Serve from a separate origin and cap size"
+      ],
+      "tags": [
+        "security",
+        "uploads",
+        "validation"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.input.07",
+      "subskill_id": "sec.web_input_handling",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What is an open redirect, and why does it matter even though nothing is stolen directly?",
+      "answer": "A parameter lets your domain redirect to an attacker's site, so a link that starts on your trusted hostname lands somewhere hostile. It matters because it launders trust - used in phishing and in OAuth flows to leak tokens to a redirect URI the provider would otherwise reject.",
+      "key_points": [
+        "Your domain becomes the trusted first hop",
+        "Allowlist redirect targets rather than validating shape",
+        "OAuth redirect URI matching must be exact, not prefix-based"
+      ],
+      "tags": [
+        "security",
+        "redirects",
+        "phishing"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.input.08",
+      "subskill_id": "sec.web_input_handling",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Why is a blocklist of dangerous characters a weak defence, and what replaces it?",
+      "answer": "Encodings, alternate syntax and context changes mean there is always another way to express the same payload, so a blocklist is a list of the attacks someone already thought of. Replacing it means allowlisting what is valid and handling data structurally - parameterised queries, typed parsers, encoded output.",
+      "key_points": [
+        "Blocklists only cover known encodings",
+        "Allowlist the shape of valid input",
+        "Structural handling beats character filtering"
+      ],
+      "tags": [
+        "security",
+        "validation",
+        "allowlist"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.secrets.04",
+      "subskill_id": "sec.secrets_identity",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What is secret zero, and why is it the hardest part of a secret management design?",
+      "answer": "Secret zero is the credential a workload uses to authenticate to the secret store itself. Everything else can be short-lived once that first identity exists, so the design question is how a machine proves what it is - workload identity, instance metadata, or a platform-issued token - without shipping a static key.",
+      "key_points": [
+        "Secret zero is the credential that fetches the others",
+        "Platform workload identity avoids shipping a static key",
+        "Everything downstream can be short-lived once identity exists"
+      ],
+      "tags": [
+        "security",
+        "secrets",
+        "identity"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.secrets.05",
+      "subskill_id": "sec.secrets_identity",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "How should secrets be rotated without downtime, and what does the application have to support?",
+      "answer": "Keep two valid versions during the overlap: issue the new secret, deploy or reload consumers to use it, then revoke the old one after the last consumer has moved. That requires the application to reload credentials without a restart, or to accept both versions at the verifier, which is a design constraint rather than an operational detail.",
+      "key_points": [
+        "Two valid versions during the overlap",
+        "Consumers must reload or accept both",
+        "Revoke only after the last consumer has moved"
+      ],
+      "tags": [
+        "security",
+        "secrets",
+        "rotation"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.secrets.06",
+      "subskill_id": "sec.secrets_identity",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why is a secret that only ever appears in logs a real incident, even if nobody read the log?",
+      "answer": "Logs are copied to aggregators, backups, support tickets and third-party tools, so the secret's blast radius is every place the log went, and it cannot be recalled. Rotation is mandatory after any exposure, and redaction at the logging layer is the control that prevents the class of incident.",
+      "key_points": [
+        "Logs propagate the secret to systems you do not control",
+        "Exposure requires rotation, not just deletion",
+        "Redact at the logging boundary"
+      ],
+      "tags": [
+        "security",
+        "secrets",
+        "logging"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.secrets.07",
+      "subskill_id": "sec.secrets_identity",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What does least privilege mean for a database credential in practice, and why is a shared application user a problem?",
+      "answer": "Each service gets its own credential with only the statements and tables it uses, so a compromise is bounded and the audit log identifies the caller. A shared user makes every service indistinguishable in the log, gives each one every other one's permissions, and makes rotation a coordinated outage.",
+      "key_points": [
+        "One credential per service, scoped to what it uses",
+        "A shared user destroys attribution in the audit trail",
+        "Rotation of a shared secret becomes a coordinated outage"
+      ],
+      "tags": [
+        "security",
+        "least-privilege",
+        "database"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sec.secrets.08",
+      "subskill_id": "sec.secrets_identity",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What is the difference between encryption at rest and a field-level encryption scheme, and when do you need the second?",
+      "answer": "Encryption at rest protects the disk or volume, so anyone who can query the database sees plaintext. Field-level encryption keeps chosen values encrypted inside the database, so an operator, a backup or a read-only replica cannot see them - needed when the threat model includes insiders or when data crosses a boundary you do not fully control.",
+      "key_points": [
+        "At-rest encryption protects media, not queries",
+        "Field-level encryption protects against readers of the data",
+        "It moves key management and query limits into the design"
+      ],
+      "tags": [
+        "security",
+        "encryption",
+        "threat-model"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.profile.04",
+      "subskill_id": "sys.profiling_performance",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How does a sampling profiler differ from an instrumenting one, and which bias does each have?",
+      "answer": "A sampling profiler interrupts periodically and records the stack, so overhead stays low but rare or very short functions can be missed; an instrumenting profiler hooks every entry and exit, so counts are exact but the overhead distorts timing and can change which code is hot. Sampling for production, instrumentation for call counts.",
+      "key_points": [
+        "Sampling: low overhead, may miss rare frames",
+        "Instrumentation: exact counts, distorted timing",
+        "Sampling answers where time goes, instrumentation answers how often"
+      ],
+      "tags": [
+        "profiling",
+        "sampling",
+        "overhead"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.profile.05",
+      "subskill_id": "sys.profiling_performance",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "A CPU flame graph looks flat and cheap, yet requests are slow. What are you not seeing?",
+      "answer": "Time spent off-CPU: waiting on locks, I/O, page faults or scheduling. A CPU profile only samples running threads, so a request that spends 900 ms blocked on a database looks nearly free - you need off-CPU or wall-clock profiling to see the wait.",
+      "key_points": [
+        "CPU profiles only see running threads",
+        "Blocked time is invisible in an on-CPU flame graph",
+        "Off-CPU or wall-clock profiling shows the waits"
+      ],
+      "tags": [
+        "profiling",
+        "off-cpu",
+        "latency"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.profile.06",
+      "subskill_id": "sys.profiling_performance",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What does a coordinated-omission-safe benchmark do that a naive loop does not?",
+      "answer": "It accounts for requests that would have been issued but could not start because the system was busy, so a stall shows up as latency rather than disappearing from the sample. Naive closed-loop benchmarking hides overload precisely when it matters, which is why latency numbers from a simple loop can look excellent on a saturated system.",
+      "key_points": [
+        "Closed-loop benchmarks omit requests that never started",
+        "Coordinated omission hides stalls and inflates good percentiles",
+        "Measure at a fixed arrival rate to include the queueing"
+      ],
+      "tags": [
+        "profiling",
+        "benchmarking",
+        "latency"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.profile.07",
+      "subskill_id": "sys.profiling_performance",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How do you tell GC pressure from a genuine CPU hotspot, and what does each look like in a profile?",
+      "answer": "GC pressure appears as time in the collector plus sawtooth memory and frequent collections, with the application frames looking cheap; a hotspot is concentrated in your own frames with steady memory. Allocation profiles and collection counts separate them, and the fix differs - allocate less versus do less work.",
+      "key_points": [
+        "GC shows as collector time and a sawtooth heap",
+        "A hotspot sits in application frames with flat memory",
+        "Allocation profiling names the site allocating too much"
+      ],
+      "tags": [
+        "profiling",
+        "gc",
+        "memory"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.profile.08",
+      "subskill_id": "sys.profiling_performance",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What does continuous profiling in production add over profiling a staging run, and what does it cost?",
+      "answer": "It attributes cost to real traffic, real data shapes and real versions, so you can see a regression appear in the deploy it came from and compare two versions on the same workload. The cost is a small always-on overhead, storage for profiles, and the discipline to sample rather than record everything.",
+      "key_points": [
+        "Production profiles see real traffic and real skew",
+        "Version-to-version comparison localises a regression",
+        "Costs overhead, storage, and a sampling policy"
+      ],
+      "tags": [
+        "profiling",
+        "production",
+        "regressions"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.stream.04",
+      "subskill_id": "sys.stream_processing",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What is the difference between a tumbling, a sliding and a session window, and which one changes its output per event?",
+      "answer": "Tumbling windows are fixed and non-overlapping, sliding windows overlap at a fixed step, and session windows are separated by gaps of inactivity and vary in length. A sliding window emits for each step, so one event contributes to several windows - which is why its state and output volume are higher.",
+      "key_points": [
+        "Tumbling: fixed, non-overlapping",
+        "Sliding: overlapping, more state and output",
+        "Session: gap-defined, variable length"
+      ],
+      "tags": [
+        "streaming",
+        "windows",
+        "state"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.stream.05",
+      "subskill_id": "sys.stream_processing",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What does a state store plus checkpointing actually give you after a crash, and what can it not fix?",
+      "answer": "Recovery restores operator state to the last checkpoint and resumes from the aligned source offsets, so the pipeline continues with correct aggregates. It cannot undo external side effects already emitted since that checkpoint, which is why sinks must be idempotent or transactional.",
+      "key_points": [
+        "Checkpoint pairs state with source offsets",
+        "Recovery replays from the checkpointed offset",
+        "External effects since the checkpoint need idempotent sinks"
+      ],
+      "tags": [
+        "streaming",
+        "checkpointing",
+        "recovery"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.stream.06",
+      "subskill_id": "sys.stream_processing",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What are the options for data that arrives after a window has closed, and what does each cost?",
+      "answer": "Drop it, route it to a side output for separate handling, or allow late updates by retracting and re-emitting the window. Dropping is cheapest and silently loses accuracy; retractions keep results correct but push the complexity onto every downstream consumer.",
+      "key_points": [
+        "Drop, side-output, or retract and re-emit",
+        "Retractions move correctness work downstream",
+        "The allowed lateness bound is a product decision"
+      ],
+      "tags": [
+        "streaming",
+        "late-data",
+        "correctness"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.stream.07",
+      "subskill_id": "sys.stream_processing",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Why do stream joins grow state without bound, and what bounds them?",
+      "answer": "Each side keeps rows around until the matching row arrives, and if one side never arrives the state grows forever. A time bound - an interval join with a maximum lateness, plus state TTL - turns unbounded state into a bounded window, at the cost of dropping matches that fall outside it.",
+      "key_points": [
+        "A join buffers rows waiting for their match",
+        "Unmatched rows grow state without limit",
+        "Interval bounds plus TTL cap the state"
+      ],
+      "tags": [
+        "streaming",
+        "joins",
+        "state"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.stream.08",
+      "subskill_id": "sys.stream_processing",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What is the difference between the lambda and kappa architectures, and what makes kappa viable now?",
+      "answer": "Lambda runs a batch layer for correctness and a speed layer for freshness, maintaining two codebases; kappa keeps one streaming pipeline and replays history through it for corrections. Kappa became viable once streams could retain and replay logs cheaply and process them fast enough for backfills.",
+      "key_points": [
+        "Lambda: batch plus speed layer, two codebases",
+        "Kappa: one pipeline, corrections by replay",
+        "Replayable logs and faster streaming engines made kappa practical"
+      ],
+      "tags": [
+        "streaming",
+        "architecture",
+        "backfill"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.olap.04",
+      "subskill_id": "sys.data_modeling_olap",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How do partitioning and clustering reduce the data a warehouse query reads, and how do they differ?",
+      "answer": "Partitioning splits the table into separately addressable chunks, usually by date, so a filtered query skips whole partitions. Clustering sorts data within partitions by other columns so row-group or block pruning can skip ranges - partitioning prunes at the file level, clustering at the block level.",
+      "key_points": [
+        "Partitioning prunes whole chunks",
+        "Clustering sorts within a partition for block pruning",
+        "Both only help if the query filters on those columns"
+      ],
+      "tags": [
+        "olap",
+        "partitioning",
+        "pruning"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.olap.05",
+      "subskill_id": "sys.data_modeling_olap",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "When is a pre-aggregated table worth maintaining over scanning the raw data each time?",
+      "answer": "When the same aggregation is queried far more often than the underlying data changes, and the query pattern is stable enough that the grain can be fixed in advance. The cost is freshness and rebuild work, and the risk is that a slightly different question cannot use the aggregate at all.",
+      "key_points": [
+        "Worth it when reads dominate and the grain is stable",
+        "Costs freshness and rebuild effort",
+        "A different grain means no benefit"
+      ],
+      "tags": [
+        "olap",
+        "pre-aggregation",
+        "cost"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.olap.06",
+      "subskill_id": "sys.data_modeling_olap",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why does grouping by a high-cardinality column hurt an analytical query so much?",
+      "answer": "The engine must build and shuffle one group per distinct value, so memory and network traffic scale with cardinality rather than row count, and a skewed key can put most rows in one reducer. Approximate sketches or pre-aggregation at a coarser grain are the usual fixes when the exact per-key answer is not needed.",
+      "key_points": [
+        "Cost scales with distinct values, not rows",
+        "High cardinality means huge shuffle state",
+        "Approximate sketches trade exactness for tractability"
+      ],
+      "tags": [
+        "olap",
+        "cardinality",
+        "aggregation"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.olap.07",
+      "subskill_id": "sys.data_modeling_olap",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How do you model a many-to-many relationship in a star schema without losing query performance?",
+      "answer": "With a bridge table between the fact and the dimension, plus a weighting factor when the same fact should be attributed across several dimension members. The alternative - fanning the fact out into one row per member - multiplies row counts and double-counts any measure that is not adjusted for the weighting.",
+      "key_points": [
+        "A bridge table sits between fact and dimension",
+        "Weighting prevents double counting",
+        "Fanning out rows inflates every additive measure"
+      ],
+      "tags": [
+        "olap",
+        "schema",
+        "many-to-many"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.sys.olap.08",
+      "subskill_id": "sys.data_modeling_olap",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What is data skew in a distributed join, and how does salting help?",
+      "answer": "A few keys hold most of the rows, so the partitions handling them do far more work while the rest finish early. Salting appends a small random suffix to the hot key on one side and replicates the matching rows on the other, which splits the hot key across partitions at the cost of extra shuffle volume.",
+      "key_points": [
+        "Skew leaves most partitions idle while a few work",
+        "Salting splits a hot key across partitions",
+        "Costs extra replication and a second aggregation step"
+      ],
+      "tags": [
+        "olap",
+        "skew",
+        "joins"
+      ],
+      "verified_at": "2026-12-23T11:30:00Z",
+      "source": "cadence-original"
     }
   ]
 }

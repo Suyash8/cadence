@@ -21,12 +21,27 @@ export interface ConsoleState {
   showFixPrompt: boolean;
 }
 
+export const SANDBOX_LANGUAGE_MESSAGE =
+  "Your code was not run. The judge on this deployment does not run this language, so nothing was graded and nothing you wrote was judged. Switch the editor to Python, or record the attempt as a miss.";
+
 export const NO_SANDBOX_MESSAGE =
   "Your code was not run. This deployment has no code sandbox, so nothing was graded and nothing you wrote was judged. Use Run for a browser self-check, or record the attempt as a miss.";
 
 export function deriveConsoleState(input: ConsoleInput): ConsoleState {
+  if (input.serverCode === "SANDBOX_LANGUAGE_UNSUPPORTED") {
+    return {
+      status: "unavailable",
+      judged: false,
+      badgeLabel: "Not run",
+      showFixPrompt: false,
+      message: input.message ?? SANDBOX_LANGUAGE_MESSAGE,
+    };
+  }
+
   if (
-    (input.sandboxConfigured === false && input.hasJudgeSpec === true && input.submitAttempted === true) ||
+    (input.sandboxConfigured === false &&
+      input.hasJudgeSpec === true &&
+      input.submitAttempted === true) ||
     (input.httpStatus === 503 && input.serverCode === "SANDBOX_NOT_CONFIGURED")
   ) {
     return {

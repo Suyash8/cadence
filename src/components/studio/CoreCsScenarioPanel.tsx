@@ -9,16 +9,14 @@ import { Kbd } from "@/components/ui/Kbd";
 import type { FsrsGrade, FsrsPreviewOption } from "@/lib/ux/fsrsPreview";
 import type { CoreCsCardDto } from "@/app/_components/WorkspaceContext";
 import { FsrsBar } from "./FsrsBar";
+import { UpNextStrip, type UpNextEntry } from "./UpNextStrip";
 
 function renderInlineMarkdown(text: string) {
   const parts = text.split(/(`[^`]+`)/g);
   return parts.map((part, i) => {
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return (
-        <code
-          key={i}
-          className="rounded-sm bg-sunk px-1.5 py-0.5 font-mono text-caption text-ink"
-        >
+        <code key={i} className="rounded-sm bg-sunk px-1.5 py-0.5 font-mono text-caption text-ink">
           {part.slice(1, -1)}
         </code>
       );
@@ -33,13 +31,26 @@ export function CoreCsScenarioPanel({
   fsrsOptions,
   busy,
   onRate,
+  upNext = [],
+  onSelectUpNext,
 }: {
   card: CoreCsCardDto;
   skillName: string;
   fsrsOptions: FsrsPreviewOption[];
   busy: boolean;
   onRate: (grade: FsrsGrade) => void;
+  upNext?: readonly UpNextEntry[];
+  onSelectUpNext?: (id: string) => void;
 }) {
+  const [touchOnly, setTouchOnly] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: coarse)");
+    const apply = () => setTouchOnly(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
   const [scratch, setScratch] = useState("");
   const [revealed, setRevealed] = useState(false);
   const [checkedPoints, setCheckedPoints] = useState<number[]>([]);
@@ -53,10 +64,7 @@ export function CoreCsScenarioPanel({
   useEffect(() => {
     if (revealed) return;
     const onKey = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLElement &&
-        e.target.closest("input,textarea,select,.cm-editor")
-      ) {
+      if (e.target instanceof HTMLElement && e.target.closest("input,textarea,select,.cm-editor")) {
         return;
       }
       if (e.code === "Space" && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -70,15 +78,18 @@ export function CoreCsScenarioPanel({
 
   return (
     <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6">
-      <div className="mx-auto max-w-260 border-t-2 border-ink pt-5">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-8">
-            <div className="flex items-center justify-between gap-2">
+      <div className="mx-auto max-w-190 rounded-lg border border-line bg-card px-5 py-7 md:px-9 md:py-9">
+        <div className="space-y-5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <Badge variant="info">Core CS · recall</Badge>
-              <span className="font-mono-tabular text-micro text-ink-muted">{skillName}</span>
+              <span className="text-caption text-ink-soft">{skillName}</span>
+              <span className="text-caption text-ink-muted">
+                {card.key_points.length} checkpoints
+              </span>
             </div>
 
-            <h1 className="type-h2 m-0 text-ink leading-normal">
+            <h1 className="type-h1 m-0 text-ink leading-tight">
               {renderInlineMarkdown(card.prompt)}
             </h1>
 
@@ -91,13 +102,15 @@ export function CoreCsScenarioPanel({
               </label>
               <textarea
                 id="cs-recall-anchor"
-                rows={2}
+                rows={3}
                 value={scratch}
                 onChange={(e) => setScratch(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") e.currentTarget.blur();
                 }}
-                placeholder="Esc leaves the box, then Space reveals the answer."
+                placeholder={
+                  touchOnly ? undefined : "Esc leaves the box, then Space reveals the answer."
+                }
                 className="w-full rounded-sm border border-line-strong bg-card px-3 py-2 text-body text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-ground"
               />
             </div>
@@ -163,31 +176,6 @@ export function CoreCsScenarioPanel({
               </div>
             )}
           </div>
-
-          {/* Right Column: Instrument Facts Table */}
-          <aside className="lg:col-span-4 lg:border-l lg:border-line lg:pl-6">
-            <div className="type-micro border-b border-line pb-2">Facts</div>
-            <dl className="m-0 divide-y divide-line">
-              <div className="flex items-baseline justify-between gap-2 py-2">
-                <dt className="type-micro">Skill</dt>
-                <dd className="m-0 font-mono-tabular text-caption text-ink text-right">
-                  {skillName}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 py-2">
-                <dt className="type-micro">Domain</dt>
-                <dd className="m-0 font-mono-tabular text-caption text-ink">
-                  Core CS
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 py-2">
-                <dt className="type-micro">Checkpoints</dt>
-                <dd className="m-0 font-mono-tabular text-caption text-ink">
-                  {card.key_points.length}
-                </dd>
-              </div>
-            </dl>
-          </aside>
         </div>
 
         {revealed && (
@@ -196,6 +184,9 @@ export function CoreCsScenarioPanel({
           </div>
         )}
       </div>
+
+      {/* The answer fills the fold once it is revealed, so the queue shows only while the drill is open. */}
+      {!revealed && onSelectUpNext && <UpNextStrip items={upNext} onSelect={onSelectUpNext} />}
     </div>
   );
 }

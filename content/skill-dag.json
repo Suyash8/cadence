@@ -2552,6 +2552,459 @@
         "general-sde": 0.7
       },
       "language_instantiated": false
+    },
+    {
+      "id": "sys.capacity_estimation",
+      "name": "Back-of-Envelope Capacity Estimation",
+      "domain": "core_cs",
+      "category": "Systems Design",
+      "tier": 3,
+      "slotIndex": 120,
+      "prerequisites": [
+        "found.big_o_complexity",
+        "cn.layers_tcp_ip"
+      ],
+      "aliases": [
+        "back of envelope",
+        "capacity planning",
+        "qps estimate",
+        "storage estimate"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.api_contract_design",
+      "name": "API Contract Design",
+      "domain": "core_cs",
+      "category": "Systems Design",
+      "tier": 3,
+      "slotIndex": 121,
+      "prerequisites": [
+        "cn.http_tls_dns",
+        "dbms.relational_normalization"
+      ],
+      "aliases": [
+        "pagination",
+        "api versioning",
+        "idempotency key",
+        "error contract"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.caching_strategies",
+      "name": "Caching Strategies and Invalidation",
+      "domain": "core_cs",
+      "category": "Systems Design",
+      "tier": 3,
+      "slotIndex": 122,
+      "prerequisites": [
+        "dbms.indexing_storage",
+        "cn.http_tls_dns"
+      ],
+      "aliases": [
+        "cache invalidation",
+        "lru",
+        "write through",
+        "ttl"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.cdn_edge_caching",
+      "name": "CDN and Edge Caching",
+      "domain": "core_cs",
+      "category": "Systems Design",
+      "tier": 4,
+      "slotIndex": 123,
+      "prerequisites": [
+        "sys.caching_strategies",
+        "cn.tcp_mechanics"
+      ],
+      "aliases": [
+        "cdn",
+        "edge cache",
+        "cache key",
+        "origin shield"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.6
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.queue_delivery_semantics",
+      "name": "Queue Delivery Semantics",
+      "domain": "core_cs",
+      "category": "Distributed Systems",
+      "tier": 4,
+      "slotIndex": 124,
+      "prerequisites": [
+        "conc.producer_consumer",
+        "dbms.transactions_acid"
+      ],
+      "aliases": [
+        "at least once",
+        "exactly once",
+        "outbox",
+        "consumer offset"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.95,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.async_runtime",
+      "name": "Async Runtimes and Backpressure",
+      "domain": "core_cs",
+      "category": "Concurrency",
+      "tier": 4,
+      "slotIndex": 125,
+      "prerequisites": [
+        "conc.thread_pools",
+        "cn.sockets_io"
+      ],
+      "aliases": [
+        "event loop",
+        "future",
+        "backpressure",
+        "async io"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.sharding_partitioning",
+      "name": "Sharding and Resharding",
+      "domain": "core_cs",
+      "category": "Storage",
+      "tier": 4,
+      "slotIndex": 126,
+      "prerequisites": [
+        "dbms.indexing_storage"
+      ],
+      "aliases": [
+        "shard key",
+        "hot partition",
+        "resharding",
+        "horizontal partition"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.read_write_consistency",
+      "name": "Read/Write Consistency in Practice",
+      "domain": "core_cs",
+      "category": "Distributed Systems",
+      "tier": 4,
+      "slotIndex": 127,
+      "prerequisites": [
+        "dbms.concurrency_control",
+        "dbms.transactions_acid"
+      ],
+      "aliases": [
+        "read your writes",
+        "monotonic reads",
+        "replica lag",
+        "consistency"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.distributed_locking",
+      "name": "Distributed Locks and Leases",
+      "domain": "core_cs",
+      "category": "Distributed Systems",
+      "tier": 4,
+      "slotIndex": 128,
+      "prerequisites": [
+        "conc.threads_locks",
+        "dbms.transactions_acid"
+      ],
+      "aliases": [
+        "lease",
+        "fencing token",
+        "distributed lock",
+        "leader election"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.6
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.retry_backoff",
+      "name": "Timeouts, Retries and Jitter",
+      "domain": "core_cs",
+      "category": "Reliability",
+      "tier": 3,
+      "slotIndex": 129,
+      "prerequisites": [
+        "cn.http_tls_dns",
+        "dbms.transactions_acid"
+      ],
+      "aliases": [
+        "retry",
+        "exponential backoff",
+        "jitter",
+        "timeout budget"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.slo_error_budget",
+      "name": "SLOs and Error Budgets",
+      "domain": "core_cs",
+      "category": "Reliability",
+      "tier": 5,
+      "slotIndex": 130,
+      "prerequisites": [
+        "staff.observability_otel"
+      ],
+      "aliases": [
+        "slo",
+        "sli",
+        "error budget",
+        "burn rate"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.6
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.cicd_pipeline",
+      "name": "CI/CD Pipelines",
+      "domain": "core_cs",
+      "category": "Engineering Practice",
+      "tier": 2,
+      "slotIndex": 131,
+      "prerequisites": [
+        "found.git_testing_debug"
+      ],
+      "aliases": [
+        "ci",
+        "cd",
+        "build pipeline",
+        "artifact promotion"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.6,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.deployment_strategies",
+      "name": "Canary, Blue-Green and Feature Flags",
+      "domain": "core_cs",
+      "category": "Engineering Practice",
+      "tier": 3,
+      "slotIndex": 132,
+      "prerequisites": [
+        "sys.cicd_pipeline"
+      ],
+      "aliases": [
+        "canary",
+        "blue green",
+        "feature flag",
+        "rollback"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.65,
+        "general-sde": 0.6
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sec.web_input_handling",
+      "name": "Injection, SSRF and Input Handling",
+      "domain": "core_cs",
+      "category": "Security",
+      "tier": 3,
+      "slotIndex": 133,
+      "prerequisites": [
+        "cn.http_tls_dns",
+        "found.strings_utf8"
+      ],
+      "aliases": [
+        "sql injection",
+        "ssrf",
+        "input validation",
+        "output encoding"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sec.secrets_identity",
+      "name": "Secrets and Service Identity",
+      "domain": "core_cs",
+      "category": "Security",
+      "tier": 5,
+      "slotIndex": 134,
+      "prerequisites": [
+        "staff.oauth_oidc_pkce"
+      ],
+      "aliases": [
+        "secret rotation",
+        "workload identity",
+        "short lived credentials",
+        "vault"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.7,
+        "general-sde": 0.5
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.testing_strategy",
+      "name": "Test Strategy and Property-Based Testing",
+      "domain": "core_cs",
+      "category": "Engineering Practice",
+      "tier": 2,
+      "slotIndex": 135,
+      "prerequisites": [
+        "found.git_testing_debug"
+      ],
+      "aliases": [
+        "test pyramid",
+        "property based testing",
+        "contract test",
+        "flaky test"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.6,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.profiling_performance",
+      "name": "Profiling and Hot-Path Analysis",
+      "domain": "core_cs",
+      "category": "Performance",
+      "tier": 4,
+      "slotIndex": 136,
+      "prerequisites": [
+        "found.big_o_complexity",
+        "os.memory_virtual"
+      ],
+      "aliases": [
+        "flamegraph",
+        "profiling",
+        "hot path",
+        "tail latency"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.stream_processing",
+      "name": "Stream Processing Semantics",
+      "domain": "core_cs",
+      "category": "Data",
+      "tier": 5,
+      "slotIndex": 137,
+      "prerequisites": [
+        "staff.kafka_log_architecture"
+      ],
+      "aliases": [
+        "windowing",
+        "watermark",
+        "late data",
+        "stream processing"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.5
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "sys.data_modeling_olap",
+      "name": "Analytical Data Modelling",
+      "domain": "core_cs",
+      "category": "Data",
+      "tier": 4,
+      "slotIndex": 138,
+      "prerequisites": [
+        "dbms.query_execution",
+        "dbms.relational_normalization"
+      ],
+      "aliases": [
+        "star schema",
+        "columnar",
+        "olap",
+        "denormalization"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.6
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "gr.mst",
+      "name": "Minimum Spanning Trees",
+      "domain": "dsa",
+      "category": "Graphs",
+      "tier": 3,
+      "slotIndex": 139,
+      "prerequisites": [
+        "gr.union_find",
+        "gr.shortest_path"
+      ],
+      "aliases": [
+        "minimum spanning tree",
+        "kruskal",
+        "prim",
+        "mst"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.7,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false
     }
   ]
 }
