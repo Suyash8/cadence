@@ -106,7 +106,7 @@ export const PLAN_CATALOG: Record<PlanTier, PlanPricing> = {
       "150 Direct 1-Click AI Generations/mo + JD-to-DAG Company Sprint",
       "Private custom DAG nodes + 250/day remote sandbox runs",
       "All 5 Copula Interview Loops + Top-12 CRN Frontier Sensitivity",
-      "Cryptographically signed Verified Skill Transcript PDF",
+      "Verifiable Skill Transcript PDF",
     ],
   },
 };

@@ -121,7 +121,7 @@ export default function ProfileReadinessPage() {
         requiredTier: "elite",
         title: "Export Verified Skill Transcript PDF",
         message:
-          "Cryptographically signed Verified Skill Transcript PDFs with FSRS-6 domain mastery are included in Cadence Elite.",
+          "Verifiable Skill Transcript PDFs with FSRS-6 domain mastery are included in Cadence Elite.",
       });
       return;
     }
@@ -253,7 +253,7 @@ export default function ProfileReadinessPage() {
               disabled={!transcriptConfigured}
               title={
                 transcriptConfigured
-                  ? "Download your cryptographically signed Verified Skill Transcript PDF"
+                  ? "Download your Verifiable Skill Transcript PDF"
                   : "Transcript PDF export is not configured on this instance"
               }
               onClick={handleExportTranscript}

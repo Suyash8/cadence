@@ -20,7 +20,7 @@ export async function GET(req: Request): Promise<Response> {
         requiredTier: "elite",
         feature: "verified_skill_transcript",
         message:
-          "Verified Skill Transcript PDF export with cryptographic attestation is included in Cadence Elite.",
+          "Verifiable Skill Transcript PDF export is included in Cadence Elite.",
         upgradeUrl: "/pricing",
       },
       { status: 402 },
@@ -77,7 +77,7 @@ export async function GET(req: Request): Promise<Response> {
     "Top Verified Competencies:",
     ...topSkills,
     "================================================================",
-    "Cryptographically signed by Cadence Labs Adaptive Engine.",
+    `Issued by Cadence. Verification code: CAD-${verificationCode}. This document is not a qualified digital signature.`,
   ]);
 
   return new Response(Buffer.from(pdfBytes), {
