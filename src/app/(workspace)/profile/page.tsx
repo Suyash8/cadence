@@ -96,6 +96,8 @@ export default function ProfileReadinessPage() {
     [templateId],
   );
 
+  const skillNameMap = useMemo(() => new Map((catalog?.dagNodes ?? []).map((n) => [n.id, n.name])), [catalog?.dagNodes]);
+
   const skillNodes = useMemo<SkillNodeProb[]>(() => {
     const byId = new Map((data?.skills ?? []).map((s) => [s.id, s]));
     return (catalog?.dagNodes ?? []).map((node) => {
@@ -242,7 +244,7 @@ export default function ProfileReadinessPage() {
       const mins = byDate.get(key) ?? 0;
       const level: 0 | 1 | 2 | 3 | 4 =
         mins === 0 ? 0 : mins < 20 ? 1 : mins < 45 ? 2 : mins < 75 ? 3 : 4;
-      cells.push({ date: key, minutes: mins, level, grace: i === 1 && mins === 0 });
+      cells.push({ date: key, minutes: mins, level, grace: false });
     }
     return cells;
   }, [planToday?.plans]);
@@ -349,7 +351,7 @@ export default function ProfileReadinessPage() {
                         href={`/roadmap?skill=${encodeURIComponent(skillId)}`}
                         className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] hover:border-[var(--brand-fill)] hover:text-[var(--brand-text)] no-underline"
                       >
-                        {skillId}
+                        {skillNameMap.get(skillId) ?? skillId}
                       </Link>
                     ))}
                   </div>
@@ -395,7 +397,7 @@ export default function ProfileReadinessPage() {
               1,000-LOOP DISTRIBUTION (ROUNDS PASSED)
             </span>
             <span className="font-mono text-[11px] text-[var(--text-muted)]">
-              6-Factor Copula · CRN · Elo {copulaDiagnostic.correlatedMeanElo}
+              Composite Rating · Elo {copulaDiagnostic.correlatedMeanElo}
             </span>
           </div>
 
@@ -480,7 +482,7 @@ export default function ProfileReadinessPage() {
                 Calm Cadence &amp; Grace Buffer
               </h2>
             </div>
-            <Badge variant="confirmed">1 Grace Buffer available</Badge>
+            <Badge variant="neutral">Weekly cadence</Badge>
           </div>
 
           <div className="overflow-x-auto pb-1">
@@ -595,7 +597,7 @@ export default function ProfileReadinessPage() {
                     <Badge variant="weak">{count}× misses</Badge>
                   </div>
                   <Link
-                    href="/practice"
+                    href={`/practice?trap=${encodeURIComponent(tag)}`}
                     className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--brand-text)] no-underline hover:underline"
                   >
                     Drill this trap

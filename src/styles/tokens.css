@@ -159,8 +159,8 @@
   --text-inverse: #09090b;
 
   /* Brand Accent (Dark Mode High Contrast) */
-  --brand-fill: #f06428;
-  --brand-fill-hover: #ea580c;
+  --brand-fill: #c2410c;
+  --brand-fill-hover: #b45309;
   --brand-fill-ink: #ffffff;
   --brand-hover: #ea580c;
   --brand-active: #c2410c;
@@ -168,7 +168,7 @@
   --accent-text: #fb923c;
   --brand-soft: #2a150b;
   --brand-border: #7c2d12;
-  --focus-ring: #f06428;
+  --focus-ring: #fb923c;
 
   /* Semantic Status (Dark Mode) */
   --status-confirmed: #22c55e;
@@ -247,7 +247,7 @@
     --accent-text: #fb923c;
     --brand-soft: #2a150b;
     --brand-border: #7c2d12;
-    --focus-ring: #f06428;
+    --focus-ring: #fb923c;
     --status-confirmed: #22c55e;
     --status-confirmed-soft: #0a2416;
     --confirmed-soft: #0a2416;

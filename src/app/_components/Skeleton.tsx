@@ -50,7 +50,7 @@ export function StudioSkeleton() {
   return (
     <div aria-busy="true" className="flex h-[calc(100vh-1px)] flex-col">
       <span role="status" className="sr-only">
-        Computing today&apos;s optimal queue from 72 skill decay curves...
+        Computing today&apos;s optimal queue from 120 skill decay curves...
       </span>
       <div className="flex h-12 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4">
         <div className="flex items-center gap-3">

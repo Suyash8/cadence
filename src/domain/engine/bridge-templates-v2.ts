@@ -82,7 +82,7 @@ export function buildLearnerContextPacket(ctx: LearnerContextInput): string {
   const styleText =
     ctx.explanationStyle === "step_by_step"
       ? "Hand-Holding Step-by-Step (include Guided Skeletons + concrete 4-element traces)"
-      : "Concise Staff-Level (direct invariants, complexity proofs, minimal boilerplate)";
+      : "Direct & Concise (invariants, complexity analysis, minimal boilerplate)";
 
   const traps =
     ctx.recurringTraps.length > 0

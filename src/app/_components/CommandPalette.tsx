@@ -20,7 +20,7 @@ import { useWorkspace } from "./WorkspaceContext";
 
 interface CommandEntry {
   id: string;
-  group: "Navigation" | "72 Skills" | "Workspace Actions";
+  group: "Navigation" | "120 Skills" | "Workspace Actions";
   label: string;
   meta?: string;
   chord?: [string, string];
@@ -64,7 +64,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "nav-roadmap",
         group: "Navigation",
-        label: "72-Node Skill Graph",
+        label: "120-Node Skill Graph",
         meta: "Prerequisite DAG",
         chord: ["G", "R"],
         icon: MapIcon,
@@ -135,7 +135,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
     const skillEntries: CommandEntry[] = (catalog?.dagNodes ?? []).map((node) => ({
       id: `skill-${node.id}`,
-      group: "72 Skills",
+      group: "120 Skills",
       label: node.name,
       meta: `${node.domain === "core_cs" ? "Core CS" : node.domain.toUpperCase()} · ${node.category}`,
       icon: MapIcon,
@@ -298,7 +298,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         {/* 32px Footer Hint Bar */}
         <div className="flex h-8 shrink-0 items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 font-mono text-[11px] text-[var(--text-muted)]">
           <span>↑↓ Navigate · ↵ Open · ⌘⇧L Theme · Esc Close</span>
-          <span>72 Skills Indexed</span>
+          <span>120 Skills Indexed</span>
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-// src/lib/ux/fsrsPreview.ts — Upgrade 2: Live FSRS-4.5 Interval Preview Calculator
+// src/lib/ux/fsrsPreview.ts — Upgrade 2: Live FSRS-6 Interval Preview Calculator
 
 export type FsrsGrade = 1 | 2 | 3 | 4; // Again, Hard, Good, Easy
 
