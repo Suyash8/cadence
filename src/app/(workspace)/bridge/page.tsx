@@ -38,7 +38,7 @@ import { ContentBundleV2Schema, type ContentBundleV2 } from "@/lib/schemas/conte
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { useToast } from "../../_components/ToastProvider";
-import { useWorkspace } from "../../_components/WorkspaceContext";
+import { useWorkspace, type DagNodeDto } from "../../_components/WorkspaceContext";
 
 interface PgliteDryRunStatus {
   checked: number;
@@ -69,6 +69,9 @@ export default function BridgePage() {
   const [directAiBusy, setDirectAiBusy] = useState(false);
   const [aiConfigured, setAiConfigured] = useState<boolean>(false);
   const [jdText, setJdText] = useState<string>("");
+  // Company Sprint (jd_sprint) generates its flagship drill for one DAG skill; the API
+  // rejects the request with SKILL_REQUIRED unless a real subskillId is supplied.
+  const [sprintSkillId, setSprintSkillId] = useState<string>("");
 
   useEffect(() => {
     let active = true;
@@ -115,6 +118,28 @@ export default function BridgePage() {
   const validSkillIds = useMemo(
     () => (catalog?.dagNodes ?? []).map((n) => n.id),
     [catalog?.dagNodes],
+  );
+
+  // Real skill list for the Company Sprint picker, grouped by domain and ordered by tier.
+  const sprintSkillGroups = useMemo(() => {
+    const groups: Record<DagNodeDto["domain"], DagNodeDto[]> = {
+      dsa: [],
+      sql: [],
+      core_cs: [],
+    };
+    for (const node of catalog?.dagNodes ?? []) {
+      (groups[node.domain] ??= []).push(node);
+    }
+    for (const key of Object.keys(groups) as DagNodeDto["domain"][]) {
+      groups[key].sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0) || a.name.localeCompare(b.name));
+    }
+    return groups;
+  }, [catalog?.dagNodes]);
+
+  const sprintSkillCount = useMemo(
+    () =>
+      sprintSkillGroups.dsa.length + sprintSkillGroups.sql.length + sprintSkillGroups.core_cs.length,
+    [sprintSkillGroups],
   );
 
   const learnerContext = useMemo(
@@ -367,8 +392,28 @@ export default function BridgePage() {
       : "";
 
   async function handleDirectAiGenerate() {
-    setDirectAiBusy(true);
     const mode = generateModeForTemplate(templateId);
+    // Company Sprint cannot be generated without the skill its flagship drill belongs to.
+    if (mode === "jd_sprint") {
+      if (!sprintSkillId) {
+        pushToast({
+          title: "Pick the skill for this sprint",
+          description:
+            "Choose the skill the sprint's flagship drill should target, then generate again.",
+          tone: "warning",
+        });
+        return;
+      }
+      if (jdText.trim().length < 40) {
+        pushToast({
+          title: "Paste the job description",
+          description: "A Company Sprint needs at least 40 characters of the job description.",
+          tone: "warning",
+        });
+        return;
+      }
+    }
+    setDirectAiBusy(true);
     const scope = topicQuery.trim() || validSkillIds[0] || "Sliding Window";
     const res = await apiFetch<{
       ok?: boolean;
@@ -385,7 +430,7 @@ export default function BridgePage() {
         topicName: scope,
         targetLanguage: me?.profile.target_language ?? "python",
         difficultyLabel: "medium",
-        ...(mode === "jd_sprint" ? { jobDescription: jdText } : {}),
+        ...(mode === "jd_sprint" ? { jobDescription: jdText, subskillId: sprintSkillId } : {}),
       },
     });
     setDirectAiBusy(false);
@@ -567,22 +612,78 @@ export default function BridgePage() {
               </Button>
             </div>
             {templateId === "TPL_COMPANY_SPRINT" && (
-              <div className="space-y-1">
-                <label
-                  htmlFor="jd-sprint-textarea"
-                  className="block text-[12px] font-medium text-[var(--text-secondary)]"
-                >
-                  Paste the job description
-                </label>
-                <textarea
-                  id="jd-sprint-textarea"
-                  rows={5}
-                  maxLength={8000}
-                  value={jdText}
-                  onChange={(e) => setJdText(e.target.value)}
-                  placeholder="Paste the job description. 40 characters minimum."
-                  className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-[12.5px] leading-[1.5] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
-                />
+              <div className="space-y-2.5">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="jd-sprint-skill"
+                    className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                  >
+                    Skill this sprint drills <span className="text-[var(--status-weak)]">*</span>
+                  </label>
+                  <select
+                    id="jd-sprint-skill"
+                    aria-label="Skill this sprint drills"
+                    aria-required="true"
+                    required
+                    value={sprintSkillId}
+                    onChange={(e) => setSprintSkillId(e.target.value)}
+                    className="h-9 w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-[13px] font-medium text-[var(--text-ink)] focus:outline-none focus:border-[var(--brand-fill)]"
+                  >
+                    <option value="">
+                      {sprintSkillCount > 0
+                        ? `Select a skill (${sprintSkillCount} in your skill graph)`
+                        : "Loading skills…"}
+                    </option>
+                    {sprintSkillGroups.dsa.length > 0 && (
+                      <optgroup label="DSA">
+                        {sprintSkillGroups.dsa.map((node) => (
+                          <option key={node.id} value={node.id}>
+                            {node.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {sprintSkillGroups.sql.length > 0 && (
+                      <optgroup label="SQL">
+                        {sprintSkillGroups.sql.map((node) => (
+                          <option key={node.id} value={node.id}>
+                            {node.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {sprintSkillGroups.core_cs.length > 0 && (
+                      <optgroup label="Core CS">
+                        {sprintSkillGroups.core_cs.map((node) => (
+                          <option key={node.id} value={node.id}>
+                            {node.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                  <p className="m-0 text-[11px] leading-[1.45] text-[var(--text-muted)]">
+                    The sprint&apos;s flagship drill is generated for this skill. Required for
+                    Company Sprint.
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="jd-sprint-textarea"
+                    className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                  >
+                    Paste the job description
+                  </label>
+                  <textarea
+                    id="jd-sprint-textarea"
+                    rows={5}
+                    maxLength={8000}
+                    value={jdText}
+                    onChange={(e) => setJdText(e.target.value)}
+                    placeholder="Paste the job description. 40 characters minimum."
+                    className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-[12.5px] leading-[1.5] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
+                  />
+                </div>
               </div>
             )}
           </form>
