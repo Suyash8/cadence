@@ -129,6 +129,33 @@ describe("§4.14 Synthetic-learner quality suite", () => {
     ).state;
     expect(lucky.skills["ah.frequency_maps"]?.verification_state).toBe("PROVISIONAL");
 
+    // 3b. Guesser learner (chance-level MCQ and rare lucky coding guesses) never reaches CONFIRMED
+    for (let seed = 1; seed <= 50; seed += 1) {
+      const guessRng = createMulberry32(9000 + seed);
+      let gState = init;
+      let gTime = t0;
+      for (let step = 0; step < 12; step += 1) {
+        gTime += 24 * MS_PER_HOUR;
+        const isMcq = step % 2 === 0;
+        const solved = guessRng.next() < (isMcq ? 0.25 : 0.05);
+        gState = applyAttempt(
+          gState,
+          makeAttempt({
+            event_id: `syn-guess-${seed}-${step}`,
+            item_id: `syn-guess-item-${step}`,
+            tier: isMcq ? "T3" : "T1",
+            is_mcq: isMcq,
+            solved,
+            archetype: Math.floor(step / 2) % 2 === 0 ? "a" : "b",
+            occurred_at: gTime,
+          }),
+          { dag },
+          makeClock(gTime),
+        ).state;
+      }
+      expect(gState.skills["ah.frequency_maps"]?.verification_state).not.toBe("CONFIRMED");
+    }
+
     // 4. Multi-day scheduler simulation never exceeds daily minute budgets
     let schedState = init;
     for (let day = 0; day < 7; day += 1) {

@@ -148,7 +148,7 @@ Preset interview-loop models for the Monte Carlo simulator (no hardcoded salary 
 ### 5.4 Adaptive Diagnostic MCQ Bank (`content/packs/mcq-diagnostic.json`)
 
 - Target: `>= 54` items (`DSA >= 24`, `SQL >= 12`, `Core CS >= 18`).
-- Exactly `4` options, `1` `correct_index` (`0..3`), `rationale`, `subskill_id`, `irt: { a: 1.0, b: number, c: 0.25 }`, `median_response_time_ms`.
+- Exactly `4` options, `1` `correct_index` (`0..3`), `rationale`, `subskill_id`, `irt: { a: 3.0, b: number, c: 0.25 }`, `median_response_time_ms`.
 
 ### 5.5 Coding Probes (`content/packs/coding-probes.json`)
 
