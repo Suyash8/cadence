@@ -42,6 +42,9 @@ export async function apiFetch<T>(
       method,
       headers,
       credentials: "same-origin",
+      // A JSON read must never come back from the browser cache: after a generation or an
+      // import the next catalog/plan read has to show the new drill immediately.
+      ...(method === "GET" ? { cache: "no-store" as RequestCache } : {}),
     };
     if (options.body !== undefined) {
       init.body = JSON.stringify(options.body);

@@ -72,6 +72,14 @@ export default function BridgePage() {
   // Company Sprint (jd_sprint) generates its flagship drill for one DAG skill; the API
   // rejects the request with SKILL_REQUIRED unless a real subskillId is supplied.
   const [sprintSkillId, setSprintSkillId] = useState<string>("");
+  // A failed generation keeps a readable, persistent error on the form: the toast is not enough
+  // and the requestId is the only thing support can act on.
+  const [generateError, setGenerateError] = useState<{
+    message: string;
+    code?: string;
+    requestId?: string;
+    issues: string[];
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -414,6 +422,7 @@ export default function BridgePage() {
       }
     }
     setDirectAiBusy(true);
+    setGenerateError(null);
     const scope = topicQuery.trim() || validSkillIds[0] || "Sliding Window";
     const res = await apiFetch<{
       ok?: boolean;
@@ -421,6 +430,8 @@ export default function BridgePage() {
       requiredTier?: "pro" | "elite";
       message?: string;
       error?: string;
+      requestId?: string;
+      issues?: string[];
       choppedPromptPreview?: string;
       bundle?: unknown;
     }>("/api/ai/generate", {
@@ -450,9 +461,21 @@ export default function BridgePage() {
     if (res.ok && res.data?.bundle) {
       setBundleText(JSON.stringify(res.data.bundle, null, 2));
       pushToast({ title: "Drill generated", durationMs: 2600 });
-    } else {
-      pushToast({ title: "Generation is not available right now", tone: "warning" });
+      return;
     }
+
+    const failure = {
+      message:
+        res.data?.message ??
+        res.data?.error ??
+        res.error ??
+        "Generation did not come back. Nothing was added to your workspace.",
+      ...(res.data?.code ? { code: res.data.code } : {}),
+      ...(res.data?.requestId ? { requestId: res.data.requestId } : {}),
+      issues: res.data?.issues ?? [],
+    };
+    setGenerateError(failure);
+    pushToast({ title: failure.message, tone: "error" });
   }
 
   return (
@@ -542,6 +565,52 @@ export default function BridgePage() {
         message={upgradeModal.message}
         choppedPromptPreview={upgradeModal.choppedPromptPreview}
       />
+
+      {generateError && (
+        <div
+          role="alert"
+          className="rounded-[8px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] p-3.5"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="text-[13px] font-semibold text-[var(--status-weak)]">
+                {generateError.message}
+              </div>
+              <div className="font-mono text-[11px] leading-[1.5] text-[var(--text-muted)]">
+                {generateError.code ? `${generateError.code} · ` : ""}
+                {generateError.requestId
+                  ? `requestId ${generateError.requestId}`
+                  : "no request id returned"}
+              </div>
+              {generateError.issues.length > 0 && (
+                <ul className="m-0 list-disc space-y-0.5 pl-4 text-[11.5px] text-[var(--text-secondary)]">
+                  {generateError.issues.slice(0, 4).map((issue) => (
+                    <li key={issue}>{issue}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={directAiBusy}
+                disabled={directAiBusy || !aiConfigured}
+                onClick={() => void handleDirectAiGenerate()}
+              >
+                Try again
+              </Button>
+              <button
+                type="button"
+                onClick={() => setGenerateError(null)}
+                className="h-8 rounded-[6px] border-0 bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 50/50 Split Workbench */}
       <div className="grid grid-cols-1 border-t border-[var(--rule-ink)] lg:grid-cols-2">

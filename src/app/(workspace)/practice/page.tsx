@@ -193,6 +193,24 @@ function PracticeHubInner() {
         </p>
       </div>
 
+      {/* AI Mistake Autopsy door: a learner who knows they got something wrong can get here
+          without knowing the feature exists. */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 py-3">
+        <div className="min-w-0 space-y-1">
+          <div className="type-micro text-[var(--brand-text)]">AI mistake autopsy</div>
+          <p className="m-0 text-[13px] text-[var(--text-secondary)]">
+            Got something wrong? Turn the miss into a drill on the exact skill that slipped.
+          </p>
+        </div>
+        <Link
+          href="/today?autopsy=1"
+          className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-ink)] no-underline hover:bg-[var(--bg-subtle)]"
+        >
+          Open mistake autopsy
+          <ArrowRight size={12} />
+        </Link>
+      </section>
+
       {/* 3-Position Ruled Mode Selector */}
       <div className="grid grid-cols-1 md:grid-cols-3 border-t border-[var(--rule-ink-strong)]">
         {[
