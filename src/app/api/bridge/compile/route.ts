@@ -66,14 +66,31 @@ export async function POST(req: Request): Promise<Response> {
         { status: 402 },
       );
     }
+    const nowMs = ctx.clock.nowMs();
+    const promptId = `chopped_${nowMs}`;
+    try {
+      await ctx.uow.withTransaction(async (repos) => {
+        await repos.bridge.upsertRequest(auth.session.userId, {
+          prompt_id: promptId,
+          trigger: parsed.data.trigger ?? "UNCOVERED_TOPIC",
+          scope: parsed.data.topicQuery ?? parsed.data.scope ?? "Core DSA",
+          status: "open",
+          created_at: nowMs,
+          expires_at: nowMs + 7 * 86_400_000,
+          dismissed_at: null,
+        });
+      });
+    } catch {
+      // Non-blocking
+    }
     const prompt = compileChoppedFreePrompt({
       topicName: parsed.data.topicQuery ?? parsed.data.scope ?? "Core DSA",
       targetLanguage: "python",
       difficultyLabel: "medium",
     });
     return authedJsonResponse(auth, {
-      request: { prompt_id: `chopped_${Date.now()}` },
-      promptId: `chopped_${Date.now()}`,
+      request: { prompt_id: promptId },
+      promptId,
       mode: "chopped_free",
       prompt,
       remainingThisMonth: Math.max(0, entitlement.choppedPromptsLimit - quota.usedAfter),

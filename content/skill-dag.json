@@ -1,15 +1,365 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "nodes": [
+    {
+      "id": "found.big_o_complexity",
+      "name": "Big-O Time & Space Complexity",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 0,
+      "prerequisites": [],
+      "aliases": [
+        "big o",
+        "time complexity",
+        "space complexity"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.arrays_memory",
+      "name": "Contiguous Arrays & Indexing",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 1,
+      "prerequisites": [],
+      "aliases": [
+        "array memory",
+        "indexing",
+        "contiguous"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.strings_utf8",
+      "name": "Strings, ASCII & Immutability",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 2,
+      "prerequisites": [],
+      "aliases": [
+        "strings",
+        "ascii",
+        "immutability"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.hash_basics",
+      "name": "Hash Tables & Collisions",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 3,
+      "prerequisites": [],
+      "aliases": [
+        "hash table",
+        "dict",
+        "collision"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.loops_invariants",
+      "name": "Loop Invariants & Boundary Proofs",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 4,
+      "prerequisites": [],
+      "aliases": [
+        "loop invariant",
+        "off by one"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.recursion_stack",
+      "name": "Recursion & Call Stack Frames",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 5,
+      "prerequisites": [],
+      "aliases": [
+        "recursion",
+        "call stack",
+        "base case"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.sorting_basics",
+      "name": "Comparison Sorts & Stability",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 6,
+      "prerequisites": [],
+      "aliases": [
+        "sorting",
+        "comparator",
+        "merge sort"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.linked_list_refs",
+      "name": "Singly Linked Lists & Pointers",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 7,
+      "prerequisites": [],
+      "aliases": [
+        "linked list",
+        "pointer",
+        "node"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.stacks_queues_basics",
+      "name": "Stacks, Queues & Deques",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 8,
+      "prerequisites": [],
+      "aliases": [
+        "stack",
+        "queue",
+        "deque"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.binary_search_basics",
+      "name": "Binary Search on Sorted Arrays",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 9,
+      "prerequisites": [],
+      "aliases": [
+        "binary search",
+        "mid overflow"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.trees_traversal_basics",
+      "name": "Binary Trees & DFS/BFS Basics",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 10,
+      "prerequisites": [],
+      "aliases": [
+        "binary tree",
+        "preorder",
+        "inorder"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.graphs_adjacency",
+      "name": "Graph Representations (Adj List/Matrix)",
+      "domain": "dsa",
+      "category": "Foundations",
+      "tier": 0,
+      "slotIndex": 11,
+      "prerequisites": [],
+      "aliases": [
+        "graph",
+        "adjacency list"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.sql_select_where",
+      "name": "SQL SELECT, WHERE & NULL Semantics",
+      "domain": "sql",
+      "category": "SQL Foundations",
+      "tier": 0,
+      "slotIndex": 12,
+      "prerequisites": [],
+      "aliases": [
+        "sql select",
+        "where",
+        "three valued logic"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.sql_group_having",
+      "name": "SQL GROUP BY & HAVING Aggregation",
+      "domain": "sql",
+      "category": "SQL Foundations",
+      "tier": 0,
+      "slotIndex": 13,
+      "prerequisites": [],
+      "aliases": [
+        "group by",
+        "having",
+        "aggregate"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.sql_joins_basics",
+      "name": "SQL INNER vs LEFT JOIN Cardinality",
+      "domain": "sql",
+      "category": "SQL Foundations",
+      "tier": 0,
+      "slotIndex": 14,
+      "prerequisites": [],
+      "aliases": [
+        "inner join",
+        "left join",
+        "fanout"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.os_process_thread",
+      "name": "Processes, Threads & Stack/Heap",
+      "domain": "core_cs",
+      "category": "CS Foundations",
+      "tier": 0,
+      "slotIndex": 15,
+      "prerequisites": [],
+      "aliases": [
+        "process",
+        "thread",
+        "stack heap"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.http_tcp_basics",
+      "name": "TCP Handshake, HTTP/1.1 & Status Codes",
+      "domain": "core_cs",
+      "category": "CS Foundations",
+      "tier": 0,
+      "slotIndex": 16,
+      "prerequisites": [],
+      "aliases": [
+        "tcp",
+        "http",
+        "rest"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "found.git_testing_debug",
+      "name": "Deterministic Testing & Edge-Case Harness",
+      "domain": "core_cs",
+      "category": "CS Foundations",
+      "tier": 0,
+      "slotIndex": 17,
+      "prerequisites": [],
+      "aliases": [
+        "unit testing",
+        "edge cases",
+        "debugging"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false
+    },
     {
       "id": "ah.frequency_maps",
       "name": "Frequency Maps & Hash Counting",
       "domain": "dsa",
       "category": "Arrays & Hashing",
       "prerequisites": [],
-      "aliases": ["hash map", "frequency count", "counter", "two sum", "anagram"],
-      "interview_weights": { "systems-backend": 0.95, "general-sde": 0.95 },
-      "language_instantiated": false
+      "aliases": [
+        "hash map",
+        "frequency count",
+        "counter",
+        "two sum",
+        "anagram"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.95,
+        "general-sde": 0.95
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 18
     },
     {
       "id": "ah.prefix_sums",
@@ -17,9 +367,19 @@
       "domain": "dsa",
       "category": "Arrays & Hashing",
       "prerequisites": [],
-      "aliases": ["prefix sum", "cumulative sum", "subarray sum", "difference array"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "aliases": [
+        "prefix sum",
+        "cumulative sum",
+        "subarray sum",
+        "difference array"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 19
     },
     {
       "id": "ah.in_place_ops",
@@ -27,9 +387,19 @@
       "domain": "dsa",
       "category": "Arrays & Hashing",
       "prerequisites": [],
-      "aliases": ["in-place array", "cyclic sort", "matrix rotation", "constant space"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.8 },
-      "language_instantiated": false
+      "aliases": [
+        "in-place array",
+        "cyclic sort",
+        "matrix rotation",
+        "constant space"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 20
     },
     {
       "id": "ah.grouping_encoding",
@@ -37,9 +407,19 @@
       "domain": "dsa",
       "category": "Arrays & Hashing",
       "prerequisites": [],
-      "aliases": ["group anagrams", "encode decode", "canonical key", "bucketing"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "aliases": [
+        "group anagrams",
+        "encode decode",
+        "canonical key",
+        "bucketing"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 21
     },
     {
       "id": "tp.converging",
@@ -47,29 +427,63 @@
       "domain": "dsa",
       "category": "Two Pointers",
       "prerequisites": [],
-      "aliases": ["two pointers", "sorted pair", "container with most water", "3sum"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.9 },
-      "language_instantiated": false
+      "aliases": [
+        "two pointers",
+        "sorted pair",
+        "container with most water",
+        "3sum"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.9
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 22
     },
     {
       "id": "tp.fast_slow_partition",
       "name": "Fast/Slow & Partitioning Pointers",
       "domain": "dsa",
       "category": "Two Pointers",
-      "prerequisites": ["tp.converging", "ah.in_place_ops"],
-      "aliases": ["fast slow pointer", "dutch national flag", "partition", "floyd cycle"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "tp.converging",
+        "ah.in_place_ops"
+      ],
+      "aliases": [
+        "fast slow pointer",
+        "dutch national flag",
+        "partition",
+        "floyd cycle"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 23
     },
     {
       "id": "tp.merge_dedupe",
       "name": "Merge & Deduplication Pointers",
       "domain": "dsa",
       "category": "Two Pointers",
-      "prerequisites": ["tp.converging"],
-      "aliases": ["merge sorted", "deduplicate", "two sequence merge"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "tp.converging"
+      ],
+      "aliases": [
+        "merge sorted",
+        "deduplicate",
+        "two sequence merge"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 24
     },
     {
       "id": "sw.fixed",
@@ -77,29 +491,61 @@
       "domain": "dsa",
       "category": "Sliding Window",
       "prerequisites": [],
-      "aliases": ["fixed sliding window", "k-length subarray", "rolling window"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "aliases": [
+        "fixed sliding window",
+        "k-length subarray",
+        "rolling window"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 25
     },
     {
       "id": "sw.variable_longest",
       "name": "Variable Sliding Window (Longest)",
       "domain": "dsa",
       "category": "Sliding Window",
-      "prerequisites": ["sw.fixed", "ah.frequency_maps"],
-      "aliases": ["longest substring", "at most k", "variable window"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.9 },
-      "language_instantiated": false
+      "prerequisites": [
+        "sw.fixed",
+        "ah.frequency_maps"
+      ],
+      "aliases": [
+        "longest substring",
+        "at most k",
+        "variable window"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.9
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 26
     },
     {
       "id": "sw.variable_shortest_cover",
       "name": "Variable Sliding Window (Minimum Cover)",
       "domain": "dsa",
       "category": "Sliding Window",
-      "prerequisites": ["sw.variable_longest"],
-      "aliases": ["minimum window substring", "shortest cover", "window shrink"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "sw.variable_longest"
+      ],
+      "aliases": [
+        "minimum window substring",
+        "shortest cover",
+        "window shrink"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 27
     },
     {
       "id": "st.matching_simulation",
@@ -107,29 +553,61 @@
       "domain": "dsa",
       "category": "Stack",
       "prerequisites": [],
-      "aliases": ["valid parentheses", "stack simulation", "min stack"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "aliases": [
+        "valid parentheses",
+        "stack simulation",
+        "min stack"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 28
     },
     {
       "id": "st.monotonic",
       "name": "Monotonic Stack",
       "domain": "dsa",
       "category": "Stack",
-      "prerequisites": ["st.matching_simulation"],
-      "aliases": ["monotonic stack", "next greater element", "largest rectangle histogram"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "st.matching_simulation"
+      ],
+      "aliases": [
+        "monotonic stack",
+        "next greater element",
+        "largest rectangle histogram"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 29
     },
     {
       "id": "st.expression_eval",
       "name": "Expression Parsing & Evaluation",
       "domain": "dsa",
       "category": "Stack",
-      "prerequisites": ["st.matching_simulation"],
-      "aliases": ["basic calculator", "rpn", "infix postfix", "expression parser"],
-      "interview_weights": { "systems-backend": 0.7, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "st.matching_simulation"
+      ],
+      "aliases": [
+        "basic calculator",
+        "rpn",
+        "infix postfix",
+        "expression parser"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.7,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 30
     },
     {
       "id": "bs.classic_boundaries",
@@ -137,29 +615,62 @@
       "domain": "dsa",
       "category": "Binary Search",
       "prerequisites": [],
-      "aliases": ["binary search", "lower bound", "upper bound", "bisect"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.9 },
-      "language_instantiated": false
+      "aliases": [
+        "binary search",
+        "lower bound",
+        "upper bound",
+        "bisect"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.9
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 31
     },
     {
       "id": "bs.rotated_modified",
       "name": "Rotated & Modified Binary Search",
       "domain": "dsa",
       "category": "Binary Search",
-      "prerequisites": ["bs.classic_boundaries"],
-      "aliases": ["rotated sorted array", "peak element", "2d matrix search"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "bs.classic_boundaries"
+      ],
+      "aliases": [
+        "rotated sorted array",
+        "peak element",
+        "2d matrix search"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 32
     },
     {
       "id": "bs.answer_space",
       "name": "Binary Search on Answer Space",
       "domain": "dsa",
       "category": "Binary Search",
-      "prerequisites": ["bs.classic_boundaries"],
-      "aliases": ["parametric search", "koko eating bananas", "capacity to ship", "min max"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "bs.classic_boundaries"
+      ],
+      "aliases": [
+        "parametric search",
+        "koko eating bananas",
+        "capacity to ship",
+        "min max"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 33
     },
     {
       "id": "ll.reversal_pointers",
@@ -167,19 +678,41 @@
       "domain": "dsa",
       "category": "Linked List",
       "prerequisites": [],
-      "aliases": ["reverse linked list", "dummy head", "pointer manipulation"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.8 },
-      "language_instantiated": false
+      "aliases": [
+        "reverse linked list",
+        "dummy head",
+        "pointer manipulation"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 34
     },
     {
       "id": "ll.cycle_merge",
       "name": "Linked List Cycle, Merge & Cache Structures",
       "domain": "dsa",
       "category": "Linked List",
-      "prerequisites": ["ll.reversal_pointers", "tp.fast_slow_partition"],
-      "aliases": ["linked list cycle", "lru cache", "merge two lists", "copy random pointer"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "ll.reversal_pointers",
+        "tp.fast_slow_partition"
+      ],
+      "aliases": [
+        "linked list cycle",
+        "lru cache",
+        "merge two lists",
+        "copy random pointer"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 35
     },
     {
       "id": "tr.traversals",
@@ -187,239 +720,533 @@
       "domain": "dsa",
       "category": "Trees",
       "prerequisites": [],
-      "aliases": ["tree traversal", "preorder", "inorder", "postorder", "level order bfs"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.9 },
-      "language_instantiated": false
+      "aliases": [
+        "tree traversal",
+        "preorder",
+        "inorder",
+        "postorder",
+        "level order bfs"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.9
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 36
     },
     {
       "id": "tr.bst",
       "name": "Binary Search Tree Invariants",
       "domain": "dsa",
       "category": "Trees",
-      "prerequisites": ["tr.traversals", "bs.classic_boundaries"],
-      "aliases": ["bst", "validate bst", "kth smallest bst", "lca bst"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "tr.traversals",
+        "bs.classic_boundaries"
+      ],
+      "aliases": [
+        "bst",
+        "validate bst",
+        "kth smallest bst",
+        "lca bst"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 37
     },
     {
       "id": "tr.path_recursion",
       "name": "Tree Path & Subtree Recursion",
       "domain": "dsa",
       "category": "Trees",
-      "prerequisites": ["tr.traversals"],
-      "aliases": ["tree diameter", "max path sum", "lowest common ancestor", "subtree"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "tr.traversals"
+      ],
+      "aliases": [
+        "tree diameter",
+        "max path sum",
+        "lowest common ancestor",
+        "subtree"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 38
     },
     {
       "id": "tr.construction_serialization",
       "name": "Tree Construction & Serialization",
       "domain": "dsa",
       "category": "Trees",
-      "prerequisites": ["tr.traversals", "ah.frequency_maps"],
-      "aliases": ["construct binary tree", "serialize deserialize tree", "preorder inorder"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "tr.traversals",
+        "ah.frequency_maps"
+      ],
+      "aliases": [
+        "construct binary tree",
+        "serialize deserialize tree",
+        "preorder inorder"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 39
     },
     {
       "id": "hp.top_k",
       "name": "Priority Queue & Top-K Selection",
       "domain": "dsa",
       "category": "Heaps",
-      "prerequisites": ["ah.frequency_maps", "tr.traversals"],
-      "aliases": ["heap", "priority queue", "top k", "kth largest"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.9 },
-      "language_instantiated": false
+      "prerequisites": [
+        "ah.frequency_maps",
+        "tr.traversals"
+      ],
+      "aliases": [
+        "heap",
+        "priority queue",
+        "top k",
+        "kth largest"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.9
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 40
     },
     {
       "id": "hp.two_heaps",
       "name": "Two-Heap Streaming Median & Bounds",
       "domain": "dsa",
       "category": "Heaps",
-      "prerequisites": ["hp.top_k"],
-      "aliases": ["two heaps", "median data stream", "ipo"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "hp.top_k"
+      ],
+      "aliases": [
+        "two heaps",
+        "median data stream",
+        "ipo"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 41
     },
     {
       "id": "hp.k_way_merge",
       "name": "K-Way Merge & Scheduling Heaps",
       "domain": "dsa",
       "category": "Heaps",
-      "prerequisites": ["hp.top_k", "ll.cycle_merge"],
-      "aliases": ["merge k sorted lists", "task scheduler", "k-way merge"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "hp.top_k",
+        "ll.cycle_merge"
+      ],
+      "aliases": [
+        "merge k sorted lists",
+        "task scheduler",
+        "k-way merge"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 42
     },
     {
       "id": "bt.subsets_perms",
       "name": "Backtracking Subsets & Permutations",
       "domain": "dsa",
       "category": "Backtracking",
-      "prerequisites": ["tr.path_recursion"],
-      "aliases": ["subsets", "permutations", "power set", "decision tree"],
-      "interview_weights": { "systems-backend": 0.7, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "tr.path_recursion"
+      ],
+      "aliases": [
+        "subsets",
+        "permutations",
+        "power set",
+        "decision tree"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.7,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 43
     },
     {
       "id": "bt.combination_constraints",
       "name": "Constraint Pruning & Combination Search",
       "domain": "dsa",
       "category": "Backtracking",
-      "prerequisites": ["bt.subsets_perms"],
-      "aliases": ["combination sum", "n queens", "sudoku", "pruning"],
-      "interview_weights": { "systems-backend": 0.65, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "bt.subsets_perms"
+      ],
+      "aliases": [
+        "combination sum",
+        "n queens",
+        "sudoku",
+        "pruning"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.65,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 44
     },
     {
       "id": "bt.grid_search",
       "name": "Backtracking Grid & Path Search",
       "domain": "dsa",
       "category": "Backtracking",
-      "prerequisites": ["bt.subsets_perms", "gr.traversal_grid"],
-      "aliases": ["word search", "grid backtracking", "path exploration"],
-      "interview_weights": { "systems-backend": 0.65, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "bt.subsets_perms",
+        "gr.traversal_grid"
+      ],
+      "aliases": [
+        "word search",
+        "grid backtracking",
+        "path exploration"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.65,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 45
     },
     {
       "id": "gr.traversal_grid",
       "name": "Graph & Matrix BFS/DFS Traversals",
       "domain": "dsa",
       "category": "Graphs",
-      "prerequisites": ["tr.traversals"],
-      "aliases": ["graph bfs", "graph dfs", "number of islands", "connected components"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.95 },
-      "language_instantiated": false
+      "prerequisites": [
+        "tr.traversals"
+      ],
+      "aliases": [
+        "graph bfs",
+        "graph dfs",
+        "number of islands",
+        "connected components"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.95
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 46
     },
     {
       "id": "gr.topo_sort",
       "name": "Topological Sort & DAG Ordering",
       "domain": "dsa",
       "category": "Graphs",
-      "prerequisites": ["gr.traversal_grid"],
-      "aliases": ["topological sort", "kahn algorithm", "course schedule", "dag dependencies"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "gr.traversal_grid"
+      ],
+      "aliases": [
+        "topological sort",
+        "kahn algorithm",
+        "course schedule",
+        "dag dependencies"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 47
     },
     {
       "id": "gr.union_find",
       "name": "Disjoint Set Union (Union-Find)",
       "domain": "dsa",
       "category": "Graphs",
-      "prerequisites": ["gr.traversal_grid"],
-      "aliases": ["union find", "dsu", "disjoint set", "redundant connection"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "gr.traversal_grid"
+      ],
+      "aliases": [
+        "union find",
+        "dsu",
+        "disjoint set",
+        "redundant connection"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 48
     },
     {
       "id": "gr.shortest_path",
       "name": "Shortest Path Algorithms",
       "domain": "dsa",
       "category": "Graphs",
-      "prerequisites": ["hp.top_k", "gr.traversal_grid"],
-      "aliases": ["dijkstra", "bellman-ford", "shortest path", "network delay time"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "hp.top_k",
+        "gr.traversal_grid"
+      ],
+      "aliases": [
+        "dijkstra",
+        "bellman-ford",
+        "shortest path",
+        "network delay time"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 49
     },
     {
       "id": "gr.cycle_bipartite",
       "name": "Cycle Detection & Bipartite Graphs",
       "domain": "dsa",
       "category": "Graphs",
-      "prerequisites": ["gr.traversal_grid"],
-      "aliases": ["bipartite", "graph coloring", "cycle detection", "directed cycle"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "gr.traversal_grid"
+      ],
+      "aliases": [
+        "bipartite",
+        "graph coloring",
+        "cycle detection",
+        "directed cycle"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 50
     },
     {
       "id": "dp.one_d",
       "name": "1D Dynamic Programming",
       "domain": "dsa",
       "category": "Dynamic Programming",
-      "prerequisites": ["ah.prefix_sums", "tr.path_recursion"],
-      "aliases": ["1d dp", "climbing stairs", "house robber", "coin change", "lis"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.9 },
-      "language_instantiated": false
+      "prerequisites": [
+        "ah.prefix_sums",
+        "tr.path_recursion"
+      ],
+      "aliases": [
+        "1d dp",
+        "climbing stairs",
+        "house robber",
+        "coin change",
+        "lis"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.9
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 51
     },
     {
       "id": "dp.grid_2d",
       "name": "2D Grid Dynamic Programming",
       "domain": "dsa",
       "category": "Dynamic Programming",
-      "prerequisites": ["dp.one_d", "gr.traversal_grid"],
-      "aliases": ["2d dp", "unique paths", "min path sum", "grid dp"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "dp.one_d",
+        "gr.traversal_grid"
+      ],
+      "aliases": [
+        "2d dp",
+        "unique paths",
+        "min path sum",
+        "grid dp"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 52
     },
     {
       "id": "dp.knapsack",
       "name": "Knapsack & Subset Sum DP",
       "domain": "dsa",
       "category": "Dynamic Programming",
-      "prerequisites": ["dp.one_d"],
-      "aliases": ["knapsack", "partition equal subset sum", "target sum", "unbounded knapsack"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "dp.one_d"
+      ],
+      "aliases": [
+        "knapsack",
+        "partition equal subset sum",
+        "target sum",
+        "unbounded knapsack"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 53
     },
     {
       "id": "dp.string_lcs_edit",
       "name": "String DP, LCS & Edit Distance",
       "domain": "dsa",
       "category": "Dynamic Programming",
-      "prerequisites": ["dp.grid_2d"],
-      "aliases": ["lcs", "edit distance", "longest common subsequence", "regex matching"],
-      "interview_weights": { "systems-backend": 0.7, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "dp.grid_2d"
+      ],
+      "aliases": [
+        "lcs",
+        "edit distance",
+        "longest common subsequence",
+        "regex matching"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.7,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 54
     },
     {
       "id": "dp.state_machine_interval",
       "name": "State-Machine & Interval DP",
       "domain": "dsa",
       "category": "Dynamic Programming",
-      "prerequisites": ["dp.one_d"],
-      "aliases": ["stock cooldown", "state machine dp", "burst balloons", "interval dp"],
-      "interview_weights": { "systems-backend": 0.7, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "dp.one_d"
+      ],
+      "aliases": [
+        "stock cooldown",
+        "state machine dp",
+        "burst balloons",
+        "interval dp"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.7,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 55
     },
     {
       "id": "gi.intervals",
       "name": "Interval Merging & Sweep Line",
       "domain": "dsa",
       "category": "Greedy & Intervals",
-      "prerequisites": ["tp.merge_dedupe"],
-      "aliases": ["merge intervals", "meeting rooms", "sweep line", "non overlapping intervals"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.9 },
-      "language_instantiated": false
+      "prerequisites": [
+        "tp.merge_dedupe"
+      ],
+      "aliases": [
+        "merge intervals",
+        "meeting rooms",
+        "sweep line",
+        "non overlapping intervals"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.9
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 56
     },
     {
       "id": "gi.greedy_choice",
       "name": "Greedy Exchange & Local Optima",
       "domain": "dsa",
       "category": "Greedy & Intervals",
-      "prerequisites": ["gi.intervals", "hp.top_k"],
-      "aliases": ["greedy", "jump game", "gas station", "exchange argument"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "gi.intervals",
+        "hp.top_k"
+      ],
+      "aliases": [
+        "greedy",
+        "jump game",
+        "gas station",
+        "exchange argument"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 57
     },
     {
       "id": "tb.trie",
       "name": "Trie (Prefix Tree) Structures",
       "domain": "dsa",
       "category": "Tries & Bits",
-      "prerequisites": ["tr.traversals", "ah.frequency_maps"],
-      "aliases": ["trie", "prefix tree", "autocomplete", "word dictionary"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "tr.traversals",
+        "ah.frequency_maps"
+      ],
+      "aliases": [
+        "trie",
+        "prefix tree",
+        "autocomplete",
+        "word dictionary"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 58
     },
     {
       "id": "tb.bit_ops",
       "name": "Bitwise Manipulation & Masks",
       "domain": "dsa",
       "category": "Tries & Bits",
-      "prerequisites": ["ah.in_place_ops"],
-      "aliases": ["bit manipulation", "xor", "bitmask", "single number"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.65 },
-      "language_instantiated": false
+      "prerequisites": [
+        "ah.in_place_ops"
+      ],
+      "aliases": [
+        "bit manipulation",
+        "xor",
+        "bitmask",
+        "single number"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 59
     },
     {
       "id": "sql.select_filter",
@@ -427,79 +1254,180 @@
       "domain": "sql",
       "category": "SQL",
       "prerequisites": [],
-      "aliases": ["select where", "order by", "distinct", "limit offset"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.7 },
-      "language_instantiated": false
+      "aliases": [
+        "select where",
+        "order by",
+        "distinct",
+        "limit offset"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 60
     },
     {
       "id": "sql.joins",
       "name": "Relational Joins (Inner, Outer, Self)",
       "domain": "sql",
       "category": "SQL",
-      "prerequisites": ["sql.select_filter"],
-      "aliases": ["inner join", "left join", "self join", "cross join"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "sql.select_filter"
+      ],
+      "aliases": [
+        "inner join",
+        "left join",
+        "self join",
+        "cross join"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 61
     },
     {
       "id": "sql.aggregation_groupby",
       "name": "SQL Aggregations, GROUP BY & HAVING",
       "domain": "sql",
       "category": "SQL",
-      "prerequisites": ["sql.select_filter"],
-      "aliases": ["group by", "having", "count distinct", "conditional aggregation"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "sql.select_filter"
+      ],
+      "aliases": [
+        "group by",
+        "having",
+        "count distinct",
+        "conditional aggregation"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 62
     },
     {
       "id": "sql.subqueries_cte",
       "name": "Subqueries, Correlated Queries & CTEs",
       "domain": "sql",
       "category": "SQL",
-      "prerequisites": ["sql.joins", "sql.aggregation_groupby"],
-      "aliases": ["cte", "with clause", "correlated subquery", "exists", "recursive cte"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "sql.joins",
+        "sql.aggregation_groupby"
+      ],
+      "aliases": [
+        "cte",
+        "with clause",
+        "correlated subquery",
+        "exists",
+        "recursive cte"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 63
     },
     {
       "id": "sql.window_functions",
       "name": "SQL Window Functions & Partitioning",
       "domain": "sql",
       "category": "SQL",
-      "prerequisites": ["sql.aggregation_groupby", "sql.subqueries_cte"],
-      "aliases": ["window function", "row_number", "rank", "lag lead", "over partition"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "sql.aggregation_groupby",
+        "sql.subqueries_cte"
+      ],
+      "aliases": [
+        "window function",
+        "row_number",
+        "rank",
+        "lag lead",
+        "over partition"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 64
     },
     {
       "id": "sql.set_ops_null",
       "name": "Set Operations & Three-Valued NULL Logic",
       "domain": "sql",
       "category": "SQL",
-      "prerequisites": ["sql.select_filter"],
-      "aliases": ["union", "intersect", "except", "coalesce", "null semantics"],
-      "interview_weights": { "systems-backend": 0.7, "general-sde": 0.65 },
-      "language_instantiated": false
+      "prerequisites": [
+        "sql.select_filter"
+      ],
+      "aliases": [
+        "union",
+        "intersect",
+        "except",
+        "coalesce",
+        "null semantics"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.7,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 65
     },
     {
       "id": "sql.dml_constraints",
       "name": "DML, Upserts & Integrity Constraints",
       "domain": "sql",
       "category": "SQL",
-      "prerequisites": ["sql.select_filter"],
-      "aliases": ["upsert", "on conflict", "foreign key", "check constraint", "unique"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.65 },
-      "language_instantiated": false
+      "prerequisites": [
+        "sql.select_filter"
+      ],
+      "aliases": [
+        "upsert",
+        "on conflict",
+        "foreign key",
+        "check constraint",
+        "unique"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 66
     },
     {
       "id": "sql.indexing_plans",
       "name": "SQL Indexing & EXPLAIN Query Plans",
       "domain": "sql",
       "category": "SQL",
-      "prerequisites": ["sql.joins", "dbms.indexing_storage"],
-      "aliases": ["explain analyze", "composite index", "index scan", "covering index"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.7 },
-      "language_instantiated": false
+      "prerequisites": [
+        "sql.joins",
+        "dbms.indexing_storage"
+      ],
+      "aliases": [
+        "explain analyze",
+        "composite index",
+        "index scan",
+        "covering index"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 67
     },
     {
       "id": "os.processes_threads",
@@ -507,49 +1435,112 @@
       "domain": "core_cs",
       "category": "Operating Systems",
       "prerequisites": [],
-      "aliases": ["process vs thread", "context switch", "pcb", "fork exec"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.75 },
-      "language_instantiated": false
+      "aliases": [
+        "process vs thread",
+        "context switch",
+        "pcb",
+        "fork exec"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 68
     },
     {
       "id": "os.scheduling",
       "name": "CPU Scheduling & Latency Policies",
       "domain": "core_cs",
       "category": "Operating Systems",
-      "prerequisites": ["os.processes_threads"],
-      "aliases": ["cpu scheduling", "cfs", "priority inversion", "round robin"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.65 },
-      "language_instantiated": false
+      "prerequisites": [
+        "os.processes_threads"
+      ],
+      "aliases": [
+        "cpu scheduling",
+        "cfs",
+        "priority inversion",
+        "round robin"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 69
     },
     {
       "id": "os.memory_virtual",
       "name": "Virtual Memory, Paging & TLB",
       "domain": "core_cs",
       "category": "Operating Systems",
-      "prerequisites": ["os.processes_threads"],
-      "aliases": ["virtual memory", "page table", "tlb", "page fault", "mmap"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.7 },
-      "language_instantiated": false
+      "prerequisites": [
+        "os.processes_threads"
+      ],
+      "aliases": [
+        "virtual memory",
+        "page table",
+        "tlb",
+        "page fault",
+        "mmap"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 70
     },
     {
       "id": "os.sync_deadlocks",
       "name": "OS Synchronization Primitives & Deadlocks",
       "domain": "core_cs",
       "category": "Operating Systems",
-      "prerequisites": ["os.processes_threads"],
-      "aliases": ["mutex", "semaphore", "deadlock", "coffman conditions", "futex"],
-      "interview_weights": { "systems-backend": 0.95, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "os.processes_threads"
+      ],
+      "aliases": [
+        "mutex",
+        "semaphore",
+        "deadlock",
+        "coffman conditions",
+        "futex"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.95,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 71
     },
     {
       "id": "os.io_filesystems",
       "name": "I/O Multiplexing, Page Cache & Filesystems",
       "domain": "core_cs",
       "category": "Operating Systems",
-      "prerequisites": ["os.processes_threads", "os.memory_virtual"],
-      "aliases": ["epoll", "select", "page cache", "fsync", "inode", "zero copy"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.65 },
-      "language_instantiated": false
+      "prerequisites": [
+        "os.processes_threads",
+        "os.memory_virtual"
+      ],
+      "aliases": [
+        "epoll",
+        "select",
+        "page cache",
+        "fsync",
+        "inode",
+        "zero copy"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 72
     },
     {
       "id": "dbms.relational_normalization",
@@ -557,49 +1548,111 @@
       "domain": "core_cs",
       "category": "DBMS",
       "prerequisites": [],
-      "aliases": ["1nf 2nf 3nf", "bcnf", "denormalization", "functional dependency"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.65 },
-      "language_instantiated": false
+      "aliases": [
+        "1nf 2nf 3nf",
+        "bcnf",
+        "denormalization",
+        "functional dependency"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 73
     },
     {
       "id": "dbms.transactions_acid",
       "name": "ACID Transactions & WAL Durability",
       "domain": "core_cs",
       "category": "DBMS",
-      "prerequisites": ["dbms.relational_normalization"],
-      "aliases": ["acid", "write-ahead log", "wal", "isolation anomalies", "phantom read"],
-      "interview_weights": { "systems-backend": 0.95, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "dbms.relational_normalization"
+      ],
+      "aliases": [
+        "acid",
+        "write-ahead log",
+        "wal",
+        "isolation anomalies",
+        "phantom read"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.95,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 74
     },
     {
       "id": "dbms.indexing_storage",
       "name": "B+Trees, LSM-Trees & Storage Engines",
       "domain": "core_cs",
       "category": "DBMS",
-      "prerequisites": ["dbms.relational_normalization"],
-      "aliases": ["b+tree", "lsm tree", "sstable", "write amplification", "slotted pages"],
-      "interview_weights": { "systems-backend": 0.95, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "dbms.relational_normalization"
+      ],
+      "aliases": [
+        "b+tree",
+        "lsm tree",
+        "sstable",
+        "write amplification",
+        "slotted pages"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.95,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 75
     },
     {
       "id": "dbms.concurrency_control",
       "name": "MVCC, 2PL & Isolation Levels",
       "domain": "core_cs",
       "category": "DBMS",
-      "prerequisites": ["dbms.transactions_acid", "os.sync_deadlocks"],
-      "aliases": ["mvcc", "two-phase locking", "serializable", "snapshot isolation"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.7 },
-      "language_instantiated": false
+      "prerequisites": [
+        "dbms.transactions_acid",
+        "os.sync_deadlocks"
+      ],
+      "aliases": [
+        "mvcc",
+        "two-phase locking",
+        "serializable",
+        "snapshot isolation"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 76
     },
     {
       "id": "dbms.query_execution",
       "name": "Query Optimization & Join Execution",
       "domain": "core_cs",
       "category": "DBMS",
-      "prerequisites": ["dbms.indexing_storage", "sql.joins"],
-      "aliases": ["hash join", "nested loop join", "merge join", "cost-based optimizer"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.65 },
-      "language_instantiated": false
+      "prerequisites": [
+        "dbms.indexing_storage",
+        "sql.joins"
+      ],
+      "aliases": [
+        "hash join",
+        "nested loop join",
+        "merge join",
+        "cost-based optimizer"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 77
     },
     {
       "id": "cn.layers_tcp_ip",
@@ -607,79 +1660,180 @@
       "domain": "core_cs",
       "category": "Computer Networks",
       "prerequisites": [],
-      "aliases": ["osi model", "tcp/ip", "arp", "subnetting", "nat"],
-      "interview_weights": { "systems-backend": 0.8, "general-sde": 0.7 },
-      "language_instantiated": false
+      "aliases": [
+        "osi model",
+        "tcp/ip",
+        "arp",
+        "subnetting",
+        "nat"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.8,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false,
+      "tier": 1,
+      "slotIndex": 78
     },
     {
       "id": "cn.tcp_mechanics",
       "name": "TCP Handshake, Flow & Congestion Control",
       "domain": "core_cs",
       "category": "Computer Networks",
-      "prerequisites": ["cn.layers_tcp_ip"],
-      "aliases": ["tcp handshake", "time_wait", "congestion control", "sliding window tcp"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "cn.layers_tcp_ip"
+      ],
+      "aliases": [
+        "tcp handshake",
+        "time_wait",
+        "congestion control",
+        "sliding window tcp"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 2,
+      "slotIndex": 79
     },
     {
       "id": "cn.http_tls_dns",
       "name": "HTTP/1.1/2/3, TLS Handshake & DNS",
       "domain": "core_cs",
       "category": "Computer Networks",
-      "prerequisites": ["cn.tcp_mechanics"],
-      "aliases": ["http2", "tls handshake", "dns resolution", "keep-alive", "quic"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.85 },
-      "language_instantiated": false
+      "prerequisites": [
+        "cn.tcp_mechanics"
+      ],
+      "aliases": [
+        "http2",
+        "tls handshake",
+        "dns resolution",
+        "keep-alive",
+        "quic"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.85
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 80
     },
     {
       "id": "cn.sockets_io",
       "name": "Sockets, Event Loops & Non-Blocking I/O",
       "domain": "core_cs",
       "category": "Computer Networks",
-      "prerequisites": ["cn.tcp_mechanics", "os.io_filesystems"],
-      "aliases": ["non-blocking socket", "reactor pattern", "backpressure", "listen backlog"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.7 },
-      "language_instantiated": false
+      "prerequisites": [
+        "cn.tcp_mechanics",
+        "os.io_filesystems"
+      ],
+      "aliases": [
+        "non-blocking socket",
+        "reactor pattern",
+        "backpressure",
+        "listen backlog"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 81
     },
     {
       "id": "conc.threads_locks",
       "name": "Locks, Condition Variables & RW-Locks",
       "domain": "core_cs",
       "category": "Concurrency",
-      "prerequisites": ["os.processes_threads", "os.sync_deadlocks"],
-      "aliases": ["condition variable", "read-write lock", "reentrant lock", "spurious wakeup"],
-      "interview_weights": { "systems-backend": 0.95, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "os.processes_threads",
+        "os.sync_deadlocks"
+      ],
+      "aliases": [
+        "condition variable",
+        "read-write lock",
+        "reentrant lock",
+        "spurious wakeup"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.95,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 3,
+      "slotIndex": 82
     },
     {
       "id": "conc.atomics_memory_model",
       "name": "Atomics, CAS & Memory Ordering",
       "domain": "core_cs",
       "category": "Concurrency",
-      "prerequisites": ["conc.threads_locks", "lang.memory_model"],
-      "aliases": ["compare and swap", "cas", "memory barrier", "aba problem", "lock-free"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.65 },
-      "language_instantiated": false
+      "prerequisites": [
+        "conc.threads_locks",
+        "lang.memory_model"
+      ],
+      "aliases": [
+        "compare and swap",
+        "cas",
+        "memory barrier",
+        "aba problem",
+        "lock-free"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.65
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 83
     },
     {
       "id": "conc.producer_consumer",
       "name": "Bounded Queues & Producer-Consumer Patterns",
       "domain": "core_cs",
       "category": "Concurrency",
-      "prerequisites": ["conc.threads_locks"],
-      "aliases": ["bounded blocking queue", "producer consumer", "ring buffer", "rate limiter"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.8 },
-      "language_instantiated": false
+      "prerequisites": [
+        "conc.threads_locks"
+      ],
+      "aliases": [
+        "bounded blocking queue",
+        "producer consumer",
+        "ring buffer",
+        "rate limiter"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.8
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 84
     },
     {
       "id": "conc.thread_pools",
       "name": "Thread Pools, Executors & Work Stealing",
       "domain": "core_cs",
       "category": "Concurrency",
-      "prerequisites": ["conc.producer_consumer", "os.scheduling"],
-      "aliases": ["thread pool", "work stealing", "futures", "async executor"],
-      "interview_weights": { "systems-backend": 0.9, "general-sde": 0.75 },
-      "language_instantiated": false
+      "prerequisites": [
+        "conc.producer_consumer",
+        "os.scheduling"
+      ],
+      "aliases": [
+        "thread pool",
+        "work stealing",
+        "futures",
+        "async executor"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.75
+      },
+      "language_instantiated": false,
+      "tier": 4,
+      "slotIndex": 85
     },
     {
       "id": "lang.memory_model",
@@ -687,39 +1841,717 @@
       "domain": "core_cs",
       "category": "Language Internals",
       "prerequisites": [],
-      "aliases": ["stack vs heap", "escape analysis", "raii", "gil", "value vs reference"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.8 },
-      "language_instantiated": true
+      "aliases": [
+        "stack vs heap",
+        "escape analysis",
+        "raii",
+        "gil",
+        "value vs reference"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.8
+      },
+      "language_instantiated": true,
+      "tier": 1,
+      "slotIndex": 86
     },
     {
       "id": "lang.object_model",
       "name": "Object Layout, Dispatch & Generics/Closures",
       "domain": "core_cs",
       "category": "Language Internals",
-      "prerequisites": ["lang.memory_model"],
-      "aliases": ["vtable", "interface dispatch", "descriptor", "closure capture", "mro"],
-      "interview_weights": { "systems-backend": 0.75, "general-sde": 0.75 },
-      "language_instantiated": true
+      "prerequisites": [
+        "lang.memory_model"
+      ],
+      "aliases": [
+        "vtable",
+        "interface dispatch",
+        "descriptor",
+        "closure capture",
+        "mro"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.75,
+        "general-sde": 0.75
+      },
+      "language_instantiated": true,
+      "tier": 2,
+      "slotIndex": 87
     },
     {
       "id": "lang.runtime_gc",
       "name": "Runtime, Allocators & Garbage Collection",
       "domain": "core_cs",
       "category": "Language Internals",
-      "prerequisites": ["lang.memory_model", "os.memory_virtual"],
-      "aliases": ["garbage collection", "tri-color mark sweep", "refcounting", "allocator"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.75 },
-      "language_instantiated": true
+      "prerequisites": [
+        "lang.memory_model",
+        "os.memory_virtual"
+      ],
+      "aliases": [
+        "garbage collection",
+        "tri-color mark sweep",
+        "refcounting",
+        "allocator"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.75
+      },
+      "language_instantiated": true,
+      "tier": 3,
+      "slotIndex": 88
     },
     {
       "id": "lang.stdlib_containers",
       "name": "Standard Library Container Internals",
       "domain": "core_cs",
       "category": "Language Internals",
-      "prerequisites": ["lang.object_model", "ah.frequency_maps"],
-      "aliases": ["hash map internals", "open addressing", "slice growth", "vector reallocation"],
-      "interview_weights": { "systems-backend": 0.85, "general-sde": 0.85 },
-      "language_instantiated": true
+      "prerequisites": [
+        "lang.object_model",
+        "ah.frequency_maps"
+      ],
+      "aliases": [
+        "hash map internals",
+        "open addressing",
+        "slice growth",
+        "vector reallocation"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.85,
+        "general-sde": 0.85
+      },
+      "language_instantiated": true,
+      "tier": 3,
+      "slotIndex": 89
+    },
+    {
+      "id": "staff.lsm_b_tree_internals",
+      "name": "LSM-Trees vs B+Trees Write Amplification",
+      "domain": "core_cs",
+      "category": "Storage Engines",
+      "tier": 5,
+      "slotIndex": 90,
+      "prerequisites": [
+        "ah.prefix_sums"
+      ],
+      "aliases": [
+        "lsm tree",
+        "b+tree",
+        "rocksdb"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.wal_crash_recovery",
+      "name": "ARIES Write-Ahead Logging & Checkpointing",
+      "domain": "core_cs",
+      "category": "Storage Engines",
+      "tier": 5,
+      "slotIndex": 91,
+      "prerequisites": [
+        "staff.lsm_b_tree_internals"
+      ],
+      "aliases": [
+        "wal",
+        "aries",
+        "crash recovery"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.raft_consensus",
+      "name": "Raft Leader Election & Log Replication",
+      "domain": "core_cs",
+      "category": "Distributed Systems",
+      "tier": 5,
+      "slotIndex": 92,
+      "prerequisites": [
+        "staff.wal_crash_recovery"
+      ],
+      "aliases": [
+        "raft",
+        "consensus",
+        "quorum"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.paxos_linearizability",
+      "name": "Multi-Paxos, Linearizability & Fencing Tokens",
+      "domain": "core_cs",
+      "category": "Distributed Systems",
+      "tier": 5,
+      "slotIndex": 93,
+      "prerequisites": [
+        "staff.raft_consensus"
+      ],
+      "aliases": [
+        "paxos",
+        "linearizability",
+        "fencing"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.distributed_tx_2pc",
+      "name": "2PC, Saga Orchestration & Outbox Pattern",
+      "domain": "core_cs",
+      "category": "Distributed Systems",
+      "tier": 5,
+      "slotIndex": 94,
+      "prerequisites": [
+        "staff.raft_consensus"
+      ],
+      "aliases": [
+        "2pc",
+        "saga",
+        "outbox"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.consistent_hashing",
+      "name": "Consistent Hashing, Virtual Nodes & Rebalancing",
+      "domain": "core_cs",
+      "category": "Distributed Systems",
+      "tier": 5,
+      "slotIndex": 95,
+      "prerequisites": [
+        "ah.frequency_maps"
+      ],
+      "aliases": [
+        "consistent hashing",
+        "vnodes",
+        "sharding"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.crdt_eventual",
+      "name": "CRDTs, Vector Clocks & Conflict Resolution",
+      "domain": "core_cs",
+      "category": "Distributed Systems",
+      "tier": 5,
+      "slotIndex": 96,
+      "prerequisites": [
+        "staff.consistent_hashing"
+      ],
+      "aliases": [
+        "crdt",
+        "vector clock",
+        "dynamo"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.lock_free_ring_buffer",
+      "name": "Lock-Free Ring Buffers & Memory Ordering",
+      "domain": "core_cs",
+      "category": "Low-Level Concurrency",
+      "tier": 5,
+      "slotIndex": 97,
+      "prerequisites": [
+        "found.os_process_thread"
+      ],
+      "aliases": [
+        "lock free",
+        "cas",
+        "memory barrier"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.epoll_io_uring",
+      "name": "Non-Blocking I/O: epoll, kqueue & io_uring",
+      "domain": "core_cs",
+      "category": "OS & Networking",
+      "tier": 5,
+      "slotIndex": 98,
+      "prerequisites": [
+        "found.http_tcp_basics"
+      ],
+      "aliases": [
+        "epoll",
+        "io_uring",
+        "event loop"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.tcp_congestion_quic",
+      "name": "TCP BBR, Head-of-Line Blocking & HTTP/3 QUIC",
+      "domain": "core_cs",
+      "category": "OS & Networking",
+      "tier": 5,
+      "slotIndex": 99,
+      "prerequisites": [
+        "staff.epoll_io_uring"
+      ],
+      "aliases": [
+        "quic",
+        "http3",
+        "bbr"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.tls_mtls_zero_trust",
+      "name": "TLS 1.3 Handshake, mTLS & Key Rotation",
+      "domain": "core_cs",
+      "category": "Security & Auth",
+      "tier": 5,
+      "slotIndex": 100,
+      "prerequisites": [
+        "found.http_tcp_basics"
+      ],
+      "aliases": [
+        "tls 1.3",
+        "mtls",
+        "pki"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.oauth_oidc_pkce",
+      "name": "OAuth 2.1, OIDC, PKCE & Session Hardening",
+      "domain": "core_cs",
+      "category": "Security & Auth",
+      "tier": 5,
+      "slotIndex": 101,
+      "prerequisites": [
+        "staff.tls_mtls_zero_trust"
+      ],
+      "aliases": [
+        "oauth",
+        "oidc",
+        "pkce"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.postgres_mvcc_vacuum",
+      "name": "PostgreSQL MVCC, Visibility Maps & Autovacuum",
+      "domain": "sql",
+      "category": "Database Internals",
+      "tier": 5,
+      "slotIndex": 102,
+      "prerequisites": [
+        "found.sql_joins_basics"
+      ],
+      "aliases": [
+        "mvcc",
+        "vacuum",
+        "txid wraparound"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.postgres_query_planner",
+      "name": "Cost-Based Query Planner, Hash vs Merge Joins",
+      "domain": "sql",
+      "category": "Database Internals",
+      "tier": 5,
+      "slotIndex": 103,
+      "prerequisites": [
+        "staff.postgres_mvcc_vacuum"
+      ],
+      "aliases": [
+        "explain analyze",
+        "query planner"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.postgres_partitioning",
+      "name": "Declarative Partitioning, BRIN & Partial Indexes",
+      "domain": "sql",
+      "category": "Database Internals",
+      "tier": 5,
+      "slotIndex": 104,
+      "prerequisites": [
+        "staff.postgres_query_planner"
+      ],
+      "aliases": [
+        "partitioning",
+        "brin",
+        "partial index"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.postgres_replication",
+      "name": "Streaming Replication, Logical CDC & Failover",
+      "domain": "sql",
+      "category": "Database Internals",
+      "tier": 5,
+      "slotIndex": 105,
+      "prerequisites": [
+        "staff.postgres_mvcc_vacuum"
+      ],
+      "aliases": [
+        "cdc",
+        "wal replication",
+        "failover"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.rate_limiter_design",
+      "name": "Distributed Rate Limiter (Token Bucket & Sliding Log)",
+      "domain": "core_cs",
+      "category": "System Design",
+      "tier": 5,
+      "slotIndex": 106,
+      "prerequisites": [
+        "staff.consistent_hashing"
+      ],
+      "aliases": [
+        "rate limiter",
+        "token bucket",
+        "redis"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.idempotent_payments",
+      "name": "Idempotent Payment Ledger & Double-Entry Accounting",
+      "domain": "core_cs",
+      "category": "System Design",
+      "tier": 5,
+      "slotIndex": 107,
+      "prerequisites": [
+        "staff.distributed_tx_2pc"
+      ],
+      "aliases": [
+        "payment ledger",
+        "idempotency",
+        "double entry"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.kafka_log_architecture",
+      "name": "Partitioned Commit Logs, Consumer Groups & Backpressure",
+      "domain": "core_cs",
+      "category": "System Design",
+      "tier": 5,
+      "slotIndex": 108,
+      "prerequisites": [
+        "staff.wal_crash_recovery"
+      ],
+      "aliases": [
+        "kafka",
+        "commit log",
+        "backpressure"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.cache_stampede_mitigation",
+      "name": "Cache Stampede, Singleflight & Write-Behind",
+      "domain": "core_cs",
+      "category": "System Design",
+      "tier": 5,
+      "slotIndex": 109,
+      "prerequisites": [
+        "staff.consistent_hashing"
+      ],
+      "aliases": [
+        "cache stampede",
+        "singleflight",
+        "ttl jitter"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.search_inverted_index",
+      "name": "Inverted Indexes, BM25 & Vector HNSW Retrieval",
+      "domain": "dsa",
+      "category": "Staff Algorithms",
+      "tier": 5,
+      "slotIndex": 110,
+      "prerequisites": [
+        "ah.grouping_encoding"
+      ],
+      "aliases": [
+        "inverted index",
+        "bm25",
+        "hnsw"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.bloom_hyperloglog",
+      "name": "Probabilistic Structures: Bloom, Cuckoo & HyperLogLog",
+      "domain": "dsa",
+      "category": "Staff Algorithms",
+      "tier": 5,
+      "slotIndex": 111,
+      "prerequisites": [
+        "ah.frequency_maps"
+      ],
+      "aliases": [
+        "bloom filter",
+        "hyperloglog",
+        "count min"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.segment_tree_lazy",
+      "name": "Lazy-Propagation Segment Trees & Fenwick Trees",
+      "domain": "dsa",
+      "category": "Staff Algorithms",
+      "tier": 5,
+      "slotIndex": 112,
+      "prerequisites": [
+        "ah.prefix_sums"
+      ],
+      "aliases": [
+        "segment tree",
+        "fenwick",
+        "lazy propagation"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.suffix_automaton_kmp",
+      "name": "KMP, Z-Algorithm & Rolling Hash String Matching",
+      "domain": "dsa",
+      "category": "Staff Algorithms",
+      "tier": 5,
+      "slotIndex": 113,
+      "prerequisites": [
+        "found.strings_utf8"
+      ],
+      "aliases": [
+        "kmp",
+        "z algorithm",
+        "rabin karp"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.heavy_light_lca",
+      "name": "Binary Lifting LCA & Tree Path Queries",
+      "domain": "dsa",
+      "category": "Staff Algorithms",
+      "tier": 5,
+      "slotIndex": 114,
+      "prerequisites": [
+        "found.trees_traversal_basics"
+      ],
+      "aliases": [
+        "binary lifting",
+        "lca",
+        "euler tour"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.network_flow_dinic",
+      "name": "Max-Flow Min-Cut & Dinic's Algorithm",
+      "domain": "dsa",
+      "category": "Staff Algorithms",
+      "tier": 5,
+      "slotIndex": 115,
+      "prerequisites": [
+        "found.graphs_adjacency"
+      ],
+      "aliases": [
+        "max flow",
+        "dinic",
+        "bipartite matching"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.bitmask_sos_dp",
+      "name": "Bitmask DP, SOS DP & Meet-in-the-Middle",
+      "domain": "dsa",
+      "category": "Staff Algorithms",
+      "tier": 5,
+      "slotIndex": 116,
+      "prerequisites": [
+        "found.recursion_stack"
+      ],
+      "aliases": [
+        "bitmask dp",
+        "meet in the middle"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.observability_otel",
+      "name": "Distributed Tracing, RED Metrics & Tail Latency (P99)",
+      "domain": "core_cs",
+      "category": "Production SRE",
+      "tier": 5,
+      "slotIndex": 117,
+      "prerequisites": [
+        "staff.epoll_io_uring"
+      ],
+      "aliases": [
+        "opentelemetry",
+        "p99",
+        "tail latency"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.load_shedding_circuit",
+      "name": "Adaptive Load Shedding, Circuit Breakers & Bulkheads",
+      "domain": "core_cs",
+      "category": "Production SRE",
+      "tier": 5,
+      "slotIndex": 118,
+      "prerequisites": [
+        "staff.rate_limiter_design"
+      ],
+      "aliases": [
+        "load shedding",
+        "circuit breaker",
+        "bulkhead"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
+    },
+    {
+      "id": "staff.multi_region_active",
+      "name": "Multi-Region Active-Active Routing & DR Drills",
+      "domain": "core_cs",
+      "category": "Production SRE",
+      "tier": 5,
+      "slotIndex": 119,
+      "prerequisites": [
+        "staff.raft_consensus"
+      ],
+      "aliases": [
+        "multi region",
+        "active active",
+        "rpo rto"
+      ],
+      "interview_weights": {
+        "systems-backend": 0.9,
+        "general-sde": 0.7
+      },
+      "language_instantiated": false
     }
   ]
 }

@@ -3,18 +3,21 @@ import { describe, expect, it } from "vitest";
 import { compileChoppedFreePrompt } from "@/domain/engine/chopped-free-prompt";
 import {
   canAccessFeature,
+  canAccessNodeTier,
   computeGstBreakdown,
   computePrepaidStackedPeriodEnd,
   getPlanPriceMinor,
   GRACE_PERIOD_MS,
   isLocalOwnerEliteBypassAllowed,
   MS_PER_DAY_BILLING,
+  requiredTierForNodeTier,
   resolveEffectiveTier,
 } from "@/domain/engine/entitlements";
 import {
   verifyRazorpaySignature,
   verifyStripeSignature,
 } from "@/infrastructure/billing/entitlement-service";
+import { buildSinglePagePdf } from "@/infrastructure/billing/pdf-builder";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 
 describe("Cadence 4.0 Commercial Billing, Entitlements & Security Invariants", () => {
@@ -102,5 +105,30 @@ describe("Cadence 4.0 Commercial Billing, Entitlements & Security Invariants", (
   it("contains zero self-host/Docker/free-forever copy in WORKSPACE_COPY (De-OSS gate)", () => {
     const allCopy = Object.values(WORKSPACE_COPY).join(" ").toLowerCase();
     expect(allCopy).not.toMatch(/self-host|docker|free forever|bring your own/);
+  });
+
+  it("enforces curriculum node tier locks across Starter, Pro, and Elite (BUG-09)", () => {
+    expect(canAccessNodeTier("starter", 0)).toBe(true);
+    expect(canAccessNodeTier("starter", 1, true)).toBe(true);
+    expect(canAccessNodeTier("starter", 1, false)).toBe(false);
+    expect(canAccessNodeTier("starter", 2)).toBe(false);
+    expect(canAccessNodeTier("pro", 4)).toBe(true);
+    expect(canAccessNodeTier("pro", 5)).toBe(false);
+    expect(canAccessNodeTier("elite", 5)).toBe(true);
+    expect(requiredTierForNodeTier(0)).toBeNull();
+    expect(requiredTierForNodeTier(3)).toBe("pro");
+    expect(requiredTierForNodeTier(5)).toBe("elite");
+  });
+
+  it("generates a valid spec-compliant binary PDF 1.4 invoice & transcript (BUG-12)", () => {
+    const pdf = buildSinglePagePdf("CADENCE LABS — TAX INVOICE", [
+      "Invoice ID: INV-RZP-123",
+      "SAC Code: 999293",
+      "Total Paid: INR 1,499",
+    ]);
+    const text = Buffer.from(pdf).toString("utf8");
+    expect(text.startsWith("%PDF-1.4\n")).toBe(true);
+    expect(text).toContain("SAC Code: 999293");
+    expect(text.trim().endsWith("%%EOF")).toBe(true);
   });
 });
