@@ -678,7 +678,7 @@ function RoadmapDagInner() {
               <svg
                 width={canvasW}
                 height={canvasH}
-                className="pointer-events-none absolute inset-0"
+                className="pointer-events-none absolute inset-0 z-0"
                 aria-hidden="true"
               >
                 <defs>
@@ -784,9 +784,8 @@ function RoadmapDagInner() {
                       top: p.y,
                       width: NODE_W,
                       height: NODE_H,
-                      opacity: dimmed ? 0.28 : p.planLocked ? 0.45 : p.locked ? 0.6 : 1,
                     }}
-                    className={`absolute flex flex-col justify-between gap-1 overflow-hidden rounded-sm border px-2.5 py-2 text-left cursor-pointer shadow-lift-1 transition-colors ${
+                    className={`absolute z-10 flex flex-col justify-between gap-1 overflow-hidden rounded-sm border px-2.5 py-2 text-left cursor-pointer shadow-lift-1 transition-colors ${
                       p.status.kind === "bottleneck" || isSelected
                         ? "border-action-deep bg-action-soft"
                         : p.status.kind === "uncalibrated"
@@ -794,7 +793,9 @@ function RoadmapDagInner() {
                           : "border-line bg-card hover:bg-sunk"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1.5">
+                    <div
+                      className={`flex items-center justify-between gap-1.5 ${dimmed ? "opacity-40" : ""}`}
+                    >
                       <span className="truncate text-caption font-semibold leading-normal text-ink">
                         {p.node.name}
                       </span>
@@ -808,7 +809,11 @@ function RoadmapDagInner() {
                         )}
                       </span>
                     </div>
-                    <div className="space-y-1">
+                    <div
+                      className={`space-y-1 ${
+                        dimmed ? "opacity-40" : p.planLocked || p.locked ? "opacity-75" : ""
+                      }`}
+                    >
                       <div className="h-0.5 w-full overflow-hidden bg-line">
                         <div
                           className="h-full"
