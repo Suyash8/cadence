@@ -1,48 +1,55 @@
 "use client";
 
-import Link from "next/link";
+import { Copy, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 
-export default function ErrorPage({
+export default function GlobalError({
   error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [copied, setCopied] = useState(false);
+  const digest = error.digest ?? "local-render-boundary";
+
+  async function handleCopyDigest() {
+    try {
+      await navigator.clipboard.writeText(`${digest}: ${error.message}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  }
+
   return (
-    <main
-      id="main-content"
-      className="min-h-screen flex items-center justify-center px-4 py-12"
-      style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-ink)" }}
-    >
-      <div className="cadence-card p-6 max-w-md w-full space-y-4">
-        <h1 className="text-lg font-semibold m-0">Something went wrong</h1>
-        <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-          {error.message || "An unexpected error occurred while rendering this view."}
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] px-4">
+      <div
+        role="alert"
+        className="w-full max-w-[440px] rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-card)] space-y-4"
+      >
+        <div className="type-micro text-[var(--status-weak)]">CRASH BOUNDARY · ZERO LOSS</div>
+        <h1 className="type-h2 m-0 text-[var(--text-ink)]">Panel rendering interrupted</h1>
+        <p className="m-0 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
+          {WORKSPACE_COPY["err.crashBoundary"]}
         </p>
-        {error.digest && (
-          <p className="text-xs font-mono-tabular m-0" style={{ color: "var(--text-muted)" }}>
-            Digest: {error.digest}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={reset}
-            className="px-4 py-1.5 text-xs font-semibold rounded cursor-pointer"
-            style={{ backgroundColor: "var(--brand-fill)", color: "var(--brand-fill-ink)" }}
-          >
-            Try Again
-          </button>
-          <Link
-            href="/today"
-            className="px-4 py-1.5 text-xs font-medium rounded border no-underline"
-            style={{ borderColor: "var(--border-subtle)", color: "var(--text-ink)" }}
-          >
-            Back to Today
-          </Link>
+        <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11.5px] text-[var(--text-muted)] truncate">
+          Diagnostic ID: {digest}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <Button variant="secondary" size="md" onClick={() => void handleCopyDigest()}>
+            <Copy size={14} />
+            {copied ? "Copied ID" : "Copy diagnostic ID"}
+          </Button>
+          <Button variant="primary" size="md" onClick={reset}>
+            <RotateCcw size={14} />
+            Reload panel
+          </Button>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

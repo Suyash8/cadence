@@ -1,532 +1,301 @@
 "use client";
 
-import {
-  ArrowLeftRight,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  ClipboardPaste,
-  Copy,
-  ExternalLink,
-  Upload,
-  Wrench,
-} from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { CheckCircle2, Copy, Sparkles, Upload } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { SegmentedTabs } from "@/components/ui/Tabs";
+import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { useToast } from "../../_components/ToastProvider";
-import { formatBridgeTrigger } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
 
-type BridgeTrigger =
-  | "LOW_INVENTORY"
-  | "MATERIAL_EXHAUSTED"
-  | "LEVEL_BELOW_FLOOR"
-  | "ANOMALOUS_PROFILE"
-  | "UNCOVERED_TOPIC";
-
-interface BridgeOverviewPayload {
-  requests: Array<{
-    prompt_id: string;
-    trigger: BridgeTrigger;
-    scope: string;
-    status: "open" | "imported" | "dismissed";
-    created_at: number;
-    expires_at: number;
-  }>;
-  detectedGaps: Array<{ trigger: BridgeTrigger; scope: string; reason: string }>;
-  inventoryHealth: Array<{
-    subskill_id: string;
-    unseen_count: number;
-    status: "LOW_INVENTORY" | "MATERIAL_EXHAUSTED";
-  }>;
-  flaggedItems: Array<{ itemId: string; reason: string; createdAt: number }>;
-}
-
 interface CompilePayload {
-  request: { prompt_id: string; trigger: BridgeTrigger; scope: string };
+  request: { prompt_id: string; trigger: string; scope: string };
   prompt: string;
   estimated_tokens: number;
-  reusedOpenRequest: boolean;
 }
 
 interface DiffPreviewDto {
   added_nodes: string[];
-  added_edges: Array<{ from_prereq_id: string; to_node_id: string }>;
   added_items: string[];
   added_cards: string[];
-  added_plan_hints: Array<{
-    id: string;
-    subskill_id: string;
-    priority_multiplier: number;
-    expires_at: number;
-    reason: string;
-  }>;
 }
 
-export default function BridgeHubPage() {
-  const { authLoading, skillNameMap, bridgeCache, setBridgeCache, refreshCatalog } = useWorkspace();
+export default function BridgePage() {
+  const { authLoading, refreshCatalog } = useWorkspace();
   const { pushToast } = useToast();
 
-  const [data, setData] = useState<BridgeOverviewPayload | null>(
-    (bridgeCache as BridgeOverviewPayload | null) ?? null,
-  );
+  const [mobilePane, setMobilePane] = useState<"compile" | "validate">("compile");
   const [topicQuery, setTopicQuery] = useState("");
   const [compiled, setCompiled] = useState<CompilePayload | null>(null);
   const [bundleText, setBundleText] = useState("");
-  const [diffPreview, setDiffPreview] = useState<{
-    sourceText: string;
-    diff: DiffPreviewDto;
-  } | null>(null);
-  const [importErrors, setImportErrors] = useState<string[]>([]);
-  const [showRawPrompt, setShowRawPrompt] = useState(false);
+  const [clientJsonError, setClientJsonError] = useState<string | null>(null);
+  const [serverErrors, setServerErrors] = useState<string[]>([]);
+  const [diffPreview, setDiffPreview] = useState<DiffPreviewDto | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const refreshBridge = useCallback(async () => {
-    const res = await apiFetch<BridgeOverviewPayload>("/api/bridge");
-    if (res.ok && res.data) {
-      setData(res.data);
-      setBridgeCache(res.data);
-    }
-  }, [setBridgeCache]);
-
+  // 200ms debounced client-side JSON syntax check
   useEffect(() => {
-    void refreshBridge();
-  }, [refreshBridge]);
-
-  async function handleGenerate(params: {
-    trigger?: BridgeTrigger;
-    scope?: string;
-    topicQuery?: string;
-  }): Promise<void> {
-    setBusy(true);
-    const res = await apiFetch<CompilePayload>("/api/bridge/compile", {
-      method: "POST",
-      body: params,
-    });
-    setBusy(false);
-    if (!res.ok || !res.data) {
-      pushToast({
-        title: "Could not build prompt",
-        description: res.error ?? "Please try again.",
-        tone: "error",
-      });
+    if (!bundleText.trim()) {
+      setClientJsonError(null);
       return;
     }
-    setCompiled(res.data);
-    pushToast({
-      title: "Prompt ready",
-      description: "Copy it into ChatGPT or Claude, then paste the JSON reply in Step 3.",
-      tone: "success",
-    });
-    void refreshBridge();
-  }
+    const t = setTimeout(() => {
+      try {
+        JSON.parse(bundleText);
+        setClientJsonError(null);
+      } catch (err) {
+        setClientJsonError(err instanceof Error ? err.message : "Invalid JSON syntax");
+      }
+    }, 200);
+    return () => clearTimeout(t);
+  }, [bundleText]);
 
-  async function handleCopyPrompt(): Promise<boolean> {
-    if (!compiled) return false;
-    try {
-      await navigator.clipboard.writeText(compiled.prompt);
-      pushToast({ title: "Prompt copied to clipboard", tone: "success" });
-      return true;
-    } catch {
-      pushToast({
-        title: "Could not access clipboard",
-        description: "Expand the prompt preview below to copy manually.",
-        tone: "error",
+  const handleCompile = useCallback(
+    async (e: FormEvent) => {
+      e.preventDefault();
+      if (!topicQuery.trim()) return;
+      setBusy(true);
+      const res = await apiFetch<CompilePayload>("/api/bridge/compile", {
+        method: "POST",
+        body: { topicQuery: topicQuery.trim() },
       });
-      setShowRawPrompt(true);
-      return false;
-    }
-  }
-
-  async function handleCopyAndOpen(url: string, name: string): Promise<void> {
-    const copied = await handleCopyPrompt();
-    if (copied) {
-      window.open(url, "_blank", "noopener,noreferrer");
-      pushToast({
-        title: `Opened ${name}`,
-        description: "Paste with Cmd/Ctrl+V, then bring the JSON response back here.",
-        tone: "info",
-      });
-    }
-  }
-
-  async function handlePasteClipboard(): Promise<void> {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text.trim()) {
-        pushToast({ title: "Clipboard is empty", tone: "info" });
+      setBusy(false);
+      if (!res.ok || !res.data) {
+        pushToast({
+          title: "Prompt compilation failed",
+          description: res.error ?? undefined,
+          tone: "error",
+        });
         return;
       }
-      setBundleText(text);
-      setImportErrors([]);
-      setDiffPreview(null);
-      pushToast({ title: "Pasted response from clipboard", tone: "success" });
-    } catch {
+      setCompiled(res.data);
       pushToast({
-        title: "Clipboard permission blocked",
-        description: "Paste directly into the box with Cmd/Ctrl+V.",
-        tone: "error",
+        title: `Compiled schema-enforced prompt (~${res.data.estimated_tokens} tokens)`,
+        tone: "success",
       });
+    },
+    [pushToast, topicQuery],
+  );
+
+  async function handleCopyPrompt() {
+    if (!compiled) return;
+    try {
+      await navigator.clipboard.writeText(compiled.prompt);
+      pushToast({
+        title: `Compiled prompt copied (${compiled.prompt.length.toLocaleString()} chars)`,
+        description: "Paste into Claude, ChatGPT, or Gemini.",
+        durationMs: 3000,
+      });
+    } catch {
+      pushToast({ title: "Clipboard copy blocked by browser", tone: "warning" });
     }
   }
 
-  async function handlePreviewImport(): Promise<void> {
-    if (!bundleText.trim()) return;
+  async function handleValidateAndImport(mode: "dry_run" | "commit") {
+    if (!bundleText.trim() || clientJsonError) return;
     setBusy(true);
-    setImportErrors([]);
-    const res = await apiFetch<{
-      ok?: boolean;
-      diffPreview?: DiffPreviewDto;
-      errors?: string[];
-      error?: string;
-    }>("/api/bridge/import", {
-      method: "POST",
-      body: {
-        mode: "dry_run",
-        bundleJson: bundleText,
-      },
-    });
-    setBusy(false);
-
-    if (!res.ok || !res.data?.diffPreview) {
-      setDiffPreview(null);
-      setImportErrors(
-        res.data?.errors ?? [res.error ?? "Response did not match the expected format."],
-      );
-      return;
-    }
-    setDiffPreview({ sourceText: bundleText, diff: res.data.diffPreview });
-    pushToast({
-      title: "Preview ready",
-      description: "Review the additions below and click Import into Workspace.",
-      tone: "success",
-    });
-  }
-
-  async function handleCommitImport(): Promise<void> {
-    if (!diffPreview) return;
-    setBusy(true);
-    const res = await apiFetch<{ ok?: boolean; diffPreview?: DiffPreviewDto }>(
+    setServerErrors([]);
+    const res = await apiFetch<{ ok: boolean; diffPreview?: DiffPreviewDto; errors?: string[] }>(
       "/api/bridge/import",
       {
         method: "POST",
         body: {
-          mode: "commit",
-          bundleJson: diffPreview.sourceText,
-          clientEventId: makeClientEventId("bridge-import"),
+          mode,
+          payloadJson: bundleText,
+          clientEventId: makeClientEventId("bridge"),
         },
       },
     );
     setBusy(false);
 
-    if (!res.ok) {
-      pushToast({ title: res.error ?? "Import failed", tone: "error" });
+    if (!res.ok || !res.data?.ok) {
+      setServerErrors(res.errors.length > 0 ? res.errors : [res.error ?? "Schema validation failed."]);
+      setDiffPreview(null);
       return;
     }
-    const total =
-      diffPreview.diff.added_items.length +
-      diffPreview.diff.added_cards.length +
-      diffPreview.diff.added_nodes.length;
-    setBundleText("");
-    setDiffPreview(null);
-    setImportErrors([]);
-    pushToast({
-      title: `Imported ${total} new item(s) into your workspace`,
-      description: "They're private to your account and ready in your practice plan.",
-      tone: "reward",
-    });
-    await Promise.all([refreshBridge(), refreshCatalog()]);
+
+    if (mode === "dry_run") {
+      setDiffPreview(res.data.diffPreview ?? { added_nodes: [], added_items: [], added_cards: [] });
+      pushToast({ title: "Schema valid — ready to import atomically", tone: "success" });
+    } else {
+      await refreshCatalog();
+      setBundleText("");
+      setDiffPreview(null);
+      pushToast({
+        title: "Imported custom drills into your Custom Pack",
+        description: "Ready in Practice Hub.",
+        tone: "success",
+      });
+    }
   }
 
-  function handleCustomTopicSubmit(e: FormEvent<HTMLFormElement>): void {
-    e.preventDefault();
-    if (!topicQuery.trim()) return;
-    void handleGenerate({ topicQuery: topicQuery.trim() });
-  }
+  const hasErrors = Boolean(clientJsonError) || serverErrors.length > 0;
+  const lineCount = useMemo(() => (bundleText ? bundleText.split("\n").length : 0), [bundleText]);
 
-  if (authLoading || !data) {
-    return <WorkspaceSkeleton />;
+  if (authLoading) {
+    return <WorkspaceSkeleton label="Loading AI Bridge..." />;
   }
-
-  const openStep2 = Boolean(compiled);
-  const canCommit = Boolean(diffPreview && diffPreview.sourceText === bundleText && !busy);
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <div className="space-y-1">
-        <div className="flex items-center gap-2">
-          <ArrowLeftRight size={19} strokeWidth={1.75} className="text-ink" />
-          <h1 className="text-2xl font-semibold tracking-tight m-0 text-ink">
-            Custom Packs (Bring Your AI)
-          </h1>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <div className="type-micro text-[var(--brand-text)]">BRING YOUR OWN LLM</div>
+          <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["bridge.title"]}</h1>
+          <p className="m-0 max-w-2xl text-[13.5px] text-[var(--text-secondary)]">
+            {WORKSPACE_COPY["bridge.sub"]}
+          </p>
         </div>
-        <p className="text-sm text-muted m-0">
-          Use ChatGPT, Claude, or any assistant you already pay for to generate fresh problems and
-          flashcards tailored to your exact weak spots — with zero API keys required.
-        </p>
+
+        <div className="lg:hidden">
+          <SegmentedTabs
+            ariaLabel="AI Bridge step"
+            value={mobilePane}
+            onChange={(v) => setMobilePane(v as "compile" | "validate")}
+            tabs={[
+              { id: "compile", label: "1. Compile Prompt" },
+              { id: "validate", label: "2. Validate JSON" },
+            ]}
+          />
+        </div>
       </div>
 
-      {/* Step 1: Pick a Topic or Suggestion */}
-      <section className="cadence-card p-5 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <span className="w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold bg-brand text-white">
-            1
-          </span>
-          <h2 className="text-base font-semibold m-0 text-ink">Choose what to generate</h2>
-        </div>
-
-        {data.detectedGaps.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {data.detectedGaps.slice(0, 4).map((gap) => (
-              <button
-                key={`${gap.trigger}-${gap.scope}`}
-                type="button"
-                disabled={busy}
-                onClick={() => void handleGenerate({ trigger: gap.trigger, scope: gap.scope })}
-                className="text-left p-3.5 rounded-lg border border-hairline bg-surface hover:border-hairline-strong cursor-pointer transition-colors space-y-1"
-              >
-                <div className="text-xs font-semibold text-accent">
-                  {formatBridgeTrigger(gap.trigger)}
-                </div>
-                <div className="text-sm font-medium text-ink">
-                  {skillNameMap.get(gap.scope) ?? gap.scope}
-                </div>
-                <div className="text-xs text-muted">{gap.reason}</div>
-              </button>
-            ))}
+      {/* 50/50 Split Pane */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* Left: Prompt Compiler */}
+        <section
+          className={`cadence-card flex flex-col gap-4 p-5 ${
+            mobilePane === "validate" ? "hidden lg:flex" : "flex"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="type-micro text-[var(--text-muted)]">1 · PROMPT COMPILER</span>
+            <Badge variant="neutral">Strict Zod Schema</Badge>
           </div>
-        )}
 
-        <form onSubmit={handleCustomTopicSubmit} className="flex flex-wrap gap-2">
-          <label htmlFor="bridge-topic" className="sr-only">
-            Custom topic
-          </label>
-          <input
-            id="bridge-topic"
-            type="text"
-            value={topicQuery}
-            onChange={(e) => setTopicQuery(e.target.value)}
-            placeholder="Or enter any topic, e.g. monotonic stacks, MVCC isolation, Raft..."
-            className="cadence-input flex-1 min-w-56"
-          />
-          <button
-            type="submit"
-            disabled={busy || !topicQuery.trim()}
-            className="cadence-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5"
-          >
-            Build Prompt
-            <ArrowRight size={14} />
-          </button>
-        </form>
-      </section>
+          <form onSubmit={(e) => void handleCompile(e)} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <Input
+                label="Target skill or uncovered topic"
+                placeholder="e.g. Fenwick Tree, Raft leader leases, SQL gaps & islands"
+                value={topicQuery}
+                onChange={(e) => setTopicQuery(e.target.value)}
+              />
+            </div>
+            <Button variant="secondary" type="submit" loading={busy} className="shrink-0">
+              <Sparkles size={14} />
+              Compile
+            </Button>
+          </form>
 
-      {/* Step 2: Send to ChatGPT or Claude */}
-      <section className={`cadence-card p-5 space-y-4 ${openStep2 ? "opacity-100" : "opacity-70"}`}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold ${
-                openStep2 ? "bg-brand text-white" : "bg-subtle text-muted"
-              }`}
-            >
-              2
-            </span>
-            <h2 className="text-base font-semibold m-0 text-ink">
-              Copy &amp; open in your AI assistant
-            </h2>
-          </div>
-          {compiled && (
-            <span className="cadence-badge cadence-badge-neutral font-mono-tabular">
-              ~{compiled.estimated_tokens} tokens
-            </span>
-          )}
-        </div>
-
-        <p className="text-sm text-muted m-0">
-          Your email, name, and account ID are automatically stripped. Only anonymous skill levels
-          go into the prompt.
-        </p>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={!compiled}
-            onClick={() => void handleCopyPrompt()}
-            className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-          >
-            <Copy size={14} strokeWidth={1.75} />
-            Copy Prompt
-          </button>
-          <button
-            type="button"
-            disabled={!compiled}
-            onClick={() => void handleCopyAndOpen("https://chatgpt.com/", "ChatGPT")}
-            className="cadence-btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-          >
-            Copy &amp; Open in ChatGPT
-            <ExternalLink size={13} strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            disabled={!compiled}
-            onClick={() => void handleCopyAndOpen("https://claude.ai/new", "Claude")}
-            className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-          >
-            Copy &amp; Open in Claude
-            <ExternalLink size={13} strokeWidth={1.75} />
-          </button>
-        </div>
-
-        {compiled && (
-          <div>
-            <button
-              type="button"
-              onClick={() => setShowRawPrompt((v) => !v)}
-              className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink bg-transparent border-0 cursor-pointer p-0"
-            >
-              <Wrench size={12} />
-              {showRawPrompt ? "Hide generated prompt" : "Inspect generated prompt"}
-              {showRawPrompt ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            </button>
-            {showRawPrompt && (
-              <pre className="mt-2 p-3.5 rounded-lg border border-hairline bg-canvas text-xs font-mono-tabular overflow-x-auto max-h-64 whitespace-pre-wrap text-ink">
+          {compiled ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11.5px] text-[var(--text-muted)]">
+                  {compiled.prompt.length.toLocaleString()} chars · ~{compiled.estimated_tokens} tokens
+                </span>
+                <Button variant="primary" size="sm" onClick={() => void handleCopyPrompt()}>
+                  <Copy size={13} />
+                  {WORKSPACE_COPY["bridge.copy"]}
+                </Button>
+              </div>
+              <pre className="m-0 max-h-[340px] overflow-auto rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 font-mono text-[12px] leading-[1.55] text-[var(--text-secondary)] whitespace-pre-wrap">
                 {compiled.prompt}
               </pre>
-            )}
-          </div>
-        )}
-      </section>
+            </div>
+          ) : (
+            <div className="rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-[13px] text-[var(--text-muted)]">
+              Enter any missing topic above to generate a deterministic schema prompt for Claude,
+              ChatGPT, or Gemini.
+            </div>
+          )}
+        </section>
 
-      {/* Step 3: Paste & Preview Diff Cards */}
-      <section className="cadence-card p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold ${
-                bundleText.trim() ? "bg-brand text-white" : "bg-subtle text-muted"
-              }`}
-            >
-              3
+        {/* Right: Schema Validator & Atomic Importer */}
+        <section
+          className={`cadence-card flex flex-col gap-4 p-5 ${
+            mobilePane === "compile" ? "hidden lg:flex" : "flex"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="type-micro text-[var(--text-muted)]">2 · SCHEMA VALIDATOR</span>
+            <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+              {lineCount} lines
             </span>
-            <h2 className="text-base font-semibold m-0 text-ink">Paste response &amp; import</h2>
           </div>
-          <button
-            type="button"
-            onClick={() => void handlePasteClipboard()}
-            className="cadence-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
-          >
-            <ClipboardPaste size={13} strokeWidth={1.75} />
-            Paste from Clipboard
-          </button>
-        </div>
 
-        <label htmlFor="bridge-json" className="sr-only">
-          AI JSON response
-        </label>
-        <textarea
-          id="bridge-json"
-          rows={6}
-          value={bundleText}
-          onChange={(e) => {
-            setBundleText(e.target.value);
-            setDiffPreview(null);
-            setImportErrors([]);
-          }}
-          placeholder='Paste the JSON block from ChatGPT or Claude here (starts with { "prompt_id": ... })'
-          className="cadence-input font-mono-tabular text-xs"
-        />
+          <textarea
+            rows={14}
+            value={bundleText}
+            onChange={(e) => {
+              setBundleText(e.target.value);
+              setDiffPreview(null);
+              setServerErrors([]);
+            }}
+            placeholder='Paste the JSON bundle returned by your LLM here...&#10;{"prompt_id": "...", "nodes": [], "items": []}'
+            aria-label="LLM JSON response payload"
+            className={`w-full rounded-[6px] border p-3 font-mono text-[12.5px] leading-[1.55] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none ${
+              hasErrors
+                ? "border-[var(--status-weak)] bg-[var(--status-weak-soft)]"
+                : "border-[var(--border-strong)] bg-[var(--bg-canvas)] focus:border-[var(--brand-fill)]"
+            }`}
+          />
 
-        {importErrors.length > 0 && (
-          <div
-            role="alert"
-            className="p-3.5 rounded-lg border border-weak bg-weak-soft text-weak text-xs space-y-1"
-          >
-            <div className="font-semibold">Couldn&apos;t validate this response:</div>
-            <ul className="m-0 pl-4 space-y-0.5">
-              {importErrors.map((err, i) => (
-                <li key={i}>{err}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+          {clientJsonError && (
+            <div
+              role="alert"
+              className="rounded-[6px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] px-3 py-2 font-mono text-[12px] text-[var(--status-weak)]"
+            >
+              JSON syntax error: {clientJsonError}
+            </div>
+          )}
 
-        {diffPreview && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { label: "New Problems", count: diffPreview.diff.added_items.length },
-                { label: "Flashcards", count: diffPreview.diff.added_cards.length },
-                { label: "New Topics", count: diffPreview.diff.added_nodes.length },
-                { label: "Plan Boosts", count: diffPreview.diff.added_plan_hints.length },
-              ].map((card) => (
-                <div
-                  key={card.label}
-                  className="p-3 rounded-lg border border-confirmed bg-confirmed-soft text-center"
-                >
-                  <div className="text-xl font-bold font-mono-tabular text-confirmed">
-                    +{card.count}
-                  </div>
-                  <div className="text-xs font-medium text-ink">{card.label}</div>
-                </div>
+          {serverErrors.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-[6px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] px-3 py-2 space-y-1 font-mono text-[12px] text-[var(--status-weak)]"
+            >
+              {serverErrors.map((err) => (
+                <div key={err}>• {err}</div>
               ))}
             </div>
+          )}
 
-            {(diffPreview.diff.added_items.length > 0 ||
-              diffPreview.diff.added_cards.length > 0 ||
-              diffPreview.diff.added_nodes.length > 0) && (
-              <div className="cadence-surface-panel p-3.5 space-y-2 text-xs">
-                <div className="font-semibold text-ink">Validated items ready to import</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {diffPreview.diff.added_items.map((id) => (
-                    <span key={id} className="cadence-badge cadence-badge-brand font-mono-tabular">
-                      {id}
-                    </span>
-                  ))}
-                  {diffPreview.diff.added_cards.map((id) => (
-                    <span
-                      key={id}
-                      className="cadence-badge cadence-badge-confirmed font-mono-tabular"
-                    >
-                      {id}
-                    </span>
-                  ))}
-                  {diffPreview.diff.added_nodes.map((id) => (
-                    <span
-                      key={id}
-                      className="cadence-badge cadence-badge-neutral font-mono-tabular"
-                    >
-                      {id}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
+          {diffPreview && (
+            <div className="flex items-center gap-2 rounded-[6px] border border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] px-3 py-2 text-[12.5px] font-medium text-[var(--status-confirmed)]">
+              <CheckCircle2 size={14} />
+              <span>
+                Dry-run passed: +{diffPreview.added_nodes.length} nodes, +
+                {diffPreview.added_items.length} drills, +{diffPreview.added_cards.length} CS cards.
+              </span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              variant="secondary"
+              disabled={!bundleText.trim() || Boolean(clientJsonError)}
+              loading={busy}
+              onClick={() => void handleValidateAndImport("dry_run")}
+            >
+              Dry-run validate
+            </Button>
+            <Button
+              variant="primary"
+              disabled={!diffPreview || hasErrors}
+              loading={busy}
+              onClick={() => void handleValidateAndImport("commit")}
+            >
+              <Upload size={14} />
+              {WORKSPACE_COPY["bridge.validate"]}
+            </Button>
           </div>
-        )}
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={busy || !bundleText.trim()}
-            onClick={() => void handlePreviewImport()}
-            className="cadence-btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5"
-          >
-            <CheckCircle2 size={14} strokeWidth={1.75} />
-            Validate &amp; Preview
-          </button>
-          <button
-            type="button"
-            disabled={!canCommit}
-            onClick={() => void handleCommitImport()}
-            className="cadence-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
-          >
-            <Upload size={14} strokeWidth={1.75} />
-            Import into Workspace
-          </button>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

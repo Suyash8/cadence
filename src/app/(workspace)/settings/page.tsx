@@ -1,14 +1,23 @@
 "use client";
 
-import { Download, Globe, LogOut, Save, ShieldAlert, Trash2 } from "lucide-react";
+import { Download, Monitor, Moon, Save, Sun, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
+import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import {
+  applyThemePreference,
+  readThemePreference,
+  type ThemePreference,
+} from "@/lib/theme/themeControl";
 import { apiFetch, setCsrfToken } from "../../_components/api-client";
-import { ConfirmDialog } from "../../_components/ConfirmDialog";
 import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { useToast } from "../../_components/ToastProvider";
-import { formatTargetLanguage } from "../../_components/ui-labels";
 import { useWorkspace, type AuthMeResponse } from "../../_components/WorkspaceContext";
+
+type SettingsTab = "appearance" | "editor" | "fsrs" | "data";
 
 interface SettingsGetPayload {
   profile: AuthMeResponse["profile"];
@@ -16,13 +25,13 @@ interface SettingsGetPayload {
   availableLoopProfiles: Array<{ id: string; name: string }>;
 }
 
-const LANGUAGES = ["python", "cpp", "java", "go"] as const;
-
 export default function SettingsPage() {
   const router = useRouter();
-  const { me, authLoading, updateMeProfile, clearWorkspace, developerMode, setDeveloperMode } =
-    useWorkspace();
+  const { me, authLoading, updateMeProfile, clearWorkspace } = useWorkspace();
   const { pushToast } = useToast();
+
+  const [tab, setTab] = useState<SettingsTab>("appearance");
+  const [themePref, setThemePref] = useState<ThemePreference>("system");
 
   const [targetLanguage, setTargetLanguage] = useState<"python" | "cpp" | "java" | "go">("python");
   const [trackId, setTrackId] = useState("");
@@ -31,7 +40,6 @@ export default function SettingsPage() {
   const [sprintDailyMinutes, setSprintDailyMinutes] = useState(90);
   const [maintenanceDailyMinutes, setMaintenanceDailyMinutes] = useState(45);
   const [timezone, setTimezone] = useState("UTC");
-  const [rolloverHour, setRolloverHour] = useState(4);
   const [leetcodeUsername, setLeetcodeUsername] = useState("");
 
   const [availableTracks, setAvailableTracks] = useState<Array<{ id: string; name: string }>>([]);
@@ -39,8 +47,15 @@ export default function SettingsPage() {
     Array<{ id: string; name: string }>
   >([]);
   const [busy, setBusy] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+
+  // Destructive gate: must type exact RESET + password
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [confirmResetText, setConfirmResetText] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
+
+  useEffect(() => {
+    setThemePref(readThemePreference());
+  }, []);
 
   useEffect(() => {
     if (!me) return;
@@ -51,7 +66,6 @@ export default function SettingsPage() {
     setSprintDailyMinutes(me.profile.sprint_daily_minutes);
     setMaintenanceDailyMinutes(me.profile.maintenance_daily_minutes);
     setTimezone(me.profile.timezone);
-    setRolloverHour(me.profile.rollover_hour);
     setLeetcodeUsername(me.profile.leetcode_username ?? "");
   }, [me]);
 
@@ -68,7 +82,19 @@ export default function SettingsPage() {
     };
   }, []);
 
-  async function handleSave(e: FormEvent<HTMLFormElement>): Promise<void> {
+  function handleSelectTheme(pref: ThemePreference) {
+    setThemePref(pref);
+    const resolved = applyThemePreference(pref);
+    pushToast({
+      title:
+        pref === "system"
+          ? `Appearance synced to system (${resolved})`
+          : `Switched to ${resolved === "dark" ? "Dark" : "Light"} Mode (⌘⇧L)`,
+      durationMs: 1800,
+    });
+  }
+
+  async function handleSaveSettings(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     const patch = {
@@ -78,55 +104,41 @@ export default function SettingsPage() {
       sprint_days: Number(sprintDays),
       sprint_daily_minutes: Number(sprintDailyMinutes),
       maintenance_daily_minutes: Number(maintenanceDailyMinutes),
-      timezone: timezone.trim(),
-      rollover_hour: Number(rolloverHour),
+      timezone: timezone.trim() || "UTC",
       leetcode_username: leetcodeUsername.trim() ? leetcodeUsername.trim() : null,
     };
     const res = await apiFetch("/api/settings", { method: "PATCH", body: patch });
     setBusy(false);
-
     if (!res.ok) {
       pushToast({
         title: "Could not save settings",
-        description: res.error ?? "Check your values and try again.",
+        description: res.error ?? undefined,
         tone: "error",
       });
       return;
     }
     updateMeProfile(patch);
-    pushToast({ title: "Preferences saved", tone: "success" });
+    pushToast({ title: "Workspace preferences saved", tone: "success" });
   }
 
-  function handleUseBrowserTimezone(): void {
-    try {
-      const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (resolved) setTimezone(resolved);
-    } catch {
-      // Leave editable
-    }
-  }
-
-  async function handleLogout(revokeAll: boolean): Promise<void> {
-    setBusy(true);
-    const res = await apiFetch("/api/auth/logout", {
-      method: "POST",
-      body: { revokeAll },
-    });
-    setBusy(false);
-    if (!res.ok) {
-      pushToast({ title: res.error ?? "Sign-out failed", tone: "error" });
+  async function handleExportSnapshot() {
+    const res = await apiFetch<unknown>("/api/account/export");
+    if (!res.ok || !res.data) {
+      pushToast({ title: "Export failed", description: res.error ?? undefined, tone: "error" });
       return;
     }
-    setCsrfToken(null);
-    clearWorkspace();
-    router.replace("/login");
+    const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cadence-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushToast({ title: "Exported full JSON snapshot", tone: "success" });
   }
 
-  async function handleConfirmDelete(): Promise<void> {
-    if (!deletePassword) {
-      pushToast({ title: "Enter your password to confirm deletion", tone: "error" });
-      return;
-    }
+  async function handleDeleteAccount() {
+    if (confirmResetText !== "RESET") return;
     setBusy(true);
     const res = await apiFetch("/api/account", {
       method: "DELETE",
@@ -134,312 +146,303 @@ export default function SettingsPage() {
     });
     setBusy(false);
     if (!res.ok) {
-      pushToast({ title: res.error ?? "Could not delete account", tone: "error" });
+      pushToast({
+        title: "Account deletion failed",
+        description: res.error ?? undefined,
+        tone: "error",
+      });
       return;
     }
-    setDeleteDialogOpen(false);
-    setDeletePassword("");
     setCsrfToken(null);
     clearWorkspace();
-    router.replace("/login");
+    router.replace("/");
   }
 
   if (authLoading || !me) {
-    return <WorkspaceSkeleton />;
+    return <WorkspaceSkeleton label="Loading Settings..." />;
   }
 
+  const TABS: Array<{ id: SettingsTab; label: string }> = [
+    { id: "appearance", label: "Appearance" },
+    { id: "editor", label: "Editor & Keybindings" },
+    { id: "fsrs", label: "FSRS & Target Loop" },
+    { id: "data", label: "Data Sovereignty" },
+  ];
+
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight m-0">Settings</h1>
-        <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-          Tune your coding language, daily schedule, timezone, and connected accounts.
+        <div className="type-micro text-[var(--brand-text)]">WORKSPACE CONFIGURATION</div>
+        <h1 className="type-h1 m-0 text-[var(--text-ink)]">Settings</h1>
+        <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+          Preferences persist immediately; your skill graph and FSRS history stay exportable as JSON
+          anytime.
         </p>
       </div>
 
-      <form onSubmit={(e) => void handleSave(e)} className="cadence-card p-6 space-y-5">
-        <div className="space-y-2">
-          <span
-            className="text-xs font-semibold uppercase tracking-wider"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Primary Interview Language
-          </span>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Target language">
-            {LANGUAGES.map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                aria-pressed={targetLanguage === lang}
-                onClick={() => setTargetLanguage(lang)}
-                className="cadence-pill flex-1 min-w-24 py-2"
-              >
-                {formatTargetLanguage(lang)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label htmlFor="set-track" className="block text-xs font-medium">
-              Role Track
-            </label>
-            <select
-              id="set-track"
-              value={trackId}
-              onChange={(e) => setTrackId(e.target.value)}
-              className="cadence-input"
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[196px_1fr]">
+        {/* Left Nav / Mobile Horizontal Strip */}
+        <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto md:flex-col">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`h-9 shrink-0 rounded-[6px] px-3 text-left text-[13px] font-medium border-0 cursor-pointer transition-colors ${
+                tab === t.id
+                  ? "bg-[var(--bg-hover)] text-[var(--text-ink)] font-semibold"
+                  : "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)]"
+              }`}
             >
-              {(availableTracks.length > 0
-                ? availableTracks
-                : [{ id: trackId, name: trackId }]
-              ).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
+              {t.label}
+            </button>
+          ))}
+        </nav>
 
-          <div className="space-y-1.5">
-            <label htmlFor="set-loop" className="block text-xs font-medium">
-              Target Interview Loop
-            </label>
-            <select
-              id="set-loop"
-              value={loopProfileId}
-              onChange={(e) => setLoopProfileId(e.target.value)}
-              className="cadence-input"
-            >
-              {(availableLoopProfiles.length > 0
-                ? availableLoopProfiles
-                : [{ id: loopProfileId, name: loopProfileId }]
-              ).map((lp) => (
-                <option key={lp.id} value={lp.id}>
-                  {lp.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        {/* Right Form Column */}
+        <div className="max-w-2xl space-y-6">
+          {tab === "appearance" && (
+            <section className="cadence-card p-6 space-y-4">
+              <div>
+                <h2 className="type-h3 m-0 text-[var(--text-ink)]">Theme &amp; Contrast</h2>
+                <p className="mt-1 mb-0 text-[13px] text-[var(--text-secondary)]">
+                  Both Light Mode and Dark Mode enforce WCAG 2.1 AA contrast across every token.
+                </p>
+              </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="space-y-1.5">
-            <label htmlFor="set-days" className="block text-xs font-medium">
-              Sprint length (days)
-            </label>
-            <input
-              id="set-days"
-              type="number"
-              min={7}
-              max={30}
-              value={sprintDays}
-              onChange={(e) => setSprintDays(Number(e.target.value))}
-              className="cadence-input font-mono-tabular"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="set-sprint-min" className="block text-xs font-medium">
-              Sprint daily (min)
-            </label>
-            <input
-              id="set-sprint-min"
-              type="number"
-              min={30}
-              max={480}
-              value={sprintDailyMinutes}
-              onChange={(e) => setSprintDailyMinutes(Number(e.target.value))}
-              className="cadence-input font-mono-tabular"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="set-maint-min" className="block text-xs font-medium">
-              Maintenance (min)
-            </label>
-            <input
-              id="set-maint-min"
-              type="number"
-              min={15}
-              max={360}
-              value={maintenanceDailyMinutes}
-              onChange={(e) => setMaintenanceDailyMinutes(Number(e.target.value))}
-              className="cadence-input font-mono-tabular"
-            />
-          </div>
-        </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: "light", label: "Light", icon: Sun },
+                    { id: "dark", label: "Dark", icon: Moon },
+                    { id: "system", label: "System", icon: Monitor },
+                  ] as const
+                ).map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={themePref === id}
+                    onClick={() => handleSelectTheme(id)}
+                    className={`flex h-11 items-center justify-center gap-2 rounded-[6px] border text-[13px] font-medium cursor-pointer transition-colors ${
+                      themePref === id
+                        ? "border-[var(--brand-fill)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
+                        : "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-ink)] hover:bg-[var(--bg-subtle)]"
+                    }`}
+                  >
+                    <Icon size={15} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="space-y-1.5 sm:col-span-2">
-            <label htmlFor="set-tz" className="block text-xs font-medium">
-              Timezone
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="set-tz"
-                type="text"
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
-                className="cadence-input"
-              />
-              <button
-                type="button"
-                onClick={handleUseBrowserTimezone}
-                className="cadence-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1 shrink-0"
-              >
-                <Globe size={13} />
-                Detect
-              </button>
+          {(tab === "editor" || tab === "fsrs") && (
+            <form onSubmit={(e) => void handleSaveSettings(e)} className="cadence-card p-6 space-y-4">
+              <h2 className="type-h3 m-0 text-[var(--text-ink)]">
+                {tab === "editor" ? "Editor & Platform Sync" : "FSRS & Target Loop"}
+              </h2>
+
+              {tab === "editor" ? (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="set-lang"
+                      className="block text-[13px] font-medium text-[var(--text-ink)]"
+                    >
+                      Default coding language
+                    </label>
+                    <select
+                      id="set-lang"
+                      value={targetLanguage}
+                      onChange={(e) =>
+                        setTargetLanguage(e.target.value as "python" | "cpp" | "java" | "go")
+                      }
+                      className="cadence-input"
+                    >
+                      <option value="python">Python 3</option>
+                      <option value="cpp">C++20</option>
+                      <option value="java">Java 21</option>
+                      <option value="go">Go</option>
+                    </select>
+                  </div>
+
+                  <Input
+                    label="LeetCode username"
+                    optionalTag="Optional auto-sync"
+                    placeholder="your-handle"
+                    value={leetcodeUsername}
+                    onChange={(e) => setLeetcodeUsername(e.target.value)}
+                  />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {availableTracks.length > 0 && (
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="set-track"
+                        className="block text-[13px] font-medium text-[var(--text-ink)]"
+                      >
+                        Curriculum track
+                      </label>
+                      <select
+                        id="set-track"
+                        value={trackId}
+                        onChange={(e) => setTrackId(e.target.value)}
+                        className="cadence-input"
+                      >
+                        {availableTracks.map((tr) => (
+                          <option key={tr.id} value={tr.id}>
+                            {tr.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {availableLoopProfiles.length > 0 && (
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="set-loop"
+                        className="block text-[13px] font-medium text-[var(--text-ink)]"
+                      >
+                        Target interview loop
+                      </label>
+                      <select
+                        id="set-loop"
+                        value={loopProfileId}
+                        onChange={(e) => setLoopProfileId(e.target.value)}
+                        className="cadence-input"
+                      >
+                        {availableLoopProfiles.map((lp) => (
+                          <option key={lp.id} value={lp.id}>
+                            {lp.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <Input
+                      type="number"
+                      min={7}
+                      max={90}
+                      label="Sprint days"
+                      value={sprintDays}
+                      onChange={(e) => setSprintDays(Number(e.target.value))}
+                    />
+                    <Input
+                      type="number"
+                      min={15}
+                      max={240}
+                      label="Sprint min/day"
+                      value={sprintDailyMinutes}
+                      onChange={(e) => setSprintDailyMinutes(Number(e.target.value))}
+                    />
+                    <Input
+                      type="number"
+                      min={15}
+                      max={180}
+                      label="Maintenance min"
+                      value={maintenanceDailyMinutes}
+                      onChange={(e) => setMaintenanceDailyMinutes(Number(e.target.value))}
+                    />
+                  </div>
+
+                  <Input
+                    label="Timezone"
+                    value={timezone}
+                    onChange={(e) => setTimezone(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div className="flex justify-end border-t border-[var(--border-hairline)] pt-4">
+                <Button type="submit" variant="primary" loading={busy}>
+                  <Save size={14} />
+                  Save changes
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {tab === "data" && (
+            <div className="space-y-4">
+              <section className="cadence-card p-6 space-y-3">
+                <h2 className="type-h3 m-0 text-[var(--text-ink)]">Export Full JSON Snapshot</h2>
+                <p className="m-0 text-[13px] text-[var(--text-secondary)]">
+                  Download a deterministic timestamped backup of all 72 skill records, FSRS
+                  intervals, and attempt history.
+                </p>
+                <div>
+                  <Button variant="secondary" onClick={() => void handleExportSnapshot()}>
+                    <Download size={14} />
+                    Export Full JSON Snapshot
+                  </Button>
+                </div>
+              </section>
+
+              <section className="rounded-[8px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] p-6 space-y-3">
+                <h2 className="type-h3 m-0 text-[var(--status-weak)]">Danger Zone</h2>
+                <p className="m-0 text-[13px] text-[var(--text-secondary)]">
+                  Delete account and all 72 skill records permanently. Export your JSON snapshot
+                  first — there is no undo.
+                </p>
+                <div>
+                  <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+                    <Trash2 size={14} />
+                    Delete account &amp; progress
+                  </Button>
+                </div>
+              </section>
             </div>
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="set-roll" className="block text-xs font-medium">
-              Day starts at (hr)
-            </label>
-            <input
-              id="set-roll"
-              type="number"
-              min={0}
-              max={23}
-              value={rolloverHour}
-              onChange={(e) => setRolloverHour(Number(e.target.value))}
-              className="cadence-input font-mono-tabular"
-            />
-          </div>
+          )}
         </div>
+      </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="set-lc" className="block text-xs font-medium">
-            LeetCode Username (optional — enables automatic solve detection)
-          </label>
-          <input
-            id="set-lc"
-            type="text"
-            value={leetcodeUsername}
-            onChange={(e) => setLeetcodeUsername(e.target.value)}
-            placeholder="e.g. your_handle"
-            className="cadence-input"
-          />
-        </div>
-
-        <div className="pt-1">
-          <button
-            type="submit"
-            disabled={busy}
-            className="cadence-btn-primary px-5 py-2 text-sm inline-flex items-center gap-1.5"
-          >
-            <Save size={15} strokeWidth={1.75} />
-            {busy ? "Saving..." : "Save Changes"}
-          </button>
-        </div>
-      </form>
-
-      {/* Developer Mode */}
-      <section className="border-t border-hairline pt-6 flex items-center justify-between gap-4">
-        <div className="space-y-0.5">
-          <h2 className="text-sm font-semibold m-0">Developer Mode</h2>
-          <p className="text-xs text-muted m-0">
-            Show internal item IDs, uncertainty values, and the engine decision log across views.
-          </p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={developerMode}
-          onClick={() => {
-            const next = !developerMode;
-            setDeveloperMode(next);
-            pushToast({
-              title: next ? "Developer mode enabled" : "Developer mode hidden",
-              tone: "info",
-            });
-          }}
-          className="cadence-pill text-xs px-3 py-1.5 shrink-0"
-        >
-          {developerMode ? "On" : "Off"}
-        </button>
-      </section>
-
-      {/* Account & Data */}
-      <section className="cadence-card p-6 space-y-4">
-        <h2 className="text-base font-semibold m-0">Account & Privacy</h2>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href="/api/account/export"
-            download
-            className="cadence-btn-secondary px-3.5 py-2 text-xs no-underline inline-flex items-center gap-1.5"
-          >
-            <Download size={14} strokeWidth={1.75} />
-            Export My Data (JSON)
-          </a>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleLogout(false)}
-            className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-          >
-            <LogOut size={14} strokeWidth={1.75} />
-            Sign Out
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleLogout(true)}
-            className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-          >
-            <ShieldAlert size={14} strokeWidth={1.75} />
-            Sign Out Everywhere
-          </button>
-        </div>
-
-        <div
-          className="pt-3 border-t flex flex-wrap items-center justify-between gap-3"
-          style={{ borderColor: "var(--border-subtle)" }}
-        >
-          <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Permanently delete your account, progress history, and custom content.
-          </div>
-          <button
-            type="button"
-            onClick={() => setDeleteDialogOpen(true)}
-            className="cadence-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-            style={{ borderColor: "var(--status-weak)", color: "var(--status-weak)" }}
-          >
-            <Trash2 size={14} strokeWidth={1.75} />
-            Delete Account
-          </button>
-        </div>
-      </section>
-
-      <ConfirmDialog
-        open={deleteDialogOpen}
-        title="Delete your Cadence account?"
-        description="This permanently erases your skill model, practice history, sessions, and custom imported content. Enter your password to confirm."
-        confirmLabel="Delete Account"
-        destructive
-        busy={busy}
-        confirmDisabled={!deletePassword}
-        onConfirm={() => void handleConfirmDelete()}
-        onCancel={() => {
-          setDeleteDialogOpen(false);
+      {/* Type-RESET Destructive Confirmation Modal */}
+      <Modal
+        open={deleteOpen}
+        onClose={() => {
+          setDeleteOpen(false);
+          setConfirmResetText("");
           setDeletePassword("");
         }}
+        title="Delete account and 72 skill records?"
+        description={WORKSPACE_COPY["confirm.wipeProgress"]}
+        dismissOnBackdrop={false}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={confirmResetText !== "RESET" || !deletePassword}
+              loading={busy}
+              onClick={() => void handleDeleteAccount()}
+            >
+              Delete account
+            </Button>
+          </>
+        }
       >
-        <div className="space-y-1.5">
-          <label htmlFor="delete-confirm-password" className="block text-xs font-medium">
-            Confirm password
-          </label>
-          <input
-            id="delete-confirm-password"
+        <div className="space-y-3 pt-2">
+          <Input
+            label='Type "RESET" to confirm'
+            placeholder="RESET"
+            value={confirmResetText}
+            onChange={(e) => setConfirmResetText(e.target.value)}
+          />
+          <Input
             type="password"
-            autoComplete="current-password"
+            label="Account password"
             value={deletePassword}
             onChange={(e) => setDeletePassword(e.target.value)}
-            placeholder="Enter your password"
-            className="cadence-input"
           />
         </div>
-      </ConfirmDialog>
+      </Modal>
     </div>
   );
 }
