@@ -573,8 +573,24 @@
   gap: var(--s-3);
 }
 
-.cd-practice-skill > :last-child {
+.cd-practice-skill__actions {
   margin-block-start: auto;
+}
+
+/* Share the title, mastery and action baselines without cutting long titles.
+ * A card's optional detail gets its own track, so it cannot move one card's
+ * footer relative to the other cards on that row. */
+@supports (grid-template-rows: subgrid) {
+  .cd-practice-grid > .cd-card.cd-practice-skill {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+
+  .cd-practice-skill__actions {
+    grid-row: 5;
+    margin-block-start: 0;
+  }
 }
 
 .cadence-nav-link.cadence-nav-link--collapsed {

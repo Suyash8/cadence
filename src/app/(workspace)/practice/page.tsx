@@ -360,7 +360,7 @@ function PracticeHubInner() {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="cd-practice-grid grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2 xl:grid-cols-3">
               {rows.map((r) => {
                 const expanded = expandedSkillId === r.node.id;
                 const pct = Math.round(r.pKnown * 100);
@@ -407,7 +407,7 @@ function PracticeHubInner() {
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between gap-2 border-t border-line pt-3 text-micro text-ink-muted">
+                    <div className="cd-practice-skill__actions flex items-center justify-between gap-2 border-t border-line pt-3 text-micro text-ink-muted">
                       <button
                         type="button"
                         onClick={() => setExpandedSkillId(expanded ? null : r.node.id)}
