@@ -10214,6 +10214,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.middle-node",
+      "platform": "cadence",
+      "slug": "middle-node",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.linked_list_refs",
+      "title": "Middle Node of a Linked List",
+      "subskills": ["found.linked_list_refs"],
+      "archetype": "two_pointer_middle",
+      "difficulty_elo": 1100,
+      "par_minutes": 15,
+      "tags": ["linked_list", "two_pointers"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the values of a singly linked list, return the value of the middle node. When the list has an even number of nodes, return the second of the two middle nodes. Traverse once.\n\n### Examples\n- **Input:** `[1,2,3,4,5]` -> **Output:** `3`\n- **Input:** `[1,2,3,4]` -> **Output:** `3`\n- **Input:** `[9]` -> **Output:** `9`\n\n### Constraints\n- `1 <= nodes <= 10^5`\n- Counting the length and then walking again is two passes; a fast and slow pointer does it in one.\n\n### Edge cases to handle\n- An even count must return the later middle node, so the fast pointer advances two steps before the slow one moves.\n- A single node returns its own value.\n- Two nodes return the second one.\n- The loop condition must stop when the fast pointer or its next is null, or a single-node list crashes.",
+      "starter_code": {
+        "python": "from typing import List\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef middle_value(values: List[int]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int middleValue(std::vector<int> values) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int middleValue(int[] values) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc middleValue(values []int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "middle_value",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 4, 5]],
+          "input": "[1,2,3,4,5]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 2, 3, 4]],
+          "input": "[1,2,3,4]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[9]],
+          "input": "[9]",
+          "expected": 9,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 2]],
+          "input": "[1,2]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[-1, -2, -3]],
+          "input": "[-1,-2,-3]",
+          "expected": -2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[0, 0, 0, 0, 0, 0]],
+          "input": "[0,0,0,0,0,0]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[7, 8]],
+          "input": "[7,8]",
+          "expected": 8,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[5, 5, 5, 5, 5]],
+          "input": "[5,5,5,5,5]",
+          "expected": 5,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.fast-power",
+      "platform": "cadence",
+      "slug": "fast-power",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.recursion_stack",
+      "title": "Power With Halving Recursion",
+      "subskills": ["found.recursion_stack"],
+      "archetype": "divide_and_conquer_recursion",
+      "difficulty_elo": 1250,
+      "par_minutes": 18,
+      "tags": ["recursion", "exponentiation"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Compute `base` raised to a non-negative integer `exp` using recursion that halves the exponent, so the depth is O(log exp). Return the result as an integer.\n\n### Examples\n- **Input:** `base = 2, exp = 10` -> **Output:** `1024`\n- **Input:** `base = 3, exp = 0` -> **Output:** `1`\n- **Input:** `base = -2, exp = 3` -> **Output:** `-8`\n\n### Constraints\n- `-10 <= base <= 10`, `0 <= exp <= 30`\n- The result fits in a 64-bit integer.\n- Multiplying one step at a time is O(exp) and does not meet the recursion requirement.\n\n### Edge cases to handle\n- An exponent of 0 returns 1, including for base 0 by the convention used here.\n- A negative base with an odd exponent is negative; with an even exponent it is positive.\n- An odd exponent must multiply one extra factor after halving, or the result is wrong by one power.\n- The recursion depth must follow log(exp), not exp, or a large exponent overflows the stack.",
+      "starter_code": {
+        "python": "def power(base: int, exp: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    long long power(int base, int exp) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public long power(int base, int exp) {\n        return 0L;\n    }\n}\n",
+        "go": "package main\n\nfunc power(base int, exp int) int64 {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "power",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [2, 10],
+          "input": "base=2, exp=10",
+          "expected": 1024,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [3, 0],
+          "input": "base=3, exp=0",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [-2, 3],
+          "input": "base=-2, exp=3",
+          "expected": -8,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [0, 0],
+          "input": "base=0, exp=0",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [0, 5],
+          "input": "base=0, exp=5",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [-2, 4],
+          "input": "base=-2, exp=4",
+          "expected": 16,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [1, 30],
+          "input": "base=1, exp=30",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [-1, 7],
+          "input": "base=-1, exp=7",
+          "expected": -1,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.queue-two-stacks",
+      "platform": "cadence",
+      "slug": "queue-two-stacks",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.stacks_queues_basics",
+      "title": "Queue Built From Two Stacks",
+      "subskills": ["found.stacks_queues_basics"],
+      "archetype": "queue_from_stacks",
+      "difficulty_elo": 1300,
+      "par_minutes": 20,
+      "tags": ["stack", "queue", "amortised"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Simulate a FIFO queue implemented with two stacks. You are given a list of operations and must return the output of every `pop` and `peek`. Operations are `[\"push\", x]`, `[\"pop\"]` and `[\"peek\"]`; `pop` and `peek` are only issued when the queue is non-empty.\n\n### Examples\n- **Input:** `[[\"push\",1],[\"push\",2],[\"peek\"],[\"pop\"],[\"push\",3],[\"pop\"],[\"pop\"]]` -> **Output:** `[1,1,2,3]`\n- **Input:** `[[\"push\",5],[\"pop\"]]` -> **Output:** `[5]`\n- **Input:** `[[\"peek\"]]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= operations.length <= 10^5`\n- Values fit in a 32-bit integer.\n- Each element must be moved between the stacks at most once, so the amortised cost is O(1) per operation.\n\n### Edge cases to handle\n- The output stack must only be refilled when it is empty, or the order breaks.\n- `peek` must not remove the element, so it returns the top without popping.\n- A burst of pushes followed by alternating pop and peek must keep FIFO order.\n- An empty operation list returns an empty output list.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef run_queue(operations: List[List]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> runQueue(std::vector<std::vector<int>> operations) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<Integer> runQueue(List<List<Integer>> operations) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc runQueue(operations [][]int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "run_queue",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[["push", 1], ["push", 2], ["peek"], ["pop"], ["push", 3], ["pop"], ["pop"]]],
+          "input": "push 1, push 2, peek, pop, push 3, pop, pop",
+          "expected": [1, 1, 2, 3],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[["push", 5], ["pop"]]],
+          "input": "push 5, pop",
+          "expected": [5],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[["push", 4], ["push", 5], ["peek"], ["peek"], ["pop"], ["pop"]]],
+          "input": "push 4, push 5, peek, peek, pop, pop",
+          "expected": [4, 4, 4, 5],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[]],
+          "input": "(no operations)",
+          "expected": [],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[["push", 1], ["push", 2], ["pop"], ["push", 3], ["pop"], ["pop"]]],
+          "input": "push 1, push 2, pop, push 3, pop, pop",
+          "expected": [1, 2, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[["push", -1], ["peek"], ["peek"], ["pop"]]],
+          "input": "push -1, peek, peek, pop",
+          "expected": [-1, -1, -1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[["push", 0], ["push", 0], ["pop"], ["pop"]]],
+          "input": "push 0, push 0, pop, pop",
+          "expected": [0, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[["push", 7], ["push", 8], ["push", 9], ["pop"], ["pop"], ["pop"]]],
+          "input": "push 7, push 8, push 9, pop, pop, pop",
+          "expected": [7, 8, 9],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
