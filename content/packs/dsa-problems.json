@@ -9423,6 +9423,293 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.balanced-brackets",
+      "platform": "cadence",
+      "slug": "balanced-brackets",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.stacks_queues_basics",
+      "title": "Balanced Brackets",
+      "subskills": ["found.stacks_queues_basics"],
+      "archetype": "stack_matching",
+      "difficulty_elo": 1050,
+      "par_minutes": 12,
+      "tags": ["stack", "matching", "strings"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a string containing only the characters `()[]{}`, decide whether every bracket is closed by the matching type in the correct order.\n\n### Examples\n- **Input:** `\"()[]{}\"` -> **Output:** `true`\n- **Input:** `\"(]\"` -> **Output:** `false`\n- **Input:** `\"([{}])\"` -> **Output:** `true`\n\n### Constraints\n- `0 <= s.length <= 10^5`\n- Only the six bracket characters appear.\n- One pass with a stack; nesting can be as deep as the string is long.\n\n### Edge cases to handle\n- A closing bracket with an empty stack is unbalanced, so check before popping.\n- A string of only opening brackets is unbalanced even though the stack never underflows.\n- The empty string is balanced.\n- Types must match: `\"(]\"` is unbalanced even though the counts are equal.",
+      "starter_code": {
+        "python": "def is_balanced(s: str) -> bool:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    bool isBalanced(std::string s) {\n        return false;\n    }\n};\n",
+        "java": "class Solution {\n    public boolean isBalanced(String s) {\n        return false;\n    }\n}\n",
+        "go": "package main\n\nfunc isBalanced(s string) bool {\n\treturn false\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "is_balanced",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": ["()[]{}"],
+          "input": "()[]{}",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": ["(]"],
+          "input": "(]",
+          "expected": false,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": ["([{}])"],
+          "input": "([{}])",
+          "expected": true,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [""],
+          "input": "(empty)",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": ["((("],
+          "input": "(((",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [")("],
+          "input": ")(",
+          "expected": false,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": ["{[()]}"],
+          "input": "{[()]}",
+          "expected": true,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": ["(()"],
+          "input": "(()",
+          "expected": false,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.max-depth",
+      "platform": "cadence",
+      "slug": "max-depth",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.trees_traversal_basics",
+      "title": "Depth of a Binary Tree",
+      "subskills": ["found.trees_traversal_basics"],
+      "archetype": "tree_recursion",
+      "difficulty_elo": 1050,
+      "par_minutes": 12,
+      "tags": ["tree", "recursion", "depth"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the level-order serialization of a binary tree, where `null` marks a missing child, return its maximum depth: the number of nodes on the longest path from the root to a leaf. An empty tree has depth 0.\n\n### Examples\n- **Input:** `[3,9,20,null,null,15,7]` -> **Output:** `3`\n- **Input:** `[1,null,2]` -> **Output:** `2`\n- **Input:** `[]` -> **Output:** `0`\n\n### Constraints\n- `0 <= nodes <= 10^4`\n- Depth may reach 10^4 on a skewed tree, so a recursive solution needs an explicit stack or a raised limit.\n\n### Edge cases to handle\n- An empty tree has depth 0, not 1.\n- A single node has depth 1.\n- A tree that is one long chain has depth equal to its node count.\n- A missing left child before a present right child must not shift the remaining nodes, so children are consumed in level order.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef max_depth(level_order: List[Optional[int]]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int maxDepth(std::vector<std::optional<int>> levelOrder) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int maxDepth(Integer[] levelOrder) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc maxDepth(levelOrder []*int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "max_depth",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[3, 9, 20, null, null, 15, 7]],
+          "input": "[3,9,20,null,null,15,7]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, null, 2]],
+          "input": "[1,null,2]",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, null, 3, null, 4]],
+          "input": "[1,2,null,3,null,4]",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 2, 3, 4, 5]],
+          "input": "[1,2,3,4,5]",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[0, 0, 0, 0, 0, 0, 0]],
+          "input": "[0,0,0,0,0,0,0]",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, null, 2, null, 3]],
+          "input": "[1,null,2,null,3]",
+          "expected": 3,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.adjacency-list",
+      "platform": "cadence",
+      "slug": "adjacency-list",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.graphs_adjacency",
+      "title": "Build a Sorted Adjacency List",
+      "subskills": ["found.graphs_adjacency"],
+      "archetype": "adjacency_construction",
+      "difficulty_elo": 1150,
+      "par_minutes": 15,
+      "tags": ["graph", "adjacency_list", "sorting"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given `n` nodes labelled `0..n-1` and an undirected edge list, return each node's neighbours sorted ascending. Nodes with no neighbours return an empty list, so the output always has `n` entries. Duplicate edges must appear only once per neighbour.\n\n### Examples\n- **Input:** `n = 3, edges = [[0,1],[1,2]]` -> **Output:** `[[1],[0,2],[1]]`\n- **Input:** `n = 2, edges = []` -> **Output:** `[[],[]]`\n- **Input:** `n = 2, edges = [[0,1],[0,1]]` -> **Output:** `[[1],[0]]`\n\n### Constraints\n- `1 <= n <= 10^4`\n- `0 <= edges.length <= 10^5`\n- Edges are undirected, so each one contributes to both endpoints.\n\n### Edge cases to handle\n- A self-loop `[2,2]` must not add a node as its own neighbour twice.\n- Duplicate edges must deduplicate per node, not just once globally.\n- Isolated nodes still need an entry in the output.\n- Sorting is required, so insertion order must not leak into the result.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef adjacency_list(n: int, edges: List[List[int]]) -> List[List[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::vector<int>> adjacencyList(int n, std::vector<std::vector<int>> edges) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<List<Integer>> adjacencyList(int n, int[][] edges) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc adjacencyList(n int, edges [][]int) [][]int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "adjacency_list",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            3,
+            [
+              [0, 1],
+              [1, 2]
+            ]
+          ],
+          "input": "n=3, edges=[[0,1],[1,2]]",
+          "expected": [[1], [0, 2], [1]],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [2, []],
+          "input": "n=2, edges=[]",
+          "expected": [[], []],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            2,
+            [
+              [0, 1],
+              [0, 1]
+            ]
+          ],
+          "input": "n=2, edges=[[0,1],[0,1]]",
+          "expected": [[1], [0]],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [3, [[2, 2]]],
+          "input": "n=3, edges=[[2,2]]",
+          "expected": [[], [], []],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            4,
+            [
+              [3, 0],
+              [1, 0]
+            ]
+          ],
+          "input": "n=4, edges=[[3,0],[1,0]]",
+          "expected": [[1, 3], [0], [], [0]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [1, []],
+          "input": "n=1, edges=[]",
+          "expected": [[]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            3,
+            [
+              [0, 1],
+              [0, 2],
+              [1, 2]
+            ]
+          ],
+          "input": "n=3, edges=[[0,1],[0,2],[1,2]]",
+          "expected": [
+            [1, 2],
+            [0, 2],
+            [0, 1]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            5,
+            [
+              [4, 4],
+              [0, 4]
+            ]
+          ],
+          "input": "n=5, edges=[[4,4],[0,4]]",
+          "expected": [[4], [], [], [], [0]],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
