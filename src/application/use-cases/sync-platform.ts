@@ -146,7 +146,9 @@ export class SyncPlatformUseCase {
             usedTimerIds.add(activeOrCompletedTimer.id);
           }
           const hasTimer = activeOrCompletedTimer !== undefined;
-          const tier: EvidenceTier = hasTimer ? "T2" : "T4";
+          // External LeetCode handles are not ownership-verified (no OAuth/bio token),
+          // so synced solves are recorded as self-reported T4 evidence and cannot confirm skills.
+          const tier: EvidenceTier = "T4";
           const timerMinutes = activeOrCompletedTimer
             ? Math.max(1, getTotalActiveTimerMs(activeOrCompletedTimer) / 60_000)
             : matchedItem.par_minutes;
@@ -165,14 +167,14 @@ export class SyncPlatformUseCase {
             solved: true,
             hints_used: 0,
             elapsed_minutes: hasTimer ? timerMinutes : matchedItem.par_minutes,
-            timed: hasTimer,
+            timed: false,
             is_mcq: false,
             response_time_ms: null,
             median_response_time_ms: null,
             confidence: null,
             failure_tags: [],
             pattern_correct: true,
-            tactic_arm: hasTimer ? "leetcode_sync_timed" : "leetcode_sync_untimed",
+            tactic_arm: "leetcode_sync_self_reported",
             session_id: activeOrCompletedTimer?.id ?? null,
             session_elapsed_minutes: hasTimer ? timerMinutes : null,
             is_probe_attempt: false,

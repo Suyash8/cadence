@@ -10,21 +10,32 @@ import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 export function PeakEndModal({
   open,
   onClose,
-  oddsBefore,
-  oddsAfter,
+  masteryBefore,
+  masteryAfter,
   reinforcedCount,
+  nextReviewIso,
   onPullBonus,
   pulling,
 }: {
   open: boolean;
   onClose: () => void;
-  oddsBefore: number;
-  oddsAfter: number;
+  masteryBefore: number;
+  masteryAfter: number;
   reinforcedCount: number;
+  nextReviewIso: string | null;
   onPullBonus: () => void;
   pulling: boolean;
 }) {
-  const delta = Number((oddsAfter - oddsBefore).toFixed(1));
+  const delta = Number((masteryAfter - masteryBefore).toFixed(1));
+  const nextReviewDisplay = nextReviewIso
+    ? new Date(nextReviewIso).toLocaleString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "No review due yet";
 
   return (
     <Modal
@@ -52,9 +63,9 @@ export function PeakEndModal({
       <div className="space-y-3 pt-1">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <div className="type-micro text-[var(--text-muted)]">PASS ODDS DELTA</div>
+            <div className="type-micro text-[var(--text-muted)]">OVERALL MASTERY</div>
             <div className="mt-1.5 font-mono text-[18px] font-bold tabular-nums text-[var(--text-ink)]">
-              {oddsBefore.toFixed(1)}% → {oddsAfter.toFixed(1)}%
+              {masteryBefore.toFixed(1)}% → {masteryAfter.toFixed(1)}%
             </div>
             <div className="mt-0.5 font-mono text-[11.5px] font-semibold tabular-nums text-[var(--status-confirmed)]">
               {delta >= 0 ? `+${delta.toFixed(1)}%` : `${delta.toFixed(1)}%`} today
@@ -62,23 +73,23 @@ export function PeakEndModal({
           </div>
 
           <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <div className="type-micro text-[var(--text-muted)]">IMPLICIT CREDIT</div>
+            <div className="type-micro text-[var(--text-muted)]">DRILLS COMPLETED</div>
             <div className="mt-1.5 flex items-center gap-1.5 font-mono text-[18px] font-bold tabular-nums text-[var(--text-ink)]">
               <CheckCircle2 size={16} className="text-[var(--status-confirmed)]" />
-              <span>{reinforcedCount} prereqs</span>
+              <span>{reinforcedCount} today</span>
             </div>
             <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
-              Reinforced via DAG
+              Logged to FSRS &amp; skill graph
             </div>
           </div>
 
           <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <div className="type-micro text-[var(--text-muted)]">NEXT OPTIMAL REVIEW</div>
-            <div className="mt-1.5 font-mono text-[16px] font-bold tabular-nums text-[var(--text-ink)]">
-              Tomorrow 09:00
+            <div className="type-micro text-[var(--text-muted)]">NEXT FSRS REVIEW</div>
+            <div className="mt-1.5 font-mono text-[15px] font-bold tabular-nums text-[var(--text-ink)]">
+              {nextReviewDisplay}
             </div>
             <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
-              Memory curve flat until then
+              Scheduled from your earliest due card
             </div>
           </div>
         </div>

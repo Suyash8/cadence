@@ -218,7 +218,7 @@ export class RunDiagnosticStepUseCase {
         throw new Error(`User "${userId}" not found.`);
       }
       const [events, flaggedRows] = await Promise.all([
-        repos.telemetry.listEvents(userId),
+        repos.telemetry.listRecentEvents(userId, 120),
         repos.userContent.listFlaggedItems(userId),
       ]);
       const flaggedIds = new Set(flaggedRows.map((f) => f.itemId));
@@ -350,7 +350,7 @@ export class RunDiagnosticStepUseCase {
           input.userId,
           input.clientEventId,
         );
-        const events = await repos.telemetry.listEvents(input.userId);
+        const events = await repos.telemetry.listRecentEvents(input.userId, 120);
         const progress = extractDiagnosticProgress(events, this.mcqMap, this.probeMap);
 
         if (existing) {
@@ -642,7 +642,7 @@ export class RunDiagnosticStepUseCase {
           };
         }
 
-        const events = await repos.telemetry.listEvents(input.userId);
+        const events = await repos.telemetry.listRecentEvents(input.userId, 120);
         const progress = extractDiagnosticProgress(events, this.mcqMap, this.probeMap);
 
         if (

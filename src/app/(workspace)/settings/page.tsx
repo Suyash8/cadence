@@ -300,13 +300,19 @@ export default function SettingsPage() {
                     </select>
                   </div>
 
-                  <Input
-                    label="LeetCode username"
-                    optionalTag="Optional auto-sync"
-                    placeholder="your-handle"
-                    value={leetcodeUsername}
-                    onChange={(e) => setLeetcodeUsername(e.target.value)}
-                  />
+                  <div className="space-y-1">
+                    <Input
+                      label="LeetCode username"
+                      optionalTag="Self-reported sync"
+                      placeholder="your-handle"
+                      value={leetcodeUsername}
+                      onChange={(e) => setLeetcodeUsername(e.target.value)}
+                    />
+                    <p className="m-0 text-[11.5px] text-[var(--text-muted)]">
+                      Synced solves are recorded as self-reported (T4) evidence and are excluded
+                      from Verified Skill Transcripts.
+                    </p>
+                  </div>
 
                   <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-4">
                     <div className="text-[13px] font-medium text-[var(--text-ink)]">

@@ -215,6 +215,20 @@ export async function GET(req: Request): Promise<Response> {
     ...(enrichedPlan === null ? { reason: "no_plan_for_date" } : {}),
     ...(policyWarning ? { policyWarning } : {}),
     plans: limitedPlans,
+    cards: Object.fromEntries(
+      Object.entries(state.cards).map(([id, c]) => [
+        id,
+        {
+          stability: c.stability,
+          difficulty: c.difficulty,
+          reps: c.reps,
+          lapses: c.lapses,
+          due_ms: c.due_ms,
+          scheduled_days: c.scheduled_days,
+          state: c.state,
+        },
+      ]),
+    ),
     carryOver: state.carry_over_items,
     probeQueue: state.probe_queue.filter((p) => !p.completed),
     bridgeRequests: state.bridge_requests.filter((b) => b.status === "open"),

@@ -28,8 +28,11 @@ export async function GET(req: Request): Promise<Response> {
   }
 
   const view = await ctx.runSimulation.execute(auth.session.userId);
-  const skills = (view as unknown as { skills?: Array<{ id: string; p_mastery: number; verification_state: string }> }).skills ?? [];
-  const confirmed = skills.filter((s) => s.verification_state === "CONFIRMED" || s.p_mastery >= 0.8);
+  const skills = (view as unknown as { skills?: Array<{ id: string; p_mastery: number; verification_state: string; counted_solves?: number }> }).skills ?? [];
+  // Only include skills confirmed via verified T1 evidence (never self-reported synced solves).
+  const confirmed = skills.filter(
+    (s) => s.verification_state === "CONFIRMED" && (s.counted_solves ?? 0) > 0,
+  );
   const avgPct =
     skills.length > 0
       ? Math.round((skills.reduce((a, s) => a + s.p_mastery, 0) / skills.length) * 100)
@@ -50,10 +53,16 @@ export async function GET(req: Request): Promise<Response> {
     .slice(0, 16)
     .toUpperCase();
 
-  const topSkills = [...skills]
-    .sort((a, b) => b.p_mastery - a.p_mastery)
-    .slice(0, 12)
-    .map((s) => `  - ${s.id.padEnd(36)} ${String(Math.round(s.p_mastery * 100)).padStart(3)}% (${s.verification_state})`);
+  const topSkills =
+    confirmed.length > 0
+      ? [...confirmed]
+          .sort((a, b) => b.p_mastery - a.p_mastery)
+          .slice(0, 12)
+          .map(
+            (s) =>
+              `  - ${s.id.padEnd(36)} ${String(Math.round(s.p_mastery * 100)).padStart(3)}% (${s.verification_state})`,
+          )
+      : ["  (No server-verified CONFIRMED skills yet; self-reported synced solves are excluded.)"];
 
   const pdfBytes = buildSinglePagePdf("CADENCE — VERIFIED SKILL TRANSCRIPT", [
     "================================================================",

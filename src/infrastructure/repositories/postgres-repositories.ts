@@ -279,6 +279,21 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
       return rows.map(mapTelemetryRow);
     },
 
+    async listRecentEvents(
+      userId: string,
+      limit: number,
+      tx?: DrizzleDb,
+    ): Promise<TelemetryEventRecord[]> {
+      const safeLimit = Math.max(1, Math.min(1000, Math.floor(limit)));
+      const rows = await executor(tx)
+        .select()
+        .from(telemetryEvents)
+        .where(eq(telemetryEvents.userId, userId))
+        .orderBy(desc(telemetryEvents.eventSeq))
+        .limit(safeLimit);
+      return rows.reverse().map(mapTelemetryRow);
+    },
+
     async listEventsByType(
       userId: string,
       eventType: TelemetryEventType,

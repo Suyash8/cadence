@@ -79,10 +79,12 @@ function parseDdlTables(ddl: string): ParsedSchemaTable[] {
 
 export function SqlDrillRunner({
   drill,
+  fsrsCard,
   onAttemptLogged,
   onFlagged,
 }: {
   drill: SqlDrillSpec;
+  fsrsCard?: { stability: number; difficulty: number; reps: number; lapses: number } | null;
   onAttemptLogged: () => void;
   onFlagged?: (itemId: string) => void;
 }) {
@@ -104,8 +106,14 @@ export function SqlDrillRunner({
 
   const parsedTables = useMemo(() => parseDdlTables(drill.schema_sql), [drill.schema_sql]);
   const fsrsOptions = useMemo(
-    () => computeFsrsPreviews({ stability: 2.2, difficulty: 5.0, reps: 1, lapses: 0 }),
-    [],
+    () =>
+      computeFsrsPreviews({
+        stability: fsrsCard && fsrsCard.stability > 0 ? fsrsCard.stability : 0.5,
+        difficulty: fsrsCard && fsrsCard.difficulty > 0 ? fsrsCard.difficulty : 5.0,
+        reps: fsrsCard?.reps ?? 0,
+        lapses: fsrsCard?.lapses ?? 0,
+      }),
+    [fsrsCard],
   );
 
   useEffect(() => {

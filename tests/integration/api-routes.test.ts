@@ -251,7 +251,7 @@ describe("API route handlers (/api/*)", () => {
         };
         expect(syncJson.synced).toBe(true);
         expect(syncJson.newlySynced.map((s) => `${s.slug}:${s.tier}`)).toEqual([
-          "two-sum:T2",
+          "two-sum:T4",
           "group-anagrams:T4",
         ]);
 

@@ -136,12 +136,11 @@ export function LandingInteractivePreview() {
             </div>
 
             <div className="flex items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[12px]">
-              <span className="text-[var(--text-secondary)]">Projected 4-Round Pass Odds</span>
-              <span className="font-mono font-semibold tabular-nums text-[var(--text-ink)]">
-                {(64.8 + checkedIds.length * 3.2).toFixed(1)}%{" "}
-                <span className="text-[var(--status-confirmed)]">
-                  (+{(checkedIds.length * 3.2).toFixed(1)}%)
-                </span>
+              <span className="text-[var(--text-secondary)]">
+                Illustrative queue preview ({checkedIds.length}/{DEMO_QUEUE.length} checked)
+              </span>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                Pass odds unlock after calibration
               </span>
             </div>
           </div>

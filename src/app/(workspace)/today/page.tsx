@@ -361,10 +361,30 @@ function TodayStudioInner() {
     [playbook],
   );
 
+  const activeFsrsCard = selectedItemId ? planToday?.cards?.[selectedItemId] ?? null : null;
   const fsrsOptions = useMemo(
-    () => computeFsrsPreviews({ stability: 2.0, difficulty: 5.0, reps: 1, lapses: 0 }),
-    [],
+    () =>
+      computeFsrsPreviews({
+        stability: activeFsrsCard && activeFsrsCard.stability > 0 ? activeFsrsCard.stability : 0.5,
+        difficulty: activeFsrsCard && activeFsrsCard.difficulty > 0 ? activeFsrsCard.difficulty : 5.0,
+        reps: activeFsrsCard?.reps ?? 0,
+        lapses: activeFsrsCard?.lapses ?? 0,
+      }),
+    [activeFsrsCard],
   );
+
+  const earliestNextReviewIso = useMemo(() => {
+    const cards = planToday?.cards;
+    if (!cards) return null;
+    const now = Date.now();
+    let earliest: number | null = null;
+    for (const c of Object.values(cards)) {
+      if (typeof c.due_ms === "number" && c.due_ms > now) {
+        if (earliest === null || c.due_ms < earliest) earliest = c.due_ms;
+      }
+    }
+    return earliest !== null ? new Date(earliest).toISOString() : null;
+  }, [planToday?.cards]);
 
   // Load saved localStorage code & notes whenever item/lang changes
   useEffect(() => {
@@ -806,9 +826,9 @@ function TodayStudioInner() {
 
       if (!res.ok) {
         pushToast({
-          title: "Sync retry queued",
-          description: res.error ?? "Your attempt will retry automatically.",
-          tone: "warning",
+          title: "Attempt not saved",
+          description: res.error ?? "The server could not record your attempt. Please retry rating.",
+          tone: "error",
         });
         return;
       }
@@ -1154,6 +1174,7 @@ function TodayStudioInner() {
         <div className="flex-1 min-h-0">
           <SqlDrillRunner
             drill={activeSqlDrill}
+            fsrsCard={activeFsrsCard}
             onAttemptLogged={() => {
               optimisticCompletePlanItem(activeSqlDrill.id);
               void refreshPlan();
@@ -1614,11 +1635,16 @@ function TodayStudioInner() {
                 </div>
 
                 {showFsrs && (
-                  <FsrsBar
-                    options={fsrsOptions}
-                    disabled={busy}
-                    onRate={(g) => void handleCommitFsrs(g)}
-                  />
+                  <div className="space-y-1.5">
+                    <FsrsBar
+                      options={fsrsOptions}
+                      disabled={busy}
+                      onRate={(g) => void handleCommitFsrs(g)}
+                    />
+                    <p className="m-0 text-[11px] text-[var(--text-muted)]">
+                      Intervals are computed from this item&apos;s FSRS card (capped at 180d). A decayed skill returns to Confirmed only through a clean, timed solve.
+                    </p>
+                  </div>
                 )}
               </div>
             </section>
@@ -1691,9 +1717,10 @@ function TodayStudioInner() {
       <PeakEndModal
         open={peakEndOpen}
         onClose={() => setPeakEndOpen(false)}
-        oddsBefore={sessionStartMasteryRef.current ?? planToday?.summary?.overallMasteryPct ?? 0}
-        oddsAfter={planToday?.summary?.overallMasteryPct ?? 0}
+        masteryBefore={sessionStartMasteryRef.current ?? planToday?.summary?.overallMasteryPct ?? 0}
+        masteryAfter={planToday?.summary?.overallMasteryPct ?? 0}
         reinforcedCount={Math.max(1, completedCount)}
+        nextReviewIso={earliestNextReviewIso}
         onPullBonus={() => void handlePullBonusDrill()}
         pulling={pullingBonus}
       />

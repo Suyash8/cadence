@@ -385,7 +385,8 @@ export function buildDailyPlan(
     blockBudgets.core += unusedRecall + unusedVerify;
   }
 
-  // 5. Core & Timed-Stretch blocks: pack unseen items by value / expected_minutes density
+  // 5. Core & Timed-Stretch blocks: interleave domains (DSA, SQL, Core CS) so 2-min
+  // recall cards never starve longer coding/SQL drills, while preserving density rank within each domain.
   const unseenScored = eligibleItems
     .filter((it) => !placedIds.has(it.id) && !seenSet.has(it.id))
     .map((it) => {
@@ -395,7 +396,28 @@ export function buildDailyPlan(
     })
     .sort((a, b) => b.density - a.density || a.it.id.localeCompare(b.it.id));
 
+  const domainBuckets: Record<"dsa" | "sql" | "core_cs", typeof unseenScored> = {
+    dsa: [],
+    sql: [],
+    core_cs: [],
+  };
   for (const cand of unseenScored) {
+    const dom = cand.it.domain === "sql" ? "sql" : cand.it.domain === "core_cs" ? "core_cs" : "dsa";
+    domainBuckets[dom].push(cand);
+  }
+  const interleavedUnseen: typeof unseenScored = [];
+  const maxBucketLen = Math.max(
+    domainBuckets.dsa.length,
+    domainBuckets.sql.length,
+    domainBuckets.core_cs.length,
+  );
+  for (let i = 0; i < maxBucketLen; i += 1) {
+    if (domainBuckets.dsa[i]) interleavedUnseen.push(domainBuckets.dsa[i]!);
+    if (domainBuckets.sql[i]) interleavedUnseen.push(domainBuckets.sql[i]!);
+    if (domainBuckets.core_cs[i]) interleavedUnseen.push(domainBuckets.core_cs[i]!);
+  }
+
+  for (const cand of interleavedUnseen) {
     const targetBlock: PlanBlockType =
       !isRecoveryDay &&
       isHardItem(cand.it) &&
@@ -419,7 +441,7 @@ export function buildDailyPlan(
 
   // Fill remaining timed_stretch with highest-value remaining items if not recovery day
   if (!isRecoveryDay) {
-    for (const cand of unseenScored) {
+    for (const cand of interleavedUnseen) {
       if (placedIds.has(cand.it.id)) continue;
       const planItem: PlanItem = {
         item_id: cand.it.id,

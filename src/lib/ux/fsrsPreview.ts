@@ -36,10 +36,11 @@ export function computeFsrsPreviews(
   const dFactor = Math.max(0.4, (11 - clampedDiff) / 6);
   const retentionScale = Math.log(safeRetention) / Math.log(0.9);
 
+  const MAX_DAYS = 180;
   const againDays = 10 / 1440; // 10 minutes intraday re-queue
-  const hardDays = Math.max(0.5, baseS * 1.15 * retentionScale);
-  const goodDays = Math.max(hardDays * 1.35, baseS * (1.8 + 0.6 * dFactor) * retentionScale);
-  const easyDays = Math.max(goodDays * 1.45, 2.0);
+  const hardDays = Math.min(MAX_DAYS, Math.max(0.5, baseS * 1.15 * retentionScale));
+  const goodDays = Math.min(MAX_DAYS, Math.max(hardDays * 1.35, baseS * (1.8 + 0.6 * dFactor) * retentionScale));
+  const easyDays = Math.min(MAX_DAYS, Math.max(goodDays * 1.45, 2.0));
 
   return [
     {

@@ -64,12 +64,14 @@ export function computeOutcomeScore(
 }
 
 /**
- * Only T1 and T2 clean (hint 0) solves count toward counted_solves and CONFIRMED.
+ * Only T1 (server-verified / in-app timed) clean (hint 0) solves count toward
+ * counted_solves and CONFIRMED. External / self-reported T2-T4 evidence cannot
+ * confirm a skill on its own.
  */
 export function isCleanCountedSolve(
   tier: EvidenceTier,
   solved: boolean,
   hintsUsed: number,
 ): boolean {
-  return solved && hintsUsed === 0 && (tier === "T1" || tier === "T2");
+  return solved && hintsUsed === 0 && tier === "T1";
 }

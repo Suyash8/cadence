@@ -109,7 +109,7 @@ function computeTopologicalLayout(
     maxRows = Math.max(maxRows, colNodes.length);
     colNodes.forEach((node, rowIdx) => {
       const s = skillMap.get(node.id);
-      const pKnown = s ? s.p_mastery : 0;
+      const pKnown = s ? s.p_mastery : 0.1;
       const attempts = s ? s.counted_solves : 0;
       const hasEvidence = Boolean(
         s &&
@@ -117,17 +117,18 @@ function computeTopologicalLayout(
             s.counted_solves > 0 ||
             (s.assisted_solves ?? 0) > 0),
       );
-      const roiPct = leverMap.get(node.id) ?? (pKnown < 0.7 ? Number(((1 - pKnown) * 4.2).toFixed(1)) : 0.8);
-      const isTopBottleneck = node.id === topBottleneckId || (roiPct >= 4.5 && hasEvidence);
+      const serverRoi = leverMap.get(node.id);
+      const roiPct = serverRoi !== undefined ? Number(serverRoi.toFixed(1)) : 0;
+      const isTopBottleneck = node.id === topBottleneckId && roiPct > 0 && hasEvidence;
       const planLocked = Boolean(node.locked);
       const locked =
         planLocked ||
         (node.prerequisites.length > 0 &&
-          node.prerequisites.every((pid) => (skillMap.get(pid)?.p_mastery ?? 0) < 0.45));
+          node.prerequisites.every((pid) => (skillMap.get(pid)?.p_mastery ?? 0.1) < 0.45));
 
       const status = translateSkillTelemetry({
         pKnown,
-        stabilityDays: hasEvidence ? Math.max(1, pKnown * 12) : 0,
+        stabilityDays: 0,
         hoursUntilBelow80: pKnown >= 0.8 ? 144 : pKnown >= 0.55 ? 24 : 4,
         isTopBottleneck,
         marginalOddsGainPct: roiPct,
