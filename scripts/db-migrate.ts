@@ -7,7 +7,13 @@ async function main(): Promise<void> {
     console.error("ERROR: DATABASE_URL environment variable is required.");
     process.exit(1);
   }
-  const db = createPostgresDb(databaseUrl);
+  const rejectRaw = process.env["DATABASE_SSL_REJECT_UNAUTHORIZED"];
+  const sslRejectUnauthorized =
+    rejectRaw === "true" ? true : rejectRaw === "false" ? false : undefined;
+  const db = createPostgresDb(databaseUrl, {
+    sslCa: process.env["DATABASE_SSL_CA"] ?? "",
+    ...(sslRejectUnauthorized !== undefined ? { sslRejectUnauthorized } : {}),
+  });
   try {
     const applied = await runMigrations(db);
     console.log(

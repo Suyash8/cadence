@@ -176,20 +176,24 @@ export const profileSnapshot = pgTable("profile_snapshot", {
   updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
 
-export const engineDecisions = pgTable("engine_decisions", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  seq: integer("seq").notNull(),
-  timestamp: bigint("timestamp", { mode: "number" }).notNull(),
-  triggerEventId: text("trigger_event_id").notNull(),
-  ruleName: text("rule_name").notNull(),
-  inputsJson: jsonb("inputs_json").$type<Record<string, unknown>>().notNull(),
-  actionTaken: text("action_taken").notNull(),
-  explanation: text("explanation").notNull(),
-  engineVersion: text("engine_version").notNull(),
-});
+export const engineDecisions = pgTable(
+  "engine_decisions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    timestamp: bigint("timestamp", { mode: "number" }).notNull(),
+    triggerEventId: text("trigger_event_id").notNull(),
+    ruleName: text("rule_name").notNull(),
+    inputsJson: jsonb("inputs_json").$type<Record<string, unknown>>().notNull(),
+    actionTaken: text("action_taken").notNull(),
+    explanation: text("explanation").notNull(),
+    engineVersion: text("engine_version").notNull(),
+  },
+  (t) => [uniqueIndex("engine_decisions_user_seq_uidx").on(t.userId, t.seq)],
+);
 
 export const bridgeRequests = pgTable("bridge_requests", {
   promptId: text("prompt_id").primaryKey(),
