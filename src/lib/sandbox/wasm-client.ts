@@ -1,125 +1,268 @@
-// src/lib/sandbox/wasm-client.ts — BUG-13: Client-side Pyodide WASM Python runner with 3.0s SIGINT kill
-export interface WasmRunResult {
+// src/lib/sandbox/wasm-client.ts
+// Singleton warm Pyodide WASM client with 3.0s SIGINT interrupt and automatic hard-terminate recovery.
+
+export interface WasmJudgeCaseResult {
+  id: string;
+  passed: boolean;
+  ms: number;
+  args: unknown[];
+  actual: unknown;
+  expected: unknown;
+  stdout?: string;
+  error?: string;
+  note?: string;
+}
+
+export interface WasmJudgeResponse {
+  verdict: "PASS" | "WA" | "TLE" | "RE" | "CE";
+  passedCount: number;
+  totalCount: number;
+  elapsedMs: number;
+  error?: string;
+  cases: WasmJudgeCaseResult[];
+}
+
+export interface WasmRunResponse {
   ok: boolean;
-  timedOut?: boolean;
   stdout: string;
   stderr: string;
   elapsedMs: number;
-  limitReached?: boolean;
+  errorType?: "TLE" | "RUNTIME";
 }
 
-const STARTER_DAILY_WASM_LIMIT = 15;
+export interface JudgeSpecInput {
+  entry_fn: string;
+  comparator?: "exact" | "unordered_list" | "unordered_nested" | "float_1e5";
+  time_limit_ms?: number;
+}
 
-export function consumeStarterWasmRunIfLimited(tier: "starter" | "pro" | "elite"): boolean {
-  if (tier !== "starter" || typeof window === "undefined") return true;
-  const today = new Date().toISOString().slice(0, 10);
-  const key = `cadence-wasm-runs-${today}`;
-  try {
-    const cur = Number(window.localStorage.getItem(key) ?? "0");
-    if (cur >= STARTER_DAILY_WASM_LIMIT) return false;
-    window.localStorage.setItem(key, String(cur + 1));
-  } catch {
-    // Allow if localStorage is blocked
+export interface JudgeTestCaseInput {
+  id: string;
+  visibility?: "public" | "hidden";
+  args: unknown[];
+  expected: unknown;
+  note?: string;
+}
+
+let sharedWorker: Worker | null = null;
+let sharedSab: SharedArrayBuffer | null = null;
+let sharedIntView: Int32Array | null = null;
+let reqSeq = 1;
+
+function getOrSpawnWorker(): { worker: Worker; sab: SharedArrayBuffer | null; view: Int32Array | null } {
+  if (!sharedWorker) {
+    sharedWorker = new Worker("/workers/pyodide-runner.worker.js");
+    sharedSab =
+      typeof SharedArrayBuffer !== "undefined" && typeof self !== "undefined" && self.crossOriginIsolated
+        ? new SharedArrayBuffer(4)
+        : null;
+    sharedIntView = sharedSab ? new Int32Array(sharedSab) : null;
   }
-  return true;
+  return { worker: sharedWorker, sab: sharedSab, view: sharedIntView };
 }
 
-/**
- * Executes Python code inside /workers/pyodide-runner.worker.js.
- * Uses SharedArrayBuffer SIGINT at timeoutMs (3,000ms) when crossOriginIsolated,
- * and falls back to hard worker.terminate() at timeoutMs + 500ms.
- */
-export async function runPythonInWasm(
+function resetWorker(): void {
+  if (sharedWorker) {
+    try {
+      sharedWorker.terminate();
+    } catch {
+      // ignore
+    }
+    sharedWorker = null;
+    sharedSab = null;
+    sharedIntView = null;
+  }
+}
+
+export async function runPythonJudgeInWasm(
   code: string,
+  spec: JudgeSpecInput,
+  cases: readonly JudgeTestCaseInput[],
   timeoutMs = 3000,
-): Promise<WasmRunResult> {
-  if (typeof window === "undefined" || typeof Worker === "undefined") {
-    return {
-      ok: false,
-      stdout: "",
-      stderr: "Browser Web Worker runtime is unavailable in this environment.",
-      elapsedMs: 0,
-    };
-  }
+): Promise<WasmJudgeResponse> {
+  const { worker, sab, view } = getOrSpawnWorker();
+  const id = reqSeq++;
+  if (view) Atomics.store(view, 0, 0);
 
-  const t0 = performance.now();
-  const worker = new Worker("/workers/pyodide-runner.worker.js");
-  const canUseSab =
-    typeof SharedArrayBuffer !== "undefined" &&
-    (globalThis as unknown as { crossOriginIsolated?: boolean }).crossOriginIsolated === true;
-  const interruptBuffer = canUseSab ? new SharedArrayBuffer(4) : null;
-  const interruptView = interruptBuffer ? new Uint8Array(interruptBuffer) : null;
-
-  return new Promise<WasmRunResult>((resolve) => {
+  return new Promise<WasmJudgeResponse>((resolve) => {
     let settled = false;
-    const finish = (res: WasmRunResult) => {
-      if (settled) return;
-      settled = true;
+
+    const cleanup = () => {
       clearTimeout(softTimer);
       clearTimeout(hardTimer);
-      worker.terminate();
-      resolve(res);
+      worker.removeEventListener("message", onMessage);
+      worker.removeEventListener("error", onError);
     };
 
     const softTimer = setTimeout(() => {
-      if (interruptView) {
-        interruptView[0] = 2; // SIGINT
-      }
+      if (!settled && view) Atomics.store(view, 0, 2);
     }, timeoutMs);
 
     const hardTimer = setTimeout(() => {
-      finish({
-        ok: false,
-        timedOut: true,
-        stdout: "",
-        stderr: "Execution timed out (3.0s WASM limit).",
-        elapsedMs: Math.round(performance.now() - t0),
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resetWorker();
+      resolve({
+        verdict: "TLE",
+        passedCount: 0,
+        totalCount: cases.length,
+        elapsedMs: timeoutMs + 500,
+        error: `Execution timed out after ${(timeoutMs / 1000).toFixed(1)}s.`,
+        cases: [],
       });
     }, timeoutMs + 500);
 
-    worker.onmessage = (event: MessageEvent) => {
-      const msg = event.data as {
-        type?: string;
-        ok?: boolean;
-        timedOut?: boolean;
-        stdout?: string;
-        stderr?: string;
-        elapsedMs?: number;
-        error?: string;
-      };
-      if (msg.type === "ready") {
-        worker.postMessage({ type: "run", id: "run_1", code });
-      } else if (msg.type === "result") {
-        finish({
-          ok: Boolean(msg.ok),
-          ...(msg.timedOut ? { timedOut: true } : {}),
-          stdout: msg.stdout ?? "",
-          stderr: msg.stderr ?? "",
-          elapsedMs: msg.elapsedMs ?? Math.round(performance.now() - t0),
-        });
-      } else if (msg.type === "error") {
-        finish({
-          ok: false,
-          stdout: "",
-          stderr: msg.error ?? "Pyodide worker failed to initialize.",
-          elapsedMs: Math.round(performance.now() - t0),
+    const onError = (ev: ErrorEvent) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resetWorker();
+      resolve({
+        verdict: "RE",
+        passedCount: 0,
+        totalCount: cases.length,
+        elapsedMs: 0,
+        error: ev.message || "Python WASM worker crashed.",
+        cases: [],
+      });
+    };
+
+    const onMessage = (ev: MessageEvent) => {
+      if (settled || ev.data?.id !== id) return;
+      if (ev.data.type === "JUDGE_RESULT") {
+        settled = true;
+        cleanup();
+        resolve({
+          verdict: ev.data.verdict,
+          passedCount: ev.data.passedCount ?? 0,
+          totalCount: ev.data.totalCount ?? cases.length,
+          elapsedMs: ev.data.elapsedMs ?? 0,
+          ...(ev.data.error ? { error: String(ev.data.error) } : {}),
+          cases: Array.isArray(ev.data.cases) ? ev.data.cases : [],
         });
       }
     };
 
-    worker.onerror = (err) => {
-      finish({
+    worker.addEventListener("message", onMessage);
+    worker.addEventListener("error", onError);
+    worker.postMessage({
+      id,
+      type: "JUDGE",
+      code,
+      specJson: JSON.stringify(spec),
+      casesJson: JSON.stringify(cases),
+      sab,
+    });
+  });
+}
+
+export async function runPythonInWasm(
+  code: string,
+  timeoutMs = 3000,
+): Promise<WasmRunResponse> {
+  const { worker, sab, view } = getOrSpawnWorker();
+  const id = reqSeq++;
+  if (view) Atomics.store(view, 0, 0);
+
+  return new Promise<WasmRunResponse>((resolve) => {
+    let settled = false;
+
+    const cleanup = () => {
+      clearTimeout(softTimer);
+      clearTimeout(hardTimer);
+      worker.removeEventListener("message", onMessage);
+      worker.removeEventListener("error", onError);
+    };
+
+    const softTimer = setTimeout(() => {
+      if (!settled && view) Atomics.store(view, 0, 2);
+    }, timeoutMs);
+
+    const hardTimer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resetWorker();
+      resolve({
         ok: false,
         stdout: "",
-        stderr: err.message || "Pyodide worker crashed.",
-        elapsedMs: Math.round(performance.now() - t0),
+        stderr: `Execution timed out after ${(timeoutMs / 1000).toFixed(1)}s.`,
+        elapsedMs: timeoutMs + 500,
+        errorType: "TLE",
+      });
+    }, timeoutMs + 500);
+
+    const onError = (ev: ErrorEvent) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resetWorker();
+      resolve({
+        ok: false,
+        stdout: "",
+        stderr: ev.message || "Python WASM worker crashed.",
+        elapsedMs: 0,
+        errorType: "RUNTIME",
       });
     };
 
-    if (interruptBuffer) {
-      worker.postMessage({ type: "init", interruptBuffer });
-    } else {
-      worker.postMessage({ type: "run", id: "run_1", code });
-    }
+    const onMessage = (ev: MessageEvent) => {
+      if (settled || ev.data?.id !== id) return;
+      if (ev.data.type === "RUN_RESULT") {
+        settled = true;
+        cleanup();
+        resolve({
+          ok: Boolean(ev.data.ok),
+          stdout: String(ev.data.stdout ?? ""),
+          stderr: String(ev.data.stderr ?? ""),
+          elapsedMs: Number(ev.data.elapsedMs ?? 0),
+          ...(ev.data.errorType ? { errorType: ev.data.errorType } : {}),
+        });
+      }
+    };
+
+    worker.addEventListener("message", onMessage);
+    worker.addEventListener("error", onError);
+    worker.postMessage({ id, type: "RUN", code, sab });
   });
+}
+
+export function getStarterWasmRunsToday(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const key = `cadence-wasm-runs-${new Date().toISOString().slice(0, 10)}`;
+    return Math.max(0, Number(window.localStorage.getItem(key) ?? "0") || 0);
+  } catch {
+    return 0;
+  }
+}
+
+export function recordStarterWasmRun(): number {
+  if (typeof window === "undefined") return 1;
+  try {
+    const key = `cadence-wasm-runs-${new Date().toISOString().slice(0, 10)}`;
+    const next = getStarterWasmRunsToday() + 1;
+    window.localStorage.setItem(key, String(next));
+    return next;
+  } catch {
+    return 1;
+  }
+}
+
+
+export function consumeStarterWasmRunIfLimited(
+  tier: string | boolean,
+  dailyLimit = 15,
+): { allowed: boolean; usedToday: number; limit: number } {
+  const isStarter = typeof tier === "boolean" ? tier : tier === "starter";
+  if (!isStarter) {
+    return { allowed: true, usedToday: 0, limit: 999999 };
+  }
+  const used = getStarterWasmRunsToday();
+  if (used >= dailyLimit) {
+    return { allowed: false, usedToday: used, limit: dailyLimit };
+  }
+  const usedToday = recordStarterWasmRun();
+  return { allowed: true, usedToday, limit: dailyLimit };
 }
