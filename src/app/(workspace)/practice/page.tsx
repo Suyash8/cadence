@@ -51,9 +51,9 @@ const SPEEDRUN_PROMPTS = [
 ] as const;
 
 interface ProfileSkillRow {
-  subskill_id: string;
-  bkt_p_known: number;
-  evidence_count: number;
+  id: string;
+  p_mastery: number;
+  counted_solves: number;
 }
 
 function PracticeHubInner() {
@@ -135,22 +135,22 @@ function PracticeHubInner() {
     return () => window.removeEventListener("keydown", onKey);
   }, [mode, speedrunActive, srIndex]);
 
-  const skillMap = useMemo(() => new Map(skills.map((s) => [s.subskill_id, s])), [skills]);
+  const skillMap = useMemo(() => new Map(skills.map((s) => [s.id, s])), [skills]);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (catalog?.dagNodes ?? [])
       .map((node) => {
         const s = skillMap.get(node.id);
-        const pKnown = s?.bkt_p_known ?? 0;
-        const attempts = s?.evidence_count ?? 0;
+        const pKnown = s?.p_mastery ?? 0;
+        const attempts = s?.counted_solves ?? 0;
         const roiPct = Number(((1 - pKnown) * 5.2).toFixed(1));
         return {
           node,
           pKnown,
           attempts,
           roiPct,
-          nextReview: attempts === 0 ? "Uncalibrated" : pKnown >= 0.8 ? "In 6d" : "Due today",
+          nextReview: attempts === 0 ? "Not started" : pKnown >= 0.8 ? "Scheduled" : "Due for review",
         };
       })
       .filter((r) => {
@@ -176,7 +176,7 @@ function PracticeHubInner() {
         <div className="type-micro text-[var(--brand-text)]">SELF-DIRECTED PRACTICE</div>
         <h1 className="type-h1 m-0 text-[var(--text-ink)]">Practice Hub &amp; Pattern Speedrun</h1>
         <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
-          Sorted by descending Marginal Pass Odds ROI — zero generic Easy/Medium/Hard noise.
+          Ordered by skill gap and estimated impact on your target interview loop.
         </p>
       </div>
 
@@ -186,7 +186,7 @@ function PracticeHubInner() {
           {
             id: "drills" as const,
             title: "Targeted Skill Drills",
-            desc: "Filter all 72 DAG skills sorted by highest loop pass-odds ROI.",
+            desc: "Filter all 120 DAG skills sorted by highest loop pass-odds ROI.",
             icon: Target,
           },
           {
@@ -240,7 +240,7 @@ function PracticeHubInner() {
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
-                  { id: "all", label: "All (72)" },
+                  { id: "all", label: "All (120)" },
                   { id: "dsa", label: "DSA" },
                   { id: "sql", label: "SQL" },
                   { id: "core_cs", label: "Core CS" },
@@ -279,7 +279,7 @@ function PracticeHubInner() {
             <EmptyState
               icon={<Filter size={18} />}
               title={`No skills match "${search || domainFilter}"`}
-              description="Clear filters to see all 72 mapped nodes sorted by Pass Odds ROI."
+              description="Clear filters to see all 120 mapped nodes sorted by Pass Odds ROI."
               action={
                 <Button
                   variant="secondary"
