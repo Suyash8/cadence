@@ -65,8 +65,8 @@ function ResetPasswordInner() {
           </h1>
           <p className="m-0 text-[13px] text-[var(--text-secondary)]">
             {token
-              ? "Enter a new password (at least 10 characters). Existing sessions will be signed out."
-              : "Enter your account email and we will send a single-use reset link."}
+              ? "Choose a new password, at least 10 characters. This signs out every other session."
+              : "Enter your email and we will send a link that works once."}
           </p>
         </div>
 
@@ -92,21 +92,21 @@ function ResetPasswordInner() {
               required
             />
             <Button type="submit" variant="primary" loading={busy} className="w-full">
-              Update password
+              Save password
             </Button>
           </form>
         ) : (
           <form onSubmit={(e) => void handleRequestReset(e)} className="space-y-4">
             <Input
               type="email"
-              label="Email address"
+              label="Email"
               placeholder="you@company.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
             <Button type="submit" variant="primary" loading={busy} className="w-full">
-              Send reset link
+              Send link
             </Button>
           </form>
         )}

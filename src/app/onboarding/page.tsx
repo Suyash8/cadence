@@ -66,23 +66,23 @@ const TRACK_CARDS = [
     trackId: "general-sde",
     loopProfileId: "standard-swe-loop",
     title: "General SWE",
-    body: "Balanced DSA, SQL, and Core CS across 120 nodes.",
+    body: "Algorithms, SQL and core CS, spread across all 120 skills.",
     sprintDays: 30,
   },
   {
     id: "systems_backend",
     trackId: "systems-backend",
     loopProfileId: "systems-backend-loop",
-    title: "Systems & Backend",
-    body: "Heavy concurrency, DB internals, graphs, and SQL.",
+    title: "Systems and backend",
+    body: "Concurrency, database internals, graphs and SQL.",
     sprintDays: 45,
   },
   {
     id: "fast_track_startup",
     trackId: "general-sde",
     loopProfileId: "fast-track-startup-loop",
-    title: "Fast-Track Startup",
-    body: "High-ROI patterns, practical SQL, 14-day sprint.",
+    title: "Startup sprint",
+    body: "The patterns that come up most, plus practical SQL, over 14 days.",
     sprintDays: 14,
   },
 ] as const;
@@ -92,25 +92,25 @@ const FLOOR_CARDS = [
     id: "scratch",
     theta0: -1.5,
     title: "Starting from scratch",
-    sub: "Tier 0 · Guided Skeletons ON, 4-step traces, zero jargon.",
+    sub: "Tier 0. Guided starter code and worked steps, no jargon.",
   },
   {
     id: "basics",
     theta0: -0.5,
-    title: "Know basics, rusty",
-    sub: "Tier 1 · Worked examples before cold solves, progressive hints.",
+    title: "I know the basics, but I am rusty",
+    sub: "Tier 1. Worked examples first, then hints in stages.",
   },
   {
     id: "interviewing",
     theta0: 0.3,
-    title: "Actively interviewing",
-    sub: "Tier 2–3 · Pattern playbooks, SQL windows, ACID & graphs.",
+    title: "Interviewing now",
+    sub: "Tiers 2 and 3. Pattern playbooks, SQL windows, ACID and graphs.",
   },
   {
     id: "staff",
     theta0: 1.0,
-    title: "Senior / Staff loop",
-    sub: "Tier 3–4 · Minimal scaffolding; Tier-0 collapsed as mastered.",
+    title: "Senior or staff loop",
+    sub: "Tiers 3 and 4. Minimal scaffolding, tier 0 counted as known.",
   },
 ] as const;
 
@@ -118,10 +118,10 @@ function humanizeEstimate(est?: { theta: number; count: number }): {
   label: string;
   variant: "confirmed" | "provisional" | "bottleneck" | "neutral";
 } {
-  if (!est || est.count === 0) return { label: "Uncalibrated", variant: "neutral" };
+  if (!est || est.count === 0) return { label: "Not checked", variant: "neutral" };
   if (est.theta >= 0.4) return { label: "Solid", variant: "confirmed" };
-  if (est.theta >= -0.3) return { label: "Needs Refresh", variant: "provisional" };
-  return { label: "Priority Bottleneck", variant: "bottleneck" };
+  if (est.theta >= -0.3) return { label: "Needs a refresh", variant: "provisional" };
+  return { label: "Biggest gap", variant: "bottleneck" };
 }
 
 export default function OnboardingPage() {
@@ -166,7 +166,7 @@ export default function OnboardingPage() {
       if (noCoding) params.set("skipCoding", "true");
       const res = await apiFetch<DiagnosticStepPayload>(`/api/diagnostic?${params.toString()}`);
       if (!res.ok || !res.data) {
-        setError(res.error ?? "Failed to load calibration step.");
+        setError(res.error ?? "Could not load the check. Reload the page.");
         return;
       }
       setStep(res.data);
@@ -212,7 +212,7 @@ export default function OnboardingPage() {
           setSourceCode(diagRes.data.probe.starter_templates[authRes.data.profile.target_language]);
         }
       } else {
-        setError(diagRes.error ?? "Failed to load calibration step.");
+        setError(diagRes.error ?? "Could not load the check. Reload the page.");
       }
     })();
     return () => {
@@ -283,7 +283,7 @@ export default function OnboardingPage() {
     });
     setBusy(false);
     if (!res.ok || !res.data) {
-      setError(res.error ?? "Failed to record response.");
+      setError(res.error ?? "Your answer did not save. Try again.");
       return;
     }
     setLastOutcome({ correct: res.data.correct, rationale: res.data.rationale });
@@ -327,11 +327,13 @@ export default function OnboardingPage() {
     });
     setBusy(false);
     if (!res.ok || !res.data) {
-      setError(res.error ?? "Failed to submit coding check.");
+      setError(res.error ?? "That submission did not save. Try again.");
       return;
     }
     setProbeFeedback(
-      `Saved ${step.probe.title}: ${res.data.solved ? "Solid" : "Queued for reinforcement"}.`,
+      res.data.solved
+        ? `Saved ${step.probe.title}.`
+        : `Saved ${step.probe.title}. It comes back in your queue.`,
     );
     await loadStep(skippedDomains, skipCoding);
   }
@@ -348,13 +350,13 @@ export default function OnboardingPage() {
     }>("/api/leetcode/sync", { method: "POST", body: { username: trimmed } });
     setBusy(false);
     if (!syncRes.ok || !syncRes.data) {
-      setSyncMessage(syncRes.error ?? "LeetCode sync failed.");
+      setSyncMessage(syncRes.error ?? "LeetCode did not respond. Try again, or set it up later in Settings.");
       return;
     }
     setSyncMessage(
       syncRes.data.unavailable
-        ? "LeetCode sync is unavailable right now — you can connect it later in Settings."
-        : `Imported ${syncRes.data.newlySynced.length} accepted solves into your starting frontier.`,
+        ? "LeetCode sync is down. You can connect it later in Settings."
+        : `Imported ${syncRes.data.newlySynced.length} solves. They count as self-reported.`,
     );
   }
 
@@ -373,14 +375,14 @@ export default function OnboardingPage() {
         },
       });
       if (!res.ok) {
-        setError(res.error ?? "Failed to initialize Today's Queue.");
+        setError(res.error ?? "Could not build your queue. Try again.");
         setBusy(false);
         return;
       }
       router.replace("/today");
       router.refresh();
     } catch {
-      setError("Network error while initializing Today's Queue. Please retry.");
+      setError("Lost connection while building your queue. Try again.");
       setBusy(false);
     }
   }
@@ -464,7 +466,7 @@ export default function OnboardingPage() {
         setServerEvidence({
           calibratedSkillCount: assessed,
           evidenceThreshold: threshold,
-          evidenceProgressText: `Not enough signal yet — ${assessed} of ${threshold} skills assessed`,
+          evidenceProgressText: `${assessed} of ${threshold} skills measured. ${threshold} is the minimum for pass odds.`,
           priorRangePct: res.data.priorRangePct ?? null,
         });
       })
@@ -492,14 +494,14 @@ export default function OnboardingPage() {
             <CadenceMark size={16} />
             <span>Cadence</span>
             <span className="ml-2 font-mono text-[11px] text-[var(--text-muted)]">
-              Step {stepIndex} / 3
+              Step {stepIndex} of 3
             </span>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
           </div>
         </div>
-        <HairlineProgress ratio={progressRatio} label="Onboarding calibration progress" />
+        <HairlineProgress ratio={progressRatio} label="Check progress" />
       </header>
 
       <main
@@ -509,14 +511,14 @@ export default function OnboardingPage() {
       >
         {/* 4-Node Endowed Progress Stepper (Step 0 pre-checked) */}
         <nav
-          aria-label="Calibration steps"
+          aria-label="Steps"
           className="grid grid-cols-2 gap-2 sm:grid-cols-4"
         >
           {[
             { num: 0, label: WORKSPACE_COPY["onb.step0"], done: true, active: false },
-            { num: 1, label: "Target Loop", done: stepIndex > 1, active: stepIndex === 1 },
-            { num: 2, label: "Calibration", done: stepIndex > 2, active: stepIndex === 2 },
-            { num: 3, label: "Baseline", done: false, active: stepIndex === 3 },
+            { num: 1, label: "Target loop", done: stepIndex > 1, active: stepIndex === 1 },
+            { num: 2, label: "The check", done: stepIndex > 2, active: stepIndex === 2 },
+            { num: 3, label: "Starting point", done: false, active: stepIndex === 3 },
           ].map((node) => (
             <div
               key={node.label}
@@ -557,12 +559,12 @@ export default function OnboardingPage() {
         {phase === "track" && (
           <section className="space-y-6">
             <div className="space-y-1.5">
-              <div className="type-micro text-[var(--brand-text)]">STEP 1 · TARGET LOOP</div>
+              <div className="type-micro text-[var(--brand-text)]">Step 1 · Target loop</div>
               <h1 className="type-h1 m-0 text-[var(--text-ink)]">
                 {WORKSPACE_COPY["onb.step1.title"]}
               </h1>
               <p className="m-0 text-[14px] text-[var(--text-secondary)]">
-                Pick the interview loop closest to your goal. You can change weights anytime in
+                Pick the loop closest to what you are preparing for. You can change it later in
                 Settings.
               </p>
             </div>
@@ -618,8 +620,8 @@ export default function OnboardingPage() {
               </label>
               <Input
                 type="date"
-                label="Target interview date"
-                optionalTag="Builds your dated sprint"
+                label="Interview date"
+                optionalTag="Sets your sprint length"
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
               />
@@ -629,7 +631,7 @@ export default function OnboardingPage() {
                   onClick={() => setShowLeetCode((v) => !v)}
                   className="inline-flex h-[38px] items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] cursor-pointer"
                 >
-                  <span>Import LeetCode profile (optional)</span>
+                  <span>Import LeetCode history (optional)</span>
                   <ChevronDown
                     size={14}
                     className={`transition-transform ${showLeetCode ? "rotate-180" : ""}`}
@@ -652,7 +654,7 @@ export default function OnboardingPage() {
                     loading={busy}
                     className="shrink-0"
                   >
-                    Import history
+                    Import
                   </Button>
                 </div>
                 {syncMessage && (
@@ -670,10 +672,10 @@ export default function OnboardingPage() {
                   setPhase("baseline");
                 }}
               >
-                Skip calibration for now
+                Skip the check
               </Button>
               <Button variant="primary" size="lg" onClick={() => void handleContinueTrack()}>
-                Continue to experience level
+                Next: where you are starting from
                 <ArrowRight size={15} />
               </Button>
             </div>
@@ -685,14 +687,13 @@ export default function OnboardingPage() {
           <section className="space-y-6">
             <div className="space-y-1.5">
               <div className="type-micro text-[var(--brand-text)]">
-                STEP 1.5 · STARTING CALIBRATION FLOOR
+                Step 1 · Starting point
               </div>
               <h1 className="type-h1 m-0 text-[var(--text-ink)]">
-                Where are you starting from today?
+                Where are you starting from?
               </h1>
               <p className="m-0 text-[14px] text-[var(--text-secondary)]">
-                Sets your Question 1 difficulty and scaffolding depth so you never hit cold-start
-                shock.
+                This sets the difficulty of your first drill and how much starter code you get.
               </p>
             </div>
 
@@ -732,17 +733,17 @@ export default function OnboardingPage() {
             <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-[13px] font-medium text-[var(--text-ink)]">
-                  Explanation Depth
+                  Explanation depth
                 </div>
                 <div className="text-[12px] text-[var(--text-muted)]">
-                  Shapes micro-lessons, Guided Skeletons, and AI Bridge prompts.
+                  Changes how much detail lessons and generated prompts include.
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
                 {(
                   [
-                    { id: "step_by_step", label: "Step-by-step guided" },
-                    { id: "concise", label: "Concise" },
+                    { id: "step_by_step", label: "Step by step" },
+                    { id: "concise", label: "Short" },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -763,7 +764,7 @@ export default function OnboardingPage() {
                 Back
               </Button>
               <Button variant="primary" size="lg" onClick={handleContinueFloor}>
-                Start calibration
+                Start the check
                 <ArrowRight size={15} />
               </Button>
             </div>
@@ -790,7 +791,7 @@ export default function OnboardingPage() {
                 {step.item.question}
               </h1>
 
-              <div className="space-y-2" role="radiogroup" aria-label="Answer choices">
+              <div className="space-y-2" role="radiogroup" aria-label="Answer options">
                 {step.item.options.map((opt, idx) => {
                   const chosen = selectedIdx === idx;
                   return (
@@ -853,7 +854,7 @@ export default function OnboardingPage() {
 
             {/* Live Knowledge Frontier Pills */}
             <div className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5">
-              <span className="type-micro text-[var(--text-muted)] mr-1">KNOWLEDGE FRONTIER</span>
+              <span className="type-micro text-[var(--text-muted)] mr-1">Where you are now</span>
               {(["dsa", "sql", "core_cs"] as const).map((d) => {
                 const logged = frontierLog.find((f) => f.domain === d);
                 const status = logged?.status ?? "Pending";
@@ -936,31 +937,30 @@ export default function OnboardingPage() {
         {phase === "baseline" && (
           <section className="mx-auto w-full max-w-[680px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-card)] space-y-6">
             <div className="space-y-1.5">
-              <div className="type-micro text-[var(--brand-text)]">STEP 3 · BASELINE READY</div>
+              <div className="type-micro text-[var(--brand-text)]">Step 3 · Starting point</div>
               <h1 className="type-h1 m-0 text-[var(--text-ink)]">
                 {WORKSPACE_COPY["onb.step3.title"]}
               </h1>
               <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
-                Your 120-node Skill DAG is seeded. Today&apos;s Queue prioritizes the highest-ROI
-                bottlenecks first.
+                Your 120-skill graph is ready. Today&apos;s queue starts with the biggest gaps.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
-                <div className="type-micro text-[var(--text-muted)]">INITIAL PRIOR RANGE</div>
+                <div className="type-micro text-[var(--text-muted)]">Estimated range</div>
                 <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">
                   {baselinePriorRange
                     ? `${baselinePriorRange[0]}–${baselinePriorRange[1]}%`
                     : "Pending"}
                 </div>
                 <div className="mt-1 text-[12px] text-[var(--text-muted)]">
-                  {baselineProgressText}. Exact pass odds unlock after calibration.
+                  {baselineProgressText}
                 </div>
               </div>
 
               <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-2">
-                <div className="type-micro text-[var(--text-muted)]">DOMAIN SNAPSHOT</div>
+                <div className="type-micro text-[var(--text-muted)]">By domain</div>
                 {(["dsa", "sql", "core_cs"] as const).map((d) => {
                   const est =
                     step?.stepType === "ready_to_synthesize" ? step.domainEstimates[d] : undefined;

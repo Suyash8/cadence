@@ -8,12 +8,12 @@ import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 
 function describePage(pathname: string | null): string {
   if (!pathname || pathname === "/") return "Home";
-  if (pathname.startsWith("/today")) return "Today's Queue";
-  if (pathname.startsWith("/roadmap")) return "Skill Roadmap";
-  if (pathname.startsWith("/practice")) return "Practice Hub";
-  if (pathname.startsWith("/profile")) return "Readiness Profile";
-  if (pathname.startsWith("/bridge")) return "AI Bridge";
-  if (pathname.startsWith("/settings/billing")) return "Billing Settings";
+  if (pathname.startsWith("/today")) return "Today's queue";
+  if (pathname.startsWith("/roadmap")) return "Skill graph";
+  if (pathname.startsWith("/practice")) return "Practice";
+  if (pathname.startsWith("/profile")) return "Readiness";
+  if (pathname.startsWith("/bridge")) return "AI bridge";
+  if (pathname.startsWith("/settings/billing")) return "Billing";
   if (pathname.startsWith("/settings")) return "Settings";
   if (pathname.startsWith("/onboarding")) return "Onboarding";
   if (pathname.startsWith("/pricing")) return "Pricing";
@@ -40,7 +40,7 @@ export default function GlobalError({
 
   async function handleCopyDigest() {
     try {
-      await navigator.clipboard.writeText(`${diagnosticId} (${pageLabel}): ${error.message}`);
+      await navigator.clipboard.writeText(`${diagnosticId} (${pageLabel})`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -54,24 +54,24 @@ export default function GlobalError({
         role="alert"
         className="w-full max-w-[440px] rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-card)] space-y-4"
       >
-        <div className="type-micro text-[var(--status-weak)]">PAGE ERROR · {pageLabel.toUpperCase()}</div>
+        <div className="type-micro text-[var(--status-weak)]">Something broke</div>
         <h1 className="type-h2 m-0 text-[var(--text-ink)]">
-          Could not render {pageLabel}
+          {pageLabel} did not load
         </h1>
         <p className="m-0 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
           {WORKSPACE_COPY["err.crashBoundary"]}
         </p>
         <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11.5px] text-[var(--text-muted)] truncate">
-          Diagnostic ID: {diagnosticId}
+          Reference: {diagnosticId}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
           <Button variant="secondary" size="md" onClick={() => void handleCopyDigest()}>
             <Copy size={14} />
-            {copied ? "Copied ID" : "Copy diagnostic ID"}
+            {copied ? "Copied" : "Copy reference"}
           </Button>
           <Button variant="primary" size="md" onClick={reset}>
             <RotateCcw size={14} />
-            Reload page
+            Reload
           </Button>
         </div>
       </div>

@@ -17,7 +17,7 @@ const DEMO_QUEUE = [
     id: "q1",
     title: "Course Schedule II",
     domain: "DSA",
-    meta: "Priority Bottleneck · +3.2% Pass Odds",
+    meta: "Biggest gap · +3.2% pass odds",
     mins: "18m",
     status: "bottleneck" as const,
   },
@@ -73,7 +73,7 @@ export function LandingInteractivePreview() {
           ]}
         />
         <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-          {tab === "sql" ? "In-Browser PGlite" : tab === "dag" ? "120 nodes · 6 tiers" : "3-item cap"}
+          {tab === "sql" ? "PostgreSQL 16" : tab === "dag" ? "120 skills · 6 tiers" : "3 drills a day"}
         </span>
       </div>
 
@@ -84,10 +84,10 @@ export function LandingInteractivePreview() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-secondary)]">
                 <ListChecks size={14} className="text-[var(--brand-text)]" />
-                <span>Today&apos;s Deterministic Queue</span>
+                <span>Today&apos;s queue</span>
               </div>
               <span className="font-mono text-[11px] tabular-nums text-[var(--status-confirmed)]">
-                {checkedIds.length} / {DEMO_QUEUE.length} cleared
+                {checkedIds.length} of {DEMO_QUEUE.length} done
               </span>
             </div>
 
@@ -138,10 +138,10 @@ export function LandingInteractivePreview() {
 
             <div className="flex items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[12px]">
               <span className="text-[var(--text-secondary)]">
-                Illustrative queue preview ({checkedIds.length}/{DEMO_QUEUE.length} checked)
+                Example queue ({checkedIds.length} of {DEMO_QUEUE.length} checked)
               </span>
               <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                Pass odds unlock after calibration
+                Pass odds appear after the check
               </span>
             </div>
           </div>
@@ -152,9 +152,9 @@ export function LandingInteractivePreview() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-secondary)]">
                 <GitBranch size={14} className="text-[var(--brand-text)]" />
-                <span>Prerequisite Propagation Chain</span>
+                <span>Prerequisites</span>
               </div>
-              <Badge variant="bottleneck">#1 Bottleneck Highlighted</Badge>
+              <Badge variant="bottleneck">Biggest gap</Badge>
             </div>
 
             <div className="cadence-dag-grid rounded-[8px] border border-[var(--border-hairline)] p-4">
@@ -197,13 +197,13 @@ export function LandingInteractivePreview() {
                         />
                       </div>
                       <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-[var(--text-muted)]">
-                        <span>Depth Tier {node.tier}</span>
+                        <span>Tier {node.tier}</span>
                         {node.roi ? (
                           <span className="font-semibold text-[var(--brand-text)]">
-                            {node.roi} Odds
+                            {node.roi} pass odds
                           </span>
                         ) : (
-                          <span>{node.pct >= 80 ? "Mastered" : "Locked"}</span>
+                          <span>{node.pct >= 80 ? "mastered" : "locked"}</span>
                         )}
                       </div>
                     </button>
@@ -213,8 +213,8 @@ export function LandingInteractivePreview() {
             </div>
 
             <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[12px] text-[var(--text-secondary)]">
-              Mastering <strong className="text-[var(--text-ink)]">Topological Sort</strong>{" "}
-              implicitly reinforces <strong className="text-[var(--text-ink)]">Graph BFS &amp; DFS</strong>{" "}
+              Solving <strong className="text-[var(--text-ink)]">Topological Sort</strong> also
+              counts toward <strong className="text-[var(--text-ink)]">Graph BFS and DFS</strong>,
               and unlocks <strong className="text-[var(--text-ink)]">Tarjan SCC</strong>.
             </div>
           </div>
@@ -225,7 +225,7 @@ export function LandingInteractivePreview() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-secondary)]">
                 <Database size={14} className="text-[var(--brand-text)]" />
-                <span>Department Top Three Salaries · PostgreSQL (PGlite)</span>
+                <span>Department Top Three Salaries · PostgreSQL 16</span>
               </div>
               <button
                 type="button"
@@ -233,7 +233,7 @@ export function LandingInteractivePreview() {
                 className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 font-mono text-[11px] font-semibold text-[var(--text-ink)] hover:bg-[var(--bg-hover)] cursor-pointer"
               >
                 <Sparkles size={12} className="text-[var(--brand-text)]" />
-                {useDenseRank ? "Revert to RANK()" : "Swap in DENSE_RANK()"}
+                {useDenseRank ? "Back to RANK()" : "Use DENSE_RANK()"}
               </button>
             </div>
 
@@ -263,10 +263,10 @@ export function LandingInteractivePreview() {
               >
                 <span>
                   {useDenseRank
-                    ? "Exact match · 4 rows × 4 cols"
-                    : "2 cells differ · RANK() skipped rank 2 after the tie. Swap in DENSE_RANK()."}
+                    ? "Match. 4 rows, 4 columns."
+                    : "2 cells differ. RANK() skipped rank 2 after the tie. DENSE_RANK() does not."}
                 </span>
-                <span className="font-mono text-[10.5px] tabular-nums">In-Browser PGlite</span>
+                <span className="font-mono text-[10.5px] tabular-nums">PostgreSQL 16</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse font-mono text-[12px] tabular-nums">
@@ -345,12 +345,12 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
       <div className="mx-auto max-w-[1120px] px-5 md:px-8 space-y-10">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl space-y-2">
-            <div className="type-micro text-[var(--brand-text)]">PRICING &amp; PLANS</div>
+            <div className="type-micro text-[var(--brand-text)]">Pricing</div>
             <h2 className="type-h1 m-0 text-[var(--text-ink)]">
-              Start free. Upgrade when your interview sprint begins.
+              Free to start. Pay when you have a loop to prepare for.
             </h2>
             <p className="m-0 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
-              Transparent INR UPI Sprint Passes (zero auto-renew) and global USD subscriptions.
+              UPI passes in INR that do not auto-renew, and card subscriptions in USD.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -359,15 +359,15 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
               value={currency}
               onChange={(v) => setCurrency(v as "USD" | "INR")}
               tabs={[
-                { id: "INR", label: "INR (₹ UPI)" },
-                { id: "USD", label: "USD ($)" },
+                { id: "INR", label: "INR (UPI)" },
+                { id: "USD", label: "USD (card)" },
               ]}
             />
             <Link
               href="/pricing"
               className="text-[12.5px] font-medium text-[var(--brand-text)] hover:underline no-underline"
             >
-              Full comparison →
+              Compare all three plans
             </Link>
           </div>
         </div>
@@ -390,7 +390,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                     {currency === "INR" ? "₹0" : "$0"}
                   </span>
                   <span className="block font-mono text-[11px] text-[var(--text-muted)]">
-                    / month
+                    / mo
                   </span>
                 </div>
               </div>
@@ -430,7 +430,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                     <h3 className="type-h3 m-0 text-[var(--text-ink)]">
                       {WORKSPACE_COPY["pricing.pro.title"]}
                     </h3>
-                    <Badge variant="bottleneck">Recommended</Badge>
+                    <Badge variant="bottleneck">For SDE-1 and SDE-2 loops</Badge>
                   </div>
                   <p className="mt-1 mb-0 text-[12.5px] text-[var(--text-muted)]">
                     {WORKSPACE_COPY["pricing.pro.sub"]}
@@ -468,7 +468,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
               data-cta="primary"
               className="cadence-btn-primary inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] no-underline"
             >
-              {currency === "INR" ? "Get Pro · UPI Sprint" : "Upgrade to Pro"}
+              {currency === "INR" ? "Get Pro with UPI" : "Get Pro"}
               <ArrowRight size={14} />
             </Link>
           </div>
@@ -479,11 +479,11 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
               <div className="flex items-baseline justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="type-h3 m-0 text-[var(--text-ink)]">Cadence Elite</h3>
-                    <Badge variant="confirmed">Staff / L5</Badge>
+                    <h3 className="type-h3 m-0 text-[var(--text-ink)]">Elite</h3>
+                    <Badge variant="confirmed">For staff-level loops</Badge>
                   </div>
                   <p className="mt-1 mb-0 text-[12.5px] text-[var(--text-muted)]">
-                    All 120 nodes, 150 Direct AI drills/mo, JD sprints &amp; verified transcript.
+                    All 120 skills, 150 generated drills a month, company sprints and a transcript PDF.
                   </p>
                 </div>
                 <div className="text-right shrink-0">
@@ -517,7 +517,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
               href="/pricing?plan=elite"
               className="cadence-btn-secondary inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] no-underline"
             >
-              Explore Elite
+              See Elite
               <ArrowRight size={14} />
             </Link>
           </div>
@@ -531,41 +531,42 @@ export function LandingEditorialShowcase() {
   const ROWS = [
     {
       id: "skill-graph",
-      kicker: "01 · KNOWLEDGE TOPOLOGY",
-      title: "120-Node Prerequisite DAG with Implicit Review Credit",
-      body: "Flat problem lists hide why you stall on Hard graphs or interval DP. Cadence maps 61 DSA, 15 PostgreSQL, and 44 Core CS nodes across 6 topological depth tiers so mastering a harder node reinforces its prerequisites automatically.",
-      spec: ["6 Topological Depth Tiers", "Cubic Bezier Chain Highlighting", "Zero-Jitter Deterministic Layout"],
-      codeTitle: "Skill Node Sensitivity",
+      kicker: "01 · Skill graph",
+      title: "120 skills, wired to their prerequisites",
+      body: "A flat problem list cannot tell you why graph problems stall you. Cadence puts 61 algorithms, 15 SQL and 44 core CS skills into 6 tiers, so a hard solve also counts toward the skills underneath it.",
+      spec: ["6 tiers", "Prerequisite chain on hover", "Fixed node positions"],
+      codeTitle: "Sample output",
       codeLines: [
-        "dsa_topological_sort   pKnown=0.42   ROI: +3.2% Pass Odds",
-        "sql_window_ranking     pKnown=0.58   ROI: +4.1% Pass Odds",
-        "cs_db_mvcc             pKnown=0.61   Fading in 14h",
+        "dsa_topological_sort   pKnown=0.42   ROI: +3.2% pass odds",
+        "sql_window_ranking     pKnown=0.58   ROI: +4.1% pass odds",
+        "cs_db_mvcc             pKnown=0.61   Due for review",
+        "Sample data, not your account.",
       ],
     },
     {
       id: "sql-sandbox",
-      kicker: "02 · IN-BROWSER POSTGRESQL 16",
-      title: "In-Browser PGlite Execution with Deterministic Cell Diff",
-      body: "No remote container spin-up and no blunt Wrong Answer banners. Run real PostgreSQL (PGlite WASM) queries inside WebAssembly, inspect PK/FK table schemas, and see exact strikethrough cell diffs with plain-English trap diagnoses.",
-      spec: ["In-Browser PostgreSQL Execution", "Inline Red → Emerald Cell Diff", "5s Runaway Recursive CTE Guard"],
-      codeTitle: "Deterministic Trap Detector",
+      kicker: "02 · SQL in the browser",
+      title: "PostgreSQL 16 in the tab, with cell-level diffs",
+      body: "Your query runs in the browser, so there is no container to wait for. You see the schema, the rows you got, the rows you should have got, and which cells differ.",
+      spec: ["PostgreSQL 16", "Cell-level diff", "5-second timeout on runaway queries"],
+      codeTitle: "Sample output",
       codeLines: [
         "Actual:   (Eng, Cal, 172000, rnk=3)",
         "Expected: (Eng, Cal, 172000, rnk=2)",
-        "Diagnosis: RANK() skipped rank 2 on tie. Swap in DENSE_RANK().",
+        "Diagnosis: RANK() skipped rank 2 on the tie. Use DENSE_RANK().",
       ],
     },
     {
       id: "engine",
-      kicker: "03 · MONTE CARLO & AI BRIDGE",
-      title: "1,000 Simulated Hiring Loops and Zero-Lock-In AI Bridge",
-      body: "Switch between 4-Round SWE, Backend Heavy, and Startup 2-Round templates to watch your simulated offer odds recalculate immediately in-browser. Need custom drills? Compile a schema-enforced prompt for Claude, ChatGPT, or Gemini and import validated JSON directly.",
-      spec: ["1,000 Seeded Client Loops", "FSRS-6 Live Interval Previews", "Bring-Your-Own-LLM JSON Bridge"],
-      codeTitle: "Keyboard-First Studio",
+      kicker: "03 · Pass odds and the prompt bridge",
+      title: "1,000 simulated loops, and a bridge to your own model",
+      body: "Pick a loop: 4 rounds for general SWE, backend-heavy, or a 2-round startup loop. Pass odds recalculate in the browser. When you want drills we do not have, compile a prompt for Claude, ChatGPT or Gemini and import the JSON back.",
+      spec: ["1,000 seeded loops", "Next review interval, before you rate", "Any model, validated on import"],
+      codeTitle: "Keyboard",
       codeLines: [
-        "G then T  → Focus Studio       ⌘↵   Run Sample Tests / SQL",
-        "G then R  → 120-Node Skill DAG  1–4  Commit FSRS Grade",
-        "⌘K        → Command Palette    ⌘⇧L  Toggle Light / Dark",
+        "G then T  Today           ⌘↵   Run",
+        "G then R  Skill graph     1 to 4  Rate recall",
+        "⌘K        Commands        ⌘⇧L  Toggle dark mode",
       ],
     },
   ];

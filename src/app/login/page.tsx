@@ -57,7 +57,7 @@ function LoginForm() {
     if (!res.ok || !res.data) {
       if (res.status === 429) {
         setRateLimitSec(15);
-        setError("Too many sign-in attempts. Please wait a moment and try again.");
+        setError("Too many attempts. Wait a minute, then try again.");
       } else {
         setError(res.error ?? WORKSPACE_COPY["err.authInvalid"]);
       }
@@ -76,7 +76,7 @@ function LoginForm() {
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] no-underline transition-colors"
         >
           <ArrowLeft size={14} aria-hidden="true" />
-          <span>Back to Cadence</span>
+          <span>Back</span>
         </Link>
         <ThemeToggle />
       </header>
@@ -91,7 +91,7 @@ function LoginForm() {
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2">
                 <CadenceMark size={16} />
-                <span className="type-micro text-[var(--text-muted)]">WORKSPACE SIGN IN</span>
+                <span className="type-micro text-[var(--text-muted)]">Sign in</span>
               </div>
               <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["login.h1"]}</h1>
               <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
@@ -151,9 +151,9 @@ function LoginForm() {
                 className="w-full mt-1"
               >
                 {rateLimitSec > 0
-                  ? `Wait ${rateLimitSec}s before trying again`
+                  ? `Try again in ${rateLimitSec}s`
                   : submitting
-                    ? "Signing in..."
+                    ? "Signing in"
                     : WORKSPACE_COPY["login.submit"]}
                 {!submitting && rateLimitSec === 0 && <ArrowRight size={15} />}
               </Button>
@@ -161,25 +161,25 @@ function LoginForm() {
 
             <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 text-[13px] text-[var(--text-secondary)]">
               <span>
-                New to Cadence?{" "}
+                No account yet?{" "}
                 <Link
                   href="/signup"
                   className="font-semibold text-[var(--brand-text)] no-underline hover:underline"
                 >
-                  Create an account
+                  Create one
                 </Link>
               </span>
               <Link
                 href="/reset-password"
                 className="text-[12.5px] text-[var(--text-muted)] no-underline hover:text-[var(--brand-text)] hover:underline"
               >
-                Forgot password?
+                Forgot your password?
               </Link>
             </div>
           </div>
 
           <p className="m-0 text-center font-mono text-[11px] text-[var(--text-muted)]">
-            120 skills · in-browser PostgreSQL SQL · Deterministic BKT + FSRS-6
+            120 skills · SQL in the browser · spaced review
           </p>
         </div>
       </main>

@@ -18,11 +18,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Cadence — Deterministic Technical Interview Engine",
+    default: "Cadence: interview practice built on a skill graph",
     template: "%s | Cadence",
   },
   description:
-    "Cadence maps your full-spectrum Skill DAG across Algorithms, SQL, and Core CS, adapts your daily queue after every solve, and runs 1,000 simulated hiring loops to show what moves your odds.",
+    "Cadence tracks 120 interview skills across algorithms, SQL and core CS. It rebuilds your daily queue after every attempt and estimates your pass odds from 1,000 simulated hiring loops.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
