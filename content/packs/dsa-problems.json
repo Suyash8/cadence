@@ -8406,6 +8406,267 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.sw.max-sum-fixed-window",
+      "platform": "cadence",
+      "slug": "max-sum-fixed-window",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=sw.fixed",
+      "title": "Largest Sum of k Consecutive Values",
+      "subskills": ["sw.fixed"],
+      "archetype": "fixed_window_sum",
+      "difficulty_elo": 1150,
+      "par_minutes": 15,
+      "tags": ["sliding_window", "prefix_sum"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given an array of integers and a window size `k`, return the largest sum of any `k` consecutive elements. If `k` is larger than the array, return `null`.\n\n### Examples\n- **Input:** `nums = [2,1,5,1,3,2], k = 3` -> **Output:** `9`\n- **Input:** `nums = [2,3,4,1,5], k = 2` -> **Output:** `7`\n- **Input:** `nums = [1], k = 2` -> **Output:** `null`\n\n### Constraints\n- `1 <= nums.length <= 10^5`\n- `1 <= k <= 10^5`\n- `-10^4 <= nums[i] <= 10^4`\n- Recomputing each window costs O(n*k); add and subtract as the window slides instead.\n\n### Edge cases to handle\n- `k` greater than the array has no window, so the answer is `null` rather than 0.\n- All values negative means the answer is negative; initialising the best sum at 0 would be wrong.\n- `k` equal to the array length has exactly one window.\n- A single element with `k = 1` returns that element, negative or not.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef max_window_sum(nums: List[int], k: int) -> Optional[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::optional<long long> maxWindowSum(std::vector<int> nums, int k) {\n        return std::nullopt;\n    }\n};\n",
+        "java": "class Solution {\n    public Long maxWindowSum(int[] nums, int k) {\n        return null;\n    }\n}\n",
+        "go": "package main\n\nfunc maxWindowSum(nums []int, k int) *int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "max_window_sum",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[2, 1, 5, 1, 3, 2], 3],
+          "input": "nums=[2,1,5,1,3,2], k=3",
+          "expected": 9,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[2, 3, 4, 1, 5], 2],
+          "input": "nums=[2,3,4,1,5], k=2",
+          "expected": 7,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1], 2],
+          "input": "nums=[1], k=2",
+          "expected": null,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[-5, -2, -9], 2],
+          "input": "nums=[-5,-2,-9], k=2",
+          "expected": -7,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[4], 1],
+          "input": "nums=[4], k=1",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, 2, 3, 4], 4],
+          "input": "nums=[1,2,3,4], k=4",
+          "expected": 10,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[0, 0, 0], 1],
+          "input": "nums=[0,0,0], k=1",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[-1, 2, -1, 3, -2], 3],
+          "input": "nums=[-1,2,-1,3,-2], k=3",
+          "expected": 4,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.ll.reverse-list",
+      "platform": "cadence",
+      "slug": "reverse-list",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=ll.reversal_pointers",
+      "title": "Reverse a Linked List in Place",
+      "subskills": ["ll.reversal_pointers"],
+      "archetype": "pointer_rewiring",
+      "difficulty_elo": 1150,
+      "par_minutes": 15,
+      "tags": ["linked_list", "pointers", "reverse"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the values of a singly linked list, return the values of the same list reversed. The list must be reversed by rewiring `next` pointers in one pass, not by building a new list.\n\n### Examples\n- **Input:** `[1,2,3,4,5]` -> **Output:** `[5,4,3,2,1]`\n- **Input:** `[]` -> **Output:** `[]`\n- **Input:** `[7]` -> **Output:** `[7]`\n\n### Constraints\n- `0 <= nodes <= 5000`\n- `-5000 <= value <= 5000`\n- One pass, O(1) extra space: no array copy of the nodes.\n\n### Edge cases to handle\n- An empty list returns an empty list, not an error.\n- A single node is already reversed.\n- The old head must end up with `next = null`, or traversing the result loops forever.\n- Duplicate values must all survive; only the order changes.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef reverse_list(values: List[int]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> reverseList(std::vector<int> values) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] reverseList(int[] values) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc reverseList(values []int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "reverse_list",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 4, 5]],
+          "input": "[1,2,3,4,5]",
+          "expected": [5, 4, 3, 2, 1],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[7]],
+          "input": "[7]",
+          "expected": [7],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 2]],
+          "input": "[1,2]",
+          "expected": [2, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[3, 3, 3]],
+          "input": "[3,3,3]",
+          "expected": [3, 3, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[-1, -2, -3]],
+          "input": "[-1,-2,-3]",
+          "expected": [-3, -2, -1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[0, 1]],
+          "input": "[0,1]",
+          "expected": [1, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[9, 8, 7, 6]],
+          "input": "[9,8,7,6]",
+          "expected": [6, 7, 8, 9],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.tb.prefix-count",
+      "platform": "cadence",
+      "slug": "prefix-count",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=tb.trie",
+      "title": "Count Words With a Given Prefix",
+      "subskills": ["tb.trie"],
+      "archetype": "trie_prefix_count",
+      "difficulty_elo": 1400,
+      "par_minutes": 22,
+      "tags": ["trie", "prefix", "strings"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a list of words and a list of prefixes, return for each prefix the number of words that start with it. Words and prefixes contain lower-case letters only, and a word may be inserted more than once, in which case each occurrence counts.\n\n### Examples\n- **Input:** `words = [\"cat\",\"car\",\"dog\"], prefixes = [\"ca\",\"d\",\"c\",\"x\"]` -> **Output:** `[2,1,2,0]`\n- **Input:** `words = [\"a\"], prefixes = [\"a\",\"ab\"]` -> **Output:** `[1,0]`\n- **Input:** `words = [], prefixes = [\"a\"]` -> **Output:** `[0]`\n\n### Constraints\n- `0 <= words.length <= 10^4`, `0 <= prefixes.length <= 10^4`\n- Total characters across words and prefixes is at most 10^5\n- Scanning every word for every prefix is O(words * prefixes * length) and will time out.\n\n### Edge cases to handle\n- A prefix longer than any word returns 0.\n- A word equal to the prefix counts, so the terminal node must carry its own count.\n- Duplicate words count once per insertion.\n- An empty prefix matches every word, so it returns the total.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef prefix_counts(words: List[str], prefixes: List[str]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> prefixCounts(std::vector<std::string> words, std::vector<std::string> prefixes) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] prefixCounts(String[] words, String[] prefixes) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc prefixCounts(words []string, prefixes []string) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "prefix_counts",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            ["cat", "car", "dog"],
+            ["ca", "d", "c", "x"]
+          ],
+          "input": "words=[cat,car,dog], prefixes=[ca,d,c,x]",
+          "expected": [2, 1, 2, 0],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [["a"], ["a", "ab"]],
+          "input": "words=[a], prefixes=[a,ab]",
+          "expected": [1, 0],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[], ["a"]],
+          "input": "words=[], prefixes=[a]",
+          "expected": [0],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            ["aa", "aa", "ab"],
+            ["a", "aa", "b"]
+          ],
+          "input": "words=[aa,aa,ab], prefixes=[a,aa,b]",
+          "expected": [3, 2, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [["cat"], ["cat", "cats", ""]],
+          "input": "words=[cat], prefixes=[cat,cats,(empty)]",
+          "expected": [1, 0, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [["z"], ["z"]],
+          "input": "words=[z], prefixes=[z]",
+          "expected": [1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [["ab", "abc", "abcd"], ["abc"]],
+          "input": "words=[ab,abc,abcd], prefixes=[abc]",
+          "expected": [2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            ["x", "y", "z"],
+            ["q", ""]
+          ],
+          "input": "words=[x,y,z], prefixes=[q,(empty)]",
+          "expected": [0, 3],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }

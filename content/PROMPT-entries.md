@@ -39,3 +39,15 @@ Known integration-time edit, not in this patch: `src/lib/copy/dictionary.ts` `he
 still says "43 SQL drills", and `tests/unit/copy-counts.test.ts` compares it with the live
 count. That string must become 60 in the assembled tree; the pack and the content test here
 are already consistent.
+
+## 0103 / 0104 / 0105 — content(dsa): cadence-original problems for thin skills
+
+78 problems covered 61 DSA skills, 30 of which held exactly one. Each batch adds problems for
+skills at the floor: full statement with constraints and the edge cases the hidden tests
+exercise, four-language starter code, eight cases (three public, five hidden), and every case
+executed against a reference implementation before it landed. Cases whose expected values
+were typed from memory rather than run were wrong three times in the first two batches, which
+is why the reference run stays mandatory.
+
+Covered so far: tr.traversals, gr.topo_sort, hp.two_heaps, tb.bit_ops, gr.union_find,
+gr.shortest_path, dp.knapsack, gi.intervals, sw.fixed, ll.reversal_pointers, tb.trie.
