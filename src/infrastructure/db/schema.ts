@@ -379,3 +379,65 @@ export const attemptLedgerV3 = pgTable(
     index("idx_attempt_ledger_user_time").on(t.userId, t.occurredAt),
   ],
 );
+
+export const userEntitlements = pgTable(
+  "user_entitlements",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tier: text("tier").notNull().default("starter"),
+    status: text("status").notNull().default("active"),
+    billingRail: text("billing_rail").notNull().default("none"),
+    billingCycle: text("billing_cycle").notNull().default("none"),
+    currency: text("currency").notNull().default("INR"),
+    providerCustomerId: text("provider_customer_id"),
+    providerSubscriptionId: text("provider_subscription_id"),
+    currentPeriodStart: bigint("current_period_start", { mode: "number" }),
+    currentPeriodEnd: bigint("current_period_end", { mode: "number" }),
+    gracePeriodEndsAt: bigint("grace_period_ends_at", { mode: "number" }),
+    aiGenerationsUsed: integer("ai_generations_used").notNull().default(0),
+    aiGenerationsLimit: integer("ai_generations_limit").notNull().default(0),
+    choppedPromptsUsed: integer("chopped_prompts_used").notNull().default(0),
+    remoteRunsToday: integer("remote_runs_today").notNull().default(0),
+    remoteRunsResetDate: text("remote_runs_reset_date").notNull().default(""),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("idx_user_entitlements_tier_status").on(t.tier, t.status)],
+);
+
+export const paymentWebhookEvents = pgTable(
+  "payment_webhook_events",
+  {
+    eventId: text("event_id").primaryKey(),
+    provider: text("provider").notNull(),
+    eventType: text("event_type").notNull(),
+    payloadSha256: text("payload_sha256").notNull(),
+    userId: text("user_id"),
+    processedAt: bigint("processed_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("idx_payment_webhook_provider_time").on(t.provider, t.processedAt)],
+);
+
+export const billingInvoices = pgTable(
+  "billing_invoices",
+  {
+    invoiceId: text("invoice_id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    providerPaymentId: text("provider_payment_id").notNull(),
+    tier: text("tier").notNull(),
+    billingCycle: text("billing_cycle").notNull(),
+    currency: text("currency").notNull(),
+    subtotalMinor: integer("subtotal_minor").notNull(),
+    gstMinor: integer("gst_minor").notNull().default(0),
+    totalMinor: integer("total_minor").notNull(),
+    sacCode: text("sac_code").notNull().default("999293"),
+    buyerGstin: text("buyer_gstin"),
+    status: text("status").notNull().default("paid"),
+    issuedAt: bigint("issued_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("idx_billing_invoices_user_issued").on(t.userId, t.issuedAt)],
+);
