@@ -1,5 +1,6 @@
 "use client";
 
+import { flushRatings, OUTBOX_PREFIX } from "@/lib/ux/outbox";
 import {
   createContext,
   useCallback,
@@ -221,6 +222,12 @@ function purgeOtherUsersDrafts(userId: string): void {
         if (k && DRAFT_PREFIXES.some((p) => k.startsWith(p))) window.localStorage.removeItem(k);
       }
     }
+    for (let i = window.localStorage.length - 1; i >= 0; i--) {
+      const k = window.localStorage.key(i);
+      if (k?.startsWith(OUTBOX_PREFIX) && k !== OUTBOX_PREFIX + userId) {
+        window.localStorage.removeItem(k);
+      }
+    }
     window.localStorage.setItem(DRAFT_OWNER_KEY, userId);
   } catch {
     // Storage is optional.
@@ -370,7 +377,8 @@ export function WorkspaceProvider({
   }, []);
 
   const refreshCatalog = useCallback(async (): Promise<CatalogPayload | null> => {
-    const res = await apiFetch<CatalogPayload>("/api/catalog");
+    // "revalidate" lets the browser send If-None-Match and reuse its copy on a 304.
+    const res = await apiFetch<CatalogPayload>("/api/catalog", { revalidate: true });
     if (res.ok && res.data) {
       setCatalog(res.data);
       return res.data;
@@ -528,6 +536,20 @@ export function WorkspaceProvider({
       };
     });
   }, []);
+
+  const outboxUserId = me?.userId;
+  useEffect(() => {
+    if (!outboxUserId) return;
+    const flush = async () => {
+      const { sent } = await flushRatings(window.localStorage, outboxUserId, (url, body) =>
+        apiFetch(url, { method: "POST", body }),
+      );
+      if (sent > 0) await refreshPlan();
+    };
+    void flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [outboxUserId, refreshPlan]);
 
   const updateMeProfile = useCallback((patch: Partial<AuthMeResponse["profile"]>) => {
     setMe((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...patch } } : prev));

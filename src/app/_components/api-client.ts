@@ -25,6 +25,8 @@ export async function apiFetch<T>(
     method?: "GET" | "POST" | "PATCH" | "DELETE";
     body?: unknown;
     timeoutMs?: number;
+    /** GET only: revalidate the browser's cached copy instead of bypassing the cache. */
+    revalidate?: boolean;
   } = {},
 ): Promise<ApiResult<T>> {
   const method = options.method ?? "GET";
@@ -49,7 +51,9 @@ export async function apiFetch<T>(
       credentials: "same-origin",
       // A JSON read must never come back from the browser cache: after a generation or an
       // import the next catalog/plan read has to show the new drill immediately.
-      ...(method === "GET" ? { cache: "no-store" as RequestCache } : {}),
+      ...(method === "GET"
+        ? { cache: (options.revalidate ? "no-cache" : "no-store") as RequestCache }
+        : {}),
     };
     if (options.body !== undefined) {
       init.body = JSON.stringify(options.body);
