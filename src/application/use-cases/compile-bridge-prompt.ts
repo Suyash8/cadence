@@ -96,105 +96,109 @@ export class CompileBridgePromptUseCase {
     return this.uow.withTransaction(
       async (repos) => {
         const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
-        repos.userContent.listNodes(input.userId),
-        repos.userContent.listEdges(input.userId),
-        repos.userContent.listItems(input.userId),
-        repos.userContent.listFlaggedItems(input.userId),
-      ]);
-      const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
-      const effectiveItems = this.catalog.buildEffectiveItems(
-        userItems,
-        flaggedRows.map((f) => f.itemId),
-      );
-      const { state } = await loadUserEngineStateTx(input.userId, repos, dag);
-
-      const scheduledSubskills = Object.values(state.plan_days)
-        .filter((p) => !p.closed)
-        .flatMap((p) => p.items.flatMap((i) => i.subskills));
-
-      const detectedGaps = evaluateBridgeTriggers(
-        state,
-        dag,
-        {
-          scheduledSubskillsNext7Days: scheduledSubskills,
-          items: effectiveItems,
-          topicQuery: input.topicQuery ?? null,
-        },
-        { nowMs: () => nowMs },
-      );
-
-      let chosenGap: DetectedBridgeGap | undefined = input.trigger
-        ? detectedGaps.find(
-            (g) => g.trigger === input.trigger && (!input.scope || g.scope === input.scope),
-          )
-        : detectedGaps[0];
-
-      if (!chosenGap && input.topicQuery && input.topicQuery.trim()) {
-        chosenGap = {
-          trigger: "UNCOVERED_TOPIC",
-          scope: input.topicQuery.trim().toLowerCase(),
-          reason: `Requested targeted practice pack for "${input.topicQuery.trim()}".`,
-        };
-      }
-
-      if (!chosenGap) {
-        chosenGap = {
-          trigger: input.trigger ?? "LOW_INVENTORY",
-          scope: input.scope ?? "general",
-          reason: "Requested fresh practice material for upcoming blocks.",
-        };
-      }
-
-      // Check dismissed 7-day cooldown
-      const dismissedRecent = state.bridge_requests.find(
-        (r) =>
-          r.trigger === chosenGap.trigger &&
-          r.scope === chosenGap.scope &&
-          r.status === "dismissed" &&
-          r.dismissed_at !== null &&
-          nowMs - r.dismissed_at < 7 * MS_PER_DAY,
-      );
-      if (dismissedRecent && !input.topicQuery) {
-        throw new Error(
-          `Bridge request (${chosenGap.trigger}, ${chosenGap.scope}) is in 7-day dismissal cooldown.`,
+          repos.userContent.listNodes(input.userId),
+          repos.userContent.listEdges(input.userId),
+          repos.userContent.listItems(input.userId),
+          repos.userContent.listFlaggedItems(input.userId),
+        ]);
+        const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
+        const effectiveItems = this.catalog.buildEffectiveItems(
+          userItems,
+          flaggedRows.map((f) => f.itemId),
         );
-      }
+        const { state } = await loadUserEngineStateTx(input.userId, repos, dag);
 
-      // Reuse open unexpired request if present for (trigger, scope)
-      let request = state.bridge_requests.find(
-        (r) =>
-          r.trigger === chosenGap.trigger &&
-          r.scope === chosenGap.scope &&
-          r.status === "open" &&
-          r.expires_at > nowMs,
-      );
-      let reusedOpenRequest = true;
+        const scheduledSubskills = Object.values(state.plan_days)
+          .filter((p) => !p.closed)
+          .flatMap((p) => p.items.flatMap((i) => i.subskills));
 
-      if (!request) {
-        reusedOpenRequest = false;
-        request = {
-          prompt_id: this.idGen.nextId(),
-          trigger: chosenGap.trigger,
-          scope: chosenGap.scope,
-          status: "open",
-          created_at: nowMs,
-          expires_at: nowMs + 7 * MS_PER_DAY,
-          dismissed_at: null,
+        const detectedGaps = evaluateBridgeTriggers(
+          state,
+          dag,
+          {
+            scheduledSubskillsNext7Days: scheduledSubskills,
+            items: effectiveItems,
+            topicQuery: input.topicQuery ?? null,
+          },
+          { nowMs: () => nowMs },
+        );
+
+        let chosenGap: DetectedBridgeGap | undefined = input.trigger
+          ? detectedGaps.find(
+              (g) => g.trigger === input.trigger && (!input.scope || g.scope === input.scope),
+            )
+          : input.topicQuery && input.topicQuery.trim()
+            ? detectedGaps.find((g) => g.trigger === "UNCOVERED_TOPIC")
+            : detectedGaps[0];
+
+        if (!chosenGap && input.topicQuery && input.topicQuery.trim()) {
+          chosenGap = {
+            trigger: "UNCOVERED_TOPIC",
+            scope: input.topicQuery.trim().toLowerCase(),
+            reason: `Requested targeted practice pack for "${input.topicQuery.trim()}".`,
+          };
+        }
+
+        if (!chosenGap) {
+          chosenGap = {
+            trigger: input.trigger ?? "LOW_INVENTORY",
+            scope: input.scope ?? "general",
+            reason: "Requested fresh practice material for upcoming blocks.",
+          };
+        }
+
+        // Check dismissed 7-day cooldown
+        const dismissedRecent = state.bridge_requests.find(
+          (r) =>
+            r.trigger === chosenGap.trigger &&
+            r.scope === chosenGap.scope &&
+            r.status === "dismissed" &&
+            r.dismissed_at !== null &&
+            nowMs - r.dismissed_at < 7 * MS_PER_DAY,
+        );
+        if (dismissedRecent && !input.topicQuery) {
+          throw new Error(
+            `Bridge request (${chosenGap.trigger}, ${chosenGap.scope}) is in 7-day dismissal cooldown.`,
+          );
+        }
+
+        // Reuse open unexpired request if present for (trigger, scope)
+        let request = state.bridge_requests.find(
+          (r) =>
+            r.trigger === chosenGap.trigger &&
+            r.scope === chosenGap.scope &&
+            r.status === "open" &&
+            r.expires_at > nowMs,
+        );
+        let reusedOpenRequest = true;
+
+        if (!request) {
+          reusedOpenRequest = false;
+          request = {
+            prompt_id: this.idGen.nextId(),
+            trigger: chosenGap.trigger,
+            scope: chosenGap.scope,
+            status: "open",
+            created_at: nowMs,
+            expires_at: nowMs + 7 * MS_PER_DAY,
+            dismissed_at: null,
+          };
+          await repos.bridge.upsertRequest(input.userId, request);
+        }
+
+        const compiled = compileBridgePrompt(state, dag, chosenGap, request.prompt_id, {
+          nowMs: () => nowMs,
+        });
+
+        return {
+          request,
+          prompt: compiled.prompt,
+          estimated_tokens: compiled.estimated_tokens,
+          reusedOpenRequest,
         };
-        await repos.bridge.upsertRequest(input.userId, request);
-      }
-
-      const compiled = compileBridgePrompt(state, dag, chosenGap, request.prompt_id, {
-        nowMs: () => nowMs,
-      });
-
-      return {
-        request,
-        prompt: compiled.prompt,
-        estimated_tokens: compiled.estimated_tokens,
-        reusedOpenRequest,
-      };
-    }, { lockUserId: input.userId });
+      },
+      { lockUserId: input.userId },
+    );
   }
 
   async dismissRequest(userId: string, promptId: string): Promise<BridgeRequest | null> {
