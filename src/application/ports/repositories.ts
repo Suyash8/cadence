@@ -198,7 +198,8 @@ export interface TxRepositories {
   };
   plans: {
     getPlanDay(userId: string, localDate: string): Promise<PlanDay | null>;
-    listPlanDays(userId: string): Promise<PlanDay[]>;
+    /** Oldest first; `latest` keeps only that many of the newest days. */
+    listPlanDays(userId: string, latest?: number): Promise<PlanDay[]>;
     upsertPlanDay(userId: string, plan: PlanDay): Promise<void>;
     replaceAllPlanDays(userId: string, plans: readonly PlanDay[]): Promise<void>;
   };

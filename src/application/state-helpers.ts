@@ -167,6 +167,12 @@ export function reconstructEngineStateFromRepos(input: {
 }
 
 /**
+ * Plan days read on each request. The planner looks at today and tomorrow and the bridge at what is
+ * scheduled, so older days only add load. Replay reads the whole history through its own path.
+ */
+const PLAN_DAY_WINDOW = 400;
+
+/**
  * Loads full EngineState for userId within the active transaction.
  */
 export async function loadUserEngineStateTx(
@@ -194,7 +200,7 @@ export async function loadUserEngineStateTx(
   const [skills, cards, plans, snapshot, decisions, bridgeRequests, events] = await Promise.all([
     repos.skills.getAllSkills(userId),
     repos.items.getAllCards(userId),
-    repos.plans.listPlanDays(userId),
+    repos.plans.listPlanDays(userId, PLAN_DAY_WINDOW),
     repos.snapshot.getSnapshot(userId),
     includeDecisions ? repos.decisions.listDecisions(userId, 200) : Promise.resolve([]),
     repos.bridge.listRequests(userId),

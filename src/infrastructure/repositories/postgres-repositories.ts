@@ -487,13 +487,13 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
       return rows[0] ? mapPlanRow(rows[0]) : null;
     },
 
-    async listPlanDays(userId: string, tx?: DrizzleDb): Promise<PlanDay[]> {
-      const rows = await executor(tx)
-        .select()
-        .from(planDays)
-        .where(eq(planDays.userId, userId))
-        .orderBy(asc(planDays.localDate));
-      return rows.map(mapPlanRow);
+    async listPlanDays(userId: string, tx?: DrizzleDb, latest?: number): Promise<PlanDay[]> {
+      const query = executor(tx).select().from(planDays).where(eq(planDays.userId, userId));
+      if (latest === undefined) {
+        return (await query.orderBy(asc(planDays.localDate))).map(mapPlanRow);
+      }
+      const rows = await query.orderBy(desc(planDays.localDate)).limit(latest);
+      return rows.reverse().map(mapPlanRow);
     },
 
     async upsertPlanDay(userId: string, plan: PlanDay, tx?: DrizzleDb): Promise<void> {

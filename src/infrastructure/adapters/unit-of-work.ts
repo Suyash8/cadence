@@ -29,7 +29,7 @@ function bindReposToTx(db: CadenceDb, tx: DrizzleDb): TxRepositories {
     },
     plans: {
       getPlanDay: (userId, localDate) => raw.plans.getPlanDay(userId, localDate, tx),
-      listPlanDays: (userId) => raw.plans.listPlanDays(userId, tx),
+      listPlanDays: (userId, latest) => raw.plans.listPlanDays(userId, tx, latest),
       upsertPlanDay: (userId, plan) => raw.plans.upsertPlanDay(userId, plan, tx),
       replaceAllPlanDays: (userId, plans) => raw.plans.replaceAllPlanDays(userId, plans, tx),
     },
