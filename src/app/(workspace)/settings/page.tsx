@@ -193,25 +193,25 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <div className="type-micro text-[var(--brand-text)]">Settings</div>
-        <h1 className="type-h1 m-0 text-[var(--text-ink)]">Settings</h1>
-        <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+        <div className="type-micro text-action-text">Settings</div>
+        <h1 className="type-h1 m-0 text-ink">Settings</h1>
+        <p className="m-0 text-body text-ink-soft">
           Changes save as you make them. You can export everything as JSON at any time.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[196px_1fr]">
+      <div className="grid grid-cols-1 gap-6 md:l-split-196">
         {/* Left Nav / Mobile Horizontal Strip */}
-        <nav aria-label="Sections" className="flex gap-1 overflow-x-auto md:flex-col md:border-r md:border-[var(--rule-ink)] md:pr-3">
+        <nav aria-label="Sections" className="flex gap-1 overflow-x-auto md:flex-col md:border-r md:border-line md:pr-3">
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`relative h-8 shrink-0 rounded-[2px] px-2.5 text-left text-[12.5px] border-0 cursor-pointer transition-colors ${
+              className={`relative h-8 shrink-0 rounded-sm px-2.5 text-left text-caption border-0 cursor-pointer transition-colors ${
                 tab === t.id
-                  ? "bg-transparent text-[var(--text-ink)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[2px] before:bg-[var(--text-ink)]"
-                  : "bg-transparent text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)]"
+                  ? "bg-transparent text-ink font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-0.5 before:bg-ink"
+                  : "bg-transparent text-ink-muted hover:bg-sunk hover:text-ink"
               }`}
             >
               {t.label}
@@ -219,13 +219,13 @@ export default function SettingsPage() {
           ))}
           <Link
             href="/bridge"
-            className="flex h-8 shrink-0 items-center gap-2 rounded-[2px] px-2.5 text-[12.5px] font-medium text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] no-underline"
+            className="flex h-8 shrink-0 items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted hover:bg-sunk hover:text-ink no-underline"
           >
             AI bridge
           </Link>
           <Link
             href="/settings/billing"
-            className="flex h-8 shrink-0 items-center gap-2 rounded-[2px] px-2.5 text-[12.5px] font-medium text-[var(--text-ink)] hover:bg-[var(--bg-hover)] no-underline"
+            className="flex h-8 shrink-0 items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink hover:bg-sunk no-underline"
           >
             <CreditCard size={13} />
             Plan and billing
@@ -238,7 +238,7 @@ export default function SettingsPage() {
             <section className="plate pt-5 space-y-4">
               <div>
                 <h2 className="type-micro m-0">Theme</h2>
-                <p className="mt-1.5 mb-0 text-[13px] text-[var(--text-secondary)]">
+                <p className="mt-1.5 mb-0 text-caption text-ink-soft">
                   Light and dark both target WCAG 2.1 AA contrast.
                 </p>
               </div>
@@ -256,10 +256,10 @@ export default function SettingsPage() {
                     type="button"
                     aria-pressed={themePref === id}
                     onClick={() => handleSelectTheme(id)}
-                    className={`flex h-9 items-center justify-center gap-2 rounded-[3px] border text-[12.5px] font-medium cursor-pointer transition-colors ${
+                    className={`flex h-9 items-center justify-center gap-2 rounded-sm border text-caption font-medium cursor-pointer transition-colors ${
                       themePref === id
-                        ? "border-[var(--text-ink)] bg-[var(--text-ink)] text-[var(--bg-canvas)]"
-                        : "border-[var(--border-strong)] bg-transparent text-[var(--text-ink)] hover:bg-[var(--bg-hover)]"
+                        ? "border-ink bg-ink text-ground"
+                        : "border-line-strong bg-transparent text-ink hover:bg-sunk"
                     }`}
                   >
                     <Icon size={14} />
@@ -281,7 +281,7 @@ export default function SettingsPage() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="set-lang"
-                      className="block text-[13px] font-medium text-[var(--text-ink)]"
+                      className="block text-caption font-medium text-ink"
                     >
                       Default language
                     </label>
@@ -308,13 +308,13 @@ export default function SettingsPage() {
                       value={leetcodeUsername}
                       onChange={(e) => setLeetcodeUsername(e.target.value)}
                     />
-                    <p className="m-0 text-[11.5px] text-[var(--text-muted)]">
+                    <p className="m-0 text-micro text-ink-muted">
                       Imported solves count as self-reported. They are left out of transcripts.
                     </p>
                   </div>
 
-                  <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-4">
-                    <div className="text-[13px] font-medium text-[var(--text-ink)]">
+                  <div className="space-y-1.5 border-t border-line pt-4">
+                    <div className="text-caption font-medium text-ink">
                       Explanation depth
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -347,7 +347,7 @@ export default function SettingsPage() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="set-archetype"
-                      className="block text-[13px] font-medium text-[var(--text-ink)]"
+                      className="block text-caption font-medium text-ink"
                     >
                       Company type
                     </label>
@@ -377,7 +377,7 @@ export default function SettingsPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="set-track"
-                        className="block text-[13px] font-medium text-[var(--text-ink)]"
+                        className="block text-caption font-medium text-ink"
                       >
                         Track
                       </label>
@@ -400,7 +400,7 @@ export default function SettingsPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="set-loop"
-                        className="block text-[13px] font-medium text-[var(--text-ink)]"
+                        className="block text-caption font-medium text-ink"
                       >
                         Interview loop
                       </label>
@@ -454,7 +454,7 @@ export default function SettingsPage() {
                 </div>
               )}
 
-              <div className="flex justify-end border-t border-[var(--border-hairline)] pt-4">
+              <div className="flex justify-end border-t border-line pt-4">
                 <Button type="submit" variant="primary" loading={busy}>
                   <Save size={14} />
                   Save
@@ -467,7 +467,7 @@ export default function SettingsPage() {
             <div className="space-y-6">
               <section className="plate pt-5 space-y-3">
                 <h2 className="type-micro m-0">Export JSON</h2>
-                <p className="m-0 text-[13px] text-[var(--text-secondary)]">
+                <p className="m-0 text-caption text-ink-soft">
                   Download every skill record, review interval and attempt, with a timestamp.
                 </p>
                 <div>
@@ -478,9 +478,9 @@ export default function SettingsPage() {
                 </div>
               </section>
 
-              <section className="border-t border-[var(--brand-border)] pt-5 space-y-3">
-                <h2 className="type-micro m-0 text-[var(--brand-text)]">Delete account</h2>
-                <p className="m-0 text-[13px] text-[var(--text-secondary)]">
+              <section className="border-t border-action-deep pt-5 space-y-3">
+                <h2 className="type-micro m-0 text-action-text">Delete account</h2>
+                <p className="m-0 text-caption text-ink-soft">
                   This deletes your account, all 120 skill records and your review history. Export
                   first. There is no undo.
                 </p>

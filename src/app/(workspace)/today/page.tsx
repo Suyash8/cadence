@@ -1295,9 +1295,9 @@ function TodayStudioInner() {
     : (activeCatalogItem?.title ?? activeCoreCsCard?.prompt.slice(0, 64) ?? "Today's queue");
 
   return (
-    <div className="flex h-[calc(100vh-48px)] md:h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)] overflow-hidden">
+    <div className="flex l-viewport-rail md:h-screen flex-col bg-ground text-ink overflow-hidden">
       {/* 48px Top Studio Bar + 2px Progress Hairline */}
-      <header className="shrink-0 bg-[var(--bg-canvas)] border-b border-[var(--rule-ink)] z-[var(--z-sticky)]">
+      <header className="shrink-0 bg-ground border-b border-line z-sticky">
         <div className="flex h-10 items-center justify-between gap-3 px-4">
           {/* Left: Queue Switcher + Skill Link */}
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1306,22 +1306,22 @@ function TodayStudioInner() {
                 type="button"
                 onClick={() => setQueueMenuOpen((o) => !o)}
                 aria-expanded={queueMenuOpen}
-                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[12px] font-semibold tabular-nums text-[var(--text-ink)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-strong bg-card px-2.5 font-mono text-caption font-semibold tabular-nums text-ink hover:bg-sunk cursor-pointer"
               >
                 <span>
                   Queue {totalCount === 0 ? 0 : Math.min(completedCount + 1, totalCount)} of{" "}
                   {totalCount}
                 </span>
-                <ChevronDown size={13} className="text-[var(--text-muted)]" />
+                <ChevronDown size={13} className="text-ink-muted" />
               </button>
 
               {queueMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute left-0 top-full z-[var(--z-popover)] mt-1 w-[300px] rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-popover)]"
+                  className="absolute left-0 top-full z-popover mt-1 w-75 rounded-sm border border-line bg-card p-1.5 shadow-lift-1"
                 >
                   {planItems.length === 0 ? (
-                    <div className="px-3 py-4 text-[12.5px] text-[var(--text-muted)]">
+                    <div className="px-3 py-4 text-caption text-ink-muted">
                       Nothing left in today&apos;s queue.
                     </div>
                   ) : (
@@ -1337,46 +1337,46 @@ function TodayStudioInner() {
                             setSelectedItemId(it.item_id);
                             setQueueMenuOpen(false);
                           }}
-                          className={`flex w-full items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-left text-[12.5px] border-0 cursor-pointer ${
+                          className={`flex w-full items-center justify-between gap-2 rounded-sm px-2.5 py-2 text-left text-caption border-0 cursor-pointer ${
                             isSel
-                              ? "bg-[var(--bg-hover)] text-[var(--text-ink)] font-semibold"
-                              : "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                              ? "bg-sunk text-ink font-semibold"
+                              : "bg-transparent text-ink-soft hover:bg-sunk"
                           }`}
                         >
                           <span className="flex items-center gap-2 min-w-0">
                             {it.completed ? (
                               <CheckCircle2
                                 size={14}
-                                className="shrink-0 text-[var(--status-confirmed)]"
+                                className="shrink-0 text-action-text"
                               />
                             ) : (
-                              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              <span className="font-mono text-micro text-ink-muted">
                                 {(it.position ?? idx) + 1}.
                               </span>
                             )}
                             <span
                               className={`truncate ${
-                                it.completed ? "line-through text-[var(--text-muted)]" : ""
+                                it.completed ? "line-through text-ink-muted" : ""
                               }`}
                             >
                               {meta?.title ?? it.item_id}
                             </span>
                           </span>
-                          <span className="font-mono text-[10.5px] text-[var(--text-muted)] shrink-0">
+                          <span className="font-mono text-micro text-ink-muted shrink-0">
                             {it.expected_minutes}m
                           </span>
                         </button>
                       );
                     })
                   )}
-                  <div className="mt-1 border-t border-[var(--border-hairline)] pt-1">
+                  <div className="mt-1 border-t border-line pt-1">
                     <button
                       type="button"
                       onClick={() => {
                         setQueueMenuOpen(false);
                         void handlePullBonusDrill();
                       }}
-                      className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[12px] font-medium text-[var(--brand-text)] hover:bg-[var(--brand-soft)] bg-transparent border-0 cursor-pointer"
+                      className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-caption font-medium text-action-text hover:bg-action-soft bg-transparent border-0 cursor-pointer"
                     >
                       <FastForward size={13} />
                       Add a bonus drill
@@ -1389,7 +1389,7 @@ function TodayStudioInner() {
             {!strictMode && primarySkillId && (
               <Link
                 href={`/roadmap?skill=${encodeURIComponent(primarySkillId)}`}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] no-underline truncate max-w-[200px]"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-sm border border-line bg-sunk px-2 py-0.5 text-micro font-medium text-ink-soft hover:text-ink no-underline truncate max-w-50"
               >
                 {primarySkillName}
               </Link>
@@ -1398,10 +1398,10 @@ function TodayStudioInner() {
 
           {/* Center: Ambient / Strict Timer */}
           <div
-            className={`hidden md:flex items-center gap-2 font-mono text-[12px] tabular-nums transition-opacity ${
+            className={`hidden md:flex items-center gap-2 font-mono text-caption tabular-nums transition-opacity ${
               strictMode
-                ? "text-[var(--brand-text)] font-semibold opacity-100"
-                : "text-[var(--text-muted)] opacity-55 hover:opacity-100"
+                ? "text-action-text font-semibold opacity-100"
+                : "text-ink-muted opacity-55 hover:opacity-100"
             }`}
           >
             <span>
@@ -1431,7 +1431,7 @@ function TodayStudioInner() {
                   disabled={busy}
                   onClick={() => void handleCommitFsrs(1)}
                   title="Records this item as a miss and offers an AI Mistake Autopsy"
-                  className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
+                  className="inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
                 >
                   {activeCoreCsCard ? "Record a miss" : "I don't know"}
                 </button>
@@ -1439,7 +1439,7 @@ function TodayStudioInner() {
                   type="button"
                   disabled={busy}
                   onClick={handleSkipDrill}
-                  className="hidden sm:inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
+                  className="hidden sm:inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
                 >
                   Skip
                 </button>
@@ -1449,7 +1449,7 @@ function TodayStudioInner() {
               type="button"
               onClick={() => setAutopsyPickerOpen(true)}
               title="Turn something you missed into a targeted fix drill"
-              className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-transparent px-2 text-micro font-medium text-ink-soft hover:bg-sunk hover:text-ink cursor-pointer"
             >
               <Stethoscope size={12} />
               <span className="hidden sm:inline">Mistake Autopsy</span>
@@ -1478,10 +1478,10 @@ function TodayStudioInner() {
                   setStrictConfirmOpen(true);
                 }
               }}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12px] font-medium cursor-pointer transition-colors ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-sm border px-2.5 text-caption font-medium cursor-pointer transition-colors ${
                 strictMode
-                  ? "border-[var(--brand-fill)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-                  : "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-ink)]"
+                  ? "border-action bg-action-soft text-action-text"
+                  : "border-line-strong bg-card text-ink-soft hover:text-ink"
               }`}
             >
               {strictMode ? <Lock size={12} /> : <ShieldAlert size={12} />}
@@ -1493,24 +1493,24 @@ function TodayStudioInner() {
           ratio={progressRatio}
           label={`Today's queue: ${completedCount} of ${totalCount} done`}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-1.5 text-[12px] text-[var(--text-secondary)]">
-          <span className="font-medium text-[var(--text-ink)]">{datedPlan.headline}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-ground px-4 py-1.5 text-caption text-ink-soft">
+          <span className="font-medium text-ink">{datedPlan.headline}</span>
           <Link
             href="/roadmap"
-            className="text-[11.5px] text-[var(--text-muted)] hover:text-[var(--brand-text)] no-underline"
+            className="text-micro text-ink-muted hover:text-action-text no-underline"
           >
             Open the full skill graph
           </Link>
         </div>
         {sessionSummary.completed && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-[13px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-sunk px-4 py-3 text-caption">
             <div className="flex flex-wrap items-center gap-3">
               <Badge variant="confirmed">Session complete</Badge>
-              <span className="text-[var(--text-ink)] font-medium">
+              <span className="text-ink font-medium">
                 {sessionSummary.done} drills done · {sessionSummary.misses} misses
                 {sessionSummary.skipped > 0 ? ` · ${sessionSummary.skipped} skipped` : ""}
               </span>
-              <span className="text-[var(--text-secondary)]">
+              <span className="text-ink-soft">
                 Tomorrow&apos;s queue is built from these results.
               </span>
             </div>
@@ -1520,15 +1520,15 @@ function TodayStudioInner() {
           </div>
         )}
         {autopsyMiss && !autopsyMissDismissed && !autopsyDrawerOpen && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--brand-soft)] px-4 py-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand-text)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-action-soft px-4 py-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-caption">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-action-text">
                 <Stethoscope size={13} /> Miss recorded
               </span>
-              <span className="max-w-[280px] truncate font-medium text-[var(--text-ink)]">
+              <span className="max-w-70 truncate font-medium text-ink">
                 {autopsyMiss.itemTitle}
               </span>
-              <span className="text-[var(--text-secondary)]">
+              <span className="text-ink-soft">
                 · {autopsyMiss.skillName}. Want to know why it slipped?
               </span>
             </div>
@@ -1545,7 +1545,7 @@ function TodayStudioInner() {
               <button
                 type="button"
                 onClick={() => setAutopsyMissDismissed(true)}
-                className="h-7 rounded-[6px] border-0 bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] cursor-pointer"
+                className="h-7 rounded-sm border-0 bg-transparent px-2 text-micro font-medium text-ink-soft hover:text-ink cursor-pointer"
               >
                 Dismiss
               </button>
@@ -1593,7 +1593,7 @@ function TodayStudioInner() {
         /* Route R04: Focus Studio — DSA IDE Mode (42/58 Resizable Split Pane) */
         <div className="flex flex-1 min-h-0 flex-col">
           {/* Mobile 3-Segment Switcher (<1024px) */}
-          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 lg:hidden">
+          <div className="flex items-center justify-between border-b border-line bg-sunk px-3 py-2 lg:hidden">
             <SegmentedTabs
               ariaLabel="Editor panes"
               value={mobilePane}
@@ -1613,7 +1613,7 @@ function TodayStudioInner() {
             {/* LEFT PANE (42% desktop) */}
             <section
               aria-label="Problem and playbook"
-              className={`flex flex-col min-h-0 border-r border-[var(--border-hairline)] bg-[var(--bg-canvas)] ${
+              className={`flex flex-col min-h-0 border-r border-line bg-ground ${
                 mobilePane === "problem" ? "flex w-full lg:w-auto" : "hidden lg:flex"
               }`}
               style={{ width: undefined, flexBasis: `${splitPct}%`, flexShrink: 0 }}
@@ -1644,13 +1644,13 @@ function TodayStudioInner() {
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="type-h2 m-0 text-[var(--text-ink)]">{displayTitle}</h1>
+                    <h1 className="type-h2 m-0 text-ink">{displayTitle}</h1>
                     {!strictMode && activeCatalogItem?.url && (
                       <a
                         href={activeCatalogItem.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--brand-text)] no-underline hover:underline"
+                        className="inline-flex items-center gap-1 text-caption font-medium text-action-text no-underline hover:underline"
                       >
                         Open the original
                         <ExternalLink size={12} />
@@ -1658,7 +1658,7 @@ function TodayStudioInner() {
                     )}
                   </div>
                   {activePlanItem && (
-                    <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+                    <p className="m-0 text-caption text-ink-muted">
                       {explainPlanItemReason({
                         badge: activePlanItem.badge,
                         skillName: primarySkillName,
@@ -1674,42 +1674,42 @@ function TodayStudioInner() {
                 {(leftTab === "problem" || (strictMode && (leftTab === "playbook" || leftTab === "hints"))) && (
                   <div className="space-y-4">
                     {activeCatalogItem?.locked ? (
-                      <div className="border-l-2 border-[var(--brand-fill)] pl-4 py-1 space-y-2.5">
+                      <div className="border-l-2 border-action pl-4 py-1 space-y-2.5">
                         <div className="flex items-center gap-2">
-                          <Lock size={13} className="text-[var(--brand-text)]" />
-                          <span className="type-micro text-[var(--brand-text)]">
+                          <Lock size={13} className="text-action-text" />
+                          <span className="type-micro text-action-text">
                             Needs {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} ·{" "}
                             {activeCatalogItem.requiredTier === "elite"
                               ? "tier_5_staff_curriculum"
                               : "tier_1_to_4_curriculum"}
                           </span>
                         </div>
-                        <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-ink)]">
+                        <p className="m-0 text-body leading-normal text-ink">
                           <strong>{displayTitle}</strong> is in the{" "}
                           {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} set.
                           Upgrading shows the full statement and runs the hidden tests.
                         </p>
                         <Link
                           href={`/pricing?plan=${activeCatalogItem.requiredTier ?? "pro"}`}
-                          className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12px] no-underline"
+                          className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-caption no-underline"
                         >
                           See plans
                         </Link>
                       </div>
                     ) : (
-                      <div className="plate pt-4 space-y-3 text-[13.5px] leading-[1.62] text-[var(--text-secondary)]">
+                      <div className="plate pt-4 space-y-3 text-body leading-normal text-ink-soft">
                         {activeCatalogItem?.statement_md ? (
                           <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
                         ) : (
                           <p className="m-0">
-                            Solve <strong className="text-[var(--text-ink)]">{displayTitle}</strong>
+                            Solve <strong className="text-ink">{displayTitle}</strong>
                             . Check the edge cases and the time limit before you run it.
                           </p>
                         )}
                         {activeCatalogItem?.judge_spec?.entry_fn && (
-                          <div className="field px-3 py-1.5 font-mono text-[12px] text-[var(--text-ink)]">
+                          <div className="field px-3 py-1.5 font-mono text-caption text-ink">
                             Function to implement:{" "}
-                            <span className="text-[var(--text-ink)] font-semibold">
+                            <span className="text-ink font-semibold">
                               {activeCatalogItem.judge_spec.entry_fn}
                             </span>
                           </div>
@@ -1740,7 +1740,7 @@ function TodayStudioInner() {
                   <div className="space-y-2">
                     <label
                       htmlFor="studio-notes"
-                      className="block type-micro text-[var(--text-muted)]"
+                      className="block type-micro text-ink-muted"
                     >
                       Notes
                     </label>
@@ -1750,7 +1750,7 @@ function TodayStudioInner() {
                       value={notesBuffer}
                       onChange={(e) => setNotesBuffer(e.target.value)}
                       placeholder={WORKSPACE_COPY["empty.notes"]}
-                      className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 text-[13.5px] leading-[1.6] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
+                      className="w-full rounded-sm border border-line-strong bg-card p-3 text-body leading-normal text-ink placeholder:text-ink-muted focus:outline-none focus:border-action"
                     />
                   </div>
                 )}
@@ -1763,26 +1763,26 @@ function TodayStudioInner() {
               aria-orientation="vertical"
               aria-label="Resize panes"
               onMouseDown={startResize}
-              className="hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-transparent hover:bg-[var(--brand-soft)] group"
+              className="hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-transparent hover:bg-action-soft group"
             >
-              <span className="h-8 w-[2px] rounded-full bg-[var(--border-hairline)] group-hover:bg-[var(--brand-fill)]" />
+              <span className="h-8 w-0.5 rounded-full bg-line group-hover:bg-action" />
             </div>
 
             {/* RIGHT PANE (58% desktop): CodeMirror IDE + Resizable Test Console + FSRS Bar */}
             <section
               aria-label="Editor and test output"
-              className={`flex flex-1 min-w-0 min-h-0 flex-col bg-[var(--bg-canvas)] ${
+              className={`flex flex-1 min-w-0 min-h-0 flex-col bg-ground ${
                 mobilePane === "problem" ? "hidden lg:flex" : "flex"
               }`}
             >
               {/* 40px Editor Chrome Toolbar */}
-              <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
+              <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-sunk px-3">
                 <div className="flex items-center gap-2">
                   <select
                     aria-label="Language"
                     value={editorLang}
                     onChange={(e) => setCustomLang(e.target.value as EditorLanguage)}
-                    className="h-7 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[12px] font-medium text-[var(--text-ink)] cursor-pointer"
+                    className="h-7 rounded-sm border border-line-strong bg-card px-2 text-caption font-medium text-ink cursor-pointer"
                   >
                     {availableLangs.includes("python") && <option value="python">Python 3</option>}
                     {availableLangs.includes("cpp") && <option value="cpp">C++</option>}
@@ -1810,7 +1810,7 @@ function TodayStudioInner() {
                     />
                   )}
                   {savedIndicator && (
-                    <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
+                    <span className="hidden sm:inline font-mono text-micro text-ink-muted">
                       Saved in this browser
                     </span>
                   )}
@@ -1869,12 +1869,12 @@ function TodayStudioInner() {
 
               {/* Console Output Panel */}
               <div
-                className={`shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] ${
+                className={`shrink-0 border-t border-line bg-sunk ${
                   mobilePane === "code" ? "hidden lg:block" : "block"
                 }`}
               >
-                <div className="flex h-9 items-center justify-between px-3 border-b border-[var(--border-subtle)]">
-                  <span className="type-micro text-[var(--text-muted)]">Test output</span>
+                <div className="flex h-9 items-center justify-between px-3 border-b border-line">
+                  <span className="type-micro text-ink-muted">Test output</span>
                   {runOutput.status !== "idle" && runOutput.badgeLabel && (
                     <Badge
                       variant={
@@ -1895,7 +1895,7 @@ function TodayStudioInner() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="px-4 py-3 font-mono text-[12px] text-[var(--text-secondary)] space-y-2.5 max-h-[260px] overflow-y-auto"
+                  className="px-4 py-3 font-mono text-caption text-ink-soft space-y-2.5 max-h-65 overflow-y-auto"
                 >
                   <div>
                     {runOutput.message ||
@@ -1909,15 +1909,15 @@ function TodayStudioInner() {
                             key={tc.id}
                             type="button"
                             onClick={() => setSelectedCaseIdx(idx)}
-                            className={`inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
+                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-micro font-medium cursor-pointer ${
                               idx === selectedCaseIdx
-                                ? "border-[var(--brand-fill)] bg-[var(--bg-elevated)] text-[var(--text-ink)]"
-                                : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                                ? "border-action bg-card text-ink"
+                                : "border-line bg-ground text-ink-soft hover:bg-sunk"
                             }`}
                           >
                             <span
                               className={`inline-block h-1.5 w-1.5 rounded-full ${
-                                tc.passed ? "bg-[var(--status-confirmed)]" : "bg-[var(--status-weak)]"
+                                tc.passed ? "bg-action" : "bg-danger"
                               }`}
                             />
                             {tc.id.startsWith("hidden_") ? `Hidden #${idx + 1}` : `Case ${idx + 1}`}
@@ -1930,8 +1930,8 @@ function TodayStudioInner() {
                           runOutput.judgeResult?.cases[0];
                         if (!activeCase) return null;
                         return (
-                          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5 space-y-1.5 text-[11.5px]">
-                            <div className="flex items-center justify-between text-[var(--text-muted)]">
+                          <div className="rounded-sm border border-line bg-ground p-2.5 space-y-1.5 text-micro">
+                            <div className="flex items-center justify-between text-ink-muted">
                               <span>
                                 {activeCase.id.startsWith("hidden_")
                                   ? "Hidden test case"
@@ -1940,8 +1940,8 @@ function TodayStudioInner() {
                               <span
                                 className={
                                   activeCase.passed
-                                    ? "text-[var(--status-confirmed)] font-semibold"
-                                    : "text-[var(--status-weak)] font-semibold"
+                                    ? "text-action-text font-semibold"
+                                    : "text-danger-text font-semibold"
                                 }
                               >
                                 {activeCase.passed ? "Passed" : activeCase.error ? "Error" : "Wrong answer"} ·{" "}
@@ -1951,25 +1951,25 @@ function TodayStudioInner() {
                             {!activeCase.id.startsWith("hidden_") ? (
                               <>
                                 <div>
-                                  <span className="text-[var(--text-muted)]">Input: </span>
-                                  <span className="text-[var(--text-ink)]">
+                                  <span className="text-ink-muted">Input: </span>
+                                  <span className="text-ink">
                                     {JSON.stringify(activeCase.args)}
                                   </span>
                                 </div>
                                 <div>
-                                  <span className="text-[var(--text-muted)]">Expected: </span>
-                                  <span className="text-[var(--status-confirmed)]">
+                                  <span className="text-ink-muted">Expected: </span>
+                                  <span className="text-action-text">
                                     {JSON.stringify(activeCase.expected)}
                                   </span>
                                 </div>
                                 {!activeCase.error && (
                                   <div>
-                                    <span className="text-[var(--text-muted)]">Actual: </span>
+                                    <span className="text-ink-muted">Actual: </span>
                                     <span
                                       className={
                                         activeCase.passed
-                                          ? "text-[var(--text-ink)]"
-                                          : "text-[var(--status-weak)]"
+                                          ? "text-ink"
+                                          : "text-danger-text"
                                       }
                                     >
                                       {JSON.stringify(activeCase.actual)}
@@ -1978,19 +1978,19 @@ function TodayStudioInner() {
                                 )}
                               </>
                             ) : (
-                              <div className="text-[var(--text-muted)]">
+                              <div className="text-ink-muted">
                                 {activeCase.passed
                                   ? "Hidden test passed."
                                   : "Hidden test failed. Check empty input, duplicates and negative numbers."}
                               </div>
                             )}
                             {activeCase.error && (
-                              <pre className="m-0 whitespace-pre-wrap text-[var(--status-weak)]">
+                              <pre className="m-0 whitespace-pre-wrap text-danger-text">
                                 {activeCase.error}
                               </pre>
                             )}
                             {activeCase.stdout && (
-                              <pre className="m-0 whitespace-pre-wrap text-[var(--text-muted)]">
+                              <pre className="m-0 whitespace-pre-wrap text-ink-muted">
                                 stdout: {activeCase.stdout}
                               </pre>
                             )}
@@ -2000,13 +2000,13 @@ function TodayStudioInner() {
                     </div>
                   )}
                   {runOutput.judgeResult?.error && (
-                    <pre className="m-0 whitespace-pre-wrap rounded-[6px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] p-2.5 text-[11.5px] text-[var(--status-weak)]">
+                    <pre className="m-0 whitespace-pre-wrap rounded-sm border border-danger bg-danger-soft p-2.5 text-micro text-danger-text">
                       {runOutput.judgeResult.error}
                     </pre>
                   )}
                   {runOutput.showFixPrompt && !showFsrs && (
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-sans">
-                      <span className="text-[12px] text-[var(--text-muted)]">
+                      <span className="text-caption text-ink-muted">
                         Fix the failing test and resubmit, or log this as a miss.
                       </span>
                       <div className="flex items-center gap-2">
@@ -2034,7 +2034,7 @@ function TodayStudioInner() {
                   )}
                   {runOutput.status === "unavailable" && !showFsrs && (
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-sans">
-                      <span className="text-[12px] text-[var(--text-muted)]">
+                      <span className="text-caption text-ink-muted">
                         Your code was not run. Nothing was graded.
                       </span>
                       <div className="flex items-center gap-2">
@@ -2057,16 +2057,16 @@ function TodayStudioInner() {
                     </div>
                   )}
                   {consecutiveMisses >= 2 && plateauReading && !strictMode && (
-                    <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 font-sans text-[12px] text-[var(--text-secondary)]">
+                    <div className="flex items-center justify-between gap-2 rounded-sm border border-line bg-card px-3 py-2 font-sans text-caption text-ink-soft">
                       <span>
-                        Missed <strong className="text-[var(--text-ink)]">{primarySkillName}</strong> twice.{" "}
+                        Missed <strong className="text-ink">{primarySkillName}</strong> twice.{" "}
                         {plateauReading.authority} covers it in {plateauReading.minutes} min ({plateauReading.citation}).
                       </span>
                       <a
                         href={plateauReading.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 font-medium text-[var(--brand-text)] no-underline hover:underline"
+                        className="inline-flex shrink-0 items-center gap-1 font-medium text-action-text no-underline hover:underline"
                       >
                         Read it
                         <ExternalLink size={11} />
@@ -2082,7 +2082,7 @@ function TodayStudioInner() {
                       disabled={busy}
                       onRate={(g) => void handleCommitFsrs(g)}
                     />
-                    <p className="m-0 text-[11px] text-[var(--text-muted)]">
+                    <p className="m-0 text-micro text-ink-muted">
                       These intervals come from the drill&apos;s review history, capped at 180 days. A skill counts as confirmed again only after a clean solve inside the time limit.
                     </p>
                   </div>
@@ -2176,18 +2176,18 @@ function TodayStudioInner() {
         width={420}
         modal
       >
-        <div className="space-y-4 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+        <div className="space-y-4 text-caption leading-normal text-ink-soft">
           <p className="m-0">
             Pick a miss and Cadence generates a drill on the exact skill that slipped, with the fix
             pattern, progressive hints, and complexity targets. Add it straight to Practice.
           </p>
           {autopsyMiss ? (
-            <div className="space-y-2 rounded-[8px] border border-[var(--brand-fill)] bg-[var(--bg-surface)] p-3">
-              <div className="type-micro text-[var(--brand-text)]">JUST MISSED</div>
-              <div className="text-[13px] font-semibold text-[var(--text-ink)]">
+            <div className="space-y-2 rounded-sm border border-action bg-sunk p-3">
+              <div className="type-micro text-action-text">JUST MISSED</div>
+              <div className="text-caption font-semibold text-ink">
                 {autopsyMiss.itemTitle}
               </div>
-              <div className="text-[12px] text-[var(--text-muted)]">{autopsyMiss.skillName}</div>
+              <div className="text-caption text-ink-muted">{autopsyMiss.skillName}</div>
               <Button
                 variant="primary"
                 size="sm"
@@ -2201,7 +2201,7 @@ function TodayStudioInner() {
           ) : null}
           {recentMissSkills.length > 0 ? (
             <div className="space-y-2">
-              <div className="type-micro text-[var(--text-muted)]">RECENT MISSES</div>
+              <div className="type-micro text-ink-muted">RECENT MISSES</div>
               {recentMissSkills.map((row) => (
                 <button
                   key={row.skillId}
@@ -2213,12 +2213,12 @@ function TodayStudioInner() {
                       topic: row.skillName,
                     })
                   }
-                  className="flex w-full items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-left hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  className="flex w-full items-center justify-between gap-2 rounded-sm border border-line bg-sunk px-3 py-2 text-left hover:border-line-strong hover:bg-sunk cursor-pointer"
                 >
-                  <span className="min-w-0 truncate font-medium text-[var(--text-ink)]">
+                  <span className="min-w-0 truncate font-medium text-ink">
                     {row.skillName}
                   </span>
-                  <span className="shrink-0 font-mono text-[10.5px] text-[var(--text-muted)]">
+                  <span className="shrink-0 font-mono text-micro text-ink-muted">
                     {row.tag.replace(/_/g, " ")} · {row.daysAgo === 0 ? "today" : `${row.daysAgo}d ago`}
                   </span>
                 </button>
@@ -2226,12 +2226,12 @@ function TodayStudioInner() {
             </div>
           ) : null}
           {!autopsyMiss && recentMissSkills.length === 0 ? (
-            <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+            <p className="m-0 text-caption text-ink-muted">
               No misses recorded yet. Grade any drill or recall card <strong>Again</strong> (or tap
               &quot;I don&apos;t know&quot;) and it lands here.
             </p>
           ) : null}
-          <p className="m-0 text-[11.5px] text-[var(--text-muted)]">
+          <p className="m-0 text-micro text-ink-muted">
             Mistake autopsies are included in Pro, 40 a month, and Elite, 150 a month.
           </p>
         </div>
@@ -2258,16 +2258,16 @@ function TodayStudioInner() {
         }
       >
         {autopsyResult?.bundle.dsa_problems[0] && (
-          <div className="space-y-4 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+          <div className="space-y-4 text-caption leading-normal text-ink-soft">
             <SimpleMarkdown markdown={autopsyResult.bundle.dsa_problems[0].statement_md} />
-            <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-[12px] space-y-1">
-              <div className="type-micro text-[var(--text-muted)]">Complexity</div>
+            <div className="rounded-sm border border-line bg-sunk p-3 font-mono text-caption space-y-1">
+              <div className="type-micro text-ink-muted">Complexity</div>
               <div>Time: {autopsyResult.complexityTarget.time}</div>
               <div>Space: {autopsyResult.complexityTarget.space}</div>
             </div>
             {autopsyResult.hints.length > 0 && (
               <div className="space-y-2">
-                <div className="type-micro text-[var(--text-muted)]">Hints</div>
+                <div className="type-micro text-ink-muted">Hints</div>
                 <ol className="m-0 list-decimal space-y-1.5 pl-4">
                   {autopsyResult.hints.map((hint, idx) => (
                     <li key={`autopsy-hint-${idx}`}>{hint}</li>

@@ -283,7 +283,7 @@ function WorkspaceChrome({
       <nav
         aria-label="Workspace"
         data-collapsed={collapsed ? "true" : "false"}
-        className="hidden md:flex flex-col shrink-0 border-r border-line bg-sunk sticky top-0 h-screen z-[var(--z-nav)] m-width"
+        className="hidden md:flex flex-col shrink-0 border-r border-line bg-sunk sticky top-0 h-screen z-nav m-width"
         style={{ width: collapsed ? "var(--nav-rail-collapsed)" : "var(--nav-rail-expanded)" }}
       >
         {/* Top Brand & Rail Toggle */}
@@ -392,7 +392,7 @@ function WorkspaceChrome({
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute bottom-10 left-0 z-[var(--z-popover)] w-52 rounded-sm border border-line-strong bg-card p-1.5 space-y-1"
+                className="absolute bottom-10 left-0 z-popover w-52 rounded-sm border border-line-strong bg-card p-1.5 space-y-1"
               >
                 <div className="px-2 py-1 type-micro">Appearance</div>
                 <div className="grid grid-cols-3 gap-1 px-1 pb-1">
@@ -410,7 +410,7 @@ function WorkspaceChrome({
                       onClick={() => handleSelectTheme(id)}
                       className={`flex h-7 items-center justify-center gap-1 rounded-sm border text-micro font-medium cursor-pointer ${
                         themePref === id
-                          ? "border-[var(--text-ink)] bg-[var(--text-ink)] text-[var(--bg-canvas)]"
+                          ? "border-ink bg-ink text-ground"
                           : "border-line bg-transparent text-ink-muted hover:text-ink"
                       }`}
                     >
@@ -479,7 +479,7 @@ function WorkspaceChrome({
         )}
 
         {/* Compact Mobile Top Header */}
-        <header className="md:hidden h-12 px-4 flex items-center justify-between border-b border-line bg-ground sticky top-0 z-[var(--z-sticky)]">
+        <header className="md:hidden h-12 px-4 flex items-center justify-between border-b border-line bg-ground sticky top-0 z-sticky">
           <Link
             href="/today"
             className="flex items-center gap-2 no-underline font-semibold text-body text-ink"
@@ -564,7 +564,7 @@ function WorkspaceChrome({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-16 z-[var(--z-toast)] flex items-center gap-2 rounded-sm border border-line-strong bg-card px-2.5 py-1 font-mono-tabular text-micro text-ink"
+          className="fixed bottom-4 left-16 z-toast flex items-center gap-2 rounded-sm border border-line-strong bg-card px-2.5 py-1 font-mono-tabular text-micro text-ink"
         >
           <Kbd active hideOnTouch={false}>G</Kbd>
           <span className="text-ink-muted">T Today · R Graph · P Practice · M Readiness · B Bridge · S Settings</span>
@@ -574,7 +574,7 @@ function WorkspaceChrome({
       {/* Mobile Bottom Tab Bar (56px + safe-area-inset-bottom) */}
       <nav
         aria-label="Workspace"
-        className="md:hidden fixed bottom-0 inset-x-0 z-[var(--z-nav)] border-t border-line bg-ground grid grid-cols-5 pt-1 pb-[max(6px,env(safe-area-inset-bottom))]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-nav border-t border-line bg-ground grid grid-cols-5 pt-1 l-safe-bottom"
       >
         {[
           PRIMARY_NAV[0],

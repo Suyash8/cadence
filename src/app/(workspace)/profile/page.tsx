@@ -255,11 +255,11 @@ export default function ProfileReadinessPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="type-micro text-[var(--brand-text)]">Readiness</div>
-          <h1 className="type-h1 m-0 text-[var(--text-ink)]">
+          <div className="type-micro text-action-text">Readiness</div>
+          <h1 className="type-h1 m-0 text-ink">
             {WORKSPACE_COPY["prof.odds.label"]}
           </h1>
-          <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+          <p className="m-0 text-body text-ink-soft">
             {activeTemplate.description} Computed on our server from your solve history.
           </p>
         </div>
@@ -281,7 +281,7 @@ export default function ProfileReadinessPage() {
                   : "Transcript export is not set up on this deployment"
               }
               onClick={() => void handleExportTranscript()}
-              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-caption cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download size={13} />
               {transcriptBusy ? "Exporting..." : "Export transcript"}
@@ -290,7 +290,7 @@ export default function ProfileReadinessPage() {
             <button
               type="button"
               onClick={handleExportTranscript}
-              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-[12px] text-[var(--text-muted)] cursor-pointer"
+              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-caption text-ink-muted cursor-pointer"
             >
               <Lock size={12} />
               Transcript PDF (Elite)
@@ -314,37 +314,37 @@ export default function ProfileReadinessPage() {
           {data?.evidenceStatus !== "calibrated" || !data?.simulation ? (
             <>
               <div className="flex items-center justify-between">
-                <span className="type-micro text-[var(--text-muted)]">Readiness</span>
+                <span className="type-micro text-ink-muted">Readiness</span>
                 <Badge variant="neutral">
                   {data?.measurement?.assessedSkillCount ?? data?.calibratedSkillCount ?? 0} of{" "}
                   {data?.measurement?.totalSkills ?? skillNodes.length} skills assessed
                 </Badge>
               </div>
               <div className="space-y-3">
-                <div className="text-[18px] font-semibold tracking-tight text-[var(--text-ink)]">
+                <div className="text-h3 font-semibold tracking-tight text-ink">
                   Odds appear at {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} assessed skills
                 </div>
                 {(data?.measurement?.verifiedSkillCount ?? 0) > 0 && (
-                  <div className="text-[12.5px] text-[var(--text-secondary)]">
+                  <div className="text-caption text-ink-soft">
                     {data?.measurement?.verifiedSkillCount} skills verified by server-graded solves
                   </div>
                 )}
                 {data?.measurement?.meanAssessedMasteryPct === null ||
                 data?.measurement?.meanAssessedMasteryPct === undefined ? (
-                  <div className="text-[13px] text-[var(--text-muted)]">
+                  <div className="text-caption text-ink-muted">
                     No skills assessed yet
                   </div>
                 ) : (
-                  <div className="text-[13px] text-[var(--text-secondary)]">
+                  <div className="text-caption text-ink-soft">
                     Assessed mastery:{" "}
-                    <strong className="font-mono text-[var(--text-ink)]">
+                    <strong className="font-mono text-ink">
                       {data.measurement.meanAssessedMasteryPct}%
                     </strong>
                     {data?.priorRangePct ? (
                       <>
                         {" "}
                         · Estimated range:{" "}
-                        <strong className="font-mono text-[var(--text-ink)]">
+                        <strong className="font-mono text-ink">
                           {data.priorRangePct[0]} to {data.priorRangePct[1]}%
                         </strong>
                         . More drills narrow it.
@@ -355,7 +355,7 @@ export default function ProfileReadinessPage() {
                 <Link
                   href="/today"
                   data-cta="primary"
-                  className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px] no-underline"
+                  className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-caption no-underline"
                 >
                   Continue the check
                   <ArrowRight size={14} />
@@ -365,7 +365,7 @@ export default function ProfileReadinessPage() {
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <span className="type-micro text-[var(--text-muted)]">Pass odds</span>
+                <span className="type-micro text-ink-muted">Pass odds</span>
                 <Badge variant="confirmed">±{serverCiMarginPct ?? 1}% CI</Badge>
               </div>
 
@@ -377,15 +377,15 @@ export default function ProfileReadinessPage() {
                   color="var(--brand-fill)"
                   label={`Pass odds: ${serverPassPct ?? 0}%`}
                 >
-                  <span className="type-kpi-xl text-[var(--text-ink)]">
+                  <span className="type-kpi-xl text-ink">
                     {serverPassPct ?? 0}%
                   </span>
-                  <span className="font-mono text-[10.5px] text-[var(--text-muted)]">Pass odds</span>
+                  <span className="font-mono text-micro text-ink-muted">Pass odds</span>
                 </MasteryRing>
 
                 <div className="space-y-2.5">
-                  <div className="text-[13px] text-[var(--text-secondary)] leading-[1.5]">
-                    <strong className="text-[var(--text-ink)]">
+                  <div className="text-caption text-ink-soft leading-normal">
+                    <strong className="text-ink">
                       {serverSim?.profile_name ?? activeTemplate.name}
                     </strong>
                     , {serverSim?.rounds.length ?? 0} rounds.
@@ -393,20 +393,20 @@ export default function ProfileReadinessPage() {
                   <Link
                     href="/today"
                     data-cta="primary"
-                    className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px] no-underline"
+                    className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-caption no-underline"
                   >
                     Practice the biggest gap
                     <ArrowRight size={14} />
                   </Link>
                   {topLevers.length > 0 && (
                     <div className="pt-1 space-y-1">
-                      <div className="type-micro text-[var(--text-muted)]">What moves your odds most</div>
+                      <div className="type-micro text-ink-muted">What moves your odds most</div>
                       <div className="flex flex-wrap gap-1.5">
                         {topLevers.map((lever) => (
                           <Link
                             key={lever.subskill_id}
                             href={`/roadmap?skill=${encodeURIComponent(lever.subskill_id)}`}
-                            className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] hover:border-[var(--brand-fill)] hover:text-[var(--brand-text)] no-underline"
+                            className="rounded-sm border border-line bg-sunk px-2 py-0.5 font-mono text-micro text-ink-soft hover:border-action hover:text-action-text no-underline"
                           >
                             {skillNameMap.get(lever.subskill_id) ?? lever.subskill_id} (+
                             {(lever.delta_pass * 100).toFixed(1)}%)
@@ -424,12 +424,12 @@ export default function ProfileReadinessPage() {
         {/* Monte Carlo Histogram & Domain Mastery Plate (7 cols) */}
         <section className="plate relative flex flex-col justify-between gap-5 pt-5 lg:col-span-7 overflow-hidden">
           {isStarterGated && (
-            <div className="absolute inset-0 z-10 flex flex-col items-start justify-center gap-2 bg-[var(--bg-canvas)]/92 p-6 text-left">
-              <div className="flex items-center gap-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.085em] text-[var(--text-muted)]">
+            <div className="absolute inset-0 z-10 flex flex-col items-start justify-center gap-2 bg-ground/92 p-6 text-left">
+              <div className="flex items-center gap-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
                 <Lock size={11} aria-hidden="true" />
                 <span>Pro · copula_1000_loop</span>
               </div>
-              <p className="m-0 max-w-sm text-[13px] text-[var(--text-secondary)]">
+              <p className="m-0 max-w-sm text-caption text-ink-soft">
                 Round-by-round pass odds are a Pro feature.
               </p>
               <button
@@ -444,7 +444,7 @@ export default function ProfileReadinessPage() {
                   })
                 }
                 data-cta="primary"
-                className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] cursor-pointer"
+                className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-caption cursor-pointer"
               >
                 See Pro
                 <ArrowRight size={13} />
@@ -452,10 +452,10 @@ export default function ProfileReadinessPage() {
             </div>
           )}
           <div className="flex items-center justify-between">
-            <span className="type-micro text-[var(--text-muted)]">
+            <span className="type-micro text-ink-muted">
               Pass odds by round
             </span>
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+            <span className="font-mono text-micro text-ink-muted">
               {serverSim
                 ? `Overall ${serverPassPct}% (95% CI ${Math.round(serverSim.overall_ci95.lower * 100)}–${Math.round(serverSim.overall_ci95.upper * 100)}%)`
                 : "Waiting for the check"}
@@ -466,7 +466,7 @@ export default function ProfileReadinessPage() {
             <div
               role="img"
               aria-label={`Pass odds for ${serverSim.profile_name}: ${serverPassPct}% overall.`}
-              className="grid items-end gap-3 h-[120px] pt-2"
+              className="grid items-end gap-3 h-30 pt-2"
               style={{ gridTemplateColumns: `repeat(${serverSim.rounds.length}, minmax(0, 1fr))` }}
             >
               {serverSim.rounds.map((round) => {
@@ -477,18 +477,18 @@ export default function ProfileReadinessPage() {
                     key={round.round_id}
                     className="flex h-full flex-col items-center justify-end gap-1.5"
                   >
-                    <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
+                    <span className="font-mono text-micro tabular-nums text-ink-muted">
                       {pct}%
                     </span>
                     <div
-                      className="w-full max-w-[52px] rounded-t-[4px] transition-all duration-200"
+                      className="w-full max-w-13 rounded-t-sm transition-all duration-200"
                       style={{
                         height: `${heightPct}%`,
                         backgroundColor: pct >= 70 ? "var(--brand-fill)" : "var(--bg-hover)",
                       }}
                       title={`${round.name}: ${pct}% pass probability (95% CI ${Math.round(round.ci95.lower * 100)}–${Math.round(round.ci95.upper * 100)}%)`}
                     />
-                    <span className="font-mono text-[10px] truncate max-w-full text-[var(--text-secondary)]">
+                    <span className="font-mono text-micro truncate max-w-full text-ink-soft">
                       {round.name}
                     </span>
                   </div>
@@ -496,7 +496,7 @@ export default function ProfileReadinessPage() {
               })}
             </div>
           ) : (
-            <div className="flex h-[120px] items-center justify-center rounded-[8px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 px-4 text-center text-[12.5px] text-[var(--text-muted)]">
+            <div className="flex h-30 items-center justify-center rounded-sm border border-dashed border-line bg-sunk/40 px-4 text-center text-caption text-ink-muted">
               Round-by-round odds appear once {data?.measurement?.evidenceThreshold ?? data?.evidenceThreshold ?? 16} skills have recorded attempts.
             </div>
           )}
@@ -525,12 +525,12 @@ export default function ProfileReadinessPage() {
           </table>
 
           {/* 3 Domain Bars */}
-          <div className="grid grid-cols-1 gap-3 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3">
             {domainBreakdown.map((d) => (
               <div key={d.key} className="space-y-1.5">
-                <div className="flex items-center justify-between text-[12px]">
-                  <span className="font-medium text-[var(--text-ink)]">{d.key}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                <div className="flex items-center justify-between text-caption">
+                  <span className="font-medium text-ink">{d.key}</span>
+                  <span className="font-mono text-micro tabular-nums text-ink-muted">
                     {d.mastered}/{d.total} mastered
                   </span>
                 </div>
@@ -549,7 +549,7 @@ export default function ProfileReadinessPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="type-micro">Last 16 weeks</div>
-              <h2 className="type-h3 m-0 mt-0.5 text-[var(--text-ink)]">
+              <h2 className="type-h3 m-0 mt-0.5 text-ink">
                 Consistency
               </h2>
             </div>
@@ -557,12 +557,12 @@ export default function ProfileReadinessPage() {
           </div>
 
           <div className="overflow-x-auto pb-1">
-            <div className="grid grid-flow-col grid-rows-7 gap-[2px] w-max">
+            <div className="grid grid-flow-col grid-rows-7 gap-0.5 w-max">
               {heatmapCells.map((cell) => (
                 <div
                   key={cell.date}
                   title={`${cell.date}: ${cell.minutes} min`}
-                  className="h-[10px] w-[10px] rounded-none"
+                  className="h-2.5 w-2.5 rounded-none"
                   style={{
                     backgroundColor: `var(--heat-${cell.level})`,
                   }}
@@ -571,9 +571,9 @@ export default function ProfileReadinessPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-micro text-ink-muted">
             <span>A missed day does not reset anything. Overdue skills go back into the queue first.</span>
-            <span className="flex items-center gap-1 font-mono-tabular text-[10px]">
+            <span className="flex items-center gap-1 font-mono-tabular text-micro">
               Less
               {[0, 1, 2, 3, 4].map((lv) => (
                 <span
@@ -604,7 +604,7 @@ export default function ProfileReadinessPage() {
             />
           ) : (
             <div className="space-y-3">
-              <h2 className="type-h3 m-0 text-[var(--text-ink)]">
+              <h2 className="type-h3 m-0 text-ink">
                 {WORKSPACE_COPY["prof.circadian.title"]}
               </h2>
               <div className="space-y-2">
@@ -615,9 +615,9 @@ export default function ProfileReadinessPage() {
                     const pct = Math.round((bin.clean_rate ?? 0) * 100);
                     return (
                       <div key={bin.label} className="space-y-1">
-                        <div className="flex items-center justify-between font-mono text-[11.5px] tabular-nums">
-                          <span className="text-[var(--text-secondary)]">{bin.label}</span>
-                          <span className="font-semibold text-[var(--text-ink)]">
+                        <div className="flex items-center justify-between font-mono text-micro tabular-nums">
+                          <span className="text-ink-soft">{bin.label}</span>
+                          <span className="font-semibold text-ink">
                             {pct}% ({bin.n})
                           </span>
                         </div>
@@ -639,7 +639,7 @@ export default function ProfileReadinessPage() {
           <div className="flex items-center justify-between">
             <div>
               <div className="type-micro">Recurring mistakes</div>
-              <h2 className="type-h3 m-0 mt-0.5 text-[var(--text-ink)]">
+              <h2 className="type-h3 m-0 mt-0.5 text-ink">
                 {WORKSPACE_COPY["prof.traps.title"]}
               </h2>
             </div>
@@ -653,22 +653,22 @@ export default function ProfileReadinessPage() {
               className="max-w-none border-t-0 pt-0"
             />
           ) : (
-            <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--rule-ink)]">
+            <div className="divide-y divide-line border-t border-line">
               {traps.map(([tag, count]) => (
                 <div
                   key={tag}
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                 >
                   <div className="flex items-center gap-2.5">
-                    <AlertTriangle size={15} className="text-[var(--status-provisional)]" />
-                    <span className="text-[13.5px] font-medium text-[var(--text-ink)]">
+                    <AlertTriangle size={15} className="text-reward-text" />
+                    <span className="text-body font-medium text-ink">
                       {formatFailureTag(tag, true)}
                     </span>
                     <Badge variant="weak">{count}× misses</Badge>
                   </div>
                   <Link
                     href={`/practice?trap=${encodeURIComponent(tag)}`}
-                    className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--brand-text)] no-underline hover:underline"
+                    className="inline-flex items-center gap-1 text-caption font-medium text-action-text no-underline hover:underline"
                   >
                     Practice this
                     <ArrowRight size={13} />

@@ -337,12 +337,12 @@ function RoadmapDagInner() {
   };
 
   return (
-    <div className="relative flex h-[calc(100vh-48px)] md:h-screen w-full flex-col overflow-hidden bg-[var(--bg-canvas)]">
+    <div className="relative flex l-viewport-rail md:h-screen w-full flex-col overflow-hidden bg-ground">
       {/* Floating Filter Toolbar */}
       <div
         role="toolbar"
         aria-label="Filters"
-        className="z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-4 py-2"
+        className="z-sticky flex flex-wrap items-center justify-between gap-2 border-b border-line bg-ground px-4 py-2"
       >
         <div className="flex flex-wrap items-center gap-1.5">
           {(
@@ -394,7 +394,7 @@ function RoadmapDagInner() {
           <div className="relative">
             <Search
               size={13}
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
             />
             <input
@@ -404,7 +404,7 @@ function RoadmapDagInner() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Filter ${allNodes.length} skills...`}
               aria-label="Filter skills"
-              className="h-8 w-[180px] rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-7 pr-2.5 text-[12.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-ink)] focus:bg-[var(--bg-canvas)]"
+              className="h-8 w-45 rounded-sm border border-line-strong bg-card pl-7 pr-2.5 text-caption text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-ground"
             />
           </div>
 
@@ -420,7 +420,7 @@ function RoadmapDagInner() {
             </Button>
             <Button variant="secondary" size="sm" onClick={fitView} title="Fit View (0)">
               <Maximize2 size={12} />
-              <span className="font-mono-tabular text-[11px]">Zoom {Math.round(zoom * 100)}%</span>
+              <span className="font-mono-tabular text-micro">Zoom {Math.round(zoom * 100)}%</span>
             </Button>
             <Button
               variant="secondary"
@@ -452,7 +452,7 @@ function RoadmapDagInner() {
       </div>
 
       {/* Mobile Legend Row (<lg) */}
-      <div className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--rule-ink)] bg-[var(--bg-canvas)] px-4 py-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+      <div className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-ground px-4 py-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
         {[
           { label: "Mastered", color: "var(--status-confirmed)" },
           { label: "Due", color: "var(--status-provisional)" },
@@ -480,7 +480,7 @@ function RoadmapDagInner() {
           if (tierNodes.length === 0) return null;
           return (
             <section key={tier} className="space-y-2">
-              <div className="type-micro text-[var(--text-muted)]">
+              <div className="type-micro text-ink-muted">
                 Tier {tier + 1} · {tierNodes.length} skills
               </div>
               <div className="space-y-2">
@@ -489,17 +489,17 @@ function RoadmapDagInner() {
                     key={p.node.id}
                     type="button"
                     onClick={() => setSelectedId(p.node.id)}
-                    className={`w-full rounded-[6px] border p-3 text-left cursor-pointer ${
+                    className={`w-full rounded-sm border p-3 text-left cursor-pointer ${
                       p.status.kind === "bottleneck"
-                        ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
-                        : "border-[var(--border-hairline)] bg-[var(--bg-elevated)]"
+                        ? "border-action bg-action-soft"
+                        : "border-line bg-card"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-[var(--text-ink)]">
+                      <span className="text-caption font-semibold text-ink">
                         {p.node.name}
                       </span>
-                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                      <span className="font-mono text-micro tabular-nums text-ink-soft">
                         {p.attempts > 0 ? `${Math.round(p.pKnown * 100)}%` : "Not started"}
                       </span>
                     </div>
@@ -518,10 +518,10 @@ function RoadmapDagInner() {
                         label={`${p.node.name} mastery`}
                       />
                     </div>
-                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                    <div className="mt-1.5 flex items-center justify-between text-micro text-ink-muted">
                       <span>{p.status.label}</span>
                       {p.status.kind === "bottleneck" && (
-                        <span className="font-mono font-semibold text-[var(--brand-text)]">
+                        <span className="font-mono font-semibold text-action-text">
                           +{p.roiPct.toFixed(1)}% pass odds
                         </span>
                       )}
@@ -626,10 +626,10 @@ function RoadmapDagInner() {
               type="button"
               onClick={() => setTier0Collapsed(false)}
               style={{ left: 24, top: 40, width: 48, height: 280 }}
-              className="absolute flex items-center justify-center rounded-[8px] border border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] text-[var(--status-confirmed)] cursor-pointer"
+              className="absolute flex items-center justify-center rounded-sm border border-action-deep bg-action-soft text-action-text cursor-pointer"
               title="Show tier 0"
             >
-              <span className="-rotate-90 whitespace-nowrap font-mono text-[11px] font-semibold">
+              <span className="-rotate-90 whitespace-nowrap font-mono text-micro font-semibold">
                 Tier 0 · foundations, mastered
               </span>
             </button>
@@ -676,21 +676,21 @@ function RoadmapDagInner() {
                   height: NODE_H,
                   opacity: dimmed ? 0.28 : p.planLocked ? 0.45 : p.locked ? 0.6 : 1,
                 }}
-                className={`absolute flex flex-col justify-between overflow-hidden border-0 border-t px-2 py-1.5 text-left cursor-pointer transition-[opacity,background-color,border-color] duration-120 ${
+                className={`absolute flex flex-col justify-between overflow-hidden border-0 border-t px-2 py-1.5 text-left cursor-pointer transition-colors duration-120 ${
                   p.status.kind === "bottleneck" || isSelected
-                    ? "border-t-[var(--brand-fill)] bg-[var(--brand-soft)]"
+                    ? "border-t-action bg-action-soft"
                     : p.status.kind === "uncalibrated"
-                      ? "border-t border-dashed border-t-[var(--border-strong)] bg-transparent"
-                      : "border-t-[var(--rule-ink)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface)]"
+                      ? "border-t border-dashed border-t-line-strong bg-transparent"
+                      : "border-t-line bg-ground hover:bg-sunk"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5">
-                  <span className="truncate text-[12px] font-semibold leading-[15px] text-[var(--text-ink)]">
+                  <span className="truncate text-caption font-semibold leading-normal text-ink">
                     {p.node.name}
                   </span>
-                  <span className="shrink-0 font-mono-tabular text-[10.5px] text-[var(--text-secondary)]">
+                  <span className="shrink-0 font-mono-tabular text-micro text-ink-soft">
                     {p.locked ? (
-                      <Lock size={11} className="text-[var(--text-muted)]" />
+                      <Lock size={11} className="text-ink-muted" />
                     ) : p.attempts > 0 ? (
                       `${Math.round(p.pKnown * 100)}%`
                     ) : (
@@ -699,7 +699,7 @@ function RoadmapDagInner() {
                   </span>
                 </div>
                 <div className="space-y-1">
-                  <div className="h-[2px] w-full overflow-hidden bg-[var(--border-hairline)]">
+                  <div className="h-0.5 w-full overflow-hidden bg-line">
                     <div
                       className="h-full"
                       style={{
@@ -709,7 +709,7 @@ function RoadmapDagInner() {
                       }}
                     />
                   </div>
-                  <div className="flex items-center justify-between font-mono-tabular text-[9.5px] uppercase text-[var(--text-muted)]">
+                  <div className="flex items-center justify-between font-mono-tabular text-micro uppercase text-ink-muted">
                     <span>{p.node.domain === "core_cs" ? "CS" : p.node.domain}</span>
                     <span>{p.status.label}</span>
                   </div>
@@ -722,11 +722,11 @@ function RoadmapDagInner() {
         {/* Fixed Legend & Minimap Rail (160px on lg+) */}
         <aside
           aria-label="Graph legend and overview"
-          className="hidden lg:flex absolute top-0 right-0 bottom-0 w-[160px] flex-col justify-between border-l border-[var(--rule-ink)] bg-[var(--bg-canvas)]/95 p-3"
+          className="hidden lg:flex absolute top-0 right-0 bottom-0 w-40 flex-col justify-between border-l border-line bg-ground/95 p-3"
         >
           <div className="space-y-2">
-            <div className="type-micro border-b border-[var(--rule-ink)] pb-1.5">Legend</div>
-            <div className="space-y-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <div className="type-micro border-b border-line pb-1.5">Legend</div>
+            <div className="space-y-1.5 font-mono-tabular text-micro uppercase  text-ink-muted">
               {[
                 { label: "Mastered", color: "var(--status-confirmed)" },
                 { label: "Due", color: "var(--status-provisional)" },
@@ -745,11 +745,11 @@ function RoadmapDagInner() {
             </div>
           </div>
 
-          <div aria-hidden="true" className="border-t border-[var(--rule-ink)] pt-2">
-            <div className="type-micro text-[9px] mb-1.5">
+          <div aria-hidden="true" className="border-t border-line pt-2">
+            <div className="type-micro text-micro mb-1.5">
               {allNodes.length} skills · {Math.round(zoom * 100)}%
             </div>
-            <div className="relative h-[66px] w-full overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <div className="relative h-16.5 w-full overflow-hidden border border-line bg-sunk">
               {positioned.map((p) => (
                 <span
                   key={p.node.id}
@@ -790,7 +790,7 @@ function RoadmapDagInner() {
             <Link
               href={`/today?skill=${encodeURIComponent(selectedNode.node.id)}`}
               data-cta="primary"
-              className="cadence-btn-primary inline-flex h-9 w-full items-center justify-center gap-2 text-[13px] no-underline"
+              className="cadence-btn-primary inline-flex h-9 w-full items-center justify-center gap-2 text-caption no-underline"
             >
               {WORKSPACE_COPY["dag.inspector.cta"]}
               <ArrowRight size={14} />
@@ -808,7 +808,7 @@ function RoadmapDagInner() {
                 color={`var(${selectedNode.status.token})`}
                 label={`${selectedNode.node.name} mastery percentage`}
               >
-                <span className="font-mono text-[14px] font-bold tabular-nums text-[var(--text-ink)]">
+                <span className="font-mono text-body font-bold tabular-nums text-ink">
                   {Math.round(selectedNode.pKnown * 100)}%
                 </span>
               </MasteryRing>
@@ -828,26 +828,26 @@ function RoadmapDagInner() {
                 >
                   {selectedNode.status.label}
                 </Badge>
-                <p className="m-0 text-[12.5px] leading-[1.45] text-[var(--text-secondary)]">
+                <p className="m-0 text-caption leading-normal text-ink-soft">
                   {selectedNode.status.detail}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-[6px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-3 py-2.5">
-              <div className="type-micro text-[var(--brand-text)]">Effect on pass odds</div>
-              <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums text-[var(--text-ink)]">
+            <div className="rounded-sm border border-action-deep bg-action-soft px-3 py-2.5">
+              <div className="type-micro text-action-text">Effect on pass odds</div>
+              <div className="mt-0.5 font-mono text-caption font-semibold tabular-nums text-ink">
                 +{selectedNode.roiPct.toFixed(1)}% pass odds if you master it
               </div>
             </div>
 
             {/* Prerequisites */}
             <div className="space-y-2">
-              <div className="type-micro text-[var(--text-muted)]">
+              <div className="type-micro text-ink-muted">
                 Prerequisites ({selectedNode.node.prerequisites.length})
               </div>
               {selectedNode.node.prerequisites.length === 0 ? (
-                <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+                <p className="m-0 text-caption text-ink-muted">
                   A root skill. Nothing comes before it.
                 </p>
               ) : (
@@ -860,12 +860,12 @@ function RoadmapDagInner() {
                         key={pid}
                         type="button"
                         onClick={() => setSelectedId(pid)}
-                        className="flex w-full items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[12.5px] hover:border-[var(--border-strong)] cursor-pointer"
+                        className="flex w-full items-center justify-between rounded-sm border border-line bg-sunk px-3 py-2 text-left text-caption hover:border-line-strong cursor-pointer"
                       >
-                        <span className="truncate font-medium text-[var(--text-ink)]">
+                        <span className="truncate font-medium text-ink">
                           {pNode.node.name}
                         </span>
-                        <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                        <span className="font-mono text-micro text-ink-muted">
                           {Math.round(pNode.pKnown * 100)}%
                         </span>
                       </button>
@@ -877,11 +877,11 @@ function RoadmapDagInner() {
 
             {/* Unlocks */}
             <div className="space-y-2">
-              <div className="type-micro text-[var(--text-muted)]">
+              <div className="type-micro text-ink-muted">
                 Unlocks ({unlockedBySelected.length})
               </div>
               {unlockedBySelected.length === 0 ? (
-                <p className="m-0 text-[12.5px] text-[var(--text-muted)]">
+                <p className="m-0 text-caption text-ink-muted">
                   Nothing sits above this one.
                 </p>
               ) : (
@@ -891,12 +891,12 @@ function RoadmapDagInner() {
                       key={child.node.id}
                       type="button"
                       onClick={() => setSelectedId(child.node.id)}
-                      className="flex w-full items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[12.5px] hover:border-[var(--border-strong)] cursor-pointer"
+                      className="flex w-full items-center justify-between rounded-sm border border-line bg-sunk px-3 py-2 text-left text-caption hover:border-line-strong cursor-pointer"
                     >
-                      <span className="truncate font-medium text-[var(--text-ink)]">
+                      <span className="truncate font-medium text-ink">
                         {child.node.name}
                       </span>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      <span className="font-mono text-micro text-ink-muted">
                         Tier {child.tier + 1}
                       </span>
                     </button>
@@ -906,8 +906,8 @@ function RoadmapDagInner() {
             </div>
 
             {/* Go Deeper: Curated Primary-Source Reading Shelf (Delta 07) */}
-            <div className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
-              <div className="flex items-center gap-1.5 type-micro text-[var(--text-muted)]">
+            <div className="space-y-2 border-t border-line pt-4">
+              <div className="flex items-center gap-1.5 type-micro text-ink-muted">
                 <BookOpen size={12} aria-hidden="true" />
                 <span>Sources</span>
               </div>
@@ -919,19 +919,19 @@ function RoadmapDagInner() {
                       href={src.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-start justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 no-underline hover:border-[var(--border-strong)] transition-colors"
+                      className="flex items-start justify-between gap-2 rounded-sm border border-line bg-sunk px-3 py-2 no-underline hover:border-line-strong transition-colors"
                     >
                       <div className="min-w-0">
-                        <div className="text-[12px] font-semibold text-[var(--text-ink)]">
+                        <div className="text-caption font-semibold text-ink">
                           {src.authority}
                         </div>
-                        <div className="text-[11.5px] text-[var(--text-secondary)]">
+                        <div className="text-micro text-ink-soft">
                           {src.citation} · {src.minutes}m
                         </div>
                       </div>
                       <ExternalLink
                         size={12}
-                        className="mt-1 shrink-0 text-[var(--text-muted)]"
+                        className="mt-1 shrink-0 text-ink-muted"
                         aria-hidden="true"
                       />
                     </a>
@@ -940,7 +940,7 @@ function RoadmapDagInner() {
               </div>
             </div>
 
-            <div className="pt-1 font-mono text-[11px] text-[var(--text-muted)]">
+            <div className="pt-1 font-mono text-micro text-ink-muted">
               <Kbd>Esc</Kbd> closes this. <Kbd>G</Kbd> then <Kbd>T</Kbd> opens today&apos;s queue.
             </div>
           </div>

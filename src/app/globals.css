@@ -260,6 +260,102 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Stacking utilities, so a layer is named rather than numbered. */
+.z-base {
+  z-index: var(--z-base);
+}
+
+.z-sticky {
+  z-index: var(--z-sticky);
+}
+
+.z-nav {
+  z-index: var(--z-nav);
+}
+
+.z-drawer {
+  z-index: var(--z-drawer);
+}
+
+.z-popover {
+  z-index: var(--z-popover);
+}
+
+.z-modal {
+  z-index: var(--z-modal);
+}
+
+.z-toast {
+  z-index: var(--z-toast);
+}
+
+.z-tooltip {
+  z-index: var(--z-tooltip);
+}
+
+/* Named layout one-offs. These are dimensions, not design values, so they are
+ * written once here rather than as arbitrary utilities in a component. */
+.l-cmdk-top {
+  padding-top: 14vh;
+}
+
+.l-cmdk-width {
+  width: min(600px, 92vw);
+}
+
+.l-toast-width {
+  width: min(340px, 92vw);
+}
+
+.l-prose {
+  max-width: 60ch;
+}
+
+.l-prose-68 {
+  max-width: 68ch;
+}
+
+.l-prose-26 {
+  max-width: 26ch;
+}
+
+.l-safe-bottom-lg {
+  padding-bottom: max(var(--s-3), env(safe-area-inset-bottom));
+}
+
+.l-bar-22 {
+  width: 22%;
+}
+
+.l-bar-34 {
+  width: 34%;
+}
+
+.l-split-220 {
+  grid-template-columns: 220px 1fr;
+}
+
+.l-split-196 {
+  grid-template-columns: 196px 1fr;
+}
+
+.l-viewport {
+  height: calc(100vh - 1px);
+}
+
+.l-min-60 {
+  min-height: 60vh;
+}
+
+.l-safe-bottom {
+  padding-bottom: max(var(--s-2), env(safe-area-inset-bottom));
+}
+
+/* A full-height pane that leaves room for the studio bar. */
+.l-viewport-rail {
+  height: calc(100vh - var(--s-9));
+}
+
 /* ------------------------------------------------------------------ rules
  * A 1px line is the separator. Nothing else divides two facts.
  */
