@@ -66,8 +66,25 @@ function PracticeHubInner() {
   const { pushToast } = useToast();
 
   const [mode, setMode] = useState<HubMode>(initialTab === "sql" ? "sql" : "drills");
-  const [domainFilter, setDomainFilter] = useState<"all" | "dsa" | "sql" | "core_cs">("all");
-  const [search, setSearch] = useState("");
+  // The library keeps its filter and search across a drill round trip: starting a drill
+  // leaves the page, and coming back to an unfiltered list loses the learner's place.
+  const [domainFilter, setDomainFilter] = useState<"all" | "dsa" | "sql" | "core_cs">(() => {
+    if (typeof window === "undefined") return "all";
+    const saved = window.sessionStorage.getItem("cadence-practice-domain");
+    return saved === "dsa" || saved === "sql" || saved === "core_cs" ? saved : "all";
+  });
+  const [search, setSearch] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return window.sessionStorage.getItem("cadence-practice-search") ?? "";
+  });
+
+  useEffect(() => {
+    window.sessionStorage.setItem("cadence-practice-domain", domainFilter);
+  }, [domainFilter]);
+
+  useEffect(() => {
+    window.sessionStorage.setItem("cadence-practice-search", search);
+  }, [search]);
   const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
   const [selectedSqlId, setSelectedSqlId] = useState("");
   const [skills, setSkills] = useState<ProfileSkillRow[]>(
