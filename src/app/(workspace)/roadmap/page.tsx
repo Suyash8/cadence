@@ -589,7 +589,7 @@ function RoadmapDagInner() {
             { label: "Due", color: "var(--status-provisional)" },
             { label: "Gap", color: "var(--brand-fill)" },
             { label: "Weak", color: "var(--status-weak)" },
-            { label: "Not started", color: "var(--border-strong)" },
+            { label: "Not started", color: "var(--ink-muted)" },
           ].map((item) => (
             <span key={item.label} className="inline-flex items-center gap-1.5">
               <span className="inline-block h-1.5 w-1.5" style={{ backgroundColor: item.color }} />
@@ -899,7 +899,7 @@ function RoadmapDagInner() {
                   { label: "Due", color: "var(--status-provisional)" },
                   { label: "Gap", color: "var(--brand-fill)" },
                   { label: "Weak", color: "var(--status-weak)" },
-                  { label: "Not started", color: "var(--border-strong)" },
+                  { label: "Not started", color: "var(--ink-muted)" },
                 ].map((item) => (
                   <div key={item.label} className="flex items-center gap-2">
                     <span
@@ -931,7 +931,7 @@ function RoadmapDagInner() {
                           ? "var(--brand-fill)"
                           : p.status.kind === "mastered"
                             ? "var(--status-confirmed)"
-                            : "var(--border-strong)",
+                            : "var(--ink-muted)",
                     }}
                   />
                 ))}
