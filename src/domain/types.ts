@@ -134,6 +134,8 @@ export interface ContentItemMeta {
   url?: string;
   title: string;
   is_hard_prereq?: boolean;
+  statement_md?: string;
+  hints?: string[];
 }
 
 export interface LoopSection {

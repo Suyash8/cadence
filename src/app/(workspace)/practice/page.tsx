@@ -138,6 +138,14 @@ function PracticeHubInner() {
   }, [mode, speedrunActive, srIndex]);
 
   const skillMap = useMemo(() => new Map(skills.map((s) => [s.id, s])), [skills]);
+  const nodeNameMap = useMemo(
+    () => new Map((catalog?.dagNodes ?? []).map((n) => [n.id, n.name])),
+    [catalog?.dagNodes],
+  );
+  const generatedDrills = useMemo(
+    () => (catalog?.items ?? []).filter((it) => it.tags.includes("ai_generated")),
+    [catalog?.items],
+  );
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -279,6 +287,41 @@ function PracticeHubInner() {
               />
             </div>
           </div>
+
+          {generatedDrills.length > 0 && (
+            <section className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5">
+                <span className="type-micro text-[var(--text-muted)]">Generated drills</span>
+                <Badge variant="neutral">{generatedDrills.length}</Badge>
+              </div>
+              <ul className="m-0 divide-y divide-[var(--border-subtle)] list-none p-0">
+                {generatedDrills.map((item) => {
+                  const subId = item.subskills[0] ?? "";
+                  const subName = nodeNameMap.get(subId) ?? subId;
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[var(--bg-surface)] transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-[13px] font-medium text-[var(--text-ink)]">
+                          {item.title}
+                        </div>
+                        <div className="text-[11px] text-[var(--text-muted)]">{subName}</div>
+                      </div>
+                      <Link
+                        href={`/today?item=${encodeURIComponent(item.id)}`}
+                        className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[var(--text-ink)] hover:text-[var(--brand-text)] no-underline"
+                      >
+                        Drill
+                        <ArrowRight size={12} />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           {rows.length === 0 ? (
             <EmptyState

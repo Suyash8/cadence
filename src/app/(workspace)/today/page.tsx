@@ -349,8 +349,16 @@ function TodayStudioInner() {
     [primarySkillId],
   );
 
-  const hintsList = useMemo<HintItem[]>(
-    () => [
+  const hintsList = useMemo<HintItem[]>(() => {
+    const itemHints = activeCatalogItem?.hints;
+    if (itemHints && itemHints.length > 0) {
+      return itemHints.map((body, idx) => ({
+        tier: Math.min(3, idx + 1) as 1 | 2 | 3,
+        title: `Hint ${idx + 1}`,
+        body_md: body,
+      }));
+    }
+    return [
       {
         tier: 1,
         title: "Intuition nudge",
@@ -366,9 +374,8 @@ function TodayStudioInner() {
         title: "Walkthrough & complexity",
         body_md: `Target ${playbook.complexity}. Watch for: ${playbook.traps[0] ?? "boundary inputs"}.`,
       },
-    ],
-    [playbook],
-  );
+    ];
+  }, [activeCatalogItem?.hints, playbook]);
 
   const activeFsrsCard = selectedItemId ? planToday?.cards?.[selectedItemId] ?? null : null;
   const fsrsOptions = useMemo(

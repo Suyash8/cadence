@@ -123,6 +123,23 @@ export function createFileContentCatalog(rootDir?: string): ContentCatalogPort {
 
       for (const ui of userItems) {
         if (flagged.has(ui.itemId)) continue;
+        let statementMd: string | undefined;
+        let hints: string[] | undefined;
+        if (ui.notes) {
+          const sepIdx = ui.notes.indexOf("---HINTS---");
+          if (sepIdx >= 0) {
+            statementMd = ui.notes.slice(0, sepIdx).trim();
+            hints = ui.notes
+              .slice(sepIdx + "---HINTS---".length)
+              .split("\n")
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .map((line) => line.replace(/^\d+[.)]\s*/, "").trim())
+              .filter(Boolean);
+          } else {
+            statementMd = ui.notes.trim();
+          }
+        }
         result.push({
           id: ui.itemId,
           domain: ui.domain,
@@ -134,6 +151,8 @@ export function createFileContentCatalog(rootDir?: string): ContentCatalogPort {
           tier_availability: ["T1", "T3"],
           title: ui.title,
           ...(ui.url ? { url: ui.url } : {}),
+          ...(statementMd ? { statement_md: statementMd } : {}),
+          ...(hints && hints.length > 0 ? { hints } : {}),
         });
       }
 

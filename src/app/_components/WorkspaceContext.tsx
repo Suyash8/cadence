@@ -104,6 +104,7 @@ export interface CatalogItemDto {
   locked?: boolean;
   requiredTier?: "pro" | "elite" | null;
   statement_md?: string;
+  hints?: string[];
   starter_code?: Record<string, string>;
   judge_spec?: { entry_fn: string; comparator?: "exact" | "unordered_list" | "unordered_nested" | "float_1e5" };
   test_cases?: Array<{

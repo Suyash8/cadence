@@ -296,47 +296,6 @@ export default function BridgePage() {
     if (!parsedBundle || issues.length > 0) return;
     setBusy(true);
 
-    // Bridge v2 -> legacy server import adapter for custom nodes/cards/hints + local v2 pack storage
-    const serverPayload = {
-      prompt_id: parsedBundle.prompt_id,
-      nodes: parsedBundle.nodes.map((n) => ({
-        id: n.id,
-        name: n.name,
-        domain: n.domain,
-        category: n.category,
-        prerequisites: n.prerequisites,
-        aliases: n.aliases,
-      })),
-      edges: [],
-      items: parsedBundle.dsa_problems.map((p) => ({
-        id: p.id,
-        domain: "dsa",
-        title: p.title,
-        subskills: [p.skill_id],
-        archetype: p.archetype,
-        difficulty_elo: p.difficulty_elo,
-        par_minutes: p.par_minutes,
-        tags: [p.archetype],
-      })),
-      cards: parsedBundle.core_cs_cards.map((c) => ({
-        id: c.id,
-        subskill_id: c.subskill_id,
-        language: c.language === "typescript" ? "any" : c.language,
-        difficulty_elo: c.difficulty_elo,
-        prompt: c.scenario_md,
-        answer: c.interviewer_followup,
-        key_points: [...c.rubric_checkpoints],
-        tags: ["bridge_v2"],
-      })),
-      plan_hints: parsedBundle.plan_hints.map((h) => ({
-        id: h.id,
-        subskill_id: h.subskill_id,
-        priority_multiplier: h.priority_multiplier,
-        expires_at: Date.now() + h.expires_in_days * 86_400_000,
-        reason: h.reason,
-      })),
-    };
-
     try {
       const existingRaw = window.localStorage.getItem("cadence-bridge-v2-packs");
       const existing = existingRaw ? (JSON.parse(existingRaw) as ContentBundleV2[]) : [];
@@ -348,17 +307,31 @@ export default function BridgePage() {
       // ignore storage errors
     }
 
-    await apiFetch("/api/bridge/import", {
+    const res = await apiFetch<{
+      ok?: boolean;
+      errors?: string[];
+      message?: string;
+    }>("/api/bridge/import", {
       method: "POST",
       body: {
         mode: "commit",
-        payloadJson: JSON.stringify(serverPayload),
+        payloadJson: JSON.stringify(parsedBundle),
         clientEventId: makeClientEventId("bridge-v2-commit"),
       },
     });
 
-    await refreshCatalog();
     setBusy(false);
+    if (!res.ok || res.data?.ok === false) {
+      pushToast({
+        title: "Bundle commit failed",
+        description:
+          res.data?.errors?.[0] ?? res.data?.message ?? res.error ?? "Server rejected the bundle.",
+        tone: "error",
+      });
+      return;
+    }
+
+    await refreshCatalog();
     const totalCount =
       parsedBundle.micro_lessons.length +
       parsedBundle.dsa_problems.length +
@@ -800,7 +773,21 @@ export default function BridgePage() {
             </div>
           )}
 
-          <div className="flex justify-end">
+          <div className="flex flex-col items-end gap-2">
+            {issues.length > 0 && (
+              <div className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[12px] text-[var(--text-secondary)] space-y-1">
+                <div className="font-medium text-[var(--text-ink)]">
+                  Commit is disabled until the bundle validates.
+                </div>
+                <ul className="m-0 list-disc pl-4 font-mono text-[11px] text-[var(--status-weak)]">
+                  {issues.slice(0, 3).map((iss, idx) => (
+                    <li key={`commit-err-${iss.path}-${idx}`}>
+                      {iss.path}: {iss.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <Button
               variant="primary"
               disabled={!parsedBundle || issues.length > 0}
