@@ -21,11 +21,10 @@ export async function POST(req: Request): Promise<Response> {
 
   let revokeAll = false;
   const contentLength = req.headers.get("content-length");
-  if (contentLength !== "0") {
+  if (contentLength !== "0" && req.body !== null) {
     const parsed = await parseJsonBody(req, LogoutBodySchema);
-    if (parsed.ok) {
-      revokeAll = Boolean(parsed.data.revokeAll);
-    }
+    if (!parsed.ok) return parsed.response;
+    revokeAll = Boolean(parsed.data.revokeAll);
   }
 
   const nowMs = ctx.clock.nowMs();

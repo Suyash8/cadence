@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "../_components/api-client";
 import { AppShell } from "../_components/AppShell";
 
@@ -167,11 +167,16 @@ function formatTimestamp(ms: number, timezone: string): string {
 }
 
 export default function ProfilePage() {
+  return <AppShell>{() => <ProfileWorkspace />}</AppShell>;
+}
+
+function ProfileWorkspace() {
   const [data, setData] = useState<ProfileFullPayload | null>(null);
   const [catalog, setCatalog] = useState<CatalogSummaryPayload | null>(null);
   const [selectedLoopId, setSelectedLoopId] = useState<string>("");
   const [loadingLoop, setLoadingLoop] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const loopReqIdRef = useRef(0);
 
   const [skillQuery, setSkillQuery] = useState("");
   const [domainFilter, setDomainFilter] = useState<"all" | "dsa" | "sql" | "core_cs">("all");
@@ -207,12 +212,15 @@ export default function ProfilePage() {
   }, []);
 
   async function handleLoopChange(loopId: string): Promise<void> {
+    const reqId = loopReqIdRef.current + 1;
+    loopReqIdRef.current = reqId;
     setSelectedLoopId(loopId);
     setLoadingLoop(true);
     setError(null);
     const res = await apiFetch<ProfileFullPayload>(
       `/api/profile?loopProfileId=${encodeURIComponent(loopId)}`,
     );
+    if (loopReqIdRef.current !== reqId) return;
     setLoadingLoop(false);
     if (res.ok && res.data) {
       setData(res.data);
@@ -313,654 +321,123 @@ export default function ProfilePage() {
   }, [data, ruleFilter, decisionQuery]);
 
   return (
-    <AppShell>
-      {() => (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-xl font-semibold m-0">Profile & Simulator</h1>
-              <p className="text-xs mt-0.5 mb-0" style={{ color: "var(--text-muted)" }}>
-                Mastery matrix, 5-axis behavioral telemetry, Monte Carlo loop pass estimate, and
-                immutable decision trace.
-              </p>
-            </div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold m-0">Profile & Simulator</h1>
+          <p className="text-xs mt-0.5 mb-0" style={{ color: "var(--text-muted)" }}>
+            Mastery matrix, 5-axis behavioral telemetry, Monte Carlo loop pass estimate, and
+            immutable decision trace.
+          </p>
+        </div>
 
-            {catalog && data && (
-              <div className="flex items-center gap-2 text-xs">
-                <label htmlFor="loop-profile-select" className="font-medium">
-                  Loop Profile:
-                </label>
-                <select
-                  id="loop-profile-select"
-                  value={selectedLoopId}
-                  disabled={loadingLoop}
-                  onChange={(e) => void handleLoopChange(e.target.value)}
-                  className="px-2.5 py-1.5 rounded border"
-                  style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
-                    color: "var(--text-ink)",
-                  }}
-                >
-                  {catalog.loopProfiles.map((lp) => (
-                    <option key={lp.id} value={lp.id}>
-                      {lp.name}
-                    </option>
-                  ))}
-                </select>
-                <span
-                  className="font-mono-tabular px-2 py-1 rounded border"
-                  style={{
-                    borderColor: "var(--border-subtle)",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  {data.cached ? "CACHED" : "COMPUTED"}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="cadence-card p-3 text-xs"
-              style={{ color: "var(--status-weak)" }}
+        {catalog && data && (
+          <div className="flex items-center gap-2 text-xs">
+            <label htmlFor="loop-profile-select" className="font-medium">
+              Loop Profile:
+            </label>
+            <select
+              id="loop-profile-select"
+              value={selectedLoopId}
+              disabled={loadingLoop}
+              onChange={(e) => void handleLoopChange(e.target.value)}
+              className="px-2.5 py-1.5 rounded border"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-ink)",
+              }}
             >
-              {error}
-            </div>
-          )}
+              {catalog.loopProfiles.map((lp) => (
+                <option key={lp.id} value={lp.id}>
+                  {lp.name}
+                </option>
+              ))}
+            </select>
+            <span
+              className="font-mono-tabular px-2 py-1 rounded border"
+              style={{
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-muted)",
+              }}
+            >
+              {data.cached ? "CACHED" : "COMPUTED"}
+            </span>
+          </div>
+        )}
+      </div>
 
-          {!data ? (
-            <div className="cadence-card p-4 text-sm" style={{ color: "var(--text-muted)" }}>
-              Loading skill matrix & Monte Carlo simulation...
-            </div>
-          ) : (
-            <>
-              {/* Monte Carlo Simulator & Sensitivity */}
-              <section className="cadence-card p-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 id="sim-heading" className="text-sm font-semibold m-0">
-                      Monte Carlo Hiring-Loop Simulator — {data.simulation.profile_name}
-                    </h2>
-                    <p
-                      className="text-xs font-mono-tabular mt-0.5 mb-0"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {data.simulation.assumptions.runs} correlated runs · Seed{" "}
-                      {data.simulation.assumptions.seed}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <div
-                      className="text-2xl font-bold font-mono-tabular"
-                      style={{ color: probBarColor(data.simulation.overall_pass_probability) }}
-                    >
-                      {(data.simulation.overall_pass_probability * 100).toFixed(1)}%
-                    </div>
-                    <div
-                      className="text-xs font-mono-tabular"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      95% CI {(data.simulation.overall_ci95.lower * 100).toFixed(1)}%–
-                      {(data.simulation.overall_ci95.upper * 100).toFixed(1)}%
-                    </div>
-                  </div>
-                </div>
+      {error && (
+        <div
+          role="alert"
+          className="cadence-card p-3 text-xs"
+          style={{ color: "var(--status-weak)" }}
+        >
+          {error}
+        </div>
+      )}
 
-                <div
-                  className="w-full h-2.5 rounded overflow-hidden border"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-subtle)",
-                  }}
+      {!data ? (
+        <div className="cadence-card p-4 text-sm" style={{ color: "var(--text-muted)" }}>
+          Loading skill matrix & Monte Carlo simulation...
+        </div>
+      ) : (
+        <>
+          {/* Monte Carlo Simulator & Sensitivity */}
+          <section className="cadence-card p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="sim-heading" className="text-sm font-semibold m-0">
+                  Monte Carlo Hiring-Loop Simulator — {data.simulation.profile_name}
+                </h2>
+                <p
+                  className="text-xs font-mono-tabular mt-0.5 mb-0"
+                  style={{ color: "var(--text-muted)" }}
                 >
-                  <div
-                    className="h-full"
-                    style={{
-                      width: `${Math.max(2, Math.round(data.simulation.overall_pass_probability * 100))}%`,
-                      backgroundColor: probBarColor(data.simulation.overall_pass_probability),
-                    }}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div>
-                    <h3 id="rounds-table-caption" className="text-xs font-semibold m-0 mb-2">
-                      Per-Round Pass Probabilities
-                    </h3>
-                    <div
-                      tabIndex={0}
-                      role="region"
-                      aria-labelledby="rounds-table-caption"
-                      className="cadence-table-wrap border rounded"
-                      style={{ borderColor: "var(--border-subtle)" }}
-                    >
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr
-                            className="border-b"
-                            style={{
-                              borderColor: "var(--border-subtle)",
-                              color: "var(--text-muted)",
-                            }}
-                          >
-                            <th scope="col" className="py-1.5 px-2.5">
-                              Round
-                            </th>
-                            <th scope="col" className="py-1.5 px-2.5">
-                              Pass %
-                            </th>
-                            <th scope="col" className="py-1.5 px-2.5">
-                              Wilson 95% CI
-                            </th>
-                            <th scope="col" className="py-1.5 px-2.5">
-                              Passes / Runs
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {data.simulation.rounds.map((r) => (
-                            <tr
-                              key={r.round_id}
-                              className="border-b last:border-b-0"
-                              style={{ borderColor: "var(--border-subtle)" }}
-                            >
-                              <th scope="row" className="py-1.5 px-2.5 font-medium">
-                                {r.round_name}
-                              </th>
-                              <td
-                                className="py-1.5 px-2.5 font-mono-tabular font-semibold"
-                                style={{ color: probBarColor(r.pass_probability) }}
-                              >
-                                {(r.pass_probability * 100).toFixed(1)}%
-                              </td>
-                              <td className="py-1.5 px-2.5 font-mono-tabular">
-                                {(r.ci95.lower * 100).toFixed(1)}%–{(r.ci95.upper * 100).toFixed(1)}
-                                %
-                              </td>
-                              <td className="py-1.5 px-2.5 font-mono-tabular">
-                                {r.passes} / {r.runs}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h3 id="sensitivity-caption" className="text-xs font-semibold m-0 mb-2">
-                      Top-3 High-Leverage Sensitivity Levers (+100 Elo CRN)
-                    </h3>
-                    {data.sensitivity.length === 0 ? (
-                      <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                        No sub-skill sensitivity deltas recorded.
-                      </p>
-                    ) : (
-                      <div
-                        tabIndex={0}
-                        role="region"
-                        aria-labelledby="sensitivity-caption"
-                        className="cadence-table-wrap border rounded"
-                        style={{ borderColor: "var(--border-subtle)" }}
-                      >
-                        <table className="w-full text-left text-xs">
-                          <thead>
-                            <tr
-                              className="border-b"
-                              style={{
-                                borderColor: "var(--border-subtle)",
-                                color: "var(--text-muted)",
-                              }}
-                            >
-                              <th scope="col" className="py-1.5 px-2.5">
-                                Sub-Skill
-                              </th>
-                              <th scope="col" className="py-1.5 px-2.5">
-                                Delta Pass
-                              </th>
-                              <th scope="col" className="py-1.5 px-2.5">
-                                Est. Hours
-                              </th>
-                              <th scope="col" className="py-1.5 px-2.5">
-                                Gain / Hr
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {data.sensitivity.map((item) => (
-                              <tr
-                                key={item.subskill_id}
-                                className="border-b last:border-b-0"
-                                style={{ borderColor: "var(--border-subtle)" }}
-                              >
-                                <th scope="row" className="py-1.5 px-2.5 font-medium">
-                                  <div>{item.subskill_name}</div>
-                                  <div
-                                    className="font-mono-tabular text-[11px]"
-                                    style={{ color: "var(--text-muted)" }}
-                                  >
-                                    {item.subskill_id}
-                                  </div>
-                                </th>
-                                <td
-                                  className="py-1.5 px-2.5 font-mono-tabular font-semibold"
-                                  style={{ color: "var(--status-confirmed)" }}
-                                >
-                                  +{(item.delta_pass * 100).toFixed(2)}%
-                                </td>
-                                <td className="py-1.5 px-2.5 font-mono-tabular">
-                                  {item.estimated_hours.toFixed(1)}h
-                                </td>
-                                <td className="py-1.5 px-2.5 font-mono-tabular">
-                                  +{(item.delta_per_hour * 100).toFixed(2)}%/h
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <details className="text-xs">
-                  <summary className="cursor-pointer font-medium">
-                    Simulation Assumptions Panel
-                  </summary>
-                  <dl
-                    className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2 p-2.5 rounded border font-mono-tabular m-0"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                  >
-                    <div>
-                      <dt style={{ color: "var(--text-muted)" }}>Runs</dt>
-                      <dd className="m-0 font-semibold">{data.simulation.assumptions.runs}</dd>
-                    </div>
-                    <div>
-                      <dt style={{ color: "var(--text-muted)" }}>RNG Seed (FNV-1a)</dt>
-                      <dd className="m-0 font-semibold">{data.simulation.assumptions.seed}</dd>
-                    </div>
-                    <div>
-                      <dt style={{ color: "var(--text-muted)" }}>Elo Gain / Hour</dt>
-                      <dd className="m-0 font-semibold">
-                        {data.simulation.assumptions.elo_gain_per_hour}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt style={{ color: "var(--text-muted)" }}>Pressure Collapse Used</dt>
-                      <dd className="m-0 font-semibold">
-                        {data.simulation.assumptions.pressure_collapse_used.toFixed(1)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt style={{ color: "var(--text-muted)" }}>Pressure Penalty Factor</dt>
-                      <dd className="m-0 font-semibold">
-                        {data.simulation.assumptions.pressure_penalty_factor}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt style={{ color: "var(--text-muted)" }}>Correlated Skill Draws</dt>
-                      <dd className="m-0 font-semibold">
-                        {String(data.simulation.assumptions.correlated_subskill_draws)}
-                      </dd>
-                    </div>
-                  </dl>
-                </details>
-              </section>
-
-              {/* 5-Axis Cognitive Archetype */}
-              <section className="cadence-card p-4 space-y-3">
-                <h2 className="text-sm font-semibold m-0">5-Axis Cognitive Archetype</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                  {AXIS_DEFINITIONS.map((axisDef) => {
-                    const metric = data.cognitiveProfile.axes[axisDef.key];
-                    const hasData = metric.status === "ok" && metric.value !== null;
-                    return (
-                      <div
-                        key={axisDef.key}
-                        className="p-3 rounded border space-y-1.5"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                      >
-                        <div className="text-xs font-semibold">{axisDef.label}</div>
-                        {hasData && metric.value !== null ? (
-                          <>
-                            <div className="text-lg font-bold font-mono-tabular">
-                              {metric.value.toFixed(1)}
-                            </div>
-                            <div
-                              className="w-full h-1.5 rounded overflow-hidden"
-                              style={{ backgroundColor: "var(--border-subtle)" }}
-                            >
-                              <div
-                                className="h-full"
-                                style={{
-                                  width: `${Math.min(100, Math.max(0, metric.value))}%`,
-                                  backgroundColor:
-                                    metric.value >= 50
-                                      ? "var(--status-weak)"
-                                      : metric.value >= 30
-                                        ? "var(--status-provisional)"
-                                        : "var(--status-confirmed)",
-                                }}
-                              />
-                            </div>
-                            <div
-                              className="text-[11px] font-mono-tabular"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              Raw {metric.raw !== null ? metric.raw.toFixed(1) : "—"}% · n=
-                              {metric.n}
-                            </div>
-                          </>
-                        ) : (
-                          <div
-                            className="text-xs font-mono-tabular pt-1"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            INSUFFICIENT DATA (n={metric.n})
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Circadian, Fatigue, What Works */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <section className="cadence-card p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold m-0">Circadian & Fatigue Inflection</h2>
-                    <span
-                      className="text-xs font-mono-tabular"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {data.profile.timezone}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    {data.cognitiveProfile.circadian_bins.map((bin) => (
-                      <div key={bin.bin_index} className="grid grid-cols-12 items-center gap-2">
-                        <span className="col-span-4 font-mono-tabular">{bin.label}</span>
-                        {bin.shown && bin.clean_rate !== null ? (
-                          <>
-                            <div
-                              className="col-span-5 h-2 rounded overflow-hidden"
-                              style={{ backgroundColor: "var(--border-subtle)" }}
-                            >
-                              <div
-                                className="h-full"
-                                style={{
-                                  width: `${Math.round(bin.clean_rate * 100)}%`,
-                                  backgroundColor: probBarColor(bin.clean_rate),
-                                }}
-                              />
-                            </div>
-                            <span className="col-span-3 text-right font-mono-tabular">
-                              {(bin.clean_rate * 100).toFixed(0)}% (n={bin.n})
-                            </span>
-                          </>
-                        ) : (
-                          <span
-                            className="col-span-8 font-mono-tabular"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Insufficient data (n={bin.n}/8)
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  <div
-                    className="p-2.5 rounded border text-xs"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                  >
-                    <div className="font-semibold mb-1">Session Fatigue Inflection</div>
-                    {data.cognitiveProfile.fatigue_inflection.status === "ok" &&
-                    data.cognitiveProfile.fatigue_inflection.inflection_minutes !== null ? (
-                      <div className="font-mono-tabular">
-                        Clean rate shifts at{" "}
-                        <strong>
-                          {data.cognitiveProfile.fatigue_inflection.inflection_minutes} min
-                        </strong>{" "}
-                        (pre{" "}
-                        {(
-                          (data.cognitiveProfile.fatigue_inflection.pre_clean_rate ?? 0) * 100
-                        ).toFixed(0)}
-                        % vs. post{" "}
-                        {(
-                          (data.cognitiveProfile.fatigue_inflection.post_clean_rate ?? 0) * 100
-                        ).toFixed(0)}
-                        %)
-                      </div>
-                    ) : (
-                      <div className="font-mono-tabular" style={{ color: "var(--text-muted)" }}>
-                        Insufficient data ({data.cognitiveProfile.fatigue_inflection.attempts_count}
-                        /30 attempts across{" "}
-                        {data.cognitiveProfile.fatigue_inflection.sessions_count}/3 sessions)
-                      </div>
-                    )}
-                  </div>
-                </section>
-
-                <section className="cadence-card p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold m-0">What Works (Tactic Comparison)</h2>
-                    <span
-                      className="text-[11px] font-mono-tabular px-2 py-0.5 rounded border font-semibold"
-                      style={{
-                        borderColor: "var(--status-provisional)",
-                        color: "var(--status-provisional)",
-                      }}
-                    >
-                      OBSERVATIONAL, NOT CAUSAL
-                    </span>
-                  </div>
-
-                  {data.cognitiveProfile.what_works.length === 0 ? (
-                    <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                      No separated tactic arms yet. Findings appear once two tactic arms each have n
-                      &gt;= 10 attempts with non-overlapping Wilson 80% confidence intervals.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2 list-none m-0 p-0 text-xs">
-                      {data.cognitiveProfile.what_works.map((finding, idx) => (
-                        <li
-                          key={`${finding.better_arm}-${finding.baseline_arm}-${idx}`}
-                          className="p-2.5 rounded border space-y-1"
-                          style={{
-                            backgroundColor: "var(--bg-canvas)",
-                            borderColor: "var(--border-subtle)",
-                          }}
-                        >
-                          <div className="font-semibold">
-                            {finding.better_arm} outperformed {finding.baseline_arm}
-                          </div>
-                          <div className="font-mono-tabular" style={{ color: "var(--text-muted)" }}>
-                            {finding.better_arm}: {(finding.better_interval.rate * 100).toFixed(0)}%
-                            [80% CI {(finding.better_interval.lower * 100).toFixed(0)}%–
-                            {(finding.better_interval.upper * 100).toFixed(0)}%, n=
-                            {finding.better_n}] vs {finding.baseline_arm}:{" "}
-                            {(finding.baseline_interval.rate * 100).toFixed(0)}% [80% CI{" "}
-                            {(finding.baseline_interval.lower * 100).toFixed(0)}%–
-                            {(finding.baseline_interval.upper * 100).toFixed(0)}%, n=
-                            {finding.baseline_n}] · {finding.disclaimer}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <div className="pt-2 space-y-2">
-                    <h3 id="trap-matrix-caption" className="text-xs font-semibold m-0">
-                      Top Failure Tags & Trap Matrix
-                    </h3>
-                    {data.cognitiveProfile.top_trap_tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {data.cognitiveProfile.top_trap_tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="px-2 py-0.5 rounded border text-[11px] font-mono-tabular"
-                            style={{
-                              borderColor: "var(--status-weak)",
-                              color: "var(--status-weak)",
-                            }}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {trapRows.length === 0 ? (
-                      <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                        No failure tags logged yet.
-                      </p>
-                    ) : (
-                      <div
-                        tabIndex={0}
-                        role="region"
-                        aria-labelledby="trap-matrix-caption"
-                        className="cadence-table-wrap border rounded max-h-48"
-                        style={{ borderColor: "var(--border-subtle)" }}
-                      >
-                        <table className="w-full text-left text-xs">
-                          <thead>
-                            <tr
-                              className="border-b"
-                              style={{
-                                borderColor: "var(--border-subtle)",
-                                color: "var(--text-muted)",
-                              }}
-                            >
-                              <th scope="col" className="py-1.5 px-2.5">
-                                Sub-Skill
-                              </th>
-                              <th scope="col" className="py-1.5 px-2.5">
-                                Tagged Failures
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {trapRows.map((row) => (
-                              <tr
-                                key={row.subskillId}
-                                className="border-b last:border-b-0"
-                                style={{ borderColor: "var(--border-subtle)" }}
-                              >
-                                <th scope="row" className="py-1.5 px-2.5 font-mono-tabular">
-                                  {row.subskillId}
-                                </th>
-                                <td className="py-1.5 px-2.5 font-mono-tabular">
-                                  {row.tags.map(([tag, cnt]) => `${tag}:${cnt}`).join(", ")}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                </section>
+                  {data.simulation.assumptions.runs} correlated runs · Seed{" "}
+                  {data.simulation.assumptions.seed}
+                </p>
               </div>
-
-              {/* Full Filterable Skill Matrix */}
-              <section className="cadence-card p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 id="skill-matrix-caption" className="text-sm font-semibold m-0">
-                    Skill Matrix ({filteredSkills.length} / {data.skills.length} sub-skills)
-                  </h2>
-
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <input
-                      type="search"
-                      data-cadence-search="true"
-                      aria-label="Search sub-skills"
-                      placeholder="Filter sub-skills (/)..."
-                      value={skillQuery}
-                      onChange={(e) => setSkillQuery(e.target.value)}
-                      className="px-2.5 py-1 rounded border"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                        color: "var(--text-ink)",
-                      }}
-                    />
-                    <select
-                      aria-label="Filter by domain"
-                      value={domainFilter}
-                      onChange={(e) =>
-                        setDomainFilter(e.target.value as "all" | "dsa" | "sql" | "core_cs")
-                      }
-                      className="px-2 py-1 rounded border"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <option value="all">All domains</option>
-                      <option value="dsa">DSA</option>
-                      <option value="sql">SQL</option>
-                      <option value="core_cs">Core CS</option>
-                    </select>
-                    <select
-                      aria-label="Filter by verification state"
-                      value={stateFilter}
-                      onChange={(e) =>
-                        setStateFilter(
-                          e.target.value as
-                            "all" | "CONFIRMED" | "PROVISIONAL" | "DECAYING" | "UNVERIFIED",
-                        )
-                      }
-                      className="px-2 py-1 rounded border"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <option value="all">All states</option>
-                      <option value="CONFIRMED">CONFIRMED</option>
-                      <option value="PROVISIONAL">PROVISIONAL</option>
-                      <option value="DECAYING">DECAYING</option>
-                      <option value="UNVERIFIED">UNVERIFIED</option>
-                    </select>
-                    <select
-                      aria-label="Sort skills"
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as SkillSortKey)}
-                      className="px-2 py-1 rounded border"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <option value="id">Sort: ID (A–Z)</option>
-                      <option value="elo_desc">Sort: Highest Elo</option>
-                      <option value="elo_asc">Sort: Lowest Elo</option>
-                      <option value="sigma_desc">Sort: Highest Uncertainty (σ)</option>
-                      <option value="mastery_asc">Sort: Lowest P(mastery)</option>
-                      <option value="retrievability_asc">Sort: Lowest Retrievability</option>
-                    </select>
-                  </div>
+              <div className="text-right">
+                <div
+                  className="text-2xl font-bold font-mono-tabular"
+                  style={{ color: probBarColor(data.simulation.overall_pass_probability) }}
+                >
+                  {(data.simulation.overall_pass_probability * 100).toFixed(1)}%
                 </div>
+                <div className="text-xs font-mono-tabular" style={{ color: "var(--text-muted)" }}>
+                  95% CI {(data.simulation.overall_ci95.lower * 100).toFixed(1)}%–
+                  {(data.simulation.overall_ci95.upper * 100).toFixed(1)}%
+                </div>
+              </div>
+            </div>
 
+            <div
+              className="w-full h-2.5 rounded overflow-hidden border"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <div
+                className="h-full"
+                style={{
+                  width: `${Math.max(2, Math.round(data.simulation.overall_pass_probability * 100))}%`,
+                  backgroundColor: probBarColor(data.simulation.overall_pass_probability),
+                }}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <h3 id="rounds-table-caption" className="text-xs font-semibold m-0 mb-2">
+                  Per-Round Pass Probabilities
+                </h3>
                 <div
                   tabIndex={0}
                   role="region"
-                  aria-labelledby="skill-matrix-caption"
-                  className="cadence-table-wrap border rounded max-h-[28rem]"
+                  aria-labelledby="rounds-table-caption"
+                  className="cadence-table-wrap border rounded"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
                   <table className="w-full text-left text-xs">
@@ -973,167 +450,684 @@ export default function ProfilePage() {
                         }}
                       >
                         <th scope="col" className="py-1.5 px-2.5">
-                          Sub-Skill
+                          Round
                         </th>
                         <th scope="col" className="py-1.5 px-2.5">
-                          Domain
+                          Pass %
                         </th>
                         <th scope="col" className="py-1.5 px-2.5">
-                          State
+                          Wilson 95% CI
                         </th>
                         <th scope="col" className="py-1.5 px-2.5">
-                          Elo ± σ
-                        </th>
-                        <th scope="col" className="py-1.5 px-2.5">
-                          P(mastery)
-                        </th>
-                        <th scope="col" className="py-1.5 px-2.5">
-                          Clean / Arch
-                        </th>
-                        <th scope="col" className="py-1.5 px-2.5">
-                          R(skill)
+                          Passes / Runs
                         </th>
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredSkills.map((sk) => {
-                        const meta = nodeMetaMap.get(sk.id);
-                        return (
-                          <tr
-                            key={sk.id}
-                            className="border-b last:border-b-0"
-                            style={{ borderColor: "var(--border-subtle)" }}
+                      {data.simulation.rounds.map((r) => (
+                        <tr
+                          key={r.round_id}
+                          className="border-b last:border-b-0"
+                          style={{ borderColor: "var(--border-subtle)" }}
+                        >
+                          <th scope="row" className="py-1.5 px-2.5 font-medium">
+                            {r.round_name}
+                          </th>
+                          <td
+                            className="py-1.5 px-2.5 font-mono-tabular font-semibold"
+                            style={{ color: probBarColor(r.pass_probability) }}
                           >
-                            <th scope="row" className="py-1.5 px-2.5 font-normal">
-                              <div className="font-mono-tabular font-medium">{sk.id}</div>
-                              {meta && (
-                                <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                                  {meta.name}
-                                </div>
-                              )}
-                            </th>
-                            <td className="py-1.5 px-2.5 font-mono-tabular uppercase">
-                              {meta?.domain ?? "—"}
-                            </td>
-                            <td
-                              className="py-1.5 px-2.5 font-mono-tabular font-medium"
-                              style={{ color: statusColor(sk.verification_state) }}
-                            >
-                              {sk.verification_state}
-                            </td>
-                            <td className="py-1.5 px-2.5 font-mono-tabular">
-                              {Math.round(sk.elo)} ± {Math.round(sk.sigma)}
-                            </td>
-                            <td className="py-1.5 px-2.5 font-mono-tabular">
-                              {(sk.p_mastery * 100).toFixed(1)}%
-                            </td>
-                            <td className="py-1.5 px-2.5 font-mono-tabular">
-                              {sk.counted_solves} ({sk.distinct_archetypes.length} arch)
-                            </td>
-                            <td className="py-1.5 px-2.5 font-mono-tabular">
-                              {(sk.skill_retrievability * 100).toFixed(0)}%
-                            </td>
-                          </tr>
-                        );
-                      })}
+                            {(r.pass_probability * 100).toFixed(1)}%
+                          </td>
+                          <td className="py-1.5 px-2.5 font-mono-tabular">
+                            {(r.ci95.lower * 100).toFixed(1)}%–{(r.ci95.upper * 100).toFixed(1)}%
+                          </td>
+                          <td className="py-1.5 px-2.5 font-mono-tabular">
+                            {r.passes} / {r.runs}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
-              </section>
+              </div>
 
-              {/* Engine Decision Audit Log */}
-              <section className="cadence-card p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-sm font-semibold m-0">
-                    Engine Decision Audit Log ({filteredDecisions.length} / {data.decisions.length})
-                  </h2>
+              <div>
+                <h3 id="sensitivity-caption" className="text-xs font-semibold m-0 mb-2">
+                  Top-3 High-Leverage Sensitivity Levers (+100 Elo CRN)
+                </h3>
+                {data.sensitivity.length === 0 ? (
+                  <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
+                    No sub-skill sensitivity deltas recorded.
+                  </p>
+                ) : (
+                  <div
+                    tabIndex={0}
+                    role="region"
+                    aria-labelledby="sensitivity-caption"
+                    className="cadence-table-wrap border rounded"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr
+                          className="border-b"
+                          style={{
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          <th scope="col" className="py-1.5 px-2.5">
+                            Sub-Skill
+                          </th>
+                          <th scope="col" className="py-1.5 px-2.5">
+                            Delta Pass
+                          </th>
+                          <th scope="col" className="py-1.5 px-2.5">
+                            Est. Hours
+                          </th>
+                          <th scope="col" className="py-1.5 px-2.5">
+                            Gain / Hr
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.sensitivity.map((item) => (
+                          <tr
+                            key={item.subskill_id}
+                            className="border-b last:border-b-0"
+                            style={{ borderColor: "var(--border-subtle)" }}
+                          >
+                            <th scope="row" className="py-1.5 px-2.5 font-medium">
+                              <div>{item.subskill_name}</div>
+                              <div
+                                className="font-mono-tabular text-[11px]"
+                                style={{ color: "var(--text-muted)" }}
+                              >
+                                {item.subskill_id}
+                              </div>
+                            </th>
+                            <td
+                              className="py-1.5 px-2.5 font-mono-tabular font-semibold"
+                              style={{ color: "var(--status-confirmed)" }}
+                            >
+                              +{(item.delta_pass * 100).toFixed(2)}%
+                            </td>
+                            <td className="py-1.5 px-2.5 font-mono-tabular">
+                              {item.estimated_hours.toFixed(1)}h
+                            </td>
+                            <td className="py-1.5 px-2.5 font-mono-tabular">
+                              +{(item.delta_per_hour * 100).toFixed(2)}%/h
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <select
-                      aria-label="Filter decisions by rule"
-                      value={ruleFilter}
-                      onChange={(e) => setRuleFilter(e.target.value)}
-                      className="px-2 py-1 rounded border font-mono-tabular"
+            <details className="text-xs">
+              <summary className="cursor-pointer font-medium">Simulation Assumptions Panel</summary>
+              <dl
+                className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2 p-2.5 rounded border font-mono-tabular m-0"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-subtle)",
+                }}
+              >
+                <div>
+                  <dt style={{ color: "var(--text-muted)" }}>Runs</dt>
+                  <dd className="m-0 font-semibold">{data.simulation.assumptions.runs}</dd>
+                </div>
+                <div>
+                  <dt style={{ color: "var(--text-muted)" }}>RNG Seed (FNV-1a)</dt>
+                  <dd className="m-0 font-semibold">{data.simulation.assumptions.seed}</dd>
+                </div>
+                <div>
+                  <dt style={{ color: "var(--text-muted)" }}>Elo Gain / Hour</dt>
+                  <dd className="m-0 font-semibold">
+                    {data.simulation.assumptions.elo_gain_per_hour}
+                  </dd>
+                </div>
+                <div>
+                  <dt style={{ color: "var(--text-muted)" }}>Pressure Collapse Used</dt>
+                  <dd className="m-0 font-semibold">
+                    {data.simulation.assumptions.pressure_collapse_used.toFixed(1)}
+                  </dd>
+                </div>
+                <div>
+                  <dt style={{ color: "var(--text-muted)" }}>Pressure Penalty Factor</dt>
+                  <dd className="m-0 font-semibold">
+                    {data.simulation.assumptions.pressure_penalty_factor}
+                  </dd>
+                </div>
+                <div>
+                  <dt style={{ color: "var(--text-muted)" }}>Correlated Skill Draws</dt>
+                  <dd className="m-0 font-semibold">
+                    {String(data.simulation.assumptions.correlated_subskill_draws)}
+                  </dd>
+                </div>
+              </dl>
+            </details>
+          </section>
+
+          {/* 5-Axis Cognitive Archetype */}
+          <section className="cadence-card p-4 space-y-3">
+            <h2 className="text-sm font-semibold m-0">5-Axis Cognitive Archetype</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {AXIS_DEFINITIONS.map((axisDef) => {
+                const metric = data.cognitiveProfile.axes[axisDef.key];
+                const hasData = metric.status === "ok" && metric.value !== null;
+                return (
+                  <div
+                    key={axisDef.key}
+                    className="p-3 rounded border space-y-1.5"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="text-xs font-semibold">{axisDef.label}</div>
+                    {hasData && metric.value !== null ? (
+                      <>
+                        <div className="text-lg font-bold font-mono-tabular">
+                          {metric.value.toFixed(1)}
+                        </div>
+                        <div
+                          className="w-full h-1.5 rounded overflow-hidden"
+                          style={{ backgroundColor: "var(--border-subtle)" }}
+                        >
+                          <div
+                            className="h-full"
+                            style={{
+                              width: `${Math.min(100, Math.max(0, metric.value))}%`,
+                              backgroundColor:
+                                metric.value >= 50
+                                  ? "var(--status-weak)"
+                                  : metric.value >= 30
+                                    ? "var(--status-provisional)"
+                                    : "var(--status-confirmed)",
+                            }}
+                          />
+                        </div>
+                        <div
+                          className="text-[11px] font-mono-tabular"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Raw {metric.raw !== null ? metric.raw.toFixed(1) : "—"}% · n=
+                          {metric.n}
+                        </div>
+                      </>
+                    ) : (
+                      <div
+                        className="text-xs font-mono-tabular pt-1"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        INSUFFICIENT DATA (n={metric.n})
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Circadian, Fatigue, What Works */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <section className="cadence-card p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold m-0">Circadian & Fatigue Inflection</h2>
+                <span className="text-xs font-mono-tabular" style={{ color: "var(--text-muted)" }}>
+                  {data.profile.timezone}
+                </span>
+              </div>
+
+              <div className="space-y-1.5 text-xs">
+                {data.cognitiveProfile.circadian_bins.map((bin) => (
+                  <div key={bin.bin_index} className="grid grid-cols-12 items-center gap-2">
+                    <span className="col-span-4 font-mono-tabular">{bin.label}</span>
+                    {bin.shown && bin.clean_rate !== null ? (
+                      <>
+                        <div
+                          className="col-span-5 h-2 rounded overflow-hidden"
+                          style={{ backgroundColor: "var(--border-subtle)" }}
+                        >
+                          <div
+                            className="h-full"
+                            style={{
+                              width: `${Math.round(bin.clean_rate * 100)}%`,
+                              backgroundColor: probBarColor(bin.clean_rate),
+                            }}
+                          />
+                        </div>
+                        <span className="col-span-3 text-right font-mono-tabular">
+                          {(bin.clean_rate * 100).toFixed(0)}% (n={bin.n})
+                        </span>
+                      </>
+                    ) : (
+                      <span
+                        className="col-span-8 font-mono-tabular"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        Insufficient data (n={bin.n}/8)
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div
+                className="p-2.5 rounded border text-xs"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-subtle)",
+                }}
+              >
+                <div className="font-semibold mb-1">Session Fatigue Inflection</div>
+                {data.cognitiveProfile.fatigue_inflection.status === "ok" &&
+                data.cognitiveProfile.fatigue_inflection.inflection_minutes !== null ? (
+                  <div className="font-mono-tabular">
+                    Clean rate shifts at{" "}
+                    <strong>
+                      {data.cognitiveProfile.fatigue_inflection.inflection_minutes} min
+                    </strong>{" "}
+                    (pre{" "}
+                    {((data.cognitiveProfile.fatigue_inflection.pre_clean_rate ?? 0) * 100).toFixed(
+                      0,
+                    )}
+                    % vs. post{" "}
+                    {(
+                      (data.cognitiveProfile.fatigue_inflection.post_clean_rate ?? 0) * 100
+                    ).toFixed(0)}
+                    %)
+                  </div>
+                ) : (
+                  <div className="font-mono-tabular" style={{ color: "var(--text-muted)" }}>
+                    Insufficient data ({data.cognitiveProfile.fatigue_inflection.attempts_count}
+                    /30 attempts across {data.cognitiveProfile.fatigue_inflection.sessions_count}/3
+                    sessions)
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="cadence-card p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold m-0">What Works (Tactic Comparison)</h2>
+                <span
+                  className="text-[11px] font-mono-tabular px-2 py-0.5 rounded border font-semibold"
+                  style={{
+                    borderColor: "var(--status-provisional)",
+                    color: "var(--status-provisional)",
+                  }}
+                >
+                  OBSERVATIONAL, NOT CAUSAL
+                </span>
+              </div>
+
+              {data.cognitiveProfile.what_works.length === 0 ? (
+                <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
+                  No separated tactic arms yet. Findings appear once two tactic arms each have n
+                  &gt;= 10 attempts with non-overlapping Wilson 80% confidence intervals.
+                </p>
+              ) : (
+                <ul className="space-y-2 list-none m-0 p-0 text-xs">
+                  {data.cognitiveProfile.what_works.map((finding, idx) => (
+                    <li
+                      key={`${finding.better_arm}-${finding.baseline_arm}-${idx}`}
+                      className="p-2.5 rounded border space-y-1"
                       style={{
                         backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-subtle)",
                       }}
                     >
-                      <option value="all">All rules</option>
-                      {distinctRules.map((rule) => (
-                        <option key={rule} value={rule}>
-                          {rule}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="search"
-                      aria-label="Filter decision text"
-                      placeholder="Search decision trace..."
-                      value={decisionQuery}
-                      onChange={(e) => setDecisionQuery(e.target.value)}
-                      className="px-2.5 py-1 rounded border"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    />
-                  </div>
-                </div>
+                      <div className="font-semibold">
+                        {finding.better_arm} outperformed {finding.baseline_arm}
+                      </div>
+                      <div className="font-mono-tabular" style={{ color: "var(--text-muted)" }}>
+                        {finding.better_arm}: {(finding.better_interval.rate * 100).toFixed(0)}%
+                        [80% CI {(finding.better_interval.lower * 100).toFixed(0)}%–
+                        {(finding.better_interval.upper * 100).toFixed(0)}%, n=
+                        {finding.better_n}] vs {finding.baseline_arm}:{" "}
+                        {(finding.baseline_interval.rate * 100).toFixed(0)}% [80% CI{" "}
+                        {(finding.baseline_interval.lower * 100).toFixed(0)}%–
+                        {(finding.baseline_interval.upper * 100).toFixed(0)}%, n=
+                        {finding.baseline_n}] · {finding.disclaimer}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-                {filteredDecisions.length === 0 ? (
+              <div className="pt-2 space-y-2">
+                <h3 id="trap-matrix-caption" className="text-xs font-semibold m-0">
+                  Top Failure Tags & Trap Matrix
+                </h3>
+                {data.cognitiveProfile.top_trap_tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {data.cognitiveProfile.top_trap_tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2 py-0.5 rounded border text-[11px] font-mono-tabular"
+                        style={{
+                          borderColor: "var(--status-weak)",
+                          color: "var(--status-weak)",
+                        }}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {trapRows.length === 0 ? (
                   <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-                    No engine decisions match the current filter.
+                    No failure tags logged yet.
                   </p>
                 ) : (
-                  <ul className="space-y-2 list-none m-0 p-0 text-xs">
-                    {filteredDecisions.slice(0, 60).map((d, idx) => (
-                      <li
-                        key={`${d.timestamp}-${d.rule_name}-${idx}`}
-                        className="p-2.5 rounded border space-y-1"
+                  <div
+                    tabIndex={0}
+                    role="region"
+                    aria-labelledby="trap-matrix-caption"
+                    className="cadence-table-wrap border rounded max-h-48"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr
+                          className="border-b"
+                          style={{
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          <th scope="col" className="py-1.5 px-2.5">
+                            Sub-Skill
+                          </th>
+                          <th scope="col" className="py-1.5 px-2.5">
+                            Tagged Failures
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trapRows.map((row) => (
+                          <tr
+                            key={row.subskillId}
+                            className="border-b last:border-b-0"
+                            style={{ borderColor: "var(--border-subtle)" }}
+                          >
+                            <th scope="row" className="py-1.5 px-2.5 font-mono-tabular">
+                              {row.subskillId}
+                            </th>
+                            <td className="py-1.5 px-2.5 font-mono-tabular">
+                              {row.tags.map(([tag, cnt]) => `${tag}:${cnt}`).join(", ")}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+
+          {/* Full Filterable Skill Matrix */}
+          <section className="cadence-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="skill-matrix-caption" className="text-sm font-semibold m-0">
+                Skill Matrix ({filteredSkills.length} / {data.skills.length} sub-skills)
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <input
+                  type="search"
+                  data-cadence-search="true"
+                  aria-label="Search sub-skills"
+                  placeholder="Filter sub-skills (/)..."
+                  value={skillQuery}
+                  onChange={(e) => setSkillQuery(e.target.value)}
+                  className="px-2.5 py-1 rounded border"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-ink)",
+                  }}
+                />
+                <select
+                  aria-label="Filter by domain"
+                  value={domainFilter}
+                  onChange={(e) =>
+                    setDomainFilter(e.target.value as "all" | "dsa" | "sql" | "core_cs")
+                  }
+                  className="px-2 py-1 rounded border"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <option value="all">All domains</option>
+                  <option value="dsa">DSA</option>
+                  <option value="sql">SQL</option>
+                  <option value="core_cs">Core CS</option>
+                </select>
+                <select
+                  aria-label="Filter by verification state"
+                  value={stateFilter}
+                  onChange={(e) =>
+                    setStateFilter(
+                      e.target.value as
+                        "all" | "CONFIRMED" | "PROVISIONAL" | "DECAYING" | "UNVERIFIED",
+                    )
+                  }
+                  className="px-2 py-1 rounded border"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <option value="all">All states</option>
+                  <option value="CONFIRMED">CONFIRMED</option>
+                  <option value="PROVISIONAL">PROVISIONAL</option>
+                  <option value="DECAYING">DECAYING</option>
+                  <option value="UNVERIFIED">UNVERIFIED</option>
+                </select>
+                <select
+                  aria-label="Sort skills"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SkillSortKey)}
+                  className="px-2 py-1 rounded border"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <option value="id">Sort: ID (A–Z)</option>
+                  <option value="elo_desc">Sort: Highest Elo</option>
+                  <option value="elo_asc">Sort: Lowest Elo</option>
+                  <option value="sigma_desc">Sort: Highest Uncertainty (σ)</option>
+                  <option value="mastery_asc">Sort: Lowest P(mastery)</option>
+                  <option value="retrievability_asc">Sort: Lowest Retrievability</option>
+                </select>
+              </div>
+            </div>
+
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="skill-matrix-caption"
+              className="cadence-table-wrap border rounded max-h-[28rem]"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr
+                    className="border-b"
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    <th scope="col" className="py-1.5 px-2.5">
+                      Sub-Skill
+                    </th>
+                    <th scope="col" className="py-1.5 px-2.5">
+                      Domain
+                    </th>
+                    <th scope="col" className="py-1.5 px-2.5">
+                      State
+                    </th>
+                    <th scope="col" className="py-1.5 px-2.5">
+                      Elo ± σ
+                    </th>
+                    <th scope="col" className="py-1.5 px-2.5">
+                      P(mastery)
+                    </th>
+                    <th scope="col" className="py-1.5 px-2.5">
+                      Clean / Arch
+                    </th>
+                    <th scope="col" className="py-1.5 px-2.5">
+                      R(skill)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredSkills.map((sk) => {
+                    const meta = nodeMetaMap.get(sk.id);
+                    return (
+                      <tr
+                        key={sk.id}
+                        className="border-b last:border-b-0"
+                        style={{ borderColor: "var(--border-subtle)" }}
+                      >
+                        <th scope="row" className="py-1.5 px-2.5 font-normal">
+                          <div className="font-mono-tabular font-medium">{sk.id}</div>
+                          {meta && (
+                            <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                              {meta.name}
+                            </div>
+                          )}
+                        </th>
+                        <td className="py-1.5 px-2.5 font-mono-tabular uppercase">
+                          {meta?.domain ?? "—"}
+                        </td>
+                        <td
+                          className="py-1.5 px-2.5 font-mono-tabular font-medium"
+                          style={{ color: statusColor(sk.verification_state) }}
+                        >
+                          {sk.verification_state}
+                        </td>
+                        <td className="py-1.5 px-2.5 font-mono-tabular">
+                          {Math.round(sk.elo)} ± {Math.round(sk.sigma)}
+                        </td>
+                        <td className="py-1.5 px-2.5 font-mono-tabular">
+                          {(sk.p_mastery * 100).toFixed(1)}%
+                        </td>
+                        <td className="py-1.5 px-2.5 font-mono-tabular">
+                          {sk.counted_solves} ({sk.distinct_archetypes.length} arch)
+                        </td>
+                        <td className="py-1.5 px-2.5 font-mono-tabular">
+                          {(sk.skill_retrievability * 100).toFixed(0)}%
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Engine Decision Audit Log */}
+          <section className="cadence-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold m-0">
+                Engine Decision Audit Log ({filteredDecisions.length} / {data.decisions.length})
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <select
+                  aria-label="Filter decisions by rule"
+                  value={ruleFilter}
+                  onChange={(e) => setRuleFilter(e.target.value)}
+                  className="px-2 py-1 rounded border font-mono-tabular"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <option value="all">All rules</option>
+                  {distinctRules.map((rule) => (
+                    <option key={rule} value={rule}>
+                      {rule}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="search"
+                  aria-label="Filter decision text"
+                  placeholder="Search decision trace..."
+                  value={decisionQuery}
+                  onChange={(e) => setDecisionQuery(e.target.value)}
+                  className="px-2.5 py-1 rounded border"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                />
+              </div>
+            </div>
+
+            {filteredDecisions.length === 0 ? (
+              <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
+                No engine decisions match the current filter.
+              </p>
+            ) : (
+              <ul className="space-y-2 list-none m-0 p-0 text-xs">
+                {filteredDecisions.slice(0, 60).map((d, idx) => (
+                  <li
+                    key={`${d.timestamp}-${d.rule_name}-${idx}`}
+                    className="p-2.5 rounded border space-y-1"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tabular">
+                      <span>
+                        <strong>{d.rule_name}</strong> · {d.action_taken}
+                      </span>
+                      <span style={{ color: "var(--text-muted)" }}>
+                        {formatTimestamp(d.timestamp, data.profile.timezone)} · v{d.engine_version}
+                      </span>
+                    </div>
+                    <p className="m-0" style={{ color: "var(--text-muted)" }}>
+                      {d.explanation}
+                    </p>
+                    <details>
+                      <summary
+                        className="cursor-pointer font-mono-tabular"
+                        style={{ color: "var(--accent-text)" }}
+                      >
+                        Inputs JSON ({d.trigger_event_id})
+                      </summary>
+                      <pre
+                        className="mt-1 p-2 rounded border overflow-x-auto font-mono-tabular text-[11px]"
                         style={{
-                          backgroundColor: "var(--bg-canvas)",
+                          backgroundColor: "var(--bg-surface)",
                           borderColor: "var(--border-subtle)",
                         }}
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tabular">
-                          <span>
-                            <strong>{d.rule_name}</strong> · {d.action_taken}
-                          </span>
-                          <span style={{ color: "var(--text-muted)" }}>
-                            {formatTimestamp(d.timestamp, data.profile.timezone)} · v
-                            {d.engine_version}
-                          </span>
-                        </div>
-                        <p className="m-0" style={{ color: "var(--text-muted)" }}>
-                          {d.explanation}
-                        </p>
-                        <details>
-                          <summary
-                            className="cursor-pointer font-mono-tabular"
-                            style={{ color: "var(--accent-text)" }}
-                          >
-                            Inputs JSON ({d.trigger_event_id})
-                          </summary>
-                          <pre
-                            className="mt-1 p-2 rounded border overflow-x-auto font-mono-tabular text-[11px]"
-                            style={{
-                              backgroundColor: "var(--bg-surface)",
-                              borderColor: "var(--border-subtle)",
-                            }}
-                          >
-                            {JSON.stringify(d.inputs_json, null, 2)}
-                          </pre>
-                        </details>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </>
-          )}
-        </div>
+                        {JSON.stringify(d.inputs_json, null, 2)}
+                      </pre>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
       )}
-    </AppShell>
+    </div>
   );
 }

@@ -18,10 +18,12 @@ function getSystemScheme(): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function applyMetaScheme(stored: StoredScheme): void {
-  const meta = document.querySelector('meta[name="color-scheme"]');
-  if (meta) {
-    meta.setAttribute("content", stored ?? "light dark");
+function applyRootTheme(stored: StoredScheme): void {
+  const root = document.documentElement;
+  if (stored === "light" || stored === "dark") {
+    root.setAttribute("data-theme", stored);
+  } else {
+    root.removeAttribute("data-theme");
   }
 }
 
@@ -34,7 +36,7 @@ export function ThemeToggle() {
     const initialSys = getSystemScheme();
     setStored(initialStored);
     setSystemScheme(initialSys);
-    applyMetaScheme(initialStored);
+    applyRootTheme(initialStored);
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const onMediaChange = (e: MediaQueryListEvent) => {
@@ -44,7 +46,7 @@ export function ThemeToggle() {
       if (e.key === "color-scheme") {
         const nextStored = readStoredScheme();
         setStored(nextStored);
-        applyMetaScheme(nextStored);
+        applyRootTheme(nextStored);
       }
     };
 
@@ -74,7 +76,7 @@ export function ThemeToggle() {
       // Proceed updating DOM even if storage is blocked
     }
     setStored(nextStored);
-    applyMetaScheme(nextStored);
+    applyRootTheme(nextStored);
   }
 
   const nextLabel = renderedScheme === "dark" ? "Light" : "Dark";

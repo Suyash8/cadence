@@ -63,18 +63,22 @@ function runMonteCarloInternal(
   profile: LoopProfile,
   dag: SkillDag,
   options: SimulationOptions,
+  precomputedPressureCollapse?: number,
 ): SimulationResult {
-  const runs = options.runs ?? SIMULATOR_CONSTANTS.RUNS;
+  const runs = Math.max(1, Math.floor(options.runs ?? SIMULATOR_CONSTANTS.RUNS));
   const eloGainPerHour = options.elo_gain_per_hour ?? SIMULATOR_CONSTANTS.ELO_GAIN_PER_HOUR;
   const seed = fnv1a32(`${state.state_version}:${profile.id}`);
   const rng = createMulberry32(seed);
 
-  const cogProfile = computeCognitiveProfile(state.attempts, state.config.timezone);
-  const pressureCollapse =
-    cogProfile.axes.pressure_collapse.status === "ok" &&
-    cogProfile.axes.pressure_collapse.value !== null
-      ? cogProfile.axes.pressure_collapse.value
-      : 0;
+  let pressureCollapse = precomputedPressureCollapse;
+  if (pressureCollapse === undefined) {
+    const cogProfile = computeCognitiveProfile(state.attempts, state.config.timezone);
+    pressureCollapse =
+      cogProfile.axes.pressure_collapse.status === "ok" &&
+      cogProfile.axes.pressure_collapse.value !== null
+        ? cogProfile.axes.pressure_collapse.value
+        : 0;
+  }
   const pressureFactor = 1 - SIMULATOR_CONSTANTS.PRESSURE_PENALTY_FACTOR * (pressureCollapse / 100);
 
   const allSkillIds = dag.nodes.map((n) => n.id);
@@ -182,7 +186,13 @@ export function computeSensitivity(
   dag: SkillDag,
   options: SimulationOptions = {},
 ): SensitivityItem[] {
-  const baseResult = runMonteCarloInternal(state, profile, dag, options);
+  const cogProfile = computeCognitiveProfile(state.attempts, state.config.timezone);
+  const pressureCollapse =
+    cogProfile.axes.pressure_collapse.status === "ok" &&
+    cogProfile.axes.pressure_collapse.value !== null
+      ? cogProfile.axes.pressure_collapse.value
+      : 0;
+  const baseResult = runMonteCarloInternal(state, profile, dag, options, pressureCollapse);
   const eloGainPerHour = options.elo_gain_per_hour ?? SIMULATOR_CONSTANTS.ELO_GAIN_PER_HOUR;
   const deltaElo = SIMULATOR_CONSTANTS.SENSITIVITY_ELO_DELTA;
   const estimatedHours = deltaElo / Math.max(eloGainPerHour, 1);
@@ -192,16 +202,22 @@ export function computeSensitivity(
     const sk = state.skills[node.id];
     const currentElo = sk?.elo ?? 1200;
     const bumpedElo = Math.min(2400, currentElo + deltaElo);
-    if (bumpedElo <= currentElo) continue;
+    if (bumpedElo - currentElo < 10) continue;
 
     const actualHours = (bumpedElo - currentElo) / Math.max(eloGainPerHour, 1);
-    const bumpedResult = runMonteCarloInternal(state, profile, dag, {
-      ...options,
-      elo_overrides: {
-        ...(options.elo_overrides ?? {}),
-        [node.id]: bumpedElo,
+    const bumpedResult = runMonteCarloInternal(
+      state,
+      profile,
+      dag,
+      {
+        ...options,
+        elo_overrides: {
+          ...(options.elo_overrides ?? {}),
+          [node.id]: bumpedElo,
+        },
       },
-    });
+      pressureCollapse,
+    );
     const deltaPass = bumpedResult.overall_pass_probability - baseResult.overall_pass_probability;
     items.push({
       subskill_id: node.id,

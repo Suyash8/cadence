@@ -121,6 +121,7 @@ export async function runSqlDrillQuery(
   const startMs = Date.now();
   try {
     await executor.exec(`
+      RESET ALL;
       DROP SCHEMA IF EXISTS "cadence_drill" CASCADE;
       CREATE SCHEMA "cadence_drill";
       SET search_path TO "cadence_drill";

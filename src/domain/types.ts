@@ -68,6 +68,7 @@ export interface SubSkillState {
   earliest_counted_solve_at: number | null;
   latest_counted_solve_at: number | null;
   last_evidence_at: number | null;
+  last_idle_growth_at?: number | null;
   consecutive_easy_fails: number;
   verification_state: VerificationState;
   skill_retrievability: number;

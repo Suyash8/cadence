@@ -20,7 +20,7 @@ import {
   SIGMA_CONSTANTS,
   VERIFICATION_CONSTANTS,
 } from "./constants";
-import { computeIdleSigma, updateElo, updateSigma } from "./elo";
+import { updateElo, updateSigma } from "./elo";
 import { computeOutcomeScore, getEffectiveEvidenceWeight, isCleanCountedSolve } from "./evidence";
 import {
   attemptToFsrsRating,
@@ -120,7 +120,8 @@ export function evaluateVerificationState(
   if (prevState === "DECAYING") {
     if (
       isCleanTimedReview &&
-      skill.skill_retrievability >= VERIFICATION_CONSTANTS.RECOVERY_RETRIEVABILITY_THRESHOLD
+      skill.skill_retrievability >= VERIFICATION_CONSTANTS.RECOVERY_RETRIEVABILITY_THRESHOLD &&
+      meetsConfirmedCriteria(skill)
     ) {
       return "CONFIRMED";
     }
@@ -234,8 +235,9 @@ export function applyAttempt(
     event.timed &&
     (event.tier === "T1" || event.tier === "T2");
 
-  // 3. Update each tagged subskill
-  for (const subskillId of event.subskills) {
+  // 3. Update each unique tagged subskill once
+  const uniqueSubskills = Array.from(new Set(event.subskills));
+  for (const subskillId of uniqueSubskills) {
     const existing = next.skills[subskillId];
     if (!existing) {
       continue;
@@ -292,6 +294,10 @@ export function applyAttempt(
       event.occurred_at,
     );
 
+    const nextLastEvidenceAt =
+      existing.last_evidence_at === null
+        ? event.occurred_at
+        : Math.max(existing.last_evidence_at, event.occurred_at);
     const updatedSkill: SubSkillState = {
       ...existing,
       elo: eloResult.nextElo,
@@ -303,7 +309,11 @@ export function applyAttempt(
       assisted_solves: assistedSolves,
       earliest_counted_solve_at: earliestCounted,
       latest_counted_solve_at: latestCounted,
-      last_evidence_at: event.occurred_at,
+      last_evidence_at: nextLastEvidenceAt,
+      last_idle_growth_at:
+        existing.last_evidence_at === null || event.occurred_at >= existing.last_evidence_at
+          ? null
+          : (existing.last_idle_growth_at ?? null),
       consecutive_easy_fails: consecutiveEasyFails,
       skill_retrievability: skillRetrievability,
       verification_state: prevState,
@@ -360,13 +370,24 @@ export function applyIdleGrowth(
     if (skill.last_evidence_at === null) {
       continue;
     }
-    const idleDays = Math.max(0, (nowMs - skill.last_evidence_at) / MS_PER_DAY);
-    const grownSigma = computeIdleSigma(skill.sigma, idleDays);
+    const graceEndsAt = skill.last_evidence_at + SIGMA_CONSTANTS.IDLE_GRACE_DAYS * MS_PER_DAY;
+    const anchorMs = Math.max(graceEndsAt, skill.last_idle_growth_at ?? graceEndsAt);
+    const deltaWholeDays = Math.floor(Math.max(0, (nowMs - anchorMs) / MS_PER_DAY));
+    if (deltaWholeDays <= 0) {
+      continue;
+    }
+    const grownSigma = Math.min(
+      SIGMA_CONSTANTS.MAX,
+      skill.sigma + deltaWholeDays * SIGMA_CONSTANTS.IDLE_DAILY_GROWTH,
+    );
+    const nextIdleGrowthAt = anchorMs + deltaWholeDays * MS_PER_DAY;
     if (grownSigma > skill.sigma) {
       const prevSigma = skill.sigma;
+      const totalIdleDays = Math.floor(Math.max(0, (nowMs - skill.last_evidence_at) / MS_PER_DAY));
       next.skills[id] = {
         ...skill,
         sigma: grownSigma,
+        last_idle_growth_at: nextIdleGrowthAt,
       };
       newDecisions.push({
         timestamp: nowMs,
@@ -374,13 +395,19 @@ export function applyIdleGrowth(
         rule_name: "applyIdleGrowth",
         inputs_json: {
           subskill_id: id,
-          idle_days: Math.floor(idleDays),
+          idle_days: totalIdleDays,
+          applied_delta_days: deltaWholeDays,
           prev_sigma: prevSigma,
         },
         action_taken: `sigma ${prevSigma.toFixed(1)}->${grownSigma.toFixed(1)}`,
-        explanation: `Applied idle uncertainty growth after ${Math.floor(idleDays)} idle days.`,
+        explanation: `Applied idle uncertainty growth after ${totalIdleDays} idle days (+${deltaWholeDays}d incremental).`,
         engine_version: ENGINE_VERSION,
       });
+    } else if (skill.last_idle_growth_at !== nextIdleGrowthAt) {
+      next.skills[id] = {
+        ...skill,
+        last_idle_growth_at: nextIdleGrowthAt,
+      };
     }
   }
 

@@ -106,7 +106,7 @@ describe("External adapters (offline fixtures & sandbox/manual fallback)", () =>
     async () => {
       const live = new LeetCodeGraphQLAdapter();
       const res = await live.fetchRecentAccepted("neal_wu", 5);
-      expect(res.ok || res.unavailable).toBe(true);
+      expect(res.ok).toBe(true);
     },
   );
 

@@ -56,7 +56,7 @@ export type DiagnosticNextStepResult =
     }
   | {
       stepType: "coding_probe";
-      probe: CodingProbeRecord;
+      probe: Omit<CodingProbeRecord, "reference_solution_python">;
       completedGroups: number;
       totalGroups: number;
       executionMode: "sandbox" | "manual";
@@ -295,9 +295,11 @@ export class RunDiagnosticStepUseCase {
               (p) => p.probe_group === group && !flaggedIds.has(p.id),
             ) ?? this.catalog.codingProbes.find((p) => p.probe_group === group);
           if (probe) {
+            const { reference_solution_python: _ref, ...publicProbe } = probe;
+            void _ref;
             return {
               stepType: "coding_probe",
-              probe,
+              probe: publicProbe,
               completedGroups: progress.answeredProbeGroups.size,
               totalGroups: PROBE_GROUPS.length,
               executionMode: this.codeExecutor.mode,
@@ -340,7 +342,7 @@ export class RunDiagnosticStepUseCase {
         repos.userContent.listEdges(input.userId),
       ]);
       const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
-      const { state } = await loadUserEngineStateTx(input.userId, repos, dag);
+      const { profile, state } = await loadUserEngineStateTx(input.userId, repos, dag);
 
       const existing = await repos.telemetry.getEventByClientId(input.userId, input.clientEventId);
       const events = await repos.telemetry.listEvents(input.userId);
@@ -362,6 +364,17 @@ export class RunDiagnosticStepUseCase {
           ),
           decisions: [],
         };
+      }
+
+      if (
+        profile.onboarding_completed &&
+        progress.lastSeedAt !== null &&
+        nowMs - progress.lastSeedAt < DIAGNOSTIC_RETEST_COOLDOWN_MS
+      ) {
+        const nextAllowedIso = new Date(
+          progress.lastSeedAt + DIAGNOSTIC_RETEST_COOLDOWN_MS,
+        ).toISOString();
+        throw new Error(`Diagnostic retest cooldown is active until ${nextAllowedIso}.`);
       }
 
       const attemptEvent: AttemptEvent = {
@@ -439,12 +452,35 @@ export class RunDiagnosticStepUseCase {
       throw new Error(`Unknown coding probe "${input.probeId}".`);
     }
 
-    const profile = await this.uow.withTransaction(async (repos) =>
-      repos.userData.getProfile(input.userId),
-    );
-    if (!profile) {
+    const preCheck = await this.uow.withTransaction(async (repos) => {
+      const [profile, existingEvent] = await Promise.all([
+        repos.userData.getProfile(input.userId),
+        repos.telemetry.getEventByClientId(input.userId, input.clientEventId),
+      ]);
+      return { profile, existingEvent };
+    });
+    if (!preCheck.profile) {
       throw new Error(`User "${input.userId}" not found.`);
     }
+    if (preCheck.existingEvent) {
+      const p = preCheck.existingEvent.payloadJson as {
+        attempt?: AttemptEvent;
+        execution_verified?: boolean;
+      };
+      return {
+        probeId: probe.id,
+        solved: p.attempt?.solved ?? false,
+        tier: (p.attempt?.tier as "T1" | "T3") ?? "T3",
+        executionVerified: p.execution_verified ?? false,
+        executionResult: {
+          mode: "manual",
+          execution_verified: false,
+          reason: "Duplicate submission returned from telemetry.",
+        },
+        decisions: [],
+      };
+    }
+    const profile = preCheck.profile;
 
     // Run external code execution strictly OUTSIDE DB transactions (§5)
     const executionResult = await this.codeExecutor.execute({
@@ -459,248 +495,271 @@ export class RunDiagnosticStepUseCase {
     const solved =
       executionResult.mode === "sandbox" ? executionResult.all_passed : Boolean(input.manualSolved);
 
-    return this.uow.withTransaction(async (repos) => {
-      const existing = await repos.telemetry.getEventByClientId(input.userId, input.clientEventId);
-      if (existing) {
-        const p = existing.payloadJson as { attempt?: AttemptEvent; execution_verified?: boolean };
+    return this.uow.withTransaction(
+      async (repos) => {
+        const existing = await repos.telemetry.getEventByClientId(
+          input.userId,
+          input.clientEventId,
+        );
+        if (existing) {
+          const p = existing.payloadJson as {
+            attempt?: AttemptEvent;
+            execution_verified?: boolean;
+          };
+          return {
+            probeId: probe.id,
+            solved: p.attempt?.solved ?? solved,
+            tier: (p.attempt?.tier as "T1" | "T3") ?? tier,
+            executionVerified: p.execution_verified ?? executionVerified,
+            executionResult,
+            decisions: [],
+          };
+        }
+
+        const [userNodes, userEdges] = await Promise.all([
+          repos.userContent.listNodes(input.userId),
+          repos.userContent.listEdges(input.userId),
+        ]);
+        const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
+        const { state } = await loadUserEngineStateTx(input.userId, repos, dag);
+
+        let elapsedMinutes = Math.min(
+          CODING_PROBE_CAP_MINUTES,
+          Math.max(0.5, input.elapsedMinutes ?? probe.par_minutes),
+        );
+        if (input.timerSessionId) {
+          const timerSess = await repos.timer.getSession(input.userId, input.timerSessionId);
+          if (timerSess) {
+            elapsedMinutes = Math.min(
+              CODING_PROBE_CAP_MINUTES,
+              Math.max(0.5, getTotalActiveTimerMs(timerSess) / 60_000),
+            );
+          }
+        }
+
+        const attemptEvent: AttemptEvent = {
+          event_id: input.clientEventId,
+          item_id: probe.id,
+          subskills: [...probe.subskills],
+          archetype: probe.archetype,
+          difficulty_elo: probe.difficulty_elo,
+          par_minutes: probe.par_minutes,
+          tier,
+          solved,
+          hints_used: 0,
+          elapsed_minutes: elapsedMinutes,
+          timed: true,
+          is_mcq: false,
+          response_time_ms: null,
+          median_response_time_ms: null,
+          confidence: null,
+          failure_tags: solved ? [] : ["implementation_bug"],
+          pattern_correct: null,
+          tactic_arm: `diagnostic_probe:${this.codeExecutor.mode}`,
+          session_id: input.timerSessionId ?? null,
+          session_elapsed_minutes: elapsedMinutes,
+          is_probe_attempt: true,
+          occurred_at: nowMs,
+        };
+
+        const { state: nextState, decisions } = applyAttempt(
+          state,
+          attemptEvent,
+          { dag },
+          { nowMs: () => nowMs },
+        );
+
+        await repos.telemetry.appendEvent(input.userId, {
+          id: this.idGen.nextId(),
+          clientEventId: input.clientEventId,
+          eventType: "attempt",
+          payloadJson: {
+            attempt: attemptEvent,
+            diagnostic_probe: true,
+            execution_verified: executionVerified,
+          },
+          engineVersion: ENGINE_VERSION,
+          occurredAt: nowMs,
+          recordedAt: nowMs,
+        });
+
+        await persistEngineStateToRepos(input.userId, repos, state, nextState, decisions, nowMs);
+
         return {
           probeId: probe.id,
-          solved: p.attempt?.solved ?? solved,
-          tier: (p.attempt?.tier as "T1" | "T3") ?? tier,
-          executionVerified: p.execution_verified ?? executionVerified,
+          solved,
+          tier,
+          executionVerified,
           executionResult,
-          decisions: [],
+          decisions,
         };
-      }
-
-      const [userNodes, userEdges] = await Promise.all([
-        repos.userContent.listNodes(input.userId),
-        repos.userContent.listEdges(input.userId),
-      ]);
-      const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
-      const { state } = await loadUserEngineStateTx(input.userId, repos, dag);
-
-      let elapsedMinutes = Math.min(
-        CODING_PROBE_CAP_MINUTES,
-        Math.max(0.5, input.elapsedMinutes ?? probe.par_minutes),
-      );
-      if (input.timerSessionId) {
-        const timerSess = await repos.timer.getSession(input.userId, input.timerSessionId);
-        if (timerSess) {
-          elapsedMinutes = Math.min(
-            CODING_PROBE_CAP_MINUTES,
-            Math.max(0.5, getTotalActiveTimerMs(timerSess) / 60_000),
-          );
-        }
-      }
-
-      const attemptEvent: AttemptEvent = {
-        event_id: input.clientEventId,
-        item_id: probe.id,
-        subskills: [...probe.subskills],
-        archetype: probe.archetype,
-        difficulty_elo: probe.difficulty_elo,
-        par_minutes: probe.par_minutes,
-        tier,
-        solved,
-        hints_used: 0,
-        elapsed_minutes: elapsedMinutes,
-        timed: true,
-        is_mcq: false,
-        response_time_ms: null,
-        median_response_time_ms: null,
-        confidence: null,
-        failure_tags: solved ? [] : ["implementation_bug"],
-        pattern_correct: null,
-        tactic_arm: `diagnostic_probe:${this.codeExecutor.mode}`,
-        session_id: input.timerSessionId ?? null,
-        session_elapsed_minutes: elapsedMinutes,
-        is_probe_attempt: true,
-        occurred_at: nowMs,
-      };
-
-      const { state: nextState, decisions } = applyAttempt(
-        state,
-        attemptEvent,
-        { dag },
-        { nowMs: () => nowMs },
-      );
-
-      await repos.telemetry.appendEvent(input.userId, {
-        id: this.idGen.nextId(),
-        clientEventId: input.clientEventId,
-        eventType: "attempt",
-        payloadJson: {
-          attempt: attemptEvent,
-          diagnostic_probe: true,
-          execution_verified: executionVerified,
-        },
-        engineVersion: ENGINE_VERSION,
-        occurredAt: nowMs,
-        recordedAt: nowMs,
-      });
-
-      await persistEngineStateToRepos(input.userId, repos, state, nextState, decisions, nowMs);
-
-      return {
-        probeId: probe.id,
-        solved,
-        tier,
-        executionVerified,
-        executionResult,
-        decisions,
-      };
-    });
+      },
+      { lockUserId: input.userId },
+    );
   }
 
   async completeDiagnostic(input: CompleteDiagnosticInput): Promise<CompleteDiagnosticOutput> {
     const nowMs = this.clock.nowMs();
     const skippedSet = new Set(input.skippedDomains ?? []);
 
-    return this.uow.withTransaction(async (repos) => {
-      const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
-        repos.userContent.listNodes(input.userId),
-        repos.userContent.listEdges(input.userId),
-        repos.userContent.listItems(input.userId),
-        repos.userContent.listFlaggedItems(input.userId),
-      ]);
-      const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
-      const effectiveItems = this.catalog.buildEffectiveItems(
-        userItems,
-        flaggedRows.map((f) => f.itemId),
-      );
+    return this.uow.withTransaction(
+      async (repos) => {
+        const [userNodes, userEdges, userItems, flaggedRows] = await Promise.all([
+          repos.userContent.listNodes(input.userId),
+          repos.userContent.listEdges(input.userId),
+          repos.userContent.listItems(input.userId),
+          repos.userContent.listFlaggedItems(input.userId),
+        ]);
+        const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
+        const effectiveItems = this.catalog.buildEffectiveItems(
+          userItems,
+          flaggedRows.map((f) => f.itemId),
+        );
 
-      const { profile, state } = await loadUserEngineStateTx(input.userId, repos, dag);
-      const localDate = getLocalDateKey(nowMs, profile.timezone, profile.rollover_hour);
-      const trackWeights = this.catalog.getTrackWeights(profile.track_id);
+        const { profile, state } = await loadUserEngineStateTx(input.userId, repos, dag);
+        const localDate = getLocalDateKey(nowMs, profile.timezone, profile.rollover_hour);
+        const trackWeights = this.catalog.getTrackWeights(profile.track_id);
 
-      const existingPlan = state.plan_days[localDate];
-      const existingEvent = await repos.telemetry.getEventByClientId(
-        input.userId,
-        `${input.clientEventId}:plan`,
-      );
-      if (existingEvent && existingPlan) {
-        return {
-          seededDomains: [],
-          skippedDomains: [...skippedSet],
-          levelBelowFloor: false,
-          plan: existingPlan,
-          decisions: [],
-        };
-      }
-
-      const events = await repos.telemetry.listEvents(input.userId);
-      const progress = extractDiagnosticProgress(events, this.mcqMap, this.probeMap);
-
-      const domainEstimates: Partial<Record<Domain, number>> = {};
-      const seededDomains: Domain[] = [];
-      const skippedDomains: Domain[] = [];
-
-      let dsaTheta: number | null = null;
-      let dsaSe: number | null = null;
-
-      for (const domain of DOMAINS) {
-        const resps = progress.mcqByDomain[domain];
-        if (skippedSet.has(domain) || resps.length === 0) {
-          skippedDomains.push(domain);
-          continue;
+        const existingPlan = state.plan_days[localDate];
+        const existingEvent = await repos.telemetry.getEventByClientId(
+          input.userId,
+          `${input.clientEventId}:plan`,
+        );
+        if (existingEvent && existingPlan) {
+          return {
+            seededDomains: [],
+            skippedDomains: [...skippedSet],
+            levelBelowFloor: false,
+            plan: existingPlan,
+            decisions: [],
+          };
         }
-        const est = estimateThetaEap(resps);
-        domainEstimates[domain] = est.theta;
-        seededDomains.push(domain);
-        if (domain === "dsa") {
-          dsaTheta = est.theta;
-          dsaSe = est.se;
+
+        const events = await repos.telemetry.listEvents(input.userId);
+        const progress = extractDiagnosticProgress(events, this.mcqMap, this.probeMap);
+
+        if (
+          profile.onboarding_completed &&
+          progress.lastSeedAt !== null &&
+          nowMs - progress.lastSeedAt < DIAGNOSTIC_RETEST_COOLDOWN_MS
+        ) {
+          const nextAllowedIso = new Date(
+            progress.lastSeedAt + DIAGNOSTIC_RETEST_COOLDOWN_MS,
+          ).toISOString();
+          throw new Error(`Diagnostic retest cooldown is active until ${nextAllowedIso}.`);
         }
-      }
 
-      const allDecisions: EngineDecision[] = [];
-      let nextState = state;
+        const domainEstimates: Partial<Record<Domain, number>> = {};
+        const seededDomains: Domain[] = [];
+        const skippedDomains: Domain[] = [];
 
-      if (Object.keys(domainEstimates).length > 0) {
-        const seedRes = applyDiagnosticDomainSeeds(nextState, dag, domainEstimates, {
+        let dsaTheta: number | null = null;
+        let dsaSe: number | null = null;
+
+        for (const domain of DOMAINS) {
+          const resps = progress.mcqByDomain[domain];
+          if (skippedSet.has(domain) || resps.length === 0) {
+            skippedDomains.push(domain);
+            continue;
+          }
+          const est = estimateThetaEap(resps);
+          domainEstimates[domain] = est.theta;
+          seededDomains.push(domain);
+          if (domain === "dsa") {
+            dsaTheta = est.theta;
+            dsaSe = est.se;
+          }
+        }
+
+        const allDecisions: EngineDecision[] = [];
+        let nextState = state;
+
+        if (Object.keys(domainEstimates).length > 0) {
+          const seedRes = applyDiagnosticDomainSeeds(nextState, dag, domainEstimates, {
+            nowMs: () => nowMs,
+          });
+          nextState = seedRes.state;
+          allDecisions.push(...seedRes.decisions);
+
+          await repos.telemetry.appendEvent(input.userId, {
+            id: this.idGen.nextId(),
+            clientEventId: `${input.clientEventId}:seed`,
+            eventType: "diagnostic_seed",
+            payloadJson: { domain_estimates: domainEstimates },
+            engineVersion: ENGINE_VERSION,
+            occurredAt: nowMs,
+            recordedAt: nowMs,
+          });
+        }
+
+        const codingResults = input.skipCoding ? [] : progress.codingResults;
+        const levelBelowFloor = checkLevelBelowFloor(dsaTheta, dsaSe, codingResults);
+
+        const planRes = buildDailyPlan(nextState, dag, effectiveItems, trackWeights, localDate, {
           nowMs: () => nowMs,
         });
-        nextState = seedRes.state;
-        allDecisions.push(...seedRes.decisions);
+        nextState = planRes.state;
+        allDecisions.push(...planRes.decisions);
 
         await repos.telemetry.appendEvent(input.userId, {
           id: this.idGen.nextId(),
-          clientEventId: `${input.clientEventId}:seed`,
-          eventType: "diagnostic_seed",
-          payloadJson: { domain_estimates: domainEstimates },
+          clientEventId: `${input.clientEventId}:plan`,
+          eventType: "plan_build",
+          payloadJson: {
+            items: effectiveItems,
+            track_weights: trackWeights,
+            local_date: localDate,
+            is_recovery_day: false,
+          },
           engineVersion: ENGINE_VERSION,
           occurredAt: nowMs,
           recordedAt: nowMs,
         });
-      }
 
-      const codingResults = input.skipCoding ? [] : progress.codingResults;
-      const levelBelowFloor = checkLevelBelowFloor(dsaTheta, dsaSe, codingResults);
-
-      const planRes = buildDailyPlan(nextState, dag, effectiveItems, trackWeights, localDate, {
-        nowMs: () => nowMs,
-      });
-      nextState = planRes.state;
-      allDecisions.push(...planRes.decisions);
-
-      await repos.telemetry.appendEvent(input.userId, {
-        id: this.idGen.nextId(),
-        clientEventId: `${input.clientEventId}:plan`,
-        eventType: "plan_build",
-        payloadJson: {
-          items: effectiveItems,
-          track_weights: trackWeights,
-          local_date: localDate,
-          is_recovery_day: false,
-        },
-        engineVersion: ENGINE_VERSION,
-        occurredAt: nowMs,
-        recordedAt: nowMs,
-      });
-
-      const scheduledSubskills = planRes.plan.items.flatMap((i) => i.subskills);
-      const bridgeGaps = evaluateBridgeTriggers(
-        nextState,
-        dag,
-        {
-          scheduledSubskillsNext7Days: scheduledSubskills,
-          items: effectiveItems,
-          diagnosticSummary: {
-            dsaTheta,
-            dsaSe,
-            codingProbes: codingResults,
+        const scheduledSubskills = planRes.plan.items.flatMap((i) => i.subskills);
+        const bridgeGaps = evaluateBridgeTriggers(
+          nextState,
+          dag,
+          {
+            scheduledSubskillsNext7Days: scheduledSubskills,
+            items: effectiveItems,
+            diagnosticSummary: {
+              dsaTheta,
+              dsaSe,
+              codingProbes: codingResults,
+            },
           },
-        },
-        { nowMs: () => nowMs },
-      );
+          { nowMs: () => nowMs },
+        );
 
-      for (const gap of bridgeGaps) {
-        const req: BridgeRequest = {
-          prompt_id: this.idGen.nextId(),
-          trigger: gap.trigger,
-          scope: gap.scope,
-          status: "open",
-          created_at: nowMs,
-          expires_at: nowMs + 7 * MS_PER_DAY,
-          dismissed_at: null,
+        for (const gap of bridgeGaps) {
+          const req: BridgeRequest = {
+            prompt_id: this.idGen.nextId(),
+            trigger: gap.trigger,
+            scope: gap.scope,
+            status: "open",
+            created_at: nowMs,
+            expires_at: nowMs + 7 * MS_PER_DAY,
+            dismissed_at: null,
+          };
+          nextState = {
+            ...nextState,
+            bridge_requests: [...nextState.bridge_requests, req],
+          };
+        }
+
+        await repos.userData.updateSettings(input.userId, { onboarding_completed: true }, nowMs);
+        await persistEngineStateToRepos(input.userId, repos, state, nextState, allDecisions, nowMs);
+
+        return {
+          seededDomains,
+          skippedDomains,
+          levelBelowFloor,
+          plan: planRes.plan,
+          decisions: allDecisions,
         };
-        nextState = {
-          ...nextState,
-          bridge_requests: [...nextState.bridge_requests, req],
-        };
-      }
-
-      await repos.userData.updateSettings(input.userId, { onboarding_completed: true }, nowMs);
-      await persistEngineStateToRepos(input.userId, repos, state, nextState, allDecisions, nowMs);
-
-      return {
-        seededDomains,
-        skippedDomains,
-        levelBelowFloor,
-        plan: planRes.plan,
-        decisions: allDecisions,
-      };
-    });
+      },
+      { lockUserId: input.userId },
+    );
   }
 }

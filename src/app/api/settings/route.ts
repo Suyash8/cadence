@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ENGINE_VERSION } from "@/domain/engine";
 import { jsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -67,29 +68,68 @@ export async function PATCH(req: Request): Promise<Response> {
   }
 
   const nowMs = ctx.clock.nowMs();
-  const updated = await ctx.uow.withTransaction((repos) =>
-    repos.userData.updateSettings(
-      auth.session.userId,
-      {
-        ...(p.target_language !== undefined ? { target_language: p.target_language } : {}),
-        ...(p.track_id !== undefined ? { track_id: p.track_id } : {}),
-        ...(p.loop_profile_id !== undefined ? { loop_profile_id: p.loop_profile_id } : {}),
-        ...(p.sprint_days !== undefined ? { sprint_days: p.sprint_days } : {}),
-        ...(p.sprint_daily_minutes !== undefined
-          ? { sprint_daily_minutes: p.sprint_daily_minutes }
-          : {}),
-        ...(p.maintenance_daily_minutes !== undefined
-          ? { maintenance_daily_minutes: p.maintenance_daily_minutes }
-          : {}),
-        ...(p.timezone !== undefined ? { timezone: p.timezone } : {}),
-        ...(p.rollover_hour !== undefined ? { rollover_hour: p.rollover_hour } : {}),
-        ...(p.leetcode_username !== undefined ? { leetcode_username: p.leetcode_username } : {}),
-        ...(p.onboarding_completed !== undefined
-          ? { onboarding_completed: p.onboarding_completed }
-          : {}),
-      },
-      nowMs,
-    ),
+  const updated = await ctx.uow.withTransaction(
+    async (repos) => {
+      const previous = await repos.userData.getProfile(auth.session.userId);
+      if (!previous) return null;
+
+      const nextProfile = await repos.userData.updateSettings(
+        auth.session.userId,
+        {
+          ...(p.target_language !== undefined ? { target_language: p.target_language } : {}),
+          ...(p.track_id !== undefined ? { track_id: p.track_id } : {}),
+          ...(p.loop_profile_id !== undefined ? { loop_profile_id: p.loop_profile_id } : {}),
+          ...(p.sprint_days !== undefined ? { sprint_days: p.sprint_days } : {}),
+          ...(p.sprint_daily_minutes !== undefined
+            ? { sprint_daily_minutes: p.sprint_daily_minutes }
+            : {}),
+          ...(p.maintenance_daily_minutes !== undefined
+            ? { maintenance_daily_minutes: p.maintenance_daily_minutes }
+            : {}),
+          ...(p.timezone !== undefined ? { timezone: p.timezone } : {}),
+          ...(p.rollover_hour !== undefined ? { rollover_hour: p.rollover_hour } : {}),
+          ...(p.leetcode_username !== undefined ? { leetcode_username: p.leetcode_username } : {}),
+          ...(p.onboarding_completed !== undefined
+            ? { onboarding_completed: p.onboarding_completed }
+            : {}),
+        },
+        nowMs,
+      );
+
+      if (nextProfile) {
+        await repos.telemetry.appendEvent(auth.session.userId, {
+          id: ctx.idGen.nextId(),
+          clientEventId: `config_updated:${ctx.idGen.nextId()}`,
+          eventType: "config_updated",
+          payloadJson: {
+            previous_config: {
+              track_id: previous.track_id,
+              sprint_days: previous.sprint_days,
+              sprint_daily_minutes: previous.sprint_daily_minutes,
+              maintenance_daily_minutes: previous.maintenance_daily_minutes,
+              timezone: previous.timezone,
+              rollover_hour: previous.rollover_hour,
+              target_language: previous.target_language,
+            },
+            config: {
+              track_id: nextProfile.track_id,
+              sprint_days: nextProfile.sprint_days,
+              sprint_daily_minutes: nextProfile.sprint_daily_minutes,
+              maintenance_daily_minutes: nextProfile.maintenance_daily_minutes,
+              timezone: nextProfile.timezone,
+              rollover_hour: nextProfile.rollover_hour,
+              target_language: nextProfile.target_language,
+            },
+          },
+          engineVersion: ENGINE_VERSION,
+          occurredAt: nowMs,
+          recordedAt: nowMs,
+        });
+      }
+
+      return nextProfile;
+    },
+    { lockUserId: auth.session.userId },
   );
 
   if (!updated) {

@@ -24,7 +24,7 @@ export async function POST(req: Request): Promise<Response> {
     {
       email: parsed.data.email,
       password: parsed.data.password,
-      ip: extractClientIp(req),
+      ip: extractClientIp(req, ctx.env.TRUSTED_PROXY_HOPS),
     },
     ctx.clock.nowMs(),
   );

@@ -96,24 +96,60 @@ export function bindRequestContext<T extends Request>(req: T, ctx: AppContext): 
   return req;
 }
 
-let defaultCtxPromise: Promise<AppContext> | null = null;
+const globalForCadence = globalThis as typeof globalThis & {
+  __cadenceDefaultCtxPromise?: Promise<AppContext> | null;
+};
+
+let defaultCtxPromise: Promise<AppContext> | null =
+  process.env["NODE_ENV"] === "development"
+    ? (globalForCadence.__cadenceDefaultCtxPromise ?? null)
+    : null;
+
+function setDefaultCtxPromise(p: Promise<AppContext> | null): void {
+  defaultCtxPromise = p;
+  if (process.env["NODE_ENV"] === "development") {
+    globalForCadence.__cadenceDefaultCtxPromise = p;
+  }
+}
 
 export async function getDefaultAppContext(): Promise<AppContext> {
   if (!defaultCtxPromise) {
-    defaultCtxPromise = (async () => {
-      const env = parseEnv(process.env);
-      const db = env.DATABASE_URL.startsWith("pglite://")
-        ? createPgliteDb(
-            env.DATABASE_URL === "pglite://memory" || env.DATABASE_URL === "pglite://mem"
-              ? undefined
-              : env.DATABASE_URL.slice("pglite://".length),
-          )
-        : createPostgresDb(env.DATABASE_URL);
-      await runMigrations(db);
-      return createAppContext({ db, env });
+    const pending = (async () => {
+      let db: CadenceDb | null = null;
+      try {
+        const env = parseEnv(process.env);
+        const isPglite = env.DATABASE_URL.startsWith("pglite://");
+        db = isPglite
+          ? createPgliteDb(
+              env.DATABASE_URL === "pglite://memory" || env.DATABASE_URL === "pglite://mem"
+                ? undefined
+                : env.DATABASE_URL.slice("pglite://".length),
+            )
+          : createPostgresDb(env.DATABASE_URL, {
+              max: env.PG_POOL_MAX,
+              sslCa: env.DATABASE_SSL_CA,
+              ...(env.DATABASE_SSL_REJECT_UNAUTHORIZED !== undefined
+                ? { sslRejectUnauthorized: env.DATABASE_SSL_REJECT_UNAUTHORIZED }
+                : {}),
+              serverless: Boolean(process.env["VERCEL"] || process.env["AWS_LAMBDA_FUNCTION_NAME"]),
+            });
+
+        // Auto-migrate only for local/smoke PGlite; production Postgres runs `npm run db:migrate`.
+        if (isPglite) {
+          await runMigrations(db);
+        }
+        return createAppContext({ db, env });
+      } catch (err) {
+        if (db) {
+          await db.close().catch(() => {});
+        }
+        setDefaultCtxPromise(null);
+        throw err;
+      }
     })();
+    setDefaultCtxPromise(pending);
   }
-  return defaultCtxPromise;
+  return defaultCtxPromise!;
 }
 
 export async function resolveAppContext(req: Request): Promise<AppContext> {

@@ -268,7 +268,7 @@ describe("§4.6 Anti-false-mastery property invariants", () => {
               tier: isMcq ? "T3" : "T1",
               is_mcq: isMcq,
               solved,
-              archetype: step % 2 === 0 ? "a" : "b",
+              archetype: Math.floor(step / 2) % 2 === 0 ? "a" : "b",
               occurred_at: t,
             }),
             { dag },

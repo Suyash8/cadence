@@ -50,7 +50,7 @@ describe("content packs", () => {
     }
 
     for (const item of packs.dsaProblems) {
-      expect(item.verified_at).toBeNull();
+      expect(item.verified_at === null || /^\d{4}-\d{2}-\d{2}/.test(item.verified_at)).toBe(true);
       for (const s of item.subskills) {
         const entry = counts.get(s);
         expect(entry, `Unknown DSA sub-skill ${s} on ${item.id}`).toBeDefined();

@@ -98,9 +98,11 @@ export function AppShell({
           searchEl?.focus();
         }
       } else if (action.type === "timer_toggle") {
+        if (!document.querySelector("[data-cadence-timer='true']")) return;
         e.preventDefault();
         window.dispatchEvent(new CustomEvent("cadence:timer-toggle"));
       } else if (action.type === "timer_phase") {
+        if (!document.querySelector("[data-cadence-timer='true']")) return;
         e.preventDefault();
         window.dispatchEvent(new CustomEvent("cadence:timer-phase"));
       }
@@ -110,8 +112,15 @@ export function AppShell({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [router, onSearchShortcut]);
 
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
   async function handleLogout(): Promise<void> {
-    await apiFetch("/api/auth/logout", { method: "POST", body: {} });
+    setLogoutError(null);
+    const res = await apiFetch("/api/auth/logout", { method: "POST", body: {} });
+    if (!res.ok) {
+      setLogoutError(res.error ?? "Sign out failed. Please try again.");
+      return;
+    }
     setCsrfToken(null);
     router.replace("/login");
   }
@@ -149,7 +158,7 @@ export function AppShell({
                         borderColor: isActive ? "var(--brand-fill)" : "transparent",
                       }}
                     >
-                      <span className="font-mono-tabular opacity-75">{item.key}</span>
+                      <span className="font-mono-tabular">{item.key}</span>
                       <span>{item.label}</span>
                     </Link>
                   </li>
@@ -182,6 +191,15 @@ export function AppShell({
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+        {logoutError && (
+          <div
+            role="alert"
+            className="cadence-card p-3 mb-4 text-xs"
+            style={{ color: "var(--status-weak)" }}
+          >
+            {logoutError}
+          </div>
+        )}
         {loading || !me ? (
           <div className="cadence-card p-6 text-sm" style={{ color: "var(--text-muted)" }}>
             Loading workspace...

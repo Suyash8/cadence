@@ -91,7 +91,8 @@ function TodayContent({ me }: { me: AuthMeResponse }) {
   const [planData, setPlanData] = useState<PlanTodayResponse | null>(null);
   const [catalogMap, setCatalogMap] = useState<Map<string, CatalogItemDto>>(new Map());
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
-  const [scratchpad, setScratchpad] = useState<string>("");
+  const [scratchpads, setScratchpads] = useState<Record<string, string>>({});
+  const scratchpad = selectedItemId ? (scratchpads[selectedItemId] ?? "") : "";
 
   // Server-backed timer state
   const [timerSession, setTimerSession] = useState<TimerSessionDto | null>(null);
@@ -100,7 +101,7 @@ function TodayContent({ me }: { me: AuthMeResponse }) {
   // Attempt form state
   const [solved, setSolved] = useState(true);
   const [hintsUsed, setHintsUsed] = useState<0 | 1 | 2 | 3>(0);
-  const [tier, setTier] = useState<"T1" | "T2" | "T3">("T1");
+  const [tier, setTier] = useState<"T1" | "T2" | "T3">("T3");
   const [confidence, setConfidence] = useState<1 | 2 | 3 | 4 | 5>(3);
   const [patternCorrect, setPatternCorrect] = useState<boolean>(true);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -157,6 +158,20 @@ function TodayContent({ me }: { me: AuthMeResponse }) {
     setBusy(true);
     setError(null);
 
+    const activeTimerId = timerSession?.id;
+    if (timerSession && timerSession.completedAt === null) {
+      await apiFetch("/api/timer/phase", {
+        method: "POST",
+        body: {
+          sessionId: timerSession.id,
+          itemId: selectedItemId,
+          action: "complete",
+          clientTimestampMs: Date.now(),
+          clientEventId: makeClientEventId("timer-complete-auto"),
+        },
+      });
+    }
+
     const res = await apiFetch("/api/attempts", {
       method: "POST",
       body: {
@@ -165,8 +180,8 @@ function TodayContent({ me }: { me: AuthMeResponse }) {
         tier,
         solved,
         hintsUsed,
-        timed: Boolean(timerSession),
-        ...(timerSession ? { timerSessionId: timerSession.id } : {}),
+        timed: Boolean(activeTimerId),
+        ...(activeTimerId ? { timerSessionId: activeTimerId } : {}),
         ...(timerMs > 0 ? { elapsedMinutes: Math.max(0.5, timerMs / 60_000) } : {}),
         confidence,
         patternCorrect: solved ? true : patternCorrect,
@@ -550,6 +565,7 @@ function TodayContent({ me }: { me: AuthMeResponse }) {
               </div>
 
               <PhaseTimer
+                key={selectedItemId}
                 itemId={selectedItemId}
                 onSessionUpdate={(sess, totalMs) => {
                   setTimerSession(sess);
@@ -560,7 +576,9 @@ function TodayContent({ me }: { me: AuthMeResponse }) {
               <CodeEditor
                 value={scratchpad}
                 language={editorLang}
-                onChange={setScratchpad}
+                onChange={(nextVal) =>
+                  setScratchpads((prev) => ({ ...prev, [selectedItemId]: nextVal }))
+                }
                 ariaLabel="Problem scratchpad editor"
               />
 

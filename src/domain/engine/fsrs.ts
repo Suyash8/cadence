@@ -73,9 +73,9 @@ export function nextRecallStability(d: number, s: number, r: number, rating: Fsr
 
 export function nextForgetStability(d: number, s: number, r: number): number {
   const w = FSRS_CONSTANTS.WEIGHTS;
-  return round8(
-    w[11] * Math.pow(d, -w[12]) * (Math.pow(s + 1, w[13]) - 1) * Math.exp((1 - r) * w[14]),
-  );
+  const raw =
+    w[11] * Math.pow(d, -w[12]) * (Math.pow(s + 1, w[13]) - 1) * Math.exp((1 - r) * w[14]);
+  return Math.max(0.01, round8(Number.isFinite(raw) ? raw : 0.01));
 }
 
 export function createEmptyCard(itemId: string, subskills: string[], nowMs: number): FsrsCardState {
@@ -103,7 +103,7 @@ export function reviewCard(
   const elapsedDays =
     card.state === "New" || card.last_review_ms === null
       ? 0
-      : Math.floor((nowMs - card.last_review_ms) / MS_PER_DAY);
+      : Math.max(0, Math.floor((nowMs - card.last_review_ms) / MS_PER_DAY));
   const nextReps = card.reps + 1;
 
   if (card.state === "New") {

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { extractClientIp } from "../../src/app/api/_lib/http";
 import { loginUser, signupUser } from "../../src/infrastructure/auth/auth-service";
 import { verifyCsrfAndOrigin } from "../../src/infrastructure/auth/csrf";
 import { hashPassword, verifyPassword } from "../../src/infrastructure/auth/password";
@@ -190,6 +191,45 @@ describe("Auth, Argon2id, sessions, CSRF, Postgres rate limiting & account lifec
             sessionCsrfToken: okLogin.createdSession.session.csrfToken,
           }).ok,
         ).toBe(true);
+
+        // Missing Origin and Referer must be rejected even if Host matches APP_URL
+        expect(
+          verifyCsrfAndOrigin({
+            method: "POST",
+            originHeader: null,
+            refererHeader: null,
+            hostHeader: "localhost:3000",
+            appUrl: "http://localhost:3000",
+            csrfHeader: okLogin.createdSession.session.csrfToken,
+            sessionCsrfToken: okLogin.createdSession.session.csrfToken,
+          }).ok,
+        ).toBe(false);
+
+        // X-Forwarded-For spoofing ignored when trustedProxyHops === 0, parsed right-to-left when > 0
+        const spoofReq = new Request("http://localhost:3000/api/auth/login", {
+          headers: { "x-forwarded-for": "1.2.3.4, 203.0.113.5, 10.0.0.1" },
+        });
+        expect(extractClientIp(spoofReq, 0)).toBe("direct");
+        expect(extractClientIp(spoofReq, 1)).toBe("10.0.0.1");
+        expect(extractClientIp(spoofReq, 2)).toBe("203.0.113.5");
+
+        // IP-independent per-email bucket stops rotating-IP brute force (15 failures max)
+        for (let i = 0; i < 15; i += 1) {
+          await loginUser(
+            db,
+            { email: "spray@example.com", password: "wrong", ip: `198.51.100.${i}` },
+            t0 + i * 100,
+          );
+        }
+        const sprayedBlocked = await loginUser(
+          db,
+          { email: "spray@example.com", password: "wrong", ip: "198.51.100.250" },
+          t0 + 2000,
+        );
+        expect(sprayedBlocked.ok).toBe(false);
+        if (!sprayedBlocked.ok) {
+          expect(sprayedBlocked.status).toBe(429);
+        }
 
         // Revocation & log-out-everywhere
         expect(await revokeSession(db, okLogin.createdSession.rawToken, t0 + 8000)).toBe(true);

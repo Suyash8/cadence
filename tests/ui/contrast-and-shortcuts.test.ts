@@ -57,6 +57,34 @@ describe("WCAG 2.1 AA contrast ratios & keyboard shortcuts", () => {
         isContentEditable: false,
         closest: () => null,
       }),
+    ).toBe(true);
+    expect(
+      shouldIgnoreShortcutTarget({
+        tagName: "A",
+        isContentEditable: false,
+        closest: () => null,
+      }),
+    ).toBe(true);
+    expect(
+      shouldIgnoreShortcutTarget({
+        tagName: "DIV",
+        isContentEditable: false,
+        closest: (sel) => (sel.includes("[role='tab']") ? {} : null),
+      }),
+    ).toBe(true);
+    expect(
+      shouldIgnoreShortcutTarget({
+        tagName: "DIV",
+        isContentEditable: false,
+        closest: (sel) => (sel.includes("dialog[open]") ? {} : null),
+      }),
+    ).toBe(true);
+    expect(
+      shouldIgnoreShortcutTarget({
+        tagName: "MAIN",
+        isContentEditable: false,
+        closest: () => null,
+      }),
     ).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch, makeClientEventId } from "./api-client";
 import { CodeEditor } from "./CodeEditor";
 import {
@@ -19,7 +19,10 @@ async function getBrowserPglite(): Promise<SqlExecutor> {
       const { PGlite } = await import("@electric-sql/pglite");
       const db = new PGlite();
       return db as unknown as SqlExecutor;
-    })();
+    })().catch((err) => {
+      browserPglitePromise = null;
+      throw err;
+    });
   }
   return browserPglitePromise;
 }
@@ -59,8 +62,13 @@ export function SqlDrillRunner({
 
   const [flagOpen, setFlagOpen] = useState(false);
   const [flagReason, setFlagReason] = useState("");
+  const activeDrillIdRef = useRef(drill.id);
+  const runIdRef = useRef(0);
 
   useEffect(() => {
+    activeDrillIdRef.current = drill.id;
+    runIdRef.current += 1;
+    setRunning(false);
     setSqlText("-- Write your PostgreSQL SELECT query below\nSELECT ");
     setOutcome(null);
     setHintsUsed(0);
@@ -82,6 +90,10 @@ export function SqlDrillRunner({
   }, [timerRunning]);
 
   async function handleRunSql(): Promise<void> {
+    const reqDrill = drill;
+    const reqDrillId = drill.id;
+    const reqRunId = runIdRef.current + 1;
+    runIdRef.current = reqRunId;
     setRunning(true);
     setError(null);
     setFeedback(null);
@@ -91,17 +103,28 @@ export function SqlDrillRunner({
 
     try {
       const db = await getBrowserPglite();
+      if (activeDrillIdRef.current !== reqDrillId || runIdRef.current !== reqRunId) {
+        return;
+      }
       setPgliteBooted(true);
-      const result = await runSqlDrillQuery(db, drill, sqlText);
+      const result = await runSqlDrillQuery(db, reqDrill, sqlText);
+      if (activeDrillIdRef.current !== reqDrillId || runIdRef.current !== reqRunId) {
+        return;
+      }
       setOutcome(result);
     } catch (err) {
+      if (activeDrillIdRef.current !== reqDrillId || runIdRef.current !== reqRunId) {
+        return;
+      }
       setOutcome({
         ok: false,
         error: err instanceof Error ? err.message : "Failed to initialize in-browser PGlite.",
         durationMs: 0,
       });
     } finally {
-      setRunning(false);
+      if (activeDrillIdRef.current === reqDrillId && runIdRef.current === reqRunId) {
+        setRunning(false);
+      }
     }
   }
 

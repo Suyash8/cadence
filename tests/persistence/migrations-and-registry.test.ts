@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { signupUser } from "../../src/infrastructure/auth/auth-service";
+import { parseEnv } from "../../src/infrastructure/config/env";
 import { createPgliteDb } from "../../src/infrastructure/db/client";
 import { runMigrations } from "../../src/infrastructure/db/migrate";
 import {
@@ -28,6 +29,7 @@ describe("PGlite migrations, persistence across restart & userId registry enforc
     try {
       const first = await runMigrations(db);
       expect(first).toContain("0001_initial.sql");
+      expect(first).toContain("0002_hardening.sql");
 
       const second = await runMigrations(db);
       expect(second).toEqual([]);
@@ -122,4 +124,28 @@ describe("PGlite migrations, persistence across restart & userId registry enforc
       }
     },
   );
+
+  it("parses empty SMTP_PORT safely and enforces COOKIE_SECURE defaults on HTTPS production", () => {
+    const parsedHttps = parseEnv({
+      NODE_ENV: "production",
+      DATABASE_URL: "postgres://u:p@localhost:5432/db",
+      APP_URL: "https://cadence.example.com",
+      SMTP_PORT: "",
+      PG_POOL_MAX: "",
+      TRUSTED_PROXY_HOPS: "",
+    });
+    expect(parsedHttps.SMTP_PORT).toBe(587);
+    expect(parsedHttps.PG_POOL_MAX).toBe(10);
+    expect(parsedHttps.TRUSTED_PROXY_HOPS).toBe(0);
+    expect(parsedHttps.COOKIE_SECURE).toBe(true);
+
+    expect(() =>
+      parseEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgres://u:p@localhost:5432/db",
+        APP_URL: "https://cadence.example.com",
+        COOKIE_SECURE: "false",
+      }),
+    ).toThrow(/COOKIE_SECURE/);
+  });
 });

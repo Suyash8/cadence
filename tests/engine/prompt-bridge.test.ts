@@ -353,6 +353,78 @@ describe("Prompt-Bridge triggers, compiler & Content Bundle importer", () => {
     const invalidJson = validateContentBundle("{not-json", ctx);
     expect(invalidJson.ok).toBe(false);
 
+    // Reject empty allowlist (fail-closed), userinfo (@), and non-default port
+    const emptyAllowlist = validateContentBundle(
+      JSON.stringify({
+        prompt_id: "open-nonce",
+        items: [
+          {
+            id: "empty-allow-1",
+            domain: "dsa",
+            title: "Allowlist Empty",
+            url: "https://leetcode.com/problems/two-sum/",
+            subskills: ["dp.one_d"],
+            archetype: "a",
+            difficulty_elo: 1200,
+            par_minutes: 15,
+            tags: [],
+          },
+        ],
+      }),
+      { ...ctx, allowedUrlHosts: [] },
+    );
+    expect(emptyAllowlist.ok).toBe(false);
+
+    const userinfoAndPort = validateContentBundle(
+      JSON.stringify({
+        prompt_id: "open-nonce",
+        items: [
+          {
+            id: "userinfo-1",
+            domain: "dsa",
+            title: "Userinfo URL",
+            url: "https://evil.example@leetcode.com/problems/two-sum/",
+            subskills: ["dp.one_d"],
+            archetype: "a",
+            difficulty_elo: 1200,
+            par_minutes: 15,
+            tags: [],
+          },
+          {
+            id: "port-1",
+            domain: "dsa",
+            title: "Port URL",
+            url: "https://leetcode.com:8443/problems/two-sum/",
+            subskills: ["dp.one_d"],
+            archetype: "a",
+            difficulty_elo: 1200,
+            par_minutes: 15,
+            tags: [],
+          },
+        ],
+      }),
+      ctx,
+    );
+    expect(userinfoAndPort.ok).toBe(false);
+    if (!userinfoAndPort.ok) {
+      expect(userinfoAndPort.errors.some((e) => e.includes("userinfo"))).toBe(true);
+      expect(userinfoAndPort.errors.some((e) => e.includes("port"))).toBe(true);
+    }
+
+    // Cross-bundle user node prerequisite cycle rejected
+    const crossBundleCycle = validateContentBundle(
+      JSON.stringify({
+        prompt_id: "open-nonce",
+        edges: [{ from_prereq_id: "user.node_a", to_node_id: "ah.frequency_maps" }],
+      }),
+      {
+        ...ctx,
+        existingUserNodeIds: ["user.node_a"],
+        existingUserEdges: [{ from_prereq_id: "ah.frequency_maps", to_node_id: "user.node_a" }],
+      },
+    );
+    expect(crossBundleCycle.ok).toBe(false);
+
     const dupAndMissing = validateContentBundle(
       JSON.stringify({
         prompt_id: "open-nonce",

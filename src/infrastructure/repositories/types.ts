@@ -25,6 +25,7 @@ export type TelemetryEventType =
   | "timer_phase"
   | "leetcode_sync_ac"
   | "bundle_import"
+  | "config_updated"
   | "compensating";
 
 export interface TelemetryEventRecord {

@@ -59,9 +59,9 @@ export function ConfirmDialog({
     >
       <div className="p-5 space-y-4">
         <div className="space-y-1.5">
-          <h1 id={titleId} className="text-base font-semibold m-0">
+          <h2 id={titleId} className="text-base font-semibold m-0">
             {title}
-          </h1>
+          </h2>
           <p id={descId} className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
             {description}
           </p>

@@ -469,6 +469,7 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
               type="button"
               role="tab"
               aria-selected={selected}
+              aria-controls={`panel-${tab.id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
@@ -488,6 +489,7 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
         <>
           {/* Tab 1: SQL Drills */}
           <div
+            id="panel-sql"
             role="tabpanel"
             aria-labelledby="tab-sql"
             hidden={activeTab !== "sql"}
@@ -583,6 +585,7 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
 
           {/* Tab 2: FSRS Recall Runner */}
           <div
+            id="panel-recall"
             role="tabpanel"
             aria-labelledby="tab-recall"
             hidden={activeTab !== "recall"}
@@ -819,6 +822,7 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
 
           {/* Tab 3: Filterable Mistake Log */}
           <div
+            id="panel-mistakes"
             role="tabpanel"
             aria-labelledby="tab-mistakes"
             hidden={activeTab !== "mistakes"}
@@ -972,6 +976,7 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
 
           {/* Tab 4: Core CS Cards */}
           <div
+            id="panel-corecs"
             role="tabpanel"
             aria-labelledby="tab-corecs"
             hidden={activeTab !== "corecs"}
@@ -1166,6 +1171,7 @@ function PracticeLabWorkspace({ me }: { me: AuthMeResponse }) {
 
           {/* Tab 5: Machine Coding Reference Specs */}
           <div
+            id="panel-machine"
             role="tabpanel"
             aria-labelledby="tab-machine"
             hidden={activeTab !== "machine"}

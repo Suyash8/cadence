@@ -44,7 +44,9 @@ const FORBIDDEN_SKILL_STATE_KEYS = new Set([
 ]);
 
 function hasHtmlTags(text: string): boolean {
-  return /<\/?[a-z][\s\S]*>/i.test(text);
+  return /<\/?(?:script|iframe|img|svg|div|span|p|a|b|i|u|h[1-6]|ul|ol|li|table|tr|td|th|form|input|button|style|link|meta|object|embed|br|hr)\b[^>]*>/i.test(
+    text,
+  );
 }
 
 const PlainTextString = (maxLen: number) =>
@@ -330,17 +332,34 @@ export function compileBridgePrompt(
 
   let profileJson = JSON.stringify(profileObj);
   if (profileJson.length > BRIDGE_CONSTANTS.MAX_PROFILE_CHARS) {
+    const trimmedHighSignal = [...highSignal];
+    while (
+      JSON.stringify({
+        track_id: state.config.track_id,
+        target_language: state.config.target_language,
+        sprint_day: state.sprint_day_counter,
+        high_signal_skills: trimmedHighSignal,
+        unverified_low_signal_count:
+          lowSignalCount + (highSignal.length - trimmedHighSignal.length),
+        trap_signatures: cogProfile.top_trap_tags,
+        axes: cogProfile.axes,
+        fatigue: cogProfile.fatigue_inflection,
+      }).length > BRIDGE_CONSTANTS.MAX_PROFILE_CHARS &&
+      trimmedHighSignal.length > 0
+    ) {
+      trimmedHighSignal.pop();
+    }
     profileObj = {
       track_id: state.config.track_id,
       target_language: state.config.target_language,
       sprint_day: state.sprint_day_counter,
-      high_signal_skills: highSignal,
-      unverified_low_signal_count: lowSignalCount,
+      high_signal_skills: trimmedHighSignal,
+      unverified_low_signal_count: lowSignalCount + (highSignal.length - trimmedHighSignal.length),
       trap_signatures: cogProfile.top_trap_tags,
       axes: cogProfile.axes,
       fatigue: cogProfile.fatigue_inflection,
     };
-    profileJson = JSON.stringify(profileObj).slice(0, BRIDGE_CONSTANTS.MAX_PROFILE_CHARS);
+    profileJson = JSON.stringify(profileObj);
   }
 
   const schemaJson = JSON.stringify(getContentBundleJsonSchema());
@@ -372,6 +391,8 @@ export function compileBridgePrompt(
 export interface BundleValidationContext {
   dag: SkillDag;
   existingItemIds: readonly string[];
+  existingCardIds?: readonly string[];
+  existingPlanHintIds?: readonly string[];
   existingUserNodeIds: readonly string[];
   existingUserEdges: ReadonlyArray<{ from_prereq_id: string; to_node_id: string }>;
   openRequests: readonly BridgeRequest[];
@@ -446,11 +467,12 @@ export function validateContentBundle(
   context: BundleValidationContext,
 ): BundleValidationResult {
   const nowMs = context.clock.nowMs();
-  if (rawJsonText.length > BRIDGE_CONSTANTS.MAX_BYTES) {
+  const payloadBytes = new TextEncoder().encode(rawJsonText).length;
+  if (payloadBytes > BRIDGE_CONSTANTS.MAX_BYTES) {
     return {
       ok: false,
       errors: [
-        `Payload size ${rawJsonText.length} bytes exceeds ${BRIDGE_CONSTANTS.MAX_BYTES} byte limit.`,
+        `Payload size ${payloadBytes} bytes exceeds ${BRIDGE_CONSTANTS.MAX_BYTES} byte limit.`,
       ],
     };
   }
@@ -527,22 +549,37 @@ export function validateContentBundle(
       }
       if (urlObj.protocol !== "https:") {
         errors.push(`Item "${item.id}" URL must use https: protocol.`);
-      } else if (
-        context.allowedUrlHosts.length > 0 &&
-        !context.allowedUrlHosts.includes(urlObj.hostname)
-      ) {
+      } else if (urlObj.username || urlObj.password) {
+        errors.push(`Item "${item.id}" URL must not contain userinfo credentials.`);
+      } else if (urlObj.port !== "") {
+        errors.push(`Item "${item.id}" URL must not specify a non-default port.`);
+      } else if (context.allowedUrlHosts.length === 0) {
+        errors.push(`Item "${item.id}" URL rejected: BRIDGE_ALLOWED_HOSTS allowlist is empty.`);
+      } else if (!context.allowedUrlHosts.includes(urlObj.hostname.toLowerCase())) {
         errors.push(`Item "${item.id}" host "${urlObj.hostname}" is not on allowlist.`);
       }
     }
   }
 
+  const existingCards = new Set(context.existingCardIds ?? []);
+  const bundleCardIds = new Set<string>();
   for (const card of bundle.cards) {
+    if (existingCards.has(card.id) || bundleCardIds.has(card.id)) {
+      errors.push(`Duplicate card id "${card.id}".`);
+    }
+    bundleCardIds.add(card.id);
     if (!allNodeIds.has(card.subskill_id)) {
       errors.push(`Card "${card.id}" references unknown subskill "${card.subskill_id}".`);
     }
   }
 
+  const existingHints = new Set(context.existingPlanHintIds ?? []);
+  const bundleHintIds = new Set<string>();
   for (const hint of bundle.plan_hints) {
+    if (existingHints.has(hint.id) || bundleHintIds.has(hint.id)) {
+      errors.push(`Duplicate plan hint id "${hint.id}".`);
+    }
+    bundleHintIds.add(hint.id);
     if (!allNodeIds.has(hint.subskill_id)) {
       errors.push(`Plan hint "${hint.id}" references unknown subskill "${hint.subskill_id}".`);
     }

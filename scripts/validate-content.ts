@@ -107,6 +107,7 @@ async function main(): Promise<void> {
 
       const schemaName = `drill_${idx}`;
       await pglite.exec(`
+        RESET ALL;
         DROP SCHEMA IF EXISTS "${schemaName}" CASCADE;
         CREATE SCHEMA "${schemaName}";
         SET search_path TO "${schemaName}";
@@ -169,6 +170,7 @@ async function main(): Promise<void> {
 
   // 7. Validate MCQ diagnostic bank (>= 54: DSA >= 24, SQL >= 12, Core CS >= 18)
   const mcqCounts = { dsa: 0, sql: 0, core_cs: 0 };
+  const answerKeyDist: [number, number, number, number] = [0, 0, 0, 0];
   for (const mcq of packs.mcqDiagnostic) {
     registerId(mcq.id, "mcq-diagnostic");
     const node = nodeMap.get(mcq.subskill_id);
@@ -176,6 +178,7 @@ async function main(): Promise<void> {
       fail(`MCQ "${mcq.id}" subskill "${mcq.subskill_id}" does not match domain "${mcq.domain}"`);
     }
     mcqCounts[mcq.domain] += 1;
+    answerKeyDist[mcq.correct_index] += 1;
   }
   if (
     packs.mcqDiagnostic.length < 54 ||
@@ -186,6 +189,13 @@ async function main(): Promise<void> {
     fail(
       `MCQ targets unmet: total=${packs.mcqDiagnostic.length}, dsa=${mcqCounts.dsa}, sql=${mcqCounts.sql}, core_cs=${mcqCounts.core_cs}`,
     );
+  }
+  for (let optIdx = 0; optIdx < 4; optIdx += 1) {
+    if ((answerKeyDist[optIdx] ?? 0) < 10) {
+      fail(
+        `MCQ answer key distribution unbalanced: index ${optIdx} appears ${answerKeyDist[optIdx]} times (min 10 required; dist=${JSON.stringify(answerKeyDist)}).`,
+      );
+    }
   }
 
   // 8. Validate 6 coding probes via real Python3 execution

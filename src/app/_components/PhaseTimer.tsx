@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, makeClientEventId } from "./api-client";
 
 export interface TimerSessionDto {
@@ -52,26 +52,36 @@ export function PhaseTimer({
   const [tickMs, setTickMs] = useState<number>(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
+  const onSessionUpdateRef = useRef(onSessionUpdate);
+
+  useEffect(() => {
+    onSessionUpdateRef.current = onSessionUpdate;
+  }, [onSessionUpdate]);
 
   // Restore existing active timer session for this item (reload persistence §3)
   useEffect(() => {
     let active = true;
+    setSession(null);
+    setNotice(null);
+    onSessionUpdateRef.current?.(null, 0);
     (async () => {
       const res = await apiFetch<{ sessions: TimerSessionDto[] }>("/api/timer/phase");
       if (!active || !res.ok || !res.data) return;
       const found = res.data.sessions.find((s) => s.itemId === itemId) ?? null;
       setSession(found);
-      if (found && onSessionUpdate) {
-        onSessionUpdate(
+      if (found) {
+        onSessionUpdateRef.current?.(
           found,
           found.accumulatedThinkMs + found.accumulatedCodeMs + found.accumulatedDebugMs,
         );
+      } else {
+        onSessionUpdateRef.current?.(null, 0);
       }
     })();
     return () => {
       active = false;
     };
-    // Only reload on item change
   }, [itemId]);
 
   const sendAction = useCallback(
@@ -79,36 +89,42 @@ export function PhaseTimer({
       action: "phase_start" | "pause" | "resume" | "heartbeat" | "complete",
       phase?: "think" | "code" | "debug",
     ) => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
       setBusy(true);
-      const res = await apiFetch<TimerApiResponse>("/api/timer/phase", {
-        method: "POST",
-        body: {
-          ...(session ? { sessionId: session.id } : {}),
-          itemId,
-          action,
-          ...(phase ? { phase } : {}),
-          clientTimestampMs: Date.now(),
-          clientEventId: makeClientEventId(`timer-${action}`),
-        },
-      });
-      setBusy(false);
+      try {
+        const res = await apiFetch<TimerApiResponse>("/api/timer/phase", {
+          method: "POST",
+          body: {
+            ...(session ? { sessionId: session.id } : {}),
+            itemId,
+            action,
+            ...(phase ? { phase } : {}),
+            clientTimestampMs: Date.now(),
+            clientEventId: makeClientEventId(`timer-${action}`),
+          },
+        });
 
-      if (!res.ok || !res.data) {
-        setNotice(res.error ?? "Timer sync failed.");
-        return;
-      }
+        if (!res.ok || !res.data) {
+          setNotice(res.error ?? "Timer sync failed.");
+          return;
+        }
 
-      setSession(res.data.session);
-      setTickMs(Date.now());
-      onSessionUpdate?.(res.data.session, res.data.totalActiveMs);
+        setSession(res.data.session);
+        setTickMs(Date.now());
+        onSessionUpdateRef.current?.(res.data.session, res.data.totalActiveMs);
 
-      if (res.data.idleGapDetected) {
-        setNotice("Idle gap > 90s recorded; paused inactive interval.");
-      } else {
-        setNotice(null);
+        if (res.data.idleGapDetected) {
+          setNotice("Idle gap > 90s recorded; paused inactive interval.");
+        } else {
+          setNotice(null);
+        }
+      } finally {
+        inFlightRef.current = false;
+        setBusy(false);
       }
     },
-    [itemId, onSessionUpdate, session],
+    [itemId, session],
   );
 
   // Local 1-second display tick + 15-second server heartbeat while running
@@ -159,7 +175,8 @@ export function PhaseTimer({
   }, [sendAction, session]);
 
   const isRunning = Boolean(session && session.pausedAt === null && session.completedAt === null);
-  const liveDelta = isRunning && session ? Math.max(0, tickMs - session.lastActivityAt) : 0;
+  const liveDelta =
+    isRunning && session ? Math.min(90_000, Math.max(0, tickMs - session.lastActivityAt)) : 0;
 
   const thinkMs =
     (session?.accumulatedThinkMs ?? 0) +
@@ -173,7 +190,7 @@ export function PhaseTimer({
   const totalMs = thinkMs + codeMs + debugMs;
 
   return (
-    <div className="cadence-card p-3 space-y-2.5">
+    <div className="cadence-card p-3 space-y-2.5" data-cadence-timer="true">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <span

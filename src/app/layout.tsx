@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cadence — Deterministic Adaptive Interview Prep",
+  title: {
+    default: "Cadence — Deterministic Adaptive Interview Prep",
+    template: "%s | Cadence",
+  },
   description:
     "Self-hostable, deterministic, mathematically specified adaptive technical interview preparation platform.",
 };
@@ -11,16 +14,15 @@ export const metadata: Metadata = {
 const FOUC_THEME_SCRIPT = `
 try {
   var saved = localStorage.getItem("color-scheme");
-  var meta = document.querySelector('meta[name="color-scheme"]');
-  if (meta) {
-    meta.setAttribute("content", saved === "light" || saved === "dark" ? saved : "light dark");
+  if (saved === "light" || saved === "dark") {
+    document.documentElement.setAttribute("data-theme", saved);
   }
 } catch (_) {}
 `.trim();
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: FOUC_THEME_SCRIPT }} />
