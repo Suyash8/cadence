@@ -1,6 +1,7 @@
 // src/app/api/bootstrap/route.ts — Single-Roundtrip, Zero-Transaction Read (< 35ms P95)
 // BUG-10: Returns entitlementSummary, tier-scoped catalogVersion, and pre-projected todayPlan.
 import { eq } from "drizzle-orm";
+import { getLocalDateKey } from "@/domain/engine";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { userEngineStateV3, users } from "@/infrastructure/db/schema";
 import { authedJsonResponse, requireAuth } from "../_lib/http";
@@ -99,10 +100,16 @@ export async function GET(req: Request): Promise<Response> {
     stateRow = null;
   }
 
+  const currentLocalDate = getLocalDateKey(
+    ctx.clock.nowMs(),
+    userRow.timezone ?? "UTC",
+    userRow.rollover_hour ?? 4,
+  );
   const projectedTodayPlan =
     stateRow?.todayPlanCompact &&
     typeof stateRow.todayPlanCompact === "object" &&
-    "localDate" in (stateRow.todayPlanCompact as Record<string, unknown>)
+    "localDate" in (stateRow.todayPlanCompact as Record<string, unknown>) &&
+    (stateRow.todayPlanCompact as { localDate?: unknown }).localDate === currentLocalDate
       ? stateRow.todayPlanCompact
       : null;
 

@@ -81,7 +81,9 @@ describe("Item 1B: Recording misses without a sandbox submission", () => {
       );
       expect(diagRes.status).toBe(200);
 
-      const dsaItem = ctx.catalog.dsaProblems.find((p) => Boolean(p.judge_spec))!;
+      const dsaItem = ctx.catalog.dsaProblems.find((p) =>
+        Boolean((p as unknown as { judge_spec?: unknown }).judge_spec),
+      )!;
       expect(dsaItem).toBeDefined();
 
       // 1. Judge submit returns 503 SANDBOX_NOT_CONFIGURED

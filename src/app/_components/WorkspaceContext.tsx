@@ -35,6 +35,7 @@ export interface AuthMeResponse {
 
 export interface PlanItemDto {
   item_id: string;
+  position?: number;
   subskills: string[];
   block: "recall" | "core" | "verify_remedial" | "timed_stretch";
   badge: "CORE" | "REMEDIAL" | "VERIFY-PROBE" | "FAST-TRACK" | "CARRIED-OVER" | "FSRS-DUE";

@@ -50,6 +50,38 @@ function buildNodeMap(dag: SkillDag): Map<string, SkillDagNode> {
   return map;
 }
 
+const BLOCK_RANK: Record<PlanBlockType, number> = {
+  recall: 0,
+  verify_remedial: 1,
+  core: 2,
+  timed_stretch: 3,
+};
+
+/**
+ * Total, deterministic ordering for daily plan items.
+ * Never returns 0 for two distinct item_ids.
+ */
+export function orderPlanItems(
+  items: readonly PlanItem[],
+  mandatoryBlocks?: ReadonlySet<PlanBlockType> | null,
+): PlanItem[] {
+  return [...items].sort((a, b) => {
+    if (mandatoryBlocks && mandatoryBlocks.size > 0) {
+      const ma = mandatoryBlocks.has(a.block) ? 0 : 1;
+      const mb = mandatoryBlocks.has(b.block) ? 0 : 1;
+      if (ma !== mb) return ma - mb;
+    }
+    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+    const ra = BLOCK_RANK[a.block];
+    const rb = BLOCK_RANK[b.block];
+    if (ra !== rb) return ra - rb;
+    if (a.priority_value !== b.priority_value) return b.priority_value - a.priority_value;
+    if (a.difficulty_elo !== b.difficulty_elo) return b.difficulty_elo - a.difficulty_elo;
+    return a.item_id.localeCompare(b.item_id);
+  });
+}
+
+// Audit value only; queue ordering is owned exclusively by orderPlanItems.
 export function computePriorityValue(
   subskillId: string,
   dag: SkillDag,
@@ -272,6 +304,7 @@ export function buildDailyPlan(
       tryPlace(
         {
           item_id: warmup.id,
+          position: 0,
           subskills: warmup.subskills,
           block: "recall",
           badge: "FSRS-DUE",
@@ -297,6 +330,7 @@ export function buildDailyPlan(
     tryPlace(
       {
         item_id: meta.id,
+        position: 0,
         subskills: meta.subskills,
         block: "recall",
         badge: "FSRS-DUE",
@@ -328,6 +362,7 @@ export function buildDailyPlan(
     if (chosen) {
       const candidate: PlanItem = {
         item_id: chosen.id,
+        position: 0,
         subskills: chosen.subskills,
         block: "verify_remedial",
         badge: "VERIFY-PROBE",
@@ -362,12 +397,13 @@ export function buildDailyPlan(
     for (const c of remedialCandidates) {
       const candidate: PlanItem = {
         item_id: c.it.id,
+        position: 0,
         subskills: c.it.subskills,
         block: "verify_remedial",
         badge: "REMEDIAL",
         expected_minutes: c.expected,
         difficulty_elo: c.it.difficulty_elo,
-        priority_value: c.val,
+        priority_value: c.density,
         mandatory: true,
         completed: false,
         is_hard_prereq: Boolean(c.it.is_hard_prereq),
@@ -426,12 +462,13 @@ export function buildDailyPlan(
         : "core";
     const planItem: PlanItem = {
       item_id: cand.it.id,
+      position: 0,
       subskills: cand.it.subskills,
       block: targetBlock,
       badge: "CORE",
       expected_minutes: cand.expected,
       difficulty_elo: cand.it.difficulty_elo,
-      priority_value: cand.val,
+      priority_value: cand.density,
       mandatory: targetBlock === "core",
       completed: false,
       is_hard_prereq: Boolean(cand.it.is_hard_prereq),
@@ -445,12 +482,13 @@ export function buildDailyPlan(
       if (placedIds.has(cand.it.id)) continue;
       const planItem: PlanItem = {
         item_id: cand.it.id,
+        position: 0,
         subskills: cand.it.subskills,
         block: "timed_stretch",
         badge: "CORE",
         expected_minutes: cand.expected,
         difficulty_elo: cand.it.difficulty_elo,
-        priority_value: cand.val,
+        priority_value: cand.density,
         mandatory: false,
         completed: false,
         is_hard_prereq: Boolean(cand.it.is_hard_prereq),
@@ -459,15 +497,13 @@ export function buildDailyPlan(
     }
   }
 
-  const finalItems = mandatoryBlockSet
+  const markedItems = mandatoryBlockSet
     ? placedItems.map((it) => (mandatoryBlockSet.has(it.block) ? { ...it, mandatory: true } : it))
     : placedItems;
-  if (mandatoryBlockSet) {
-    finalItems.sort(
-      (a, b) =>
-        Number(mandatoryBlockSet.has(b.block)) - Number(mandatoryBlockSet.has(a.block)) || 0,
-    );
-  }
+  const finalItems = orderPlanItems(markedItems, mandatoryBlockSet).map((it, index) => ({
+    ...it,
+    position: index,
+  }));
 
   const plan: PlanDay = {
     local_date: localDate,
@@ -737,8 +773,10 @@ export function pullForwardFastTrack(
     )
     .slice(0, SCHEDULER_CONSTANTS.MAX_PULL_FORWARD);
 
-  const pulledItems: PlanItem[] = candidates.map((c) => ({
+  const basePosition = existingPlan ? existingPlan.items.length : 0;
+  const pulledItems: PlanItem[] = candidates.map((c, idx) => ({
     item_id: c.it.id,
+    position: basePosition + idx,
     subskills: c.it.subskills,
     block: "timed_stretch",
     badge: "FAST-TRACK",

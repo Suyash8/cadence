@@ -336,6 +336,7 @@ describe("scheduler, timezone boundary, slip throttling, fast-track & gap recove
     st.carry_over_items.push(
       {
         item_id: "carry-1",
+        position: 0,
         subskills: ["dp.knapsack"],
         block: "core",
         badge: "CARRIED-OVER",
@@ -348,6 +349,7 @@ describe("scheduler, timezone boundary, slip throttling, fast-track & gap recove
       },
       {
         item_id: "carry-overflow",
+        position: 1,
         subskills: ["dp.grid_2d"],
         block: "core",
         badge: "CARRIED-OVER",

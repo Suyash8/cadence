@@ -9,6 +9,7 @@ import {
 } from "@/infrastructure/billing/entitlement-service";
 import { syncAttemptToEngineV3 } from "@/infrastructure/db/engine-v3-sync";
 import { flaggedItems, judgeSubmissions, telemetryEvents, userContentItems } from "@/infrastructure/db/schema";
+import { buildTodayPlanPayload, persistTodayPlanCompact } from "@/infrastructure/db/today-plan-compact";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -237,6 +238,19 @@ export async function POST(req: Request): Promise<Response> {
     } catch {
       // Non-blocking fallback when 0004 CQRS migration is not yet applied
       engineV3Sync = null;
+    }
+
+    try {
+      const compact = await buildTodayPlanPayload({
+        uow: ctx.uow,
+        catalog: ctx.catalog,
+        userId: auth.session.userId,
+        nowMs: ctx.clock.nowMs(),
+        includeEvents: false,
+      });
+      await persistTodayPlanCompact(ctx.db.orm, auth.session.userId, compact, ctx.clock.nowMs());
+    } catch {
+      // Non-blocking projection refresh
     }
   }
 

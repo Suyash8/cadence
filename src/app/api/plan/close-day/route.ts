@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { buildTodayPlanPayload, persistTodayPlanCompact } from "@/infrastructure/db/today-plan-compact";
 import { authedJsonResponse, parseJsonBody, requireAuth, serverErrorResponse } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
@@ -29,6 +30,20 @@ export async function POST(req: Request): Promise<Response> {
       ...(b.buildNextDayPlan !== undefined ? { buildNextDayPlan: b.buildNextDayPlan } : {}),
       ...(b.clientEventId !== undefined ? { clientEventId: b.clientEventId } : {}),
     });
+
+    try {
+      const nowMs = ctx.clock.nowMs();
+      const compact = await buildTodayPlanPayload({
+        uow: ctx.uow,
+        catalog: ctx.catalog,
+        userId: auth.session.userId,
+        nowMs,
+        includeEvents: false,
+      });
+      await persistTodayPlanCompact(ctx.db.orm, auth.session.userId, compact, nowMs);
+    } catch {
+      // Non-blocking projection refresh
+    }
 
     return authedJsonResponse(auth, result);
   } catch (err) {

@@ -172,6 +172,7 @@ export type PlanItemBadge =
 
 export interface PlanItem {
   item_id: string;
+  position: number;
   subskills: string[];
   block: PlanBlockType;
   badge: PlanItemBadge;

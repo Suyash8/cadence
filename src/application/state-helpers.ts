@@ -98,7 +98,11 @@ export function reconstructEngineStateFromRepos(input: {
     plansMap[p.local_date] = {
       ...p,
       blocks: { ...p.blocks },
-      items: p.items.map((item) => ({ ...item, subskills: [...item.subskills] })),
+      items: p.items.map((item, idx) => ({
+        ...item,
+        position: typeof item.position === "number" ? item.position : idx,
+        subskills: [...item.subskills],
+      })),
     };
   }
 
@@ -143,7 +147,11 @@ export function reconstructEngineStateFromRepos(input: {
     daily_probe_counts: snap ? { ...snap.dailyProbeCounts } : {},
     plan_days: plansMap,
     carry_over_items: snap
-      ? snap.carryOver.map((item) => ({ ...item, subskills: [...item.subskills] }))
+      ? snap.carryOver.map((item, idx) => ({
+          ...item,
+          position: typeof item.position === "number" ? item.position : idx,
+          subskills: [...item.subskills],
+        }))
       : [],
     consecutive_slips: snap?.consecutiveSlips ?? 0,
     throttle_percent: snap?.throttlePercent ?? 0,
@@ -162,7 +170,10 @@ export async function loadUserEngineStateTx(
   userId: string,
   repos: TxRepositories,
   dag: SkillDag,
+  options: { includeDecisions?: boolean; includeEvents?: boolean } = {},
 ): Promise<{ profile: UserProfileRecord; state: EngineState }> {
+  const includeDecisions = options.includeDecisions ?? true;
+  const includeEvents = options.includeEvents ?? true;
   const profile = await repos.userData.getProfile(userId);
   if (!profile) {
     throw new Error(`User "${userId}" not found.`);
@@ -172,9 +183,9 @@ export async function loadUserEngineStateTx(
     repos.items.getAllCards(userId),
     repos.plans.listPlanDays(userId),
     repos.snapshot.getSnapshot(userId),
-    repos.decisions.listDecisions(userId, 200),
+    includeDecisions ? repos.decisions.listDecisions(userId, 200) : Promise.resolve([]),
     repos.bridge.listRequests(userId),
-    repos.telemetry.listRecentEvents(userId, 200),
+    includeEvents ? repos.telemetry.listRecentEvents(userId, 200) : Promise.resolve([]),
   ]);
 
   const state = reconstructEngineStateFromRepos({

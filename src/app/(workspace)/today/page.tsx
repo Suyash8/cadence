@@ -306,10 +306,6 @@ function TodayStudioInner() {
   const planItems = useMemo(() => plan?.items ?? [], [plan]);
   const completedCount = planItems.filter((i) => i.completed).length;
   const totalCount = planItems.length;
-  const activeIdx = Math.max(
-    0,
-    planItems.findIndex((i) => i.item_id === selectedItemId),
-  );
 
   const activeCatalogItem = selectedItemId ? catalogItemMap.get(selectedItemId) : undefined;
   const activeCoreCsCard = useMemo(
@@ -967,7 +963,7 @@ function TodayStudioInner() {
       if (res.data?.recorded === "miss") {
         pushToast({
           title: "Recorded as a miss · not server-verified",
-          description: nextText,
+          description: nextText ?? "Interval updated",
           tone: "neutral",
         });
       } else {
@@ -1098,7 +1094,7 @@ function TodayStudioInner() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[12px] font-semibold tabular-nums text-[var(--text-ink)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
                 <span>
-                  Queue · {totalCount === 0 ? 0 : Math.min(activeIdx + 1, totalCount)} of{" "}
+                  Queue · {totalCount === 0 ? 0 : Math.min(completedCount + 1, totalCount)} of{" "}
                   {totalCount}
                 </span>
                 <ChevronDown size={13} className="text-[var(--text-muted)]" />
@@ -1140,10 +1136,16 @@ function TodayStudioInner() {
                               />
                             ) : (
                               <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                                {idx + 1}.
+                                {(it.position ?? idx) + 1}.
                               </span>
                             )}
-                            <span className="truncate">{meta?.title ?? it.item_id}</span>
+                            <span
+                              className={`truncate ${
+                                it.completed ? "line-through text-[var(--text-muted)]" : ""
+                              }`}
+                            >
+                              {meta?.title ?? it.item_id}
+                            </span>
                           </span>
                           <span className="font-mono text-[10.5px] text-[var(--text-muted)] shrink-0">
                             {it.expected_minutes}m

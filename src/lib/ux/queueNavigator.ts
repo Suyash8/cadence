@@ -2,6 +2,7 @@
 
 export interface QueueItemLike {
   item_id: string;
+  position?: number;
   completed: boolean;
   subskills: string[];
 }
@@ -17,6 +18,8 @@ export interface AdvanceResult {
  * or an explicit "skip".
  *
  * Guarantees:
+ * - Callers must pass `items` ordered by ascending `position` and must not re-sort them.
+ * - In non-production builds, throws if provided `position` values are not strictly ascending.
  * - Rating 2/3/4 marks `currentItemId` completed and moves to the next incomplete item after its
  *   current position (wrapping around only if needed), or marks `sessionComplete: true` when none remain.
  * - Rating 1 ("Again" / "I don't know") or "skip" leaves `currentItemId` incomplete and moves to the
@@ -29,6 +32,18 @@ export function advanceQueue(
 ): AdvanceResult {
   if (items.length === 0) {
     return { nextItemId: null, nextIndex: 0, sessionComplete: false };
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    for (let i = 1; i < items.length; i += 1) {
+      const prevPos = items[i - 1]?.position;
+      const curPos = items[i]?.position;
+      if (typeof prevPos === "number" && typeof curPos === "number" && curPos <= prevPos) {
+        throw new Error(
+          `advanceQueue expects items sorted by ascending position (saw ${prevPos} before ${curPos}).`,
+        );
+      }
+    }
   }
 
   const curIdx = currentItemId ? items.findIndex((i) => i.item_id === currentItemId) : -1;
