@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { ENGINE_VERSION } from "@/domain/engine";
+import { packSkillStates } from "@/infrastructure/codec/packed-skill-state";
+import { userEngineStateV3 } from "@/infrastructure/db/schema";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -15,6 +17,8 @@ const SettingsPatchSchema = z
     rollover_hour: z.number().int().min(0).max(23).optional(),
     leetcode_username: z.string().trim().min(1).max(80).nullable().optional(),
     onboarding_completed: z.boolean().optional(),
+    explanation_depth: z.enum(["concise", "step_by_step"]).optional(),
+    target_company_code: z.number().int().min(0).max(10).optional(),
   })
   .strict();
 
@@ -139,5 +143,37 @@ export async function PATCH(req: Request): Promise<Response> {
   if (!updated) {
     return authedJsonResponse(auth, { error: "User profile not found." }, 404);
   }
+
+  // Persist Learning Profile fields into user_engine_state_v3 (CNT-P1-04)
+  if (p.explanation_depth !== undefined || p.target_company_code !== undefined) {
+    const depthCode = p.explanation_depth === "concise" ? 0 : 1;
+    const companyCode = p.target_company_code ?? 0;
+    try {
+      await ctx.db.orm
+        .insert(userEngineStateV3)
+        .values({
+          userId: auth.session.userId,
+          stateVersion: 1,
+          skillBlob3840b: Buffer.from(packSkillStates([])),
+          mlWeightsBlob: Buffer.alloc(548),
+          explanationDepth: depthCode,
+          targetCompanyCode: companyCode,
+          todayPlanCompact: {},
+          recentFailuresTop8: {},
+          updatedAt: nowMs,
+        })
+        .onConflictDoUpdate({
+          target: userEngineStateV3.userId,
+          set: {
+            ...(p.explanation_depth !== undefined ? { explanationDepth: depthCode } : {}),
+            ...(p.target_company_code !== undefined ? { targetCompanyCode: companyCode } : {}),
+            updatedAt: nowMs,
+          },
+        });
+    } catch {
+      // Non-fatal if 0004 migration has not run yet
+    }
+  }
+
   return authedJsonResponse(auth, { profile: updated });
 }

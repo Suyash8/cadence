@@ -216,13 +216,28 @@ export default function OnboardingPage() {
     setPhase("floor");
   }
 
-  function handleContinueFloor() {
+  async function handleContinueFloor() {
+    const bandMap: Record<string, 0 | 1 | 2 | 3> = {
+      scratch: 0,
+      basics: 1,
+      interviewing: 2,
+      staff: 3,
+    };
+    const starting_floor_band = bandMap[selectedFloor] ?? 1;
     try {
       window.localStorage.setItem("cadence-starting-floor", selectedFloor);
       window.localStorage.setItem("cadence-explanation-depth", explanationDepth);
     } catch {
       // ignore
     }
+    await apiFetch("/api/diagnostic", {
+      method: "POST",
+      body: {
+        action: "set_floor",
+        starting_floor_band,
+        explanation_depth: explanationDepth,
+      },
+    });
     setPhase(step?.stepType === "ready_to_synthesize" ? "baseline" : "calibrate");
   }
 

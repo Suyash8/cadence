@@ -1,12 +1,28 @@
 import { z } from "zod";
 import type { Domain } from "@/domain/engine";
+import { FLOOR_PRIORS, type StartingFloorBand } from "@/domain/engine/bald-diagnostic";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
+import { packSkillStates } from "@/infrastructure/codec/packed-skill-state";
+import { userEngineStateV3 } from "@/infrastructure/db/schema";
 import { authedJsonResponse, enforceApiRateLimit, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const DomainEnum = z.enum(["dsa", "sql", "core_cs"]);
 
 const DiagnosticPostSchema = z.discriminatedUnion("action", [
+  z
+    .object({
+      action: z.literal("set_floor"),
+      starting_floor_band: z.union([
+        z.literal(0),
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+      ]),
+      explanation_depth: z.enum(["concise", "step_by_step"]).optional(),
+    })
+    .strict(),
   z
     .object({
       action: z.literal("answer_mcq"),
@@ -71,6 +87,42 @@ export async function POST(req: Request): Promise<Response> {
 
   try {
     const body = parsed.data;
+    if (body.action === "set_floor") {
+      const band = body.starting_floor_band as StartingFloorBand;
+      const prior = FLOOR_PRIORS[band];
+      const depthCode = body.explanation_depth === "concise" ? 0 : 1;
+      try {
+        const nowMs = ctx.clock.nowMs();
+        await ctx.db.orm
+          .insert(userEngineStateV3)
+          .values({
+            userId: auth.session.userId,
+            stateVersion: 1,
+            skillBlob3840b: Buffer.from(packSkillStates([])),
+            mlWeightsBlob: Buffer.alloc(548),
+            startingFloorBand: band,
+            explanationDepth: depthCode,
+            todayPlanCompact: {},
+            recentFailuresTop8: {},
+            updatedAt: nowMs,
+          })
+          .onConflictDoUpdate({
+            target: userEngineStateV3.userId,
+            set: {
+              startingFloorBand: band,
+              explanationDepth: depthCode,
+              updatedAt: nowMs,
+            },
+          });
+      } catch {
+        // Non-fatal if 0004 migration has not run yet
+      }
+      return authedJsonResponse(auth, {
+        starting_floor_band: band,
+        prior,
+      });
+    }
+
     if (body.action === "answer_mcq") {
       const result = await ctx.runDiagnosticStep.answerMcq({
         userId: auth.session.userId,
