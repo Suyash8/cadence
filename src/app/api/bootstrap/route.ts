@@ -1,11 +1,12 @@
 // src/app/api/bootstrap/route.ts — Single-Roundtrip, Zero-Transaction Read (< 35ms P95)
-// Replaces 3 sequential client waterfalls (auth/me -> catalog + plan/today) & serialized read transactions.
+// BUG-10: Returns entitlementSummary, tier-scoped catalogVersion, and pre-projected todayPlan.
 import { eq } from "drizzle-orm";
+import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
 import { userEngineStateV3, users } from "@/infrastructure/db/schema";
 import { authedJsonResponse, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
-const CATALOG_VERSION_HASH = "v3.2.0-dag";
+const CATALOG_VERSION_BASE = "v4.1.0-dag120";
 
 export async function GET(req: Request): Promise<Response> {
   const ctx = await resolveAppContext(req);
@@ -14,25 +15,28 @@ export async function GET(req: Request): Promise<Response> {
 
   const userId = auth.session.userId;
 
-  // Single primary-key lookups with ZERO BEGIN/COMMIT transaction wrapper
-  const [userRow] = await ctx.db.orm
-    .select({
-      id: users.id,
-      email: users.email,
-      target_language: users.targetLanguage,
-      track_id: users.trackId,
-      loop_profile_id: users.loopProfileId,
-      sprint_days: users.sprintDays,
-      sprint_daily_minutes: users.sprintDailyMinutes,
-      maintenance_daily_minutes: users.maintenanceDailyMinutes,
-      timezone: users.timezone,
-      rollover_hour: users.rolloverHour,
-      leetcode_username: users.leetcodeUsername,
-      onboarding_completed: users.onboardingCompleted,
-    })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
+  const [entitlement, userRows] = await Promise.all([
+    getUserEntitlement(ctx.db.orm, userId),
+    ctx.db.orm
+      .select({
+        id: users.id,
+        email: users.email,
+        target_language: users.targetLanguage,
+        track_id: users.trackId,
+        loop_profile_id: users.loopProfileId,
+        sprint_days: users.sprintDays,
+        sprint_daily_minutes: users.sprintDailyMinutes,
+        maintenance_daily_minutes: users.maintenanceDailyMinutes,
+        timezone: users.timezone,
+        rollover_hour: users.rolloverHour,
+        leetcode_username: users.leetcodeUsername,
+        onboarding_completed: users.onboardingCompleted,
+      })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1),
+  ]);
+  const userRow = userRows[0];
 
   let stateRow: {
     stateVersion: number;
@@ -60,11 +64,24 @@ export async function GET(req: Request): Promise<Response> {
     stateRow = null;
   }
 
+  const projectedTodayPlan =
+    stateRow?.todayPlanCompact &&
+    typeof stateRow.todayPlanCompact === "object" &&
+    "localDate" in (stateRow.todayPlanCompact as Record<string, unknown>)
+      ? stateRow.todayPlanCompact
+      : null;
+
   return authedJsonResponse(auth, {
     userId,
     email: userRow?.email ?? null,
     csrfToken: auth.session.csrfToken,
     profile: userRow ?? null,
+    entitlementSummary: {
+      tier: entitlement.tier,
+      aiUsed: entitlement.aiGenerationsUsed,
+      aiLimit: entitlement.aiGenerationsLimit,
+      drillsToday: entitlement.drillsToday,
+    },
     stateVersion: stateRow?.stateVersion ?? 1,
     skillBlobBase64: stateRow?.skillBlob3840b
       ? Buffer.from(stateRow.skillBlob3840b).toString("base64")
@@ -81,9 +98,9 @@ export async function GET(req: Request): Promise<Response> {
       streakDays: stateRow?.streakDays ?? 0,
       confirmedCount: stateRow?.confirmedCount ?? 0,
       overallMasteryPct: Math.round((stateRow?.overallMasteryBp ?? 0) / 100),
-      todayPlan: stateRow?.todayPlanCompact ?? null,
+      todayPlan: projectedTodayPlan,
       recentFailures: stateRow?.recentFailuresTop8 ?? {},
     },
-    catalogVersion: CATALOG_VERSION_HASH,
+    catalogVersion: `${CATALOG_VERSION_BASE}:${entitlement.tier}`,
   });
 }
