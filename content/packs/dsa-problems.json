@@ -13918,6 +13918,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.longest-consecutive",
+      "platform": "cadence",
+      "slug": "longest-consecutive",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.hash_basics",
+      "title": "Longest Consecutive Run of Values",
+      "subskills": ["found.hash_basics"],
+      "archetype": "hash_set_sequence",
+      "difficulty_elo": 1400,
+      "par_minutes": 22,
+      "tags": ["hash_set", "sequence", "scan"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given an unsorted array of integers, return the length of the longest run of consecutive values, where consecutive means differing by exactly 1. The values need not be adjacent in the array, and duplicates do not extend a run.\n\n### Examples\n- **Input:** `[100,4,200,1,3,2]` -> **Output:** `4`  (1,2,3,4)\n- **Input:** `[1,2,0,1]` -> **Output:** `3`  (0,1,2)\n- **Input:** `[]` -> **Output:** `0`\n\n### Constraints\n- `0 <= nums.length <= 10^5`\n- `-10^9 <= nums[i] <= 10^9`\n- Sorting is O(n log n); a hash set that only starts counting at run starts is O(n).\n\n### Edge cases to handle\n- An empty array has no run and returns 0.\n- Duplicates must not inflate the length, so the set removes them.\n- A single element is a run of 1.\n- Only start counting at a value whose predecessor is absent, or the same run is walked many times and the cost becomes quadratic.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef longest_consecutive(nums: List[int]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int longestConsecutive(std::vector<int> nums) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int longestConsecutive(int[] nums) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc longestConsecutive(nums []int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "longest_consecutive",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[100, 4, 200, 1, 3, 2]],
+          "input": "[100,4,200,1,3,2]",
+          "expected": 4,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 2, 0, 1]],
+          "input": "[1,2,0,1]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[5]],
+          "input": "[5]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 1, 1]],
+          "input": "[1,1,1]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[-2, -1, 0, 1]],
+          "input": "[-2,-1,0,1]",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[9, 1, 4, 7, 3, -1, 0, 5, 8, -1, 6]],
+          "input": "[9,1,4,7,3,-1,0,5,8,-1,6]",
+          "expected": 7,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[10, 30, 20]],
+          "input": "[10,30,20]",
+          "expected": 1,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.missing-number",
+      "platform": "cadence",
+      "slug": "missing-number",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.loops_invariants",
+      "title": "The Missing Value in a Full Range",
+      "subskills": ["found.loops_invariants"],
+      "archetype": "sum_invariant",
+      "difficulty_elo": 1100,
+      "par_minutes": 12,
+      "tags": ["loop_invariant", "math", "xor"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "An array holds `n` distinct values drawn from `0..n`, so exactly one value in that range is missing. Return it. The array is unsorted and may be empty, in which case the missing value is 0.\n\n### Examples\n- **Input:** `[3,0,1]` -> **Output:** `2`\n- **Input:** `[0,1]` -> **Output:** `2`\n- **Input:** `[]` -> **Output:** `0`\n\n### Constraints\n- `0 <= nums.length <= 10^4`\n- Values are distinct and inside `0..n`\n- One pass: the expected total minus the actual total, or XOR of indices and values, gives the answer.\n\n### Edge cases to handle\n- The missing value may be 0, which is why an empty array answers 0.\n- The missing value may be n, the largest in the range.\n- Duplicates never occur, so a set-based check is unnecessary.\n- The running total must include the full range 0..n, not 0..n-1.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef missing_number(nums: List[int]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int missingNumber(std::vector<int> nums) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int missingNumber(int[] nums) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc missingNumber(nums []int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "missing_number",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[3, 0, 1]],
+          "input": "[3,0,1]",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[0, 1]],
+          "input": "[0,1]",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[0]],
+          "input": "[0]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[9, 6, 4, 2, 3, 5, 7, 0, 1]],
+          "input": "[9,6,4,2,3,5,7,0,1]",
+          "expected": 8,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[1, 2, 3]],
+          "input": "[1,2,3]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[0, 2]],
+          "input": "[0,2]",
+          "expected": 1,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.hanoi-moves",
+      "platform": "cadence",
+      "slug": "hanoi-moves",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.recursion_stack",
+      "title": "Minimum Moves in Towers of Hanoi",
+      "subskills": ["found.recursion_stack"],
+      "archetype": "recursion_recurrence",
+      "difficulty_elo": 1250,
+      "par_minutes": 15,
+      "tags": ["recursion", "recurrence", "math"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Towers of Hanoi moves a stack of `n` disks between pegs without ever placing a larger disk on a smaller one. Return the minimum number of moves for `n` disks, and also the number of recursive calls a naive solution makes, which is the same value. Compute it from the recurrence rather than simulating the moves.\n\n### Examples\n- **Input:** `n = 3` -> **Output:** `7`\n- **Input:** `n = 1` -> **Output:** `1`\n- **Input:** `n = 0` -> **Output:** `0`\n\n### Constraints\n- `0 <= n <= 40`\n- The answer is `2^n - 1`, which fits in a 64-bit integer for this bound.\n- Simulating the moves is exponential in time and cannot finish for large `n`.\n\n### Edge cases to handle\n- `n = 0` needs no moves, so the answer is 0 rather than 1.\n- The recurrence `T(n) = 2*T(n-1) + 1` doubles each level, which is why the answer is exponential.\n- A recursive implementation with no memoization still returns the right count; only its runtime is exponential.\n- The result must be exact, so use integer arithmetic and a 64-bit type.",
+      "starter_code": {
+        "python": "def hanoi_moves(n: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    long long hanoiMoves(int n) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public long hanoiMoves(int n) {\n        return 0L;\n    }\n}\n",
+        "go": "package main\n\nfunc hanoiMoves(n int) int64 {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "hanoi_moves",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [3],
+          "input": "3",
+          "expected": 7,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [1],
+          "input": "1",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [0],
+          "input": "0",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [2],
+          "input": "2",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [4],
+          "input": "4",
+          "expected": 15,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [10],
+          "input": "10",
+          "expected": 1023,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [40],
+          "input": "40",
+          "expected": 1099511627775,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [20],
+          "input": "20",
+          "expected": 1048575,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
