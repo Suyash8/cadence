@@ -137,14 +137,17 @@ export const DsaProblemItemSchema = z
         go: z.string().min(1),
       })
       .optional(),
-    judge_spec: z.record(z.string(), z.unknown()).optional(),
+    judge_spec: z
+      .object({ entry_fn: z.string().min(1), comparator: z.string().min(1) })
+      .passthrough()
+      .optional(),
     test_cases: z
       .array(
         z
           .object({
             name: z.string().min(1),
             args: z.array(z.unknown()).optional(),
-            input: z.unknown(),
+            input: z.string().optional(),
             expected: z.unknown(),
             visibility: z.enum(["public", "hidden"]),
           })

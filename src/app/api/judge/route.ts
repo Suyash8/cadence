@@ -58,18 +58,7 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  const raw = dsa as unknown as {
-    judge_spec?: { entry_fn: string; comparator?: string };
-    test_cases?: Array<{
-      name: string;
-      args?: unknown[];
-      input?: string;
-      expected: unknown;
-      visibility?: "public" | "hidden";
-    }>;
-  };
-
-  if (!raw.judge_spec || !Array.isArray(raw.test_cases) || raw.test_cases.length === 0) {
+  if (!dsa.judge_spec || !Array.isArray(dsa.test_cases) || dsa.test_cases.length === 0) {
     return NextResponse.json(
       { error: "Automated test harness not available for this item." },
       { status: 404 },
@@ -78,7 +67,7 @@ export async function POST(req: Request): Promise<Response> {
 
   // Strictly strip all hidden cases at the serialization boundary.
   // Hidden expected values and hidden args never leave the server.
-  const publicCases = raw.test_cases
+  const publicCases = dsa.test_cases
     .filter((tc) => tc.visibility !== "hidden")
     .map((tc) => ({
       name: tc.name,
@@ -87,11 +76,11 @@ export async function POST(req: Request): Promise<Response> {
       visibility: "public" as const,
     }));
 
-  const hiddenCaseCount = raw.test_cases.filter((tc) => tc.visibility === "hidden").length;
+  const hiddenCaseCount = dsa.test_cases.filter((tc) => tc.visibility === "hidden").length;
 
   return authedJsonResponse(auth, {
     itemId: dsa.id,
-    judge_spec: raw.judge_spec,
+    judge_spec: dsa.judge_spec,
     test_cases: publicCases,
     hiddenCaseCount,
   });

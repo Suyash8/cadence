@@ -116,6 +116,20 @@ export interface DsaProblemRecord {
   testcases_ref: string | null;
   verified_at: string | null;
   source: string;
+  // In-app problem content; absent for items that only link out.
+  statement_md?: string | undefined;
+  hints?: string[] | undefined;
+  starter_code?: Record<string, string> | undefined;
+  judge_spec?: { entry_fn: string; comparator: string } | undefined;
+  test_cases?:
+    | Array<{
+        name: string;
+        args?: unknown[] | undefined;
+        input?: string | undefined;
+        expected?: unknown;
+        visibility: "public" | "hidden";
+      }>
+    | undefined;
 }
 
 export interface SqlDrillRecord {

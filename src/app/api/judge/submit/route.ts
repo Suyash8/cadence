@@ -11,8 +11,6 @@ import { judgeSubmissions, timerSessions } from "@/infrastructure/db/schema";
 import {
   executeDsaServerJudge,
   executeSqlServerJudge,
-  type ServerJudgeSpec,
-  type ServerJudgeTestCase,
   resolveJudgeBackend,
 } from "@/infrastructure/sandbox/server-judge";
 import {
@@ -204,12 +202,7 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json({ error: "DSA problem not found." }, { status: 404 });
   }
 
-  const raw = dsa as unknown as {
-    judge_spec?: ServerJudgeSpec;
-    test_cases?: ServerJudgeTestCase[];
-  };
-
-  if (!raw.judge_spec || !Array.isArray(raw.test_cases) || raw.test_cases.length === 0) {
+  if (!dsa.judge_spec || !Array.isArray(dsa.test_cases) || dsa.test_cases.length === 0) {
     return NextResponse.json(
       { error: "Automated test harness not available for this item." },
       { status: 404 },
@@ -219,8 +212,8 @@ export async function POST(req: Request): Promise<Response> {
   const result = await executeDsaServerJudge({
     language,
     code,
-    spec: raw.judge_spec,
-    testCases: raw.test_cases,
+    spec: dsa.judge_spec,
+    testCases: dsa.test_cases,
   });
 
   if (result.verdict === "UNCONFIGURED" && result.unsupportedLanguage) {

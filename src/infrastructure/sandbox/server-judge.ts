@@ -24,10 +24,10 @@ export interface ServerJudgeSpec {
 
 export interface ServerJudgeTestCase {
   name: string;
-  args?: unknown[];
-  input?: string;
-  expected: unknown;
-  visibility?: "public" | "hidden";
+  args?: unknown[] | undefined;
+  input?: string | undefined;
+  expected?: unknown;
+  visibility?: "public" | "hidden" | undefined;
 }
 
 export interface ServerJudgeResult {

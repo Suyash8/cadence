@@ -36,6 +36,27 @@ const EnvSchema = z
           .map((s) => s.trim())
           .filter((s) => s.length > 0),
       ),
+    // Optional integrations. Declared so every variable the app reads is listed in one place.
+    PISTON_PYTHON_VERSION: z.string().optional(),
+    PISTON_CPP_VERSION: z.string().optional(),
+    PISTON_JAVA_VERSION: z.string().optional(),
+    PISTON_GO_VERSION: z.string().optional(),
+    STRIPE_SECRET_KEY: z.string().optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    RAZORPAY_KEY_ID: z.string().optional(),
+    RAZORPAY_KEY_SECRET: z.string().optional(),
+    RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+    RAZORPAY_API_BASE_URL: z.string().optional(),
+    RAZORPAY_PLAN_PRO_MONTHLY_INR: z.string().optional(),
+    RAZORPAY_PLAN_ELITE_MONTHLY_INR: z.string().optional(),
+    CADENCE_SELLER_GSTIN: z.string().optional(),
+    TRANSCRIPT_SIGNING_SECRET: z.string().optional(),
+    REQUIRE_EMAIL_VERIFICATION: z.string().optional(),
+    LOCAL_OWNER_ELITE_BYPASS: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_PROVIDER: z.string().optional(),
+    UPSTASH_REDIS_REST_URL: z.string().optional(),
+    UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
     JUDGE0_URL: z
       .string()
       .default("")

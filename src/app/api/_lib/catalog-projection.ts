@@ -137,21 +137,14 @@ export function dsaItemContent(
 ): CatalogItemContent | null {
   const problem = catalog.dsaProblems.find((p) => p.id === itemId);
   if (!problem) return null;
-  const raw = problem as unknown as {
-    statement_md?: string;
-    hints?: string[];
-    starter_code?: Record<string, string>;
-    judge_spec?: unknown;
-    test_cases?: Array<Record<string, unknown>>;
-  };
   return {
     id: problem.id,
-    ...(raw.statement_md ? { statement_md: raw.statement_md } : {}),
-    ...(raw.hints && raw.hints.length > 0 ? { hints: raw.hints } : {}),
-    ...(raw.starter_code ? { starter_code: raw.starter_code } : {}),
-    ...(raw.judge_spec ? { judge_spec: raw.judge_spec } : {}),
-    ...(raw.test_cases
-      ? { test_cases: raw.test_cases.filter((tc) => tc.visibility !== "hidden") }
+    ...(problem.statement_md ? { statement_md: problem.statement_md } : {}),
+    ...(problem.hints && problem.hints.length > 0 ? { hints: problem.hints } : {}),
+    ...(problem.starter_code ? { starter_code: problem.starter_code } : {}),
+    ...(problem.judge_spec ? { judge_spec: problem.judge_spec } : {}),
+    ...(problem.test_cases
+      ? { test_cases: problem.test_cases.filter((tc) => tc.visibility !== "hidden") }
       : {}),
   };
 }
