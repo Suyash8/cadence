@@ -42,7 +42,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <header className="border-b border-hairline px-4 md:px-8 h-14 flex items-center justify-between bg-surface">
         <Link
           href="/"
@@ -54,94 +54,100 @@ export default function LoginPage() {
         <ThemeToggle />
       </header>
 
-      <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center p-4">
-        <div className="cadence-card-elevated p-7 w-full max-w-md space-y-5">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight m-0">Welcome back</h1>
-            <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-              Sign in to continue your personalized interview sprint.
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 flex items-center justify-center p-4 md:p-6"
+      >
+        <div className="w-full max-w-md space-y-4">
+          <div className="cadence-card-elevated p-7 space-y-5">
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-mono-tabular uppercase tracking-wider text-muted">
+                Workspace Sign In
+              </div>
+              <h1 className="text-2xl font-semibold tracking-tight m-0 text-ink">Welcome back</h1>
+              <p className="text-sm m-0 text-muted">
+                Sign in to continue your personalized interview sprint.
+              </p>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg border border-weak text-weak bg-weak-soft text-xs font-medium"
+              >
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="login-email" className="block text-xs font-medium text-ink">
+                  Email address
+                </label>
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="cadence-input"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="login-password" className="block text-xs font-medium text-ink">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="text-xs font-medium cursor-pointer bg-transparent border-0 p-0 text-accent hover:underline"
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+                <input
+                  id="login-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  enterKeyHint="done"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="cadence-input"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="cadence-btn-primary w-full py-2.5 px-4 text-sm inline-flex items-center justify-center gap-1.5"
+              >
+                {submitting ? "Signing in..." : "Sign In"}
+                <ArrowRight size={15} />
+              </button>
+            </form>
+
+            <p className="text-sm m-0 text-muted border-t border-hairline pt-4">
+              New to Cadence?{" "}
+              <Link
+                href="/signup"
+                className="font-semibold no-underline text-accent hover:underline"
+              >
+                Create a free account
+              </Link>
             </p>
           </div>
 
-          {error && (
-            <div
-              role="alert"
-              className="p-3 rounded-lg border text-xs font-medium"
-              style={{
-                borderColor: "var(--status-weak)",
-                color: "var(--status-weak)",
-                backgroundColor: "var(--weak-soft)",
-              }}
-            >
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="login-email" className="block text-xs font-medium">
-                Email address
-              </label>
-              <input
-                id="login-email"
-                name="email"
-                type="email"
-                autoComplete="username"
-                spellCheck={false}
-                enterKeyHint="next"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="cadence-input"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="login-password" className="block text-xs font-medium">
-                  Password
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="text-xs font-medium cursor-pointer bg-transparent border-0 p-0"
-                  style={{ color: "var(--accent-text)" }}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-              <input
-                id="login-password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                enterKeyHint="done"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="cadence-input"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="cadence-btn-primary w-full py-2.5 px-4 text-sm inline-flex items-center justify-center gap-1.5"
-            >
-              {submitting ? "Signing in..." : "Sign In"}
-              <ArrowRight size={15} />
-            </button>
-          </form>
-
-          <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
-            New to Cadence?{" "}
-            <Link
-              href="/signup"
-              className="font-semibold no-underline"
-              style={{ color: "var(--accent-text)" }}
-            >
-              Create a free account
-            </Link>
+          <p className="text-center text-[11px] font-mono-tabular text-muted m-0">
+            72 skills · In-browser PostgreSQL · Deterministic scoring
           </p>
         </div>
       </main>
