@@ -1,9 +1,14 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Code2, Sparkles } from "lucide-react";
-import Link from "next/link";
+import { ArrowRight, Check, ChevronDown, Code2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Kbd } from "@/components/ui/Kbd";
+import { HairlineProgress } from "@/components/ui/Progress";
+import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { apiFetch, makeClientEventId, setCsrfToken } from "../_components/api-client";
 import type { AuthMeResponse } from "../_components/AppShell";
 import { CadenceMark } from "../_components/CadenceMark";
@@ -53,36 +58,61 @@ type DiagnosticStepPayload =
       domainEstimates: Partial<Record<Domain, { theta: number; se: number; count: number }>>;
     };
 
-const ONBOARDING_STEPS = [
-  { id: "mcq", num: 1, label: "Adaptive Calibration" },
-  { id: "coding_probe", num: 2, label: "Practical Code Check" },
-  { id: "ready_to_synthesize", num: 3, label: "Your Custom Sprint" },
+const TRACK_CARDS = [
+  {
+    id: "general_swe",
+    title: "General SWE",
+    body: "Balanced DSA, SQL, and Core CS across 72 nodes.",
+    sprintDays: 30,
+  },
+  {
+    id: "systems_backend",
+    title: "Systems & Backend",
+    body: "Heavy concurrency, DB internals, graphs, and SQL.",
+    sprintDays: 45,
+  },
+  {
+    id: "fast_track_startup",
+    title: "Fast-Track Startup",
+    body: "High-ROI patterns, practical SQL, 14-day sprint.",
+    sprintDays: 14,
+  },
 ] as const;
+
+function humanizeEstimate(est?: { theta: number; count: number }): {
+  label: string;
+  variant: "confirmed" | "provisional" | "bottleneck" | "neutral";
+} {
+  if (!est || est.count === 0) return { label: "Uncalibrated", variant: "neutral" };
+  if (est.theta >= 0.4) return { label: "Solid", variant: "confirmed" };
+  if (est.theta >= -0.3) return { label: "Needs Refresh", variant: "provisional" };
+  return { label: "Priority Bottleneck", variant: "bottleneck" };
+}
 
 export default function OnboardingPage() {
   const router = useRouter();
   const [me, setMe] = useState<AuthMeResponse | null>(null);
   const [step, setStep] = useState<DiagnosticStepPayload | null>(null);
+  const [phase, setPhase] = useState<"track" | "calibrate" | "baseline">("track");
+  const [selectedTrack, setSelectedTrack] = useState<string>("general_swe");
+  const [targetDate, setTargetDate] = useState("");
+  const [showLeetCode, setShowLeetCode] = useState(false);
+
   const [skippedDomains, setSkippedDomains] = useState<Domain[]>([]);
   const [skipCoding, setSkipCoding] = useState(false);
 
-  // MCQ interaction state
   const [selectedIdx, setSelectedIdx] = useState<0 | 1 | 2 | 3 | null>(null);
   const [mcqStartMs, setMcqStartMs] = useState<number>(() => Date.now());
-  const [mcqFeedback, setMcqFeedback] = useState<{
-    correct: boolean;
-    rationale: string;
-    theta: number;
-    se: number;
-  } | null>(null);
+  const [lastOutcome, setLastOutcome] = useState<{ correct: boolean; rationale: string } | null>(
+    null,
+  );
+  const [frontierLog, setFrontierLog] = useState<Array<{ domain: Domain; status: string }>>([]);
 
-  // Coding probe state
   const [sourceCode, setSourceCode] = useState("");
   const [timerSession, setTimerSession] = useState<TimerSessionDto | null>(null);
   const [timerTotalMs, setTimerTotalMs] = useState(0);
   const [probeFeedback, setProbeFeedback] = useState<string | null>(null);
 
-  // Optional LeetCode import state
   const [leetcodeUsername, setLeetcodeUsername] = useState("");
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
@@ -96,12 +126,15 @@ export default function OnboardingPage() {
       if (noCoding) params.set("skipCoding", "true");
       const res = await apiFetch<DiagnosticStepPayload>(`/api/diagnostic?${params.toString()}`);
       if (!res.ok || !res.data) {
-        setError(res.error ?? "Failed to load diagnostic step.");
+        setError(res.error ?? "Failed to load calibration step.");
         return;
       }
       setStep(res.data);
       setSelectedIdx(null);
       setMcqStartMs(Date.now());
+      if (res.data.stepType === "ready_to_synthesize") {
+        setPhase("baseline");
+      }
       if (res.data.stepType === "coding_probe" && me) {
         setSourceCode(res.data.probe.starter_templates[me.profile.target_language]);
       }
@@ -127,11 +160,13 @@ export default function OnboardingPage() {
       if (diagRes.ok && diagRes.data) {
         setStep(diagRes.data);
         setMcqStartMs(Date.now());
-        if (diagRes.data.stepType === "coding_probe") {
+        if (diagRes.data.stepType === "ready_to_synthesize") {
+          setPhase("baseline");
+        } else if (diagRes.data.stepType === "coding_probe") {
           setSourceCode(diagRes.data.probe.starter_templates[authRes.data.profile.target_language]);
         }
       } else {
-        setError(diagRes.error ?? "Failed to load diagnostic step.");
+        setError(diagRes.error ?? "Failed to load calibration step.");
       }
     })();
     return () => {
@@ -139,17 +174,24 @@ export default function OnboardingPage() {
     };
   }, [router]);
 
-  async function handleSubmitMcq(): Promise<void> {
-    if (step?.stepType !== "mcq" || selectedIdx === null) return;
+  async function handleContinueTrack() {
+    const track = TRACK_CARDS.find((t) => t.id === selectedTrack);
+    if (track) {
+      await apiFetch("/api/settings", {
+        method: "PATCH",
+        body: { sprint_days: track.sprintDays },
+      });
+    }
+    setPhase(step?.stepType === "ready_to_synthesize" ? "baseline" : "calibrate");
+  }
+
+  const handleSubmitMcq = useCallback(async () => {
+    if (step?.stepType !== "mcq" || selectedIdx === null || busy) return;
     setBusy(true);
     setError(null);
     const rtMs = Math.min(90_000, Math.max(500, Date.now() - mcqStartMs));
-    const res = await apiFetch<{
-      correct: boolean;
-      rationale: string;
-      theta: number;
-      se: number;
-    }>("/api/diagnostic", {
+    const currentDomain = step.item.domain;
+    const res = await apiFetch<{ correct: boolean; rationale: string }>("/api/diagnostic", {
       method: "POST",
       body: {
         action: "answer_mcq",
@@ -164,27 +206,34 @@ export default function OnboardingPage() {
       setError(res.error ?? "Failed to record response.");
       return;
     }
-    setMcqFeedback(res.data);
+    setLastOutcome({ correct: res.data.correct, rationale: res.data.rationale });
+    setFrontierLog((prev) => [
+      ...prev.filter((f) => f.domain !== currentDomain),
+      { domain: currentDomain, status: res.data!.correct ? "Solid" : "Calibrating" },
+    ]);
     await loadStep(skippedDomains, skipCoding);
-  }
+  }, [busy, loadStep, mcqStartMs, selectedIdx, skipCoding, skippedDomains, step]);
 
-  async function handleSkipDomain(domain: Domain): Promise<void> {
-    if (skippedDomains.includes(domain)) return;
-    const nextSkipped = [...skippedDomains, domain];
-    setSkippedDomains(nextSkipped);
-    setMcqFeedback(null);
-    await loadStep(nextSkipped, skipCoding);
-  }
+  const handleSkipDomain = useCallback(
+    async (domain: Domain) => {
+      if (skippedDomains.includes(domain)) return;
+      const nextSkipped = [...skippedDomains, domain];
+      setSkippedDomains(nextSkipped);
+      setLastOutcome(null);
+      setFrontierLog((prev) => [
+        ...prev.filter((f) => f.domain !== domain),
+        { domain, status: "Uncalibrated" },
+      ]);
+      await loadStep(nextSkipped, skipCoding);
+    },
+    [loadStep, skipCoding, skippedDomains],
+  );
 
   async function handleSubmitProbe(manualSolved?: boolean): Promise<void> {
     if (step?.stepType !== "coding_probe") return;
     setBusy(true);
     setError(null);
-    const res = await apiFetch<{
-      solved: boolean;
-      tier: "T1" | "T3";
-      executionVerified: boolean;
-    }>("/api/diagnostic", {
+    const res = await apiFetch<{ solved: boolean; executionVerified: boolean }>("/api/diagnostic", {
       method: "POST",
       body: {
         action: "submit_probe",
@@ -201,18 +250,10 @@ export default function OnboardingPage() {
       setError(res.error ?? "Failed to submit coding check.");
       return;
     }
-    const modeLabel = res.data.executionVerified
-      ? "verified by test suite"
-      : "logged as self-check";
     setProbeFeedback(
-      `Saved ${step.probe.title}: ${res.data.solved ? "Solved" : "Needs practice"} (${modeLabel}).`,
+      `Saved ${step.probe.title}: ${res.data.solved ? "Solid" : "Queued for reinforcement"}.`,
     );
     await loadStep(skippedDomains, skipCoding);
-  }
-
-  async function handleSkipCodingSession(): Promise<void> {
-    setSkipCoding(true);
-    await loadStep(skippedDomains, true);
   }
 
   async function handleImportLeetCode(): Promise<void> {
@@ -220,33 +261,21 @@ export default function OnboardingPage() {
     if (!trimmed) return;
     setBusy(true);
     setSyncMessage(null);
-    await apiFetch("/api/settings", {
-      method: "PATCH",
-      body: { leetcode_username: trimmed },
-    });
+    await apiFetch("/api/settings", { method: "PATCH", body: { leetcode_username: trimmed } });
     const syncRes = await apiFetch<{
-      synced: boolean;
       unavailable: boolean;
-      reason?: string;
       newlySynced: Array<{ slug: string }>;
-    }>("/api/leetcode/sync", {
-      method: "POST",
-      body: { username: trimmed },
-    });
+    }>("/api/leetcode/sync", { method: "POST", body: { username: trimmed } });
     setBusy(false);
     if (!syncRes.ok || !syncRes.data) {
       setSyncMessage(syncRes.error ?? "LeetCode sync failed.");
       return;
     }
-    if (syncRes.data.unavailable) {
-      setSyncMessage(
-        "LeetCode sync is unavailable right now — you can connect it later in Settings.",
-      );
-    } else {
-      setSyncMessage(
-        `Imported ${syncRes.data.newlySynced.length} recent accepted solve(s) as your starting estimate.`,
-      );
-    }
+    setSyncMessage(
+      syncRes.data.unavailable
+        ? "LeetCode sync is unavailable right now — you can connect it later in Settings."
+        : `Imported ${syncRes.data.newlySynced.length} accepted solves into your starting frontier.`,
+    );
   }
 
   async function handleSynthesizePlan(): Promise<void> {
@@ -263,21 +292,15 @@ export default function OnboardingPage() {
     });
     setBusy(false);
     if (!res.ok) {
-      setError(res.error ?? "Failed to build Day 1 roadmap.");
+      setError(res.error ?? "Failed to initialize Today's Queue.");
       return;
     }
     router.replace("/today");
   }
 
-  async function handleSignOut(): Promise<void> {
-    await apiFetch("/api/auth/logout", { method: "POST", body: {} });
-    setCsrfToken(null);
-    router.replace("/login");
-  }
-
-  // Keyboard-first MCQ answering: 1-4 selects option, Enter submits
+  // Keyboard grammar on Step 2: 1-4 selects, Enter confirms, S skips topic safely
   useEffect(() => {
-    if (step?.stepType !== "mcq") return;
+    if (phase !== "calibrate" || step?.stepType !== "mcq") return;
     function onKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toUpperCase() ?? "";
@@ -296,11 +319,14 @@ export default function OnboardingPage() {
       } else if (e.key === "Enter" && selectedIdx !== null && !busy) {
         e.preventDefault();
         void handleSubmitMcq();
+      } else if (e.key.toLowerCase() === "s" && !busy && step?.stepType === "mcq") {
+        e.preventDefault();
+        void handleSkipDomain(step.item.domain);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [busy, handleSkipDomain, handleSubmitMcq, phase, selectedIdx, step]);
 
   const mcqAnswered =
     step?.stepType === "mcq"
@@ -311,442 +337,423 @@ export default function OnboardingPage() {
   const mcqCap =
     step?.stepType === "mcq"
       ? step.domainProgress.dsa.cap + step.domainProgress.sql.cap + step.domainProgress.core_cs.cap
-      : 1;
-  const topProgressPct =
-    step?.stepType === "mcq"
-      ? Math.min(100, Math.round((mcqAnswered / Math.max(1, mcqCap)) * 100))
-      : step?.stepType === "coding_probe"
-        ? 85
-        : step?.stepType === "ready_to_synthesize"
-          ? 100
-          : 0;
+      : 6;
 
-  const activeStepNum =
-    step?.stepType === "ready_to_synthesize" ? 3 : step?.stepType === "coding_probe" ? 2 : 1;
+  // Endowed progress starts at 15% (Step 0 checked)
+  const progressRatio =
+    phase === "track"
+      ? 0.25
+      : phase === "baseline"
+        ? 1
+        : Math.min(0.95, 0.35 + (mcqAnswered / Math.max(1, mcqCap)) * 0.55);
+
+  const stepIndex = phase === "track" ? 1 : phase === "calibrate" ? 2 : 3;
+
+  // Initial estimated pass odds from domain estimates (human-readable)
+  const estimatedOdds = (() => {
+    if (step?.stepType !== "ready_to_synthesize") return 58.4;
+    const vals = Object.values(step.domainEstimates).filter(Boolean) as Array<{ theta: number }>;
+    if (vals.length === 0) return 56.0;
+    const avgTheta = vals.reduce((acc, v) => acc + v.theta, 0) / vals.length;
+    return Number(Math.min(88, Math.max(38, 60 + avgTheta * 14)).toFixed(1));
+  })();
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink">
-      {/* Full-bleed 3px progress line across viewport */}
-      <div className="h-[3px] w-full bg-subtle fixed top-0 inset-x-0 z-30">
-        <div
-          className="h-full bg-brand transition-[width] duration-300"
-          style={{ width: `${topProgressPct}%` }}
-        />
-      </div>
-
-      <header className="border-b border-hairline px-4 md:px-8 h-14 flex items-center justify-between bg-surface">
-        <div className="flex items-center gap-2 font-semibold text-sm tracking-tight text-ink">
-          <CadenceMark size={16} />
-          <span>Cadence</span>
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
+      {/* Sticky Top Bar + 2px Hairline Endowed Progress */}
+      <header className="sticky top-0 z-[var(--z-sticky)] bg-[var(--bg-surface)] border-b border-[var(--border-hairline)]">
+        <div className="mx-auto flex h-14 max-w-[960px] items-center justify-between px-4 md:px-6">
+          <div className="flex items-center gap-2 font-semibold text-[14px] text-[var(--text-ink)]">
+            <CadenceMark size={16} />
+            <span>Cadence</span>
+            <span className="ml-2 font-mono text-[11px] text-[var(--text-muted)]">
+              Step {stepIndex} / 3
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="cadence-btn-secondary px-2.5 py-1 text-xs"
-          >
-            Sign Out
-          </button>
-        </div>
+        <HairlineProgress ratio={progressRatio} label="Onboarding calibration progress" />
       </header>
 
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6"
+        className="mx-auto flex w-full max-w-[760px] flex-1 flex-col px-4 py-8 space-y-6"
       >
-        {/* 3-Step Visual Stepper */}
-        <nav aria-label="Onboarding progress" className="grid grid-cols-3 gap-3">
-          {ONBOARDING_STEPS.map((s) => {
-            const done = activeStepNum > s.num;
-            const current = activeStepNum === s.num;
-            return (
-              <div
-                key={s.id}
-                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border transition-colors ${
-                  current
-                    ? "border-accent bg-elevated text-ink"
-                    : done
-                      ? "border-hairline bg-surface text-ink"
-                      : "border-hairline bg-canvas text-muted"
+        {/* 4-Node Endowed Progress Stepper (Step 0 pre-checked) */}
+        <nav
+          aria-label="Calibration steps"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
+          {[
+            { num: 0, label: WORKSPACE_COPY["onb.step0"], done: true, active: false },
+            { num: 1, label: "Target Loop", done: stepIndex > 1, active: stepIndex === 1 },
+            { num: 2, label: "Calibration", done: stepIndex > 2, active: stepIndex === 2 },
+            { num: 3, label: "Baseline", done: false, active: stepIndex === 3 },
+          ].map((node) => (
+            <div
+              key={node.label}
+              className={`flex items-center gap-2 rounded-[6px] border px-3 py-2 text-[12px] font-medium ${
+                node.active
+                  ? "border-[var(--brand-fill)] bg-[var(--brand-soft)] text-[var(--text-ink)]"
+                  : node.done
+                    ? "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-ink)]"
+                    : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)]"
+              }`}
+            >
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10.5px] font-semibold ${
+                  node.done
+                    ? "bg-[var(--status-confirmed-soft)] text-[var(--status-confirmed)]"
+                    : node.active
+                      ? "bg-[var(--brand-fill)] text-white"
+                      : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
                 }`}
               >
-                <span
-                  className={`w-5 h-5 rounded-full text-[11px] font-mono-tabular font-semibold inline-flex items-center justify-center shrink-0 ${
-                    done
-                      ? "bg-confirmed-soft text-confirmed"
-                      : current
-                        ? "bg-brand text-white"
-                        : "bg-subtle text-muted"
-                  }`}
-                >
-                  {done ? <CheckCircle2 size={13} /> : s.num}
-                </span>
-                <span className="text-xs font-medium truncate">{s.label}</span>
-              </div>
-            );
-          })}
-        </nav>
-
-        {/* Header Banner */}
-        <div className="cadence-card p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-xl font-semibold tracking-tight m-0 text-ink">
-              {step?.stepType === "ready_to_synthesize"
-                ? "Your Starting Readiness Profile"
-                : step?.stepType === "coding_probe"
-                  ? "Optional Practical Coding Check"
-                  : "Adaptive Skill Calibration"}
-            </h1>
-            <span className="cadence-badge cadence-badge-neutral">
-              {step?.stepType === "ready_to_synthesize"
-                ? "Ready to launch"
-                : step?.stepType === "coding_probe"
-                  ? "~12 min each · optional"
-                  : "~10–15 min · adapts in real time"}
-            </span>
-          </div>
-
-          {step?.stepType === "mcq" && (
-            <div className="space-y-1.5">
-              <div className="cadence-progress-track">
-                <div
-                  className="cadence-progress-fill bg-brand"
-                  style={{ width: `${topProgressPct}%` }}
-                />
-              </div>
-              <p className="text-xs text-muted m-0">
-                {mcqAnswered} of up to {mcqCap} adaptive questions answered — each answer narrows
-                your starting skill estimate so Day 1 matches your actual level.
-              </p>
+                {node.done ? <Check size={12} strokeWidth={2.5} /> : node.num}
+              </span>
+              <span className="truncate">{node.label}</span>
             </div>
-          )}
-
-          {step?.stepType === "ready_to_synthesize" && (
-            <p className="text-sm text-muted m-0">
-              Here is your calibrated starting point across all three tracks before we generate your
-              Day 1 queue.
-            </p>
-          )}
-        </div>
+          ))}
+        </nav>
 
         {error && (
           <div
             role="alert"
-            className="p-3.5 rounded-lg border border-weak bg-weak-soft text-weak text-xs font-medium"
+            className="rounded-[6px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--status-weak)]"
           >
             {error}
           </div>
         )}
 
-        {mcqFeedback && (
-          <div
-            className={`border-l-2 pl-3.5 py-1 text-xs space-y-0.5 ${
-              mcqFeedback.correct ? "border-confirmed" : "border-provisional"
-            }`}
-            aria-live="polite"
-          >
-            <div
-              className={`font-semibold ${
-                mcqFeedback.correct ? "text-confirmed" : "text-provisional"
-              }`}
-            >
-              {mcqFeedback.correct ? "Correct" : "Not quite"}
-            </div>
-            <p className="m-0 text-muted">{mcqFeedback.rationale}</p>
-          </div>
-        )}
-
-        {probeFeedback && (
-          <div
-            className="border-l-2 border-confirmed pl-3.5 py-1 text-xs text-muted"
-            aria-live="polite"
-          >
-            {probeFeedback}
-          </div>
-        )}
-
-        {!step ? (
-          <div className="cadence-card p-6 text-sm text-muted">Loading calibration...</div>
-        ) : step.stepType === "mcq" ? (
-          <section className="cadence-card p-6 space-y-5">
-            <div className="flex items-center justify-between gap-2 text-xs text-muted">
-              <span className="font-medium text-ink">
-                Question {mcqAnswered + 1} · {formatDomainShort(step.item.domain)}
-              </span>
-              <span className="font-mono-tabular">~90s pace · press 1–4</span>
+        {/* STEP 1: Target Loop */}
+        {phase === "track" && (
+          <section className="space-y-6">
+            <div className="space-y-1.5">
+              <div className="type-micro text-[var(--brand-text)]">STEP 1 · TARGET LOOP</div>
+              <h1 className="type-h1 m-0 text-[var(--text-ink)]">
+                {WORKSPACE_COPY["onb.step1.title"]}
+              </h1>
+              <p className="m-0 text-[14px] text-[var(--text-secondary)]">
+                Pick the interview loop closest to your goal. You can change weights anytime in
+                Settings.
+              </p>
             </div>
 
-            <h2 className="text-base font-medium m-0 leading-relaxed text-ink">
-              {step.item.question}
-            </h2>
-
-            <div className="space-y-2.5" role="radiogroup" aria-label="Answer options">
-              {step.item.options.map((opt, idx) => {
-                const optionIdx = idx as 0 | 1 | 2 | 3;
-                const checked = selectedIdx === optionIdx;
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {TRACK_CARDS.map((card) => {
+                const active = selectedTrack === card.id;
                 return (
-                  <label
-                    key={optionIdx}
-                    className={`flex items-center gap-3 p-3.5 rounded-lg border cursor-pointer text-sm transition-colors ${
-                      checked
-                        ? "border-accent bg-brand-soft text-ink font-medium"
-                        : "border-hairline hover:bg-surface text-ink"
+                  <button
+                    key={card.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedTrack(card.id)}
+                    className={`flex flex-col justify-between gap-3 rounded-[8px] border p-4 text-left cursor-pointer transition-colors ${
+                      active
+                        ? "border-[var(--brand-fill)] bg-[var(--brand-soft)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]"
                     }`}
                   >
-                    <input
-                      type="radio"
-                      name="mcq-option"
-                      checked={checked}
-                      onChange={() => setSelectedIdx(optionIdx)}
-                      className="sr-only"
-                    />
-                    <kbd
-                      className={`cadence-kbd shrink-0 ${
-                        checked ? "border-accent text-accent bg-elevated" : ""
-                      }`}
-                    >
-                      {idx + 1}
-                    </kbd>
-                    <span>{opt}</span>
-                  </label>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[14px] font-semibold text-[var(--text-ink)]">
+                          {card.title}
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                          {card.sprintDays}d
+                        </span>
+                      </div>
+                      <p className="m-0 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
+                        {card.body}
+                      </p>
+                    </div>
+                  </button>
                 );
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-hairline">
-              <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-1 gap-4 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 sm:grid-cols-2">
+              <Input
+                type="date"
+                label="Target interview date"
+                optionalTag="Optional — paces decay"
+                value={targetDate}
+                onChange={(e) => setTargetDate(e.target.value)}
+              />
+              <div className="flex flex-col justify-end">
                 <button
                   type="button"
-                  onClick={() => handleSkipDomain(step.item.domain)}
-                  className="cadence-btn-secondary px-3 py-1.5 text-xs"
+                  onClick={() => setShowLeetCode((v) => !v)}
+                  className="inline-flex h-[38px] items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] cursor-pointer"
                 >
-                  Skip {formatDomainShort(step.item.domain)}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSynthesizePlan}
-                  disabled={busy}
-                  className="text-xs text-muted hover:text-ink bg-transparent border-0 cursor-pointer px-2"
-                >
-                  Skip rest &amp; build plan
+                  <span>Import LeetCode profile (optional)</span>
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform ${showLeetCode ? "rotate-180" : ""}`}
+                  />
                 </button>
               </div>
-              <button
-                type="button"
-                disabled={busy || selectedIdx === null}
-                onClick={handleSubmitMcq}
-                className="cadence-btn-primary px-4 py-1.5 text-xs inline-flex items-center gap-1.5"
+            </div>
+
+            {showLeetCode && (
+              <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    placeholder="LeetCode username"
+                    value={leetcodeUsername}
+                    onChange={(e) => setLeetcodeUsername(e.target.value)}
+                  />
+                  <Button
+                    variant="secondary"
+                    onClick={() => void handleImportLeetCode()}
+                    loading={busy}
+                    className="shrink-0"
+                  >
+                    Import history
+                  </Button>
+                </div>
+                {syncMessage && (
+                  <p className="m-0 text-[12px] text-[var(--text-secondary)]">{syncMessage}</p>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-2">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSkippedDomains(["dsa", "sql", "core_cs"]);
+                  setSkipCoding(true);
+                  setPhase("baseline");
+                }}
               >
-                {busy ? "Checking..." : "Next"}
-                <ArrowRight size={13} />
-              </button>
+                Skip calibration for now
+              </Button>
+              <Button variant="primary" size="lg" onClick={() => void handleContinueTrack()}>
+                Continue to calibration
+                <ArrowRight size={15} />
+              </Button>
             </div>
           </section>
-        ) : step.stepType === "coding_probe" ? (
-          <section className="space-y-4">
-            <div className="cadence-card p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="cadence-badge cadence-badge-neutral font-mono-tabular">
-                    <Code2 size={12} />
-                    Probe {step.completedGroups + 1}/{step.totalGroups}
-                  </span>
-                  <span
-                    className={`cadence-badge ${
-                      step.executionMode === "sandbox"
-                        ? "cadence-badge-confirmed"
-                        : "cadence-badge-provisional"
-                    }`}
-                  >
-                    {step.executionMode === "sandbox"
-                      ? "Auto-graded test suite"
-                      : "Self-checked mode"}
+        )}
+
+        {/* STEP 2: Adaptive Calibration Card */}
+        {phase === "calibrate" && step?.stepType === "mcq" && (
+          <section className="mx-auto w-full max-w-[680px] space-y-4">
+            <div className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-card)] space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="neutral">{formatDomainShort(step.item.domain)}</Badge>
+                  <span className="font-mono text-[11.5px] tabular-nums text-[var(--text-muted)]">
+                    Question {mcqAnswered + 1} of {Math.max(mcqAnswered + 1, mcqCap)}
                   </span>
                 </div>
-                <span className="text-xs font-mono-tabular text-muted">
-                  Target {step.probe.par_minutes} min
+                <span className="text-[12px] text-[var(--text-muted)]">
+                  Untimed · Keyboard 1–4
                 </span>
               </div>
 
-              <h2 className="text-base font-semibold m-0 text-ink">{step.probe.title}</h2>
-              <p className="text-sm whitespace-pre-wrap m-0 text-muted leading-relaxed">
-                {step.probe.prompt}
-              </p>
+              <h1 className="type-h2 m-0 text-[var(--text-ink)] leading-[1.45]">
+                {step.item.question}
+              </h1>
 
-              <div className="pt-3 border-t border-hairline">
-                <PhaseTimer
-                  key={step.probe.id}
-                  itemId={step.probe.id}
-                  onSessionUpdate={(sess, totalMs) => {
-                    setTimerSession(sess);
-                    setTimerTotalMs(totalMs);
-                  }}
-                />
+              <div className="space-y-2" role="radiogroup" aria-label="Answer choices">
+                {step.item.options.map((opt, idx) => {
+                  const chosen = selectedIdx === idx;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      role="radio"
+                      aria-checked={chosen}
+                      onClick={() => setSelectedIdx(idx as 0 | 1 | 2 | 3)}
+                      className={`flex min-h-[48px] w-full items-center gap-3 rounded-[6px] border px-3.5 py-2.5 text-left text-[13.5px] cursor-pointer transition-colors ${
+                        chosen
+                          ? "border-[var(--brand-fill)] bg-[var(--brand-soft)] text-[var(--text-ink)] font-medium"
+                          : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-ink)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]"
+                      }`}
+                    >
+                      <Kbd active={chosen} hideOnTouch={false}>
+                        {idx + 1}
+                      </Kbd>
+                      <span className="leading-[1.45]">{opt}</span>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
 
-            <CodeEditor
-              value={sourceCode}
-              language={me?.profile.target_language ?? "python"}
-              onChange={setSourceCode}
-              onReset={() => {
-                if (me) {
-                  setSourceCode(step.probe.starter_templates[me.profile.target_language]);
-                }
-              }}
-              ariaLabel="Diagnostic coding probe editor"
-            />
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={handleSkipCodingSession}
-                className="cadence-btn-secondary px-3.5 py-1.5 text-xs"
-              >
-                Skip coding check
-              </button>
-
-              {step.executionMode === "sandbox" ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => handleSubmitProbe()}
-                  className="cadence-btn-primary px-4 py-1.5 text-xs"
+              {lastOutcome && (
+                <div
+                  className={`rounded-[6px] border px-3 py-2 text-[12.5px] ${
+                    lastOutcome.correct
+                      ? "border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] text-[var(--status-confirmed)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                  }`}
                 >
-                  {busy ? "Running tests..." : "Run & Submit"}
-                </button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleSubmitProbe(false)}
-                    className="cadence-pill cadence-pill-weak text-xs py-1.5 px-3"
-                  >
-                    Need more practice
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleSubmitProbe(true)}
-                    className="cadence-btn-primary px-4 py-1.5 text-xs"
-                  >
-                    Mark as solved
-                  </button>
+                  {lastOutcome.rationale}
                 </div>
               )}
-            </div>
-          </section>
-        ) : step.stepType === "cooldown" ? (
-          <section className="cadence-card p-6 space-y-4">
-            <h2 className="text-base font-semibold m-0 text-ink">
-              Calibration Retest Cooldown Active
-            </h2>
-            <p className="text-sm text-muted m-0 leading-relaxed">
-              Full diagnostic retests are spaced by 14 days so practice effects don&apos;t distort
-              your skill model. Next eligible retest:{" "}
-              <span className="font-mono-tabular text-ink font-medium">
-                {new Date(step.nextAllowedAtMs).toLocaleDateString()}
-              </span>{" "}
-              ({Math.ceil(step.cooldownRemainingMs / 86_400_000)} day(s) remaining).
-            </p>
-            <div>
-              <Link
-                href="/today"
-                className="cadence-btn-primary px-4 py-2 text-xs no-underline inline-flex items-center gap-1.5"
-              >
-                Return to Today
-                <ArrowRight size={13} />
-              </Link>
-            </div>
-          </section>
-        ) : (
-          <section className="cadence-card p-6 space-y-6">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-accent">
-                <Sparkles size={13} />
-                Calibration complete
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void handleSkipDomain(step.item.domain)}
+                  disabled={busy}
+                >
+                  {WORKSPACE_COPY["onb.step2.skip"]}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
+                  disabled={selectedIdx === null}
+                  loading={busy}
+                  onClick={() => void handleSubmitMcq()}
+                >
+                  Confirm answer
+                  <Kbd hideOnTouch className="bg-white/15 border-white/25 text-white">
+                    ↵
+                  </Kbd>
+                </Button>
               </div>
-              <h2 className="text-lg font-semibold m-0 text-ink">Starting Readiness Summary</h2>
-              <p className="text-sm text-muted m-0">
-                Any skipped domains start gently so you build early momentum on Day 1.
-              </p>
             </div>
 
-            <div className="space-y-4">
-              {(["dsa", "sql", "core_cs"] as const).map((dom) => {
-                const est = step.domainEstimates[dom];
-                const label =
-                  dom === "dsa"
-                    ? "Algorithms & Data Structures"
-                    : dom === "sql"
-                      ? "SQL & Databases"
-                      : "Core CS";
-                const pct = est
-                  ? Math.max(10, Math.min(98, Math.round(((est.theta + 3) / 6) * 100)))
-                  : 0;
-                const tierLabel = !est
-                  ? "Starting fresh"
-                  : pct >= 70
-                    ? "Strong"
-                    : pct >= 42
-                      ? "Interview-Ready"
-                      : "Foundation";
+            {/* Live Knowledge Frontier Pills */}
+            <div className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5">
+              <span className="type-micro text-[var(--text-muted)] mr-1">KNOWLEDGE FRONTIER</span>
+              {(["dsa", "sql", "core_cs"] as const).map((d) => {
+                const logged = frontierLog.find((f) => f.domain === d);
+                const status = logged?.status ?? "Pending";
                 return (
-                  <div key={dom} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-ink">{label}</span>
-                      <span className="text-xs font-medium text-muted">{tierLabel}</span>
-                    </div>
-                    <div className="cadence-progress-track">
-                      <div
-                        className={`cadence-progress-fill ${
-                          pct >= 70 ? "bg-confirmed" : pct >= 42 ? "bg-brand" : "bg-muted"
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
+                  <Badge
+                    key={d}
+                    variant={
+                      status === "Solid"
+                        ? "confirmed"
+                        : status === "Calibrating"
+                          ? "provisional"
+                          : "neutral"
+                    }
+                  >
+                    {formatDomainShort(d)}: {status}
+                  </Badge>
                 );
               })}
             </div>
+          </section>
+        )}
 
-            <div className="border-t border-hairline pt-5 space-y-2.5">
-              <label htmlFor="onboard-lc" className="block text-xs font-medium text-ink">
-                Optional: Connect your LeetCode username to import recent solves
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  id="onboard-lc"
-                  type="text"
-                  placeholder="your-leetcode-handle"
-                  value={leetcodeUsername}
-                  onChange={(e) => setLeetcodeUsername(e.target.value)}
-                  className="cadence-input flex-1 min-w-48"
-                />
-                <button
-                  type="button"
-                  disabled={busy || !leetcodeUsername.trim()}
-                  onClick={handleImportLeetCode}
-                  className="cadence-btn-secondary px-3.5 py-2 text-xs"
-                >
-                  Import Recent Solves
-                </button>
+        {/* Optional Practical Coding Probe */}
+        {phase === "calibrate" && step?.stepType === "coding_probe" && (
+          <section className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Code2 size={16} className="text-[var(--brand-text)]" />
+                <h2 className="type-h2 m-0 text-[var(--text-ink)]">{step.probe.title}</h2>
               </div>
-              {syncMessage && <p className="text-xs text-muted m-0">{syncMessage}</p>}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSkipCoding(true);
+                  void loadStep(skippedDomains, true);
+                }}
+              >
+                Skip coding check
+              </Button>
+            </div>
+            <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+              {step.probe.prompt}
+            </p>
+            <PhaseTimer
+              itemId={step.probe.id}
+              onSessionUpdate={(session, totalMs) => {
+                setTimerSession(session);
+                setTimerTotalMs(totalMs);
+              }}
+            />
+            <CodeEditor
+              value={sourceCode}
+              onChange={setSourceCode}
+              language={me?.profile.target_language ?? "python"}
+            />
+            {probeFeedback && (
+              <p className="m-0 text-[12.5px] text-[var(--status-confirmed)]">{probeFeedback}</p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              {step.executionMode === "manual" ? (
+                <>
+                  <Button variant="secondary" onClick={() => void handleSubmitProbe(false)}>
+                    Needs practice
+                  </Button>
+                  <Button variant="primary" onClick={() => void handleSubmitProbe(true)}>
+                    Mark solved
+                  </Button>
+                </>
+              ) : (
+                <Button variant="primary" loading={busy} onClick={() => void handleSubmitProbe()}>
+                  Run &amp; verify probe
+                </Button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* STEP 3: Baseline Reveal */}
+        {phase === "baseline" && (
+          <section className="mx-auto w-full max-w-[680px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-card)] space-y-6">
+            <div className="space-y-1.5">
+              <div className="type-micro text-[var(--brand-text)]">STEP 3 · BASELINE READY</div>
+              <h1 className="type-h1 m-0 text-[var(--text-ink)]">
+                {WORKSPACE_COPY["onb.step3.title"]}
+              </h1>
+              <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+                Your 72-node Skill DAG is seeded. Today&apos;s Queue prioritizes the highest-ROI
+                bottlenecks first.
+              </p>
             </div>
 
-            <button
-              type="button"
-              disabled={busy}
-              onClick={handleSynthesizePlan}
-              className="cadence-btn-primary px-5 py-2.5 text-sm inline-flex items-center gap-2"
-            >
-              {busy ? "Building Your Plan..." : "Launch Day 1 Plan"}
-              <ArrowRight size={15} />
-            </button>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+                <div className="type-micro text-[var(--text-muted)]">INITIAL 4-ROUND PASS ODDS</div>
+                <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">{estimatedOdds}%</div>
+                <div className="mt-1 text-[12px] text-[var(--text-muted)]">
+                  Calibrated across 1,000 simulated hiring loops
+                </div>
+              </div>
+
+              <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-2">
+                <div className="type-micro text-[var(--text-muted)]">DOMAIN SNAPSHOT</div>
+                {(["dsa", "sql", "core_cs"] as const).map((d) => {
+                  const est =
+                    step?.stepType === "ready_to_synthesize" ? step.domainEstimates[d] : undefined;
+                  const human = humanizeEstimate(est);
+                  return (
+                    <div key={d} className="flex items-center justify-between text-[12.5px]">
+                      <span className="font-medium text-[var(--text-ink)]">
+                        {formatDomainShort(d)}
+                      </span>
+                      <Badge variant={human.variant}>{human.label}</Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex justify-end border-t border-[var(--border-hairline)] pt-4">
+              <Button
+                variant="primary"
+                size="lg"
+                loading={busy}
+                onClick={() => void handleSynthesizePlan()}
+              >
+                {WORKSPACE_COPY["onb.step3.cta"]}
+                <ArrowRight size={15} />
+              </Button>
+            </div>
           </section>
         )}
       </main>

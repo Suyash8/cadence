@@ -1,36 +1,20 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { CadenceMark } from "./_components/CadenceMark";
 import {
   LandingEditorialShowcase,
   LandingInteractivePreview,
+  LandingPricingSection,
 } from "./_components/LandingInteractive";
 import { ThemeToggle } from "./_components/ThemeToggle";
 
 const PROOF_METRICS = [
-  { value: "72", label: "Mapped DAG skills", sub: "42 DSA · 8 SQL · 22 Core CS" },
-  { value: "36", label: "In-browser SQL drills", sub: "Real PGlite PostgreSQL" },
-  { value: "1,000", label: "Simulated hiring loops", sub: "Monte Carlo pass odds" },
-  { value: "0", label: "Forced AI subscriptions", sub: "Bring your own LLM via Bridge" },
-] as const;
-
-const SELF_HOSTED_FEATURES = [
-  "Full 72-skill prerequisite DAG & interactive graph",
-  "Adaptive daily queue (BKT + FSRS spaced repetition)",
-  "36 in-browser PostgreSQL drills with zero local setup",
-  "162 DSA problems with pattern playbooks & code workspace",
-  "1,000-run Monte Carlo loop simulator & cognitive telemetry",
-  "AI Bridge export/import for Claude, ChatGPT, or Gemini",
-] as const;
-
-const CLOUD_PRO_FEATURES = [
-  "Everything in Self-Hosted, managed with zero DevOps",
-  "Automatic encrypted multi-device sync & daily backups",
-  "Custom company loop weights & target date presets",
-  "Priority access to new System Design & Machine Coding packs",
-  "Team & cohort readiness snapshots for study groups",
-  "Direct email support & early engine updates",
+  { value: "72", label: WORKSPACE_COPY["proof.stat1"], sub: "42 DSA · 8 SQL · 22 Core CS" },
+  { value: "36", label: WORKSPACE_COPY["proof.stat2"], sub: "Real PGlite PostgreSQL 16" },
+  { value: "1,000", label: WORKSPACE_COPY["proof.stat3"], sub: "Monte Carlo pass odds" },
+  { value: "0", label: WORKSPACE_COPY["proof.stat4"], sub: "Bring your own LLM via Bridge" },
 ] as const;
 
 export default async function HomePage() {
@@ -40,17 +24,20 @@ export default async function HomePage() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink">
-      {/* Sticky Top Navigation */}
-      <header className="border-b border-hairline sticky top-0 z-20 bg-canvas">
-        <div className="max-w-5xl mx-auto px-5 md:px-8 h-14 flex items-center justify-between gap-4">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
+      {/* 56px Sticky Top Navigation */}
+      <header
+        role="banner"
+        className="sticky top-0 z-[var(--z-sticky)] h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95"
+      >
+        <div className="mx-auto flex h-full max-w-[1120px] items-center justify-between gap-4 px-5 md:px-8">
           <div className="flex items-center gap-6">
             <Link
               href="/"
-              className="flex items-center gap-2 no-underline font-semibold text-sm tracking-tight text-ink"
+              className="flex items-center gap-2 no-underline font-semibold text-[14px] tracking-tight text-[var(--text-ink)]"
             >
               <CadenceMark size={16} />
-              <span>Cadence</span>
+              <span>{WORKSPACE_COPY["nav.logo"]}</span>
             </Link>
 
             <nav aria-label="Landing sections" className="hidden md:flex items-center gap-1">
@@ -63,7 +50,7 @@ export default async function HomePage() {
                 <a
                   key={item.href}
                   href={item.href}
-                  className="text-xs font-medium text-muted hover:text-ink no-underline px-2.5 py-1.5 rounded transition-colors"
+                  className="rounded-[6px] px-2.5 py-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] no-underline transition-colors"
                 >
                   {item.label}
                 </a>
@@ -76,7 +63,7 @@ export default async function HomePage() {
             {hasSession ? (
               <Link
                 href="/today"
-                className="cadence-btn-primary px-3.5 py-1.5 text-xs no-underline inline-flex items-center gap-1.5"
+                className="cadence-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] no-underline"
               >
                 Open Workspace
                 <ArrowRight size={13} />
@@ -85,15 +72,15 @@ export default async function HomePage() {
               <>
                 <Link
                   href="/login"
-                  className="text-xs font-medium text-muted hover:text-ink no-underline px-2.5 py-1.5 transition-colors"
+                  className="hidden sm:inline-flex h-8 items-center rounded-[6px] px-2.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] no-underline transition-colors"
                 >
-                  Sign in
+                  {WORKSPACE_COPY["nav.signin"]}
                 </Link>
                 <Link
                   href="/signup"
-                  className="cadence-btn-primary px-3.5 py-1.5 text-xs no-underline inline-flex items-center gap-1.5"
+                  className="cadence-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] no-underline"
                 >
-                  Start free
+                  {WORKSPACE_COPY["nav.cta"]}
                   <ArrowRight size={13} />
                 </Link>
               </>
@@ -103,40 +90,38 @@ export default async function HomePage() {
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        {/* Hero */}
-        <section className="max-w-5xl mx-auto px-5 md:px-8 py-14 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-5">
-            <div className="inline-flex items-center gap-2">
-              <span className="cadence-badge cadence-badge-brand">
-                Deterministic Interview Engine
-              </span>
+        {/* Hero Section (Strictly 1 primary CTA per viewport: Hick-Hyman Law) */}
+        <section className="mx-auto grid max-w-[1120px] grid-cols-1 items-center gap-10 px-5 pt-12 pb-16 md:px-8 md:pt-[72px] md:pb-20 lg:grid-cols-12 lg:gap-12">
+          <div className="space-y-4 lg:col-span-6">
+            <div className="type-micro text-[var(--brand-text)]">
+              {WORKSPACE_COPY["hero.kicker"]}
             </div>
-            <h1 className="text-4xl md:text-[48px] font-semibold tracking-[-0.03em] leading-[1.06] m-0 text-ink">
-              Know exactly what will cost you the offer.
+            <h1 className="type-hero m-0 max-w-[20ch] text-[var(--text-ink)]">
+              {WORKSPACE_COPY["hero.h1"]}
             </h1>
-            <p className="text-base leading-relaxed text-muted m-0 max-w-md">
-              Cadence maps 72 skills across Algorithms, SQL, and Core CS, adapts your daily queue
-              after every solve, and shows what moves your interview pass odds most.
+            <p className="m-0 max-w-[520px] text-[15px] leading-[1.6] text-[var(--text-secondary)]">
+              {WORKSPACE_COPY["hero.sub"]}
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center">
               <Link
                 href={hasSession ? "/today" : "/signup"}
-                className="cadence-btn-primary px-5 py-2.5 text-sm no-underline inline-flex items-center gap-2"
+                data-cta="primary"
+                className="cadence-btn-primary inline-flex h-[42px] items-center justify-center gap-2 px-[18px] text-[14px] no-underline"
               >
-                {hasSession ? "Open workspace" : "Start free diagnostic"}
+                {hasSession ? "Open Workspace" : WORKSPACE_COPY["hero.cta.primary"]}
                 <ArrowRight size={15} />
               </Link>
               {!hasSession && (
                 <a
                   href="#engine"
-                  className="cadence-btn-secondary px-4 py-2.5 text-sm no-underline"
+                  className="cadence-btn-secondary inline-flex h-[42px] items-center justify-center px-4 text-[14px] no-underline"
                 >
-                  Inspect engine
+                  {WORKSPACE_COPY["hero.cta.secondary"]}
                 </a>
               )}
             </div>
-            <p className="text-xs text-muted m-0">
-              Self-hostable · Zero self-rating guesswork · Bring your own AI
+            <p className="m-0 pt-1 font-mono text-[11.5px] text-[var(--text-muted)]">
+              {WORKSPACE_COPY["hero.trust"]}
             </p>
           </div>
 
@@ -145,175 +130,58 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Engine Proof Metric Strip */}
-        <section className="border-t border-hairline bg-surface">
-          <div className="max-w-5xl mx-auto px-5 md:px-8 py-8 grid grid-cols-2 md:grid-cols-4 gap-6">
+        {/* 4-Column Proof Strip */}
+        <section className="border-y border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <div className="mx-auto grid max-w-[1120px] grid-cols-2 divide-x divide-y divide-[var(--border-hairline)] md:grid-cols-4 md:divide-y-0">
             {PROOF_METRICS.map((m) => (
-              <div key={m.label} className="space-y-1">
-                <div className="text-2xl font-mono-tabular font-semibold tracking-tight text-ink">
-                  {m.value}
+              <div key={m.label} className="px-5 py-5 md:px-6">
+                <div className="type-kpi text-[var(--text-ink)]">{m.value}</div>
+                <div className="mt-1 text-[12.5px] font-medium text-[var(--text-ink)]">
+                  {m.label}
                 </div>
-                <div className="text-xs font-medium text-ink">{m.label}</div>
-                <div className="text-[11px] text-muted">{m.sub}</div>
+                <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">{m.sub}</div>
               </div>
             ))}
           </div>
         </section>
 
-        {/* 4-Part Capability Showcase */}
-        <section className="border-t border-hairline py-16 md:py-24">
-          <div className="max-w-5xl mx-auto px-5 md:px-8">
+        {/* 3 Alternating Engine Deep-Dive Rows */}
+        <section className="py-16 md:py-24">
+          <div className="mx-auto max-w-[1120px] px-5 md:px-8">
             <LandingEditorialShowcase />
           </div>
         </section>
 
-        {/* Transparent Pricing / Deployment Tiers */}
-        <section
-          id="pricing"
-          className="scroll-mt-16 border-t border-hairline bg-surface py-16 md:py-20"
-        >
-          <div className="max-w-5xl mx-auto px-5 md:px-8 space-y-10">
-            <div className="max-w-xl space-y-2">
-              <div className="text-xs font-mono-tabular text-accent font-semibold">
-                DEPLOYMENT & PRICING
-              </div>
-              <h2 className="text-2xl md:text-3xl font-semibold tracking-tight m-0 text-ink">
-                Full engine free to self-host. Cloud when you want zero setup.
-              </h2>
-              <p className="text-sm text-muted m-0 leading-relaxed">
-                No paywalled problems or locked review queues. Run the entire deterministic engine
-                locally with Docker, or use a managed workspace with automatic sync.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Self-Hosted Tier */}
-              <div className="cadence-card-elevated p-6 flex flex-col justify-between gap-6">
-                <div className="space-y-4">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div>
-                      <h3 className="text-base font-semibold m-0 text-ink">Self-Hosted</h3>
-                      <p className="text-xs text-muted m-0 mt-0.5">
-                        Run locally or on your own VPS
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-2xl font-mono-tabular font-semibold text-ink">$0</span>
-                      <span className="text-xs text-muted"> / forever</span>
-                    </div>
-                  </div>
-
-                  <ul className="list-none m-0 p-0 space-y-2.5 border-t border-hairline pt-4">
-                    {SELF_HOSTED_FEATURES.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-xs text-ink">
-                        <Check size={14} className="shrink-0 mt-0.5 text-confirmed" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Link
-                  href={hasSession ? "/today" : "/signup"}
-                  className="cadence-btn-secondary w-full py-2.5 px-4 text-xs font-semibold no-underline inline-flex items-center justify-center gap-1.5"
-                >
-                  {hasSession ? "Open workspace" : "Start free account"}
-                  <ArrowRight size={13} />
-                </Link>
-              </div>
-
-              {/* Cloud Pro Tier */}
-              <div className="cadence-card-elevated p-6 flex flex-col justify-between gap-6 border-accent">
-                <div className="space-y-4">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-base font-semibold m-0 text-ink">Cadence Cloud</h3>
-                        <span className="cadence-badge cadence-badge-brand">Managed</span>
-                      </div>
-                      <p className="text-xs text-muted m-0 mt-0.5">
-                        Synced across devices with custom loop presets
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-2xl font-mono-tabular font-semibold text-ink">$12</span>
-                      <span className="text-xs text-muted"> / month</span>
-                    </div>
-                  </div>
-
-                  <ul className="list-none m-0 p-0 space-y-2.5 border-t border-hairline pt-4">
-                    {CLOUD_PRO_FEATURES.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-xs text-ink">
-                        <Check size={14} className="shrink-0 mt-0.5 text-accent" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Link
-                  href={hasSession ? "/today" : "/signup"}
-                  className="cadence-btn-primary w-full py-2.5 px-4 text-xs font-semibold no-underline inline-flex items-center justify-center gap-1.5"
-                >
-                  {hasSession ? "Continue in workspace" : "Start 14-day diagnostic sprint"}
-                  <ArrowRight size={13} />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Bottom CTA Band */}
-        <section className="border-t border-hairline py-14">
-          <div className="max-w-5xl mx-auto px-5 md:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-1.5">
-              <h2 className="text-xl font-semibold tracking-tight m-0 text-ink">
-                Ready to measure your real pass odds?
-              </h2>
-              <p className="text-sm text-muted m-0">
-                Take the adaptive diagnostic in under 10 minutes and get your Day 1 queue
-                immediately.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <Link
-                href={hasSession ? "/today" : "/signup"}
-                className="cadence-btn-primary px-5 py-2.5 text-sm no-underline inline-flex items-center gap-2"
-              >
-                {hasSession ? "Open workspace" : "Start free diagnostic"}
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-          </div>
-        </section>
+        {/* Transparent Pricing with USD / INR UPI Toggle */}
+        <LandingPricingSection hasSession={hasSession} />
       </main>
 
-      <footer className="border-t border-hairline py-8 bg-surface">
-        <div className="max-w-5xl mx-auto px-5 md:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-muted">
-          <div className="flex items-center gap-4">
-            <span className="inline-flex items-center gap-2 text-ink font-medium">
+      <footer
+        role="contentinfo"
+        className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-8"
+      >
+        <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-5 text-[12px] text-[var(--text-muted)] md:px-8">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-2 font-medium text-[var(--text-ink)]">
               <CadenceMark size={13} />
               Cadence
             </span>
-            <span>Deterministic adaptive interview preparation</span>
+            <span>Deterministic interview preparation studio</span>
           </div>
           <div className="flex items-center gap-4">
-            <a href="#engine" className="text-muted hover:text-ink no-underline transition-colors">
+            <a href="#engine" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
               Engine
             </a>
-            <a
-              href="#skill-graph"
-              className="text-muted hover:text-ink no-underline transition-colors"
-            >
+            <a href="#skill-graph" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
               Skill Graph
             </a>
-            <a href="#pricing" className="text-muted hover:text-ink no-underline transition-colors">
+            <a href="#sql-sandbox" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
+              SQL Sandbox
+            </a>
+            <a href="#pricing" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
               Pricing
             </a>
-            <Link
-              href="/login"
-              className="text-muted hover:text-ink no-underline transition-colors"
-            >
+            <Link href="/login" className="text-[var(--text-muted)] hover:text-[var(--text-ink)] no-underline">
               Sign in
             </Link>
           </div>

@@ -1,9 +1,12 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { apiFetch, setCsrfToken } from "../_components/api-client";
 import { CadenceMark } from "../_components/CadenceMark";
 import { ThemeToggle } from "../_components/ThemeToggle";
@@ -14,16 +17,34 @@ interface AuthResponse {
   csrfToken: string;
 }
 
-export default function LoginPage() {
+function safeNextPath(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/today";
+  return raw;
+}
+
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = safeNextPath(searchParams.get("next"));
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [rateLimitSec, setRateLimitSec] = useState(0);
+
+  useEffect(() => {
+    if (rateLimitSec <= 0) return;
+    const t = setInterval(() => {
+      setRateLimitSec((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [rateLimitSec]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
+    if (rateLimitSec > 0) return;
     setError(null);
     setSubmitting(true);
 
@@ -34,22 +55,28 @@ export default function LoginPage() {
 
     setSubmitting(false);
     if (!res.ok || !res.data) {
-      setError(res.error ?? "Sign in failed.");
+      if (res.status === 429) {
+        setRateLimitSec(18);
+        setError("Too many requests in 60 seconds. Wait 18s — local SQL and editor still work.");
+      } else {
+        setError(res.error ?? WORKSPACE_COPY["err.authInvalid"]);
+      }
+      setShakeKey((k) => k + 1);
       return;
     }
     setCsrfToken(res.data.csrfToken);
-    router.replace("/today");
+    router.replace(nextPath);
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink">
-      <header className="border-b border-hairline px-4 md:px-8 h-14 flex items-center justify-between bg-surface">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
+      <header className="flex h-14 items-center justify-between px-4 md:px-8">
         <Link
           href="/"
-          className="flex items-center gap-2 no-underline font-semibold text-sm tracking-tight text-ink"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-ink)] no-underline transition-colors"
         >
-          <CadenceMark size={16} />
-          <span>Cadence</span>
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>Back to Cadence</span>
         </Link>
         <ThemeToggle />
       </header>
@@ -57,100 +84,105 @@ export default function LoginPage() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex-1 flex items-center justify-center p-4 md:p-6"
+        className="flex flex-1 items-center justify-center px-4 py-8"
       >
-        <div className="w-full max-w-md space-y-4">
-          <div className="cadence-card-elevated p-7 space-y-5">
+        <div className="w-full max-w-[420px] space-y-4">
+          <div className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-7 shadow-[var(--shadow-card)] space-y-5">
             <div className="space-y-1.5">
-              <div className="text-[11px] font-mono-tabular uppercase tracking-wider text-muted">
-                Workspace Sign In
+              <div className="inline-flex items-center gap-2">
+                <CadenceMark size={16} />
+                <span className="type-micro text-[var(--text-muted)]">WORKSPACE SIGN IN</span>
               </div>
-              <h1 className="text-2xl font-semibold tracking-tight m-0 text-ink">Welcome back</h1>
-              <p className="text-sm m-0 text-muted">
-                Sign in to continue your personalized interview sprint.
+              <h1 className="type-h1 m-0 text-[var(--text-ink)]">{WORKSPACE_COPY["login.h1"]}</h1>
+              <p className="m-0 text-[13.5px] text-[var(--text-secondary)]">
+                {WORKSPACE_COPY["login.sub"]}
               </p>
             </div>
 
             {error && (
               <div
+                key={shakeKey}
                 role="alert"
-                className="p-3 rounded-lg border border-weak text-weak bg-weak-soft text-xs font-medium"
+                className="cadence-shake rounded-[6px] border border-[var(--status-weak)] bg-[var(--status-weak-soft)] px-3 py-2.5 text-[12.5px] font-medium text-[var(--status-weak)]"
               >
                 {error}
               </div>
             )}
 
-            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-              <div className="space-y-1.5">
-                <label htmlFor="login-email" className="block text-xs font-medium text-ink">
-                  Email address
-                </label>
-                <input
-                  id="login-email"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
-                  spellCheck={false}
-                  enterKeyHint="next"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="cadence-input"
-                />
-              </div>
+            <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-3.5">
+              <Input
+                id="login-email"
+                name="email"
+                type="email"
+                label={WORKSPACE_COPY["login.email.label"]}
+                placeholder={WORKSPACE_COPY["login.email.ph"]}
+                autoComplete="username"
+                spellCheck={false}
+                enterKeyHint="next"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError(null);
+                }}
+              />
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="login-password" className="block text-xs font-medium text-ink">
-                    Password
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="text-xs font-medium cursor-pointer bg-transparent border-0 p-0 text-accent hover:underline"
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-                <input
-                  id="login-password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  enterKeyHint="done"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="cadence-input"
-                />
-              </div>
+              <Input
+                id="login-password"
+                name="password"
+                type="password"
+                label={WORKSPACE_COPY["login.pass.label"]}
+                autoComplete="current-password"
+                enterKeyHint="done"
+                required
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError(null);
+                }}
+              />
 
-              <button
+              <Button
                 type="submit"
-                disabled={submitting}
-                className="cadence-btn-primary w-full py-2.5 px-4 text-sm inline-flex items-center justify-center gap-1.5"
+                variant="primary"
+                size="lg"
+                loading={submitting}
+                disabled={rateLimitSec > 0}
+                className="w-full mt-1"
               >
-                {submitting ? "Signing in..." : "Sign In"}
-                <ArrowRight size={15} />
-              </button>
+                {rateLimitSec > 0
+                  ? `Wait ${rateLimitSec}s before trying again`
+                  : submitting
+                    ? "Signing in..."
+                    : WORKSPACE_COPY["login.submit"]}
+                {!submitting && rateLimitSec === 0 && <ArrowRight size={15} />}
+              </Button>
             </form>
 
-            <p className="text-sm m-0 text-muted border-t border-hairline pt-4">
+            <p className="m-0 border-t border-[var(--border-hairline)] pt-4 text-[13px] text-[var(--text-secondary)]">
               New to Cadence?{" "}
               <Link
                 href="/signup"
-                className="font-semibold no-underline text-accent hover:underline"
+                className="font-semibold text-[var(--brand-text)] no-underline hover:underline"
               >
-                Create a free account
+                Create an account
               </Link>
             </p>
           </div>
 
-          <p className="text-center text-[11px] font-mono-tabular text-muted m-0">
-            72 skills · In-browser PostgreSQL · Deterministic scoring
+          <p className="m-0 text-center font-mono text-[11px] text-[var(--text-muted)]">
+            72 skills · 14ms PGlite SQL · Deterministic BKT + FSRS-4.5
           </p>
         </div>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--bg-canvas)]" />}>
+      <LoginForm />
+    </Suspense>
   );
 }
