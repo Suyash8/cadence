@@ -1258,6 +1258,8 @@ function TodayStudioInner() {
     pushToast({ title: "Added to Practice", tone: "success" });
   }, [autopsyResult, autopsySaving, pushToast, refreshCatalog]);
 
+  const attemptEventIdsRef = useRef(new Map<string, string>());
+
   const handleCommitFsrs = useCallback(
     async (grade: FsrsGrade) => {
       if (!selectedItemId || busy || recordedItemId === selectedItemId) return;
@@ -1324,44 +1326,50 @@ function TodayStudioInner() {
         void refreshPlan();
       };
 
-      // For Core CS flashcards, record a server-side unverified recall submission first (T3)
+      // The rating is stored as a submission first and /api/attempts derives the outcome from
+      // it. If that first write fails, stop here: carrying on would record a miss.
+      let submissionBody: Record<string, unknown> | null = null;
       if (activeCoreCsCard) {
-        await apiFetch("/api/judge/submit", {
-          method: "POST",
-          body: {
-            itemId,
-            language: "core_cs",
-            code: "self-recall",
-            hintsUsed: Math.min(2, hintsUnlockedCount),
-            selfReportedPassed: solved,
-          },
-        });
+        submissionBody = { language: "core_cs", code: "self-recall", selfReportedPassed: solved };
       } else if (!solved && !runOutput.isSubmitRun && sandboxConfigured) {
-        // Logging a DSA miss without a prior submit: submit current buffer server-side when a sandbox exists
-        await apiFetch("/api/judge/submit", {
-          method: "POST",
-          body: {
-            itemId,
-            language: editorLang,
-            code: codeBuffer || "# incomplete",
-            hintsUsed: Math.min(2, hintsUnlockedCount),
-          },
-        });
+        // Logging a DSA miss without a prior submit: submit the current buffer when a sandbox exists
+        submissionBody = { language: editorLang, code: codeBuffer || "# incomplete" };
       } else if (!sandboxConfigured && editorLang !== "sql") {
-        // No judge here, so the rating on the bar is the only evidence there will be. It has to be
-        // recorded as a submission or /api/attempts derives a miss from its absence and writes a
-        // failure against a drill the learner just said they solved. Server stores it unverified,
-        // so it can only ever be T3 evidence.
-        await apiFetch("/api/judge/submit", {
+        // No judge here, so the rating is the only evidence there will be. The server stores it
+        // unverified, so it can only ever be T3 evidence.
+        submissionBody = {
+          language: editorLang,
+          code: codeBuffer || "# not run",
+          selfReportedPassed: solved,
+        };
+      }
+      // A miss needs no stored submission, so a failure to judge it does not block recording it.
+      if (submissionBody) {
+        const sub = await apiFetch<{ message?: string }>("/api/judge/submit", {
           method: "POST",
           body: {
             itemId,
-            language: editorLang,
-            code: codeBuffer || "# not run",
             hintsUsed: Math.min(2, hintsUnlockedCount),
-            selfReportedPassed: solved,
+            ...submissionBody,
           },
         });
+        if (!sub.ok && solved) {
+          setBusy(false);
+          rollback(sub.error ?? "Couldn't save that rating. Rate it again.");
+          if (sub.status === 402) {
+            setDailyLimitModal({
+              open: true,
+              message: sub.data?.message ?? "This drill is part of the Pro curriculum.",
+            });
+          }
+          return;
+        }
+      }
+
+      let clientEventId = attemptEventIdsRef.current.get(itemId);
+      if (!clientEventId) {
+        clientEventId = makeClientEventId("studio");
+        attemptEventIdsRef.current.set(itemId, clientEventId);
       }
 
       // Optimistic queue progress update
@@ -1376,7 +1384,7 @@ function TodayStudioInner() {
       >("/api/attempts", {
         method: "POST",
         body: {
-          clientEventId: makeClientEventId("studio"),
+          clientEventId,
           itemId,
           elapsedMinutes: Math.max(1, Math.round(elapsedSecRef.current / 60)),
           tacticArm: `linucb_arm_${pedagogySelection.armIndex}`,
@@ -1433,6 +1441,7 @@ function TodayStudioInner() {
         return;
       }
 
+      attemptEventIdsRef.current.delete(itemId);
       const nextReviewDays = res.data?.feedback?.nextReviewDays;
       const nextText = nextReviewDays ? formatNextReview(nextReviewDays) : "Review scheduled";
       setRecordedItemId(itemId);

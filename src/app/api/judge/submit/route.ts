@@ -13,6 +13,7 @@ import {
   executeSqlServerJudge,
   type ServerJudgeSpec,
   type ServerJudgeTestCase,
+  resolveJudgeBackend,
 } from "@/infrastructure/sandbox/server-judge";
 import {
   authedJsonResponse,
@@ -38,17 +39,22 @@ export async function POST(req: Request): Promise<Response> {
   const auth = await requireAuth(req, ctx, { mutate: true });
   if (!auth.ok) return auth.response;
 
-  const limited = await enforceApiRateLimit(
-    ctx,
-    buildApiRateLimitKey("judge_submit", auth.session.userId),
-    30,
-  );
-  if (limited) return limited;
-
   const parsed = await parseJsonBody(req, JudgeSubmitSchema);
   if (!parsed.ok) return parsed.response;
 
   const { itemId, language, code, hintsUsed = 0, timerSessionId, selfReportedPassed } = parsed.data;
+
+  // The tight limit protects code execution. A self-rating runs no code, and sharing the bucket
+  // meant a fast review session hit the cap and had ratings recorded as misses.
+  const selfRating =
+    language === "core_cs" ||
+    (selfReportedPassed !== undefined && resolveJudgeBackend().backend === "disabled");
+  const limited = await enforceApiRateLimit(
+    ctx,
+    buildApiRateLimitKey(selfRating ? "self_rating" : "judge_submit", auth.session.userId),
+    selfRating ? 300 : 30,
+  );
+  if (limited) return limited;
 
   // Validate timerSessionId ownership on server to determine `timed`
   let timed = false;
