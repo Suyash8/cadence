@@ -12919,6 +12919,307 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.staff.segment-range-add",
+      "platform": "cadence",
+      "slug": "segment-range-add",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.segment_tree_lazy",
+      "title": "Range Add and Range Sum",
+      "subskills": ["staff.segment_tree_lazy"],
+      "archetype": "lazy_propagation",
+      "difficulty_elo": 1800,
+      "par_minutes": 35,
+      "tags": ["segment_tree", "lazy_propagation", "range_update"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "An array starts as `n` zeroes. Operations arrive in order: `[\"add\", l, r, v]` adds `v` to every index in `[l, r]` inclusive, and `[\"sum\", l, r]` appends the sum of `[l, r]` to the output. Return the collected sums. Both operations must be O(log n), so a lazy segment tree is the intended structure.\n\n### Examples\n- **Input:** `n = 3, ops = [[\"add\",0,2,1],[\"sum\",0,2]]` -> **Output:** `[3]`\n- **Input:** `n = 2, ops = [[\"add\",0,0,5],[\"sum\",0,1]]` -> **Output:** `[5]`\n- **Input:** `n = 1, ops = [[\"sum\",0,0]]` -> **Output:** `[0]`\n\n### Constraints\n- `1 <= n <= 10^5`, `0 <= ops.length <= 10^5`\n- `-10^4 <= v <= 10^4`\n- Ranges are valid: `0 <= l <= r < n`.\n\n### Edge cases to handle\n- A pending add must be pushed to both children before a query descends, or the sum is stale.\n- Negative additions must reduce sums correctly.\n- Overlapping updates accumulate rather than overwrite.\n- A query over a single index must return exactly that element.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef run_ops(n: int, ops: List[List]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<long long> runOps(int n, std::vector<std::vector<long long>> ops) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public List<Long> runOps(int n, List<List<Long>> ops) {\n        return new ArrayList<>();\n    }\n}\n",
+        "go": "package main\n\nfunc runOps(n int, ops [][]int64) []int64 {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "run_ops",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            3,
+            [
+              ["add", 0, 2, 1],
+              ["sum", 0, 2]
+            ]
+          ],
+          "input": "n=3, ops=[add 0 2 1, sum 0 2]",
+          "expected": [3],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            2,
+            [
+              ["add", 0, 0, 5],
+              ["sum", 0, 1]
+            ]
+          ],
+          "input": "n=2, ops=[add 0 0 5, sum 0 1]",
+          "expected": [5],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [1, [["sum", 0, 0]]],
+          "input": "n=1, ops=[sum 0 0]",
+          "expected": [0],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [
+            3,
+            [
+              ["add", 0, 1, 2],
+              ["add", 1, 2, 3],
+              ["sum", 0, 2]
+            ]
+          ],
+          "input": "n=3, ops=[add 0 1 2, add 1 2 3, sum 0 2]",
+          "expected": [10],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [
+            2,
+            [
+              ["add", 0, 1, -4],
+              ["sum", 0, 0],
+              ["sum", 1, 1]
+            ]
+          ],
+          "input": "n=2, ops=[add 0 1 -4, sum 0 0, sum 1 1]",
+          "expected": [-4, -4],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [
+            4,
+            [
+              ["add", 1, 2, 1],
+              ["sum", 0, 0],
+              ["sum", 1, 3]
+            ]
+          ],
+          "input": "n=4, ops=[add 1 2 1, sum 0 0, sum 1 3]",
+          "expected": [0, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            1,
+            [
+              ["add", 0, 0, 7],
+              ["sum", 0, 0],
+              ["add", 0, 0, -7],
+              ["sum", 0, 0]
+            ]
+          ],
+          "input": "n=1, ops=[add 0 0 7, sum 0 0, add 0 0 -7, sum 0 0]",
+          "expected": [7, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            5,
+            [
+              ["add", 0, 4, 2],
+              ["add", 2, 2, 10],
+              ["sum", 2, 2],
+              ["sum", 0, 4]
+            ]
+          ],
+          "input": "n=5, ops=[add 0 4 2, add 2 2 10, sum 2 2, sum 0 4]",
+          "expected": [12, 20],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.sum-over-subsets",
+      "platform": "cadence",
+      "slug": "sum-over-subsets",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.bitmask_sos_dp",
+      "title": "Sum Over All Submasks",
+      "subskills": ["staff.bitmask_sos_dp"],
+      "archetype": "sos_dp",
+      "difficulty_elo": 1850,
+      "par_minutes": 35,
+      "tags": ["bitmask", "sos_dp", "subsets"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given `n` and an array `f` of length `2^n`, return `g` where `g[mask]` is the sum of `f[sub]` over every `sub` that is a submask of `mask` (every bit of `sub` is also set in `mask`). The intended solution is sum-over-subsets DP in `n * 2^n`, not `3^n` enumeration.\n\n### Examples\n- **Input:** `n = 1, f = [1,2]` -> **Output:** `[1,3]`\n- **Input:** `n = 2, f = [1,1,1,1]` -> **Output:** `[1,2,2,4]`\n- **Input:** `n = 0, f = [5]` -> **Output:** `[5]`\n\n### Constraints\n- `0 <= n <= 12`, so `f` holds at most 4096 entries.\n- `-10^6 <= f[i] <= 10^6`\n\n### Edge cases to handle\n- `n = 0` has one mask, the empty one, whose only submask is itself.\n- The empty mask sums only `f[0]`.\n- Negative values must accumulate correctly.\n- Each bit pass must read the value from before that pass for the lower mask, so update in place one bit at a time.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef sum_over_subsets(n: int, f: List[int]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<long long> sumOverSubsets(int n, std::vector<long long> f) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public long[] sumOverSubsets(int n, long[] f) {\n        return new long[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc sumOverSubsets(n int, f []int64) []int64 {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "sum_over_subsets",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [1, [1, 2]],
+          "input": "n=1, f=[1,2]",
+          "expected": [1, 3],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [2, [1, 1, 1, 1]],
+          "input": "n=2, f=[1,1,1,1]",
+          "expected": [1, 2, 2, 4],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [0, [5]],
+          "input": "n=0, f=[5]",
+          "expected": [5],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [1, [0, 0]],
+          "input": "n=1, f=[0,0]",
+          "expected": [0, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [2, [0, 1, 2, 3]],
+          "input": "n=2, f=[0,1,2,3]",
+          "expected": [0, 1, 2, 6],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [2, [1, -1, 1, -1]],
+          "input": "n=2, f=[1,-1,1,-1]",
+          "expected": [1, 0, 2, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [3, [1, 0, 0, 0, 0, 0, 0, 0]],
+          "input": "n=3, f=[1,0,0,0,0,0,0,0]",
+          "expected": [1, 1, 1, 1, 1, 1, 1, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [1, [-5, 5]],
+          "input": "n=1, f=[-5,5]",
+          "expected": [-5, 0],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.staff.bloom-filter",
+      "platform": "cadence",
+      "slug": "bloom-filter",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=staff.bloom_hyperloglog",
+      "title": "Bloom Filter With a Fixed Hash",
+      "subskills": ["staff.bloom_hyperloglog"],
+      "archetype": "probabilistic_membership",
+      "difficulty_elo": 1700,
+      "par_minutes": 30,
+      "tags": ["bloom_filter", "hashing", "bitset"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Implement a Bloom filter over `m` bits with `k` hash probes. For a word, probe `h_i = (sum of (c + 1) * 31^j for the j-th character, plus i * 17) mod m` for `i` in `0..k-1`. Insert sets those bits; a query reports 1 when all its bits are set, else 0. Given `m`, `k`, a list of inserts and a list of queries, return the query results in order.\n\n### Examples\n- **Input:** `m = 8, k = 1, insert = [\"a\"], query = [\"a\",\"b\"]` -> **Output:** `[1,0]`\n- **Input:** `m = 8, k = 1, insert = [], query = [\"a\"]` -> **Output:** `[0]`\n- **Input:** `m = 4, k = 2, insert = [\"a\"], query = [\"a\"]` -> **Output:** `[1]`\n\n### Constraints\n- `1 <= m <= 64`, `1 <= k <= 8`\n- Words are lower-case letters, length at most 20.\n- No false negatives are possible: an inserted word always reports 1.\n\n### Edge cases to handle\n- An empty insert list leaves every query at 0.\n- Two different words can collide and produce a false positive, which is expected behaviour, not a bug.\n- The hash must reduce modulo `m` after adding `i * 17`, or probes leave the bit range.\n- A word inserted twice must not change any later query result.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef run_bloom(m: int, k: int, insert: List[str], query: List[str]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> runBloom(int m, int k, std::vector<std::string> insert, std::vector<std::string> query) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] runBloom(int m, int k, String[] insert, String[] query) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc runBloom(m int, k int, insert []string, query []string) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "run_bloom",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [8, 1, ["a"], ["a", "b"]],
+          "input": "m=8, k=1, insert=[a], query=[a,b]",
+          "expected": [1, 0],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [8, 1, [], ["a"]],
+          "input": "m=8, k=1, insert=[], query=[a]",
+          "expected": [0],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [4, 2, ["a"], ["a"]],
+          "input": "m=4, k=2, insert=[a], query=[a]",
+          "expected": [1],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [8, 1, ["ab"], ["ab"]],
+          "input": "m=8, k=1, insert=[ab], query=[ab]",
+          "expected": [1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [8, 1, ["a", "a"], ["a"]],
+          "input": "m=8, k=1, insert=[a,a], query=[a]",
+          "expected": [1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [64, 3, ["hello"], ["hello", "zzz"]],
+          "input": "m=64, k=3, insert=[hello], query=[hello,zzz]",
+          "expected": [1, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [2, 1, ["a"], ["a", "b", "c"]],
+          "input": "m=2, k=1, insert=[a], query=[a,b,c]",
+          "expected": [1, 0, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [16, 2, [], ["x", "y"]],
+          "input": "m=16, k=2, insert=[], query=[x,y]",
+          "expected": [0, 0],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
