@@ -36,6 +36,10 @@ import { classifyStruggleMicroMl } from "@/domain/engine/wheel-spinning-ml";
 import { getMicroLessonForSkill } from "@/lib/content/microLessonsSeed";
 import { getPrimarySourcesForSkill } from "@/lib/content/readingMap";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import {
+  consumeStarterWasmRunIfLimited,
+  runPythonInWasm,
+} from "@/lib/sandbox/wasm-client";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
@@ -372,8 +376,8 @@ function TodayStudioInner() {
     return () => document.removeEventListener("mousedown", onOutside);
   }, [queueMenuOpen]);
 
-  // DSA Cmd+Enter Run & Cmd+Shift+Enter Submit
-  const handleRunLocalCheck = useCallback(() => {
+  // DSA Cmd+Enter Run & Cmd+Shift+Enter Submit (BUG-13 Pyodide WASM + BUG-14 /api/execute)
+  const handleRunLocalCheck = useCallback(async () => {
     setHasRunOnce(true);
     setMobilePane("output");
     const nonEmptyLines = codeBuffer
@@ -387,15 +391,88 @@ function TodayStudioInner() {
         message: "Buffer is still at starter template. Write your core invariant before running.",
         latencyMs: 12,
       });
-    } else {
+      return;
+    }
+
+    const tier = catalog?.entitlementTier ?? "starter";
+    if (editorLang === "python") {
+      if (!consumeStarterWasmRunIfLimited(tier)) {
+        setDailyLimitModal({
+          open: true,
+          message:
+            "Starter accounts include 15 browser WASM Python runs/day. Upgrade to Pro for unlimited browser runs.",
+        });
+        return;
+      }
+      setRunOutput({ status: "idle", message: "Running Python in browser WASM (3.0s limit)...", latencyMs: 0 });
+      const wasmRes = await runPythonInWasm(codeBuffer, 3000);
+      if (wasmRes.ok) {
+        setConsecutiveMisses(0);
+        setRunOutput({
+          status: "passed",
+          message: wasmRes.stdout
+            ? `WASM stdout:\n${wasmRes.stdout}`
+            : `Python WASM executed cleanly (${nonEmptyLines} lines). Press Submit (⌘⇧↵) to grade recall.`,
+          latencyMs: wasmRes.elapsedMs,
+        });
+      } else {
+        setConsecutiveMisses((c) => c + 1);
+        setRunOutput({
+          status: "needs_review",
+          message: wasmRes.stderr || "Python execution error.",
+          latencyMs: wasmRes.elapsedMs,
+        });
+      }
+      return;
+    }
+
+    // Remote C++20 / Java 21 / Go 1.23 execution via /api/execute
+    const t0 = performance.now();
+    setRunOutput({
+      status: "idle",
+      message: `Compiling & running ${editorLang.toUpperCase()} in remote sandbox...`,
+      latencyMs: 0,
+    });
+    const execRes = await apiFetch<{
+      ok?: boolean;
+      stdout?: string;
+      stderr?: string;
+      message?: string;
+    }>("/api/execute", {
+      method: "POST",
+      body: { language: editorLang, code: codeBuffer, stdin: "" },
+    });
+    const elapsedMs = Math.round(performance.now() - t0);
+    if (execRes.status === 402) {
+      setDailyLimitModal({
+        open: true,
+        message:
+          execRes.data?.message ??
+          "Remote C++, Java, and Go execution is included in Cadence Pro (50/day) and Elite (250/day).",
+      });
+      setRunOutput({
+        status: "needs_review",
+        message: "Remote compiled-language sandbox requires Cadence Pro or Elite.",
+        latencyMs: elapsedMs,
+      });
+      return;
+    }
+    if (execRes.ok && execRes.data?.ok) {
       setConsecutiveMisses(0);
       setRunOutput({
         status: "passed",
-        message: `Local syntax & invariant check ready (${nonEmptyLines} active lines). Press Submit (⌘⇧↵) to grade recall.`,
-        latencyMs: 18,
+        message: execRes.data.stdout || `${editorLang.toUpperCase()} executed cleanly.`,
+        latencyMs: elapsedMs,
+      });
+    } else {
+      setConsecutiveMisses((c) => c + 1);
+      setRunOutput({
+        status: "needs_review",
+        message: execRes.data?.stderr ?? execRes.error ?? "Sandbox execution failed.",
+        latencyMs: elapsedMs,
       });
     }
-  }, [codeBuffer]);
+  }, [catalog?.entitlementTier, codeBuffer, editorLang]);
 
   const handleSubmitDsa = useCallback(() => {
     setHasRunOnce(true);
