@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Check,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ExternalLink,
@@ -14,8 +14,10 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CoreCsScenarioPanel } from "@/components/studio/CoreCsScenarioPanel";
 import { FsrsBar } from "@/components/studio/FsrsBar";
 import { HintLadder, type HintItem } from "@/components/studio/HintLadder";
+import { MicroLessonStepper } from "@/components/studio/MicroLessonStepper";
 import { PatternPlaybookView } from "@/components/studio/PatternPlaybookView";
 import { PeakEndModal } from "@/components/studio/PeakEndModal";
 import { Badge } from "@/components/ui/Badge";
@@ -24,6 +26,8 @@ import { Kbd } from "@/components/ui/Kbd";
 import { Modal } from "@/components/ui/Modal";
 import { HairlineProgress } from "@/components/ui/Progress";
 import { SegmentedTabs, UnderlineTabs } from "@/components/ui/Tabs";
+import { getMicroLessonForSkill } from "@/lib/content/microLessonsSeed";
+import { getPrimarySourcesForSkill } from "@/lib/content/readingMap";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
@@ -105,17 +109,15 @@ function TodayStudioInner() {
   const [showFsrs, setShowFsrs] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Strict Mode & Modals
+  // Strict Mode, Micro-Lesson & Guided Skeleton state (Deltas 01, 03, 07)
   const [strictMode, setStrictMode] = useState(false);
   const [strictConfirmOpen, setStrictConfirmOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [peakEndOpen, setPeakEndOpen] = useState(false);
   const [pullingBonus, setPullingBonus] = useState(false);
-
-  // Core CS active recall state
-  const [csScratch, setCsScratch] = useState("");
-  const [csRevealed, setCsRevealed] = useState(false);
-  const [csCheckedPoints, setCsCheckedPoints] = useState<number[]>([]);
+  const [showLessonMode, setShowLessonMode] = useState(false);
+  const [skeletonMode, setSkeletonMode] = useState<"skeleton" | "blank">("blank");
+  const [consecutiveMisses, setConsecutiveMisses] = useState(0);
 
   // Elapsed timer
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -201,6 +203,19 @@ function TodayStudioInner() {
 
   const primarySkillId = activeCatalogItem?.subskills[0] ?? activePlanItem?.subskills[0] ?? "";
   const primarySkillName = skillNameMap.get(primarySkillId) ?? "Core Skill";
+  const activeMicroLesson = useMemo(
+    () =>
+      getMicroLessonForSkill(
+        primarySkillId || "sliding_window",
+        primarySkillName,
+        activeCatalogItem?.domain ?? "dsa",
+      ),
+    [activeCatalogItem?.domain, primarySkillId, primarySkillName],
+  );
+  const plateauReading = useMemo(
+    () => getPrimarySourcesForSkill(primarySkillId, activeCatalogItem?.domain ?? "dsa")[0] ?? null,
+    [activeCatalogItem?.domain, primarySkillId],
+  );
   const playbook = useMemo(
     () => getPatternPlaybook(primarySkillId),
     [primarySkillId],
@@ -239,9 +254,8 @@ function TodayStudioInner() {
     setHintsUnlockedCount(0);
     setRunOutput({ status: "idle", message: "", latencyMs: 0 });
     setShowFsrs(false);
-    setCsScratch("");
-    setCsRevealed(false);
-    setCsCheckedPoints([]);
+    setShowLessonMode(false);
+    setConsecutiveMisses(0);
     setElapsedSec(0);
 
     try {
@@ -288,25 +302,6 @@ function TodayStudioInner() {
     return () => document.removeEventListener("mousedown", onOutside);
   }, [queueMenuOpen]);
 
-  // Core CS Spacebar reveal
-  useEffect(() => {
-    if (!activeCoreCsCard || csRevealed) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLElement &&
-        e.target.closest("input,textarea,select,.cm-editor")
-      ) {
-        return;
-      }
-      if (e.code === "Space" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setCsRevealed(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [activeCoreCsCard, csRevealed]);
-
   // DSA Cmd+Enter Run & Cmd+Shift+Enter Submit
   const handleRunLocalCheck = useCallback(() => {
     setHasRunOnce(true);
@@ -316,12 +311,14 @@ function TodayStudioInner() {
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("#") && !l.startsWith("//")).length;
     if (nonEmptyLines < 2) {
+      setConsecutiveMisses((c) => c + 1);
       setRunOutput({
         status: "needs_review",
         message: "Buffer is still at starter template. Write your core invariant before running.",
         latencyMs: 12,
       });
     } else {
+      setConsecutiveMisses(0);
       setRunOutput({
         status: "passed",
         message: `Local syntax & invariant check ready (${nonEmptyLines} active lines). Press Submit (⌘⇧↵) to grade recall.`,
@@ -582,8 +579,20 @@ function TodayStudioInner() {
             {strictMode && <Badge variant="bottleneck">Strict</Badge>}
           </div>
 
-          {/* Right: Strict Mode Switch */}
-          <div className="flex items-center gap-2.5">
+          {/* Right: Micro-Lesson Toggle + Strict Mode Switch */}
+          <div className="flex items-center gap-2">
+            {!strictMode && !activeCoreCsCard && (
+              <Button
+                variant={showLessonMode ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => setShowLessonMode((v) => !v)}
+              >
+                <BookOpen size={13} />
+                <span className="hidden sm:inline">
+                  {showLessonMode ? "Back to Drill" : "Micro-Lesson"}
+                </span>
+              </Button>
+            )}
             <button
               type="button"
               role="switch"
@@ -613,8 +622,19 @@ function TodayStudioInner() {
         />
       </header>
 
-      {/* BODY: Route R05 (SQL), Route R06 (Core CS), or Route R04 (DSA IDE) */}
-      {activeSqlDrill ? (
+      {/* BODY: Micro-Lesson (Delta 01), Route R05 (SQL), Route R06 (Core CS), or Route R04 (DSA IDE) */}
+      {showLessonMode && !strictMode ? (
+        <MicroLessonStepper
+          lesson={activeMicroLesson}
+          onStartDrill={() => {
+            setShowLessonMode(false);
+            if (activeMicroLesson.guided_skeleton_python && editorLang === "python") {
+              setSkeletonMode("skeleton");
+              setCodeBuffer(activeMicroLesson.guided_skeleton_python);
+            }
+          }}
+        />
+      ) : activeSqlDrill ? (
         <div className="flex-1 min-h-0">
           <SqlDrillRunner
             drill={activeSqlDrill}
@@ -629,112 +649,13 @@ function TodayStudioInner() {
           />
         </div>
       ) : activeCoreCsCard ? (
-        /* Route R06: Core CS Active Recall Card */
-        <div className="flex-1 overflow-y-auto px-4 py-8">
-          <div className="mx-auto max-w-[720px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] shadow-[var(--shadow-card)] overflow-hidden">
-            <div className="p-7 space-y-5">
-              <div className="flex items-center justify-between gap-2">
-                <Badge variant="info">Core CS · Active Recall</Badge>
-                <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                  {primarySkillName}
-                </span>
-              </div>
-
-              <h1 className="type-h2 m-0 text-[var(--text-ink)] leading-[1.45]">
-                {activeCoreCsCard.prompt}
-              </h1>
-
-              {/* Optional 1-line Recall Scratchpad */}
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="cs-recall-anchor"
-                  className="block text-[12px] font-medium text-[var(--text-muted)]"
-                >
-                  Write your 1-sentence anchor before revealing (optional)
-                </label>
-                <textarea
-                  id="cs-recall-anchor"
-                  rows={2}
-                  value={csScratch}
-                  onChange={(e) => setCsScratch(e.target.value)}
-                  placeholder="Press Esc to blur, then Space to reveal rubric..."
-                  className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[13.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
-                />
-              </div>
-
-              {!csRevealed ? (
-                <Button
-                  variant="primary"
-                  size="lg"
-                  className="w-full"
-                  onClick={() => setCsRevealed(true)}
-                >
-                  Reveal Rubric
-                  <Kbd className="bg-white/15 border-white/25 text-white">Space</Kbd>
-                </Button>
-              ) : (
-                <div className="space-y-4 border-t border-[var(--border-hairline)] pt-5">
-                  <div className="space-y-1.5">
-                    <div className="type-micro text-[var(--brand-text)]">STRUCTURED RUBRIC</div>
-                    <p className="m-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
-                      {activeCoreCsCard.answer}
-                    </p>
-                  </div>
-
-                  {activeCoreCsCard.key_points.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="type-micro text-[var(--text-muted)]">
-                        CHECKPOINTS HIT ({csCheckedPoints.length}/{activeCoreCsCard.key_points.length})
-                      </div>
-                      <div className="space-y-1.5">
-                        {activeCoreCsCard.key_points.map((pt, idx) => {
-                          const checked = csCheckedPoints.includes(idx);
-                          return (
-                            <button
-                              key={pt}
-                              type="button"
-                              onClick={() =>
-                                setCsCheckedPoints((prev) =>
-                                  prev.includes(idx)
-                                    ? prev.filter((x) => x !== idx)
-                                    : [...prev, idx],
-                                )
-                              }
-                              className={`flex w-full items-start gap-2.5 rounded-[6px] border px-3 py-2 text-left text-[13px] cursor-pointer ${
-                                checked
-                                  ? "border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] text-[var(--text-ink)]"
-                                  : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                              }`}
-                            >
-                              <span
-                                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border ${
-                                  checked
-                                    ? "border-[var(--status-confirmed)] bg-[var(--status-confirmed)] text-white"
-                                    : "border-[var(--border-strong)] bg-[var(--bg-elevated)]"
-                                }`}
-                              >
-                                {checked && <Check size={11} strokeWidth={2.5} />}
-                              </span>
-                              <span>{pt}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {csRevealed && (
-              <FsrsBar
-                options={fsrsOptions}
-                disabled={busy}
-                onRate={(g) => void handleCommitFsrs(g)}
-              />
-            )}
-          </div>
-        </div>
+        <CoreCsScenarioPanel
+          card={activeCoreCsCard}
+          skillName={primarySkillName}
+          fsrsOptions={fsrsOptions}
+          busy={busy}
+          onRate={(g) => void handleCommitFsrs(g)}
+        />
       ) : (
         /* Route R04: Focus Studio — DSA IDE Mode (42/58 Resizable Split Pane) */
         <div className="flex flex-1 min-h-0 flex-col">
@@ -899,6 +820,26 @@ function TodayStudioInner() {
                     <option value="java">Java 21</option>
                     <option value="go">Go</option>
                   </select>
+                  {!strictMode && activeMicroLesson.guided_skeleton_python && editorLang === "python" && (
+                    <SegmentedTabs
+                      ariaLabel="Starter scaffolding mode"
+                      value={skeletonMode}
+                      onChange={(next) => {
+                        const modeVal = next as "skeleton" | "blank";
+                        setSkeletonMode(modeVal);
+                        setCodeBuffer(
+                          modeVal === "skeleton"
+                            ? (activeMicroLesson.guided_skeleton_python ?? "")
+                            : getStarterCode(editorLang, activeCatalogItem?.title ?? "Algorithm Drill"),
+                        );
+                      }}
+                      tabs={[
+                        { id: "skeleton", label: "Skeleton" },
+                        { id: "blank", label: "Blank" },
+                      ]}
+                      className="h-7"
+                    />
+                  )}
                   {savedIndicator && (
                     <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
                       Saved locally
@@ -959,10 +900,29 @@ function TodayStudioInner() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="px-4 py-3 font-mono text-[12px] text-[var(--text-secondary)]"
+                  className="px-4 py-3 font-mono text-[12px] text-[var(--text-secondary)] space-y-2"
                 >
-                  {runOutput.message ||
-                    "Press ⌘↵ to run local checks or ⌘⇧↵ to submit and grade your FSRS recall."}
+                  <div>
+                    {runOutput.message ||
+                      "Press ⌘↵ to run local checks or ⌘⇧↵ to submit and grade your FSRS recall."}
+                  </div>
+                  {consecutiveMisses >= 2 && plateauReading && !strictMode && (
+                    <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 font-sans text-[12px] text-[var(--text-secondary)]">
+                      <span>
+                        Still tripping on <strong className="text-[var(--text-ink)]">{primarySkillName}</strong>? Read{" "}
+                        {plateauReading.authority} ({plateauReading.citation} · {plateauReading.minutes}m).
+                      </span>
+                      <a
+                        href={plateauReading.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex shrink-0 items-center gap-1 font-medium text-[var(--brand-text)] no-underline hover:underline"
+                      >
+                        Go Deeper
+                        <ExternalLink size={11} />
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 {showFsrs && (
