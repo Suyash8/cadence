@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeftRight,
   ArrowRight,
   CheckCircle2,
   ChevronDown,
@@ -8,7 +9,6 @@ import {
   ClipboardPaste,
   Copy,
   ExternalLink,
-  Sparkles,
   Upload,
   Wrench,
 } from "lucide-react";
@@ -257,8 +257,10 @@ export default function BridgeHubPage() {
     <div className="space-y-6 max-w-4xl">
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <Sparkles size={20} strokeWidth={1.75} style={{ color: "var(--accent-text)" }} />
-          <h1 className="text-2xl font-semibold tracking-tight m-0">Bring Your Own AI</h1>
+          <ArrowLeftRight size={19} strokeWidth={1.75} className="text-ink" />
+          <h1 className="text-xl font-semibold tracking-tight m-0 text-ink">
+            Custom Packs (Bring Your AI)
+          </h1>
         </div>
         <p className="text-sm m-0" style={{ color: "var(--text-muted)" }}>
           Use ChatGPT, Claude, or any assistant you already pay for to generate fresh problems and

@@ -1,6 +1,6 @@
 # Cadence Build Status (`STATUS.md`)
 
-**Current Stage:** Product UX overhaul complete (`v1.2.0`). All core specifications (§0–§8), P0/P1 audit remediation fixes, and the full SaaS UX overhaul (persistent sidebar, `next/font/google` Inter + JetBrains Mono, `lucide-react@1.94.0`, client cache + optimistic UI + reward toasts, `Cmd+K` palette, `?` shortcut cheatsheet, visual skill map + SVG readiness gauge, guided 3-step AI Bridge wizard, background PGlite preloading, marketing landing page, and onboarding diagnostic report) are built, tested, and verified.
+**Current Stage:** Editorial craft & focus-workspace polish complete (`v1.3.0`). All core specifications (§0–§8), P0/P1 audit remediation fixes, SaaS UX architecture, and the monochrome hairline design overhaul (`@theme inline` tokens, `<CadenceMark />`, calm `220px` sidebar with popover menu, Linear-style `/today` focus workspace, sleek inline `PhaseTimer`, keyboard-first jargon-free `/onboarding`, Server Component `/` landing page with interactive preview, `Developer Mode` setting, collapsible Active-first skill map, and 14-day consistency strip) are built, tested, and verified.
 
 ## Gate Results
 
@@ -10,18 +10,18 @@
 | `npm run content:validate-dag` | Passed (`OK: 72 nodes (42 dsa / 8 sql / 22 core_cs), 82 edges, max_depth=4, 2 tracks, 3 loop profiles`)                                                                                                        |
 | `npm run lint`                 | Passed (0 errors, 0 warnings; determinism & import-boundary rules enforced)                                                                                                                                    |
 | `npx tsc --noEmit`             | Passed (0 errors under `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`)                                                                                                                     |
-| `npm run build`                | Passed (Next.js 16.5.3 Turbopack; 36 routes generated, 0 errors, 0 warnings)                                                                                                                                   |
+| `npm run build`                | Passed (Next.js 16.5.3 Turbopack; 36 routes generated, `ƒ /` Server Component dynamic, 0 errors, 0 warnings)                                                                                                   |
 | `npm run test:e2e-smoke`       | Passed (`next start` against isolated file-backed PGlite: 9 SSR pages 200, diagnostic -> plan -> timer -> attempt -> profile -> practice -> bridge -> settings verified)                                       |
 | `npm run test:coverage`        | Passed (20/20 test files, 65 passed + 1 env-gated live LeetCode test skipped via `LIVE_LEETCODE_TEST !== "1"`; `src/domain/engine/` coverage: 97.94% stmts, **90.29% branches**, 99.43% funcs, 98.85% lines)   |
-| `npm run metrics:loc`          | Reported honestly: `src/domain` = 3,766 LOC (`36.34%` of 10,363 non-UI `src/` LOC; **`18.63%`** of total 20,218 `src/` LOC — `[BELOW_35_PCT_TARGET]`)                                                          |
+| `npm run metrics:loc`          | Reported honestly: `src/domain` = 3,766 LOC (`36.34%` of 10,363 non-UI `src/` LOC; **`18.62%`** of total 20,223 `src/` LOC — `[BELOW_35_PCT_TARGET]`)                                                          |
 | `docker compose config`        | Passed (`OK: docker compose config valid`)                                                                                                                                                                     |
 | `npm run format:check`         | Passed (`All matched files use Prettier code style!`)                                                                                                                                                          |
 
 ## Not Done
 
-- **`src/domain/` share of total `src/` LOC (18.63% vs. 35% target):** `src/domain/` represents **36.34%** of non-UI source logic (`3,766 / 10,363` LOC), while the Next.js/React/CodeMirror UI (`src/app/`) accounts for `9,855` LOC (`48.74%`). Per §0.2 honesty rules, domain code was not padded and UI features were not stripped to hit the raw ratio.
+- **`src/domain/` share of total `src/` LOC (18.62% vs. 35% target):** `src/domain/` represents **36.34%** of non-UI source logic (`3,766 / 10,363` LOC), while the Next.js/React/CodeMirror UI (`src/app/`) accounts for `9,860` LOC (`48.76%`). Per §0.2 honesty rules, domain code was not padded and UI features were not stripped to hit the raw ratio.
 - **Content pack shortfall (see `CONTENT_GAPS.md`):** 5 DSA sub-skills (`sw.variable_shortest_cover`, `tr.construction_serialization`, `hp.two_heaps`, `bt.grid_search`, `gr.cycle_bipartite`) ship with 3 items instead of 4 while preserving >= 2 archetypes and avoiding unconfident/guessed slugs.
-- **Optional SaaS extras deferred:** Password reset email flow, OAuth/magic-link sign-in, weekly email digest, and Stripe billing are out of scope for self-hosted v1.2.0.
+- **Optional SaaS extras deferred:** Password reset email flow, OAuth/magic-link sign-in, weekly email digest, and Stripe billing are out of scope for self-hosted v1.3.0.
 - **All bundled content URLs ship `verified_at: null`:** Subtle unverified indicator shown in UI until an operator runs `npm run content:verify-live` with outbound internet access.
 
 ## Not Verified in This Environment
