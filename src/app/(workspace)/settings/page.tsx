@@ -205,7 +205,7 @@ export default function SettingsPage() {
         {/* Left Nav / Mobile Horizontal Strip */}
         <nav
           aria-label="Sections"
-          className="plate flex h-fit gap-1 overflow-x-auto p-2 md:flex-col md:overflow-visible"
+          className="plate grid h-fit grid-cols-2 gap-1 p-2 md:flex md:flex-col"
         >
           {TABS.map((t) => (
             <button
@@ -213,7 +213,7 @@ export default function SettingsPage() {
               type="button"
               onClick={() => setTab(t.id)}
               aria-current={tab === t.id ? "page" : undefined}
-              className={`h-8 shrink-0 cursor-pointer rounded-sm border-0 px-2.5 text-left text-caption transition-colors md:w-full ${
+              className={`h-8 w-full cursor-pointer rounded-sm border-0 px-2.5 text-left text-caption transition-colors ${
                 tab === t.id
                   ? "bg-sunk font-semibold text-ink"
                   : "bg-transparent text-ink-muted hover:bg-sunk hover:text-ink"
@@ -224,13 +224,13 @@ export default function SettingsPage() {
           ))}
           <Link
             href="/bridge"
-            className="flex h-8 shrink-0 items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink md:w-full"
+            className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink"
           >
             AI bridge
           </Link>
           <Link
             href="/settings/billing"
-            className="flex h-8 shrink-0 items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink md:w-full"
+            className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption font-medium text-ink-muted no-underline transition-colors hover:bg-sunk hover:text-ink"
           >
             <CreditCard size={13} />
             Plan and billing
