@@ -326,11 +326,15 @@ function TodayStudioInner() {
     if (hasSql) void warmBrowserPglite();
   }, [catalogItemMap, planToday?.plan?.items]);
 
-  // Select initial or deep-linked item deterministically
+  // Select initial or deep-linked item deterministically. A deep link selects once per
+  // link, so a plan refresh after an attempt cannot drag the queue back to it.
+  const deepLinkResolvedRef = useRef<string | null>(null);
   useEffect(() => {
     const items = planToday?.plan?.items ?? [];
     if (requestedItemId || requestedSkillId) {
       if (requestedSkillId && !catalog) return;
+      const linkKey = `${requestedItemId ?? ""}|${requestedSkillId ?? ""}`;
+      if (deepLinkResolvedRef.current === linkKey) return;
       const resolved = resolveDeepLinkedItem({
         requestedItemId,
         requestedSkillId,
@@ -339,7 +343,10 @@ function TodayStudioInner() {
         coreCsCards: catalog?.coreCsCards ?? [],
         sqlDrills: catalog?.sqlDrills ?? [],
       });
-      if (resolved) setSelectedItemId(resolved);
+      if (resolved) {
+        deepLinkResolvedRef.current = linkKey;
+        setSelectedItemId(resolved);
+      }
       return;
     }
     if (items.length === 0) return;
