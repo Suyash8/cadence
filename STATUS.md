@@ -1,40 +1,22 @@
 # Cadence Build Status (`STATUS.md`)
 
-**Current Stage:** Editorial craft & focus-workspace polish complete (`v1.3.0`). All core specifications (§0–§8), P0/P1 audit remediation fixes, SaaS UX architecture, and the monochrome hairline design overhaul (`@theme inline` tokens, `<CadenceMark />`, calm `220px` sidebar with popover menu, Linear-style `/today` focus workspace, sleek inline `PhaseTimer`, keyboard-first jargon-free `/onboarding`, Server Component `/` landing page with interactive preview, `Developer Mode` setting, collapsible Active-first skill map, and 14-day consistency strip) are built, tested, and verified.
+**Current Stage:** Production hardening & P0/P1/P2 remediation complete (`v4.1.0`). Server-side Python/SQL judging (`/api/judge/submit`), Piston v2 Docker Compose sandbox, open-standard switchable AI provider (`OpenAiCompatibleProvider` / `GeminiProvider`), evidence-gated hiring pass odds, deadlock-free pre-onboarding fast paths, Starter model answer access, deterministic queue navigation, dated interview sprint planning, single-source-of-truth pricing, and 120-node DAG validation are all built and verified.
 
 ## Gate Results
 
-| Gate Command                   | Result                                                                                                                                                                                                         |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run content:validate`     | Passed (`dsa=162 (under4=5)`, `sql_drills=36` PGlite-verified with `RESET ALL;`, `core_cs_cards=176`, `mcq=60 (dsa=26/sql=14/cs=20, key dist [15,15,15,15])`, `probes=6` Python3-verified, `machine_coding=2`) |
-| `npm run content:validate-dag` | Passed (`OK: 72 nodes (42 dsa / 8 sql / 22 core_cs), 82 edges, max_depth=4, 2 tracks, 3 loop profiles`)                                                                                                        |
-| `npm run lint`                 | Passed (0 errors, 0 warnings; determinism & import-boundary rules enforced)                                                                                                                                    |
-| `npx tsc --noEmit`             | Passed (0 errors under `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`)                                                                                                                     |
-| `npm run build`                | Passed (Next.js 16.5.3 Turbopack; 36 routes generated, `ƒ /` Server Component dynamic, 0 errors, 0 warnings)                                                                                                   |
-| `npm run test:e2e-smoke`       | Passed (`next start` against isolated file-backed PGlite: 9 SSR pages 200, diagnostic -> plan -> timer -> attempt -> profile -> practice -> bridge -> settings verified)                                       |
-| `npm run test:coverage`        | Passed (20/20 test files, 65 passed + 1 env-gated live LeetCode test skipped via `LIVE_LEETCODE_TEST !== "1"`; `src/domain/engine/` coverage: 97.94% stmts, **90.29% branches**, 99.43% funcs, 98.85% lines)   |
-| `npm run metrics:loc`          | Reported honestly: `src/domain` = 3,766 LOC (`36.34%` of 10,363 non-UI `src/` LOC; **`18.62%`** of total 20,223 `src/` LOC — `[BELOW_35_PCT_TARGET]`)                                                          |
-| `docker compose config`        | Passed (`OK: docker compose config valid`)                                                                                                                                                                     |
-| `npm run format:check`         | Passed (`All matched files use Prettier code style!`)                                                                                                                                                          |
+| Gate Command                   | Result                                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run content:validate-dag` | Passed (`OK: 120 nodes (61 dsa / 15 sql / 44 core_cs), 112 edges, max_depth=5, 2 tracks, 3 loop profiles`)                                        |
+| `npm run lint`                 | Passed (0 errors, 0 warnings; `domain-determinism` and `import-boundaries` rules enforced)                                                        |
+| `npx tsc --noEmit`             | Passed (0 errors under `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`)                                                        |
+| `npm test`                     | Passed (all 39 test files green, 128 passed + 1 env-gated live test skipped across unit, property, synthetic, PGlite persistence, integration, and UI suites) |
+| `npm run build`                | Passed (Next.js 16.5.3 Turbopack; 54 routes generated, 0 errors)                                                                                  |
+| `npm run test:e2e-smoke`       | Passed (`next start` against isolated PGlite: 9 SSR pages 200, pre-onboarding fast-path, diagnostic -> judge/submit -> attempts -> profile -> ok) |
+| `docker compose config`        | Passed (`postgres`, `piston`, `piston-init`, and `app` services valid)                                                                            |
 
-## Not Done
+## Known Gaps & Not Verified in This Environment
 
-- **`src/domain/` share of total `src/` LOC (18.62% vs. 35% target):** `src/domain/` represents **36.34%** of non-UI source logic (`3,766 / 10,363` LOC), while the Next.js/React/CodeMirror UI (`src/app/`) accounts for `9,860` LOC (`48.76%`). Per §0.2 honesty rules, domain code was not padded and UI features were not stripped to hit the raw ratio.
-- **Content pack shortfall (see `CONTENT_GAPS.md`):** 5 DSA sub-skills (`sw.variable_shortest_cover`, `tr.construction_serialization`, `hp.two_heaps`, `bt.grid_search`, `gr.cycle_bipartite`) ship with 3 items instead of 4 while preserving >= 2 archetypes and avoiding unconfident/guessed slugs.
-- **Optional SaaS extras deferred:** Password reset email flow, OAuth/magic-link sign-in, weekly email digest, and Stripe billing are out of scope for self-hosted v1.3.0.
-- **All bundled content URLs ship `verified_at: null`:** Subtle unverified indicator shown in UI until an operator runs `npm run content:verify-live` with outbound internet access.
-
-## Not Verified in This Environment
-
-- **`npm run content:verify-live` & `LIVE_LEETCODE_TEST=1`:** Skipped due to offline test environment. Run `LIVE_LEETCODE_TEST=1 npx vitest run tests/integration/adapters.test.ts` and `npm run content:verify-live` with outbound internet access.
-- **Live external `Judge0` sandbox HTTP endpoint:** `Judge0Adapter` is verified against stubbed `fetchFn`; `NullAdapter` manual mode (`T3`) is verified.
-- **Live external PostgreSQL (`pg` driver) server runtime:** All DB tests ran against `@electric-sql/pglite`. CI includes a `postgres-integration` job running `npm run db:migrate` twice and `tests/persistence/ tests/integration/` against `postgres:16-alpine`.
-- **Full `docker compose up --build` container runtime & live Vercel deploy:** `docker compose config` passed; full container boot and live Vercel deploy were not executed here.
-
-## Top 5 Risks
-
-1. **Google Fonts build dependency:** `next/font/google` (`Inter`, `JetBrains Mono`) downloads font assets at build time; airgapped Docker builds without cached fonts need outbound access or local font files.
-2. **PgBouncer / Supavisor SSL & transaction-pooling compatibility:** `pg@8.23.1` requires `?uselibpqcompat=true&sslmode=require` or `DATABASE_SSL_CA` for some poolers; use session pooling (`5432`) if prepared statements conflict.
-3. **Unverified external problem links (`verified_at: null`):** Run `npm run content:verify-live` periodically to stamp verified LeetCode slugs.
-4. **Ephemeral in-memory simulation cache on serverless hosts:** Bounded to 200 LRU entries per warm instance; cold starts recompute deterministically.
-5. **Browser WASM bundle size for PGlite SQL runner:** Preloaded lazily in the background on `/practice` mount (~3.7 MB gzipped), cached as a singleton across drills.
+- **DSA content depth across expansion nodes (P2-10):** 59 DSA problems cover 42 of 61 DSA subskills (28 subskills have 1 item; 19 newer Tier 4/5 expansion nodes currently have 0 DSA items). Core CS has 176 cards across 22 base subskills (22 expansion nodes have 0 cards). No placeholder content was invented.
+- **Live external Piston v2 sandbox container:** `docker-compose.yml` wires `ghcr.io/engineer-man/piston:v1.34.1` with `piston-init` installing Python, C++, Java, and Go; `docker compose config` and mocked Piston execution tests pass, while full `docker compose up` was not booted in this environment.
+- **Live external PostgreSQL (`pg` driver) server runtime:** Persistence and integration tests ran against `@electric-sql/pglite`. CI runs `npm run db:migrate` and persistence/integration suites against `postgres:16-alpine`.
+- **Elite Transcript PDF signing secret:** `TRANSCRIPT_SIGNING_SECRET` is documented in `.env.example` and tested via unit/integration tests; when unset, the UI disables transcript export honestly.

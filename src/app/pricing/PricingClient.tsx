@@ -10,10 +10,10 @@ import {
   type CurrencyCode,
   computeGstBreakdown,
   formatMinorCurrency,
-  getPlanPriceMinor,
   PLAN_CATALOG,
   type PlanTier,
 } from "@/domain/engine/entitlements";
+import { getDisplayPrice } from "@/lib/ux/pricingDisplay";
 import { apiFetch } from "../_components/api-client";
 
 interface CheckoutStatus {
@@ -42,7 +42,15 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCode }) {
+export function PricingClient({
+  initialCurrency,
+  aiConfigured = true,
+  transcriptConfigured = true,
+}: {
+  initialCurrency: CurrencyCode;
+  aiConfigured?: boolean;
+  transcriptConfigured?: boolean;
+}) {
   const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
   const [cycle, setCycle] = useState<BillingCycle>("sprint_90d");
   const [busyTier, setBusyTier] = useState<PlanTier | null>(null);
@@ -138,9 +146,6 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
     }
   }
 
-  const cycleLabel =
-    cycle === "monthly" ? "/ month" : cycle === "sprint_90d" ? "/ 90-day pass" : "/ year";
-
   const tiers: PlanTier[] = ["starter", "pro", "elite"];
 
   return (
@@ -192,7 +197,8 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {tiers.map((tierKey) => {
           const plan = PLAN_CATALOG[tierKey];
-          const priceMinor = getPlanPriceMinor(tierKey, currency, cycle);
+          const display = getDisplayPrice(tierKey, currency, cycle);
+          const priceMinor = display.amountMinor;
           const gst = computeGstBreakdown(priceMinor, currency);
           const isPro = tierKey === "pro";
 
@@ -220,10 +226,10 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
                 <div className="border-t border-[var(--border-hairline)] pt-4">
                   <div className="flex items-baseline gap-1.5">
                     <span className="type-kpi-xl text-[var(--text-ink)]">
-                      {formatMinorCurrency(priceMinor, currency)}
+                      {display.formatted}
                     </span>
                     <span className="font-mono text-[12px] text-[var(--text-muted)]">
-                      {priceMinor === 0 ? "/ forever free" : cycleLabel}
+                      {display.cycleSuffix}
                     </span>
                   </div>
                   {currency === "INR" && priceMinor > 0 && (
@@ -234,7 +240,18 @@ export function PricingClient({ initialCurrency }: { initialCurrency: CurrencyCo
                 </div>
 
                 <ul className="m-0 list-none space-y-2.5 p-0">
-                  {plan.highlights.map((h) => (
+                  {plan.highlights
+                    .filter((h) => {
+                      const lower = h.toLowerCase();
+                      if (!aiConfigured && (lower.includes("ai ") || lower.includes("direct 1-click"))) {
+                        return false;
+                      }
+                      if (!transcriptConfigured && lower.includes("transcript")) {
+                        return false;
+                      }
+                      return true;
+                    })
+                    .map((h) => (
                     <li
                       key={h}
                       className="flex items-start gap-2 text-[13px] text-[var(--text-secondary)]"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import type { PlanTier } from "@/domain/engine/entitlements";
+import { formatTierDualSummary } from "@/lib/ux/pricingDisplay";
 
 export interface UpgradeModalProps {
   open: boolean;
@@ -24,8 +25,8 @@ export function UpgradeModal({
   choppedPromptPreview,
 }: UpgradeModalProps) {
   const tierLabel = requiredTier === "elite" ? "Cadence Elite" : "Cadence Pro";
-  const inrPrice = requiredTier === "elite" ? "₹1,199/mo · ₹2,999 / 90d UPI" : "₹599/mo · ₹1,499 / 90d UPI";
-  const usdPrice = requiredTier === "elite" ? "$39/mo · $99 / 90d" : "$19/mo · $49 / 90d";
+  const inrPrice = formatTierDualSummary(requiredTier, "INR");
+  const usdPrice = formatTierDualSummary(requiredTier, "USD");
 
   return (
     <Modal open={open} onClose={onClose} title={featureTitle}>

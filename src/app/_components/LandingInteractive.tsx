@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Kbd } from "@/components/ui/Kbd";
 import { SegmentedTabs } from "@/components/ui/Tabs";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import { getDisplayPrice } from "@/lib/ux/pricingDisplay";
 
 type WorkbenchTab = "queue" | "dag" | "sql";
 
@@ -224,7 +225,7 @@ export function LandingInteractivePreview() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-secondary)]">
                 <Database size={14} className="text-[var(--brand-text)]" />
-                <span>Department Top Three Salaries · PostgreSQL 16</span>
+                <span>Department Top Three Salaries · PostgreSQL (PGlite)</span>
               </div>
               <button
                 type="button"
@@ -332,7 +333,7 @@ export function LandingInteractivePreview() {
 const STARTER_FEATURES = [
   "Tier-0 foundations (18 nodes) + 10 preview Tier-1 nodes",
   "Adaptive daily queue powered by FSRS-6 spaced repetition (3 drills/day)",
-  "In-browser Python WASM & PostgreSQL 16 PGlite sandbox (15 runs/day)",
+  "In-browser Python WASM & PostgreSQL (PGlite WASM) sandbox (15 runs/day)",
   "2 generic study prompts/month with zero credit card required",
 ] as const;
 
@@ -455,10 +456,10 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                 </div>
                 <div className="text-right shrink-0">
                   <span className="type-kpi text-[var(--text-ink)]">
-                    {currency === "INR" ? "₹599" : "$19"}
+                    {getDisplayPrice("pro", currency, "monthly").formatted}
                   </span>
                   <span className="block font-mono text-[11px] text-[var(--text-muted)]">
-                    {currency === "INR" ? "/ mo · ₹1,499 / 90d" : "/ mo · $49 / 90d"}
+                    / mo · {getDisplayPrice("pro", currency, "sprint_90d").formatted} / 90d
                   </span>
                 </div>
               </div>
@@ -505,10 +506,10 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                 </div>
                 <div className="text-right shrink-0">
                   <span className="type-kpi text-[var(--text-ink)]">
-                    {currency === "INR" ? "₹1,199" : "$39"}
+                    {getDisplayPrice("elite", currency, "monthly").formatted}
                   </span>
                   <span className="block font-mono text-[11px] text-[var(--text-muted)]">
-                    {currency === "INR" ? "/ mo · ₹2,999 / 90d" : "/ mo · $99 / 90d"}
+                    / mo · {getDisplayPrice("elite", currency, "sprint_90d").formatted} / 90d
                   </span>
                 </div>
               </div>
@@ -563,7 +564,7 @@ export function LandingEditorialShowcase() {
       id: "sql-sandbox",
       kicker: "02 · IN-BROWSER POSTGRESQL 16",
       title: "In-Browser PGlite Execution with Deterministic Cell Diff",
-      body: "No remote container spin-up and no blunt Wrong Answer banners. Run real PostgreSQL 16 queries inside WebAssembly, inspect PK/FK table schemas, and see exact strikethrough cell diffs with plain-English trap diagnoses.",
+      body: "No remote container spin-up and no blunt Wrong Answer banners. Run real PostgreSQL (PGlite WASM) queries inside WebAssembly, inspect PK/FK table schemas, and see exact strikethrough cell diffs with plain-English trap diagnoses.",
       spec: ["In-Browser PostgreSQL Execution", "Inline Red → Emerald Cell Diff", "5s Runaway Recursive CTE Guard"],
       codeTitle: "Deterministic Trap Detector",
       codeLines: [

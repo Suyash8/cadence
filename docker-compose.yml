@@ -14,11 +14,49 @@ services:
       timeout: 5s
       retries: 10
 
+  piston:
+    image: ghcr.io/engineer-man/piston:v1.34.1
+    restart: unless-stopped
+    privileged: true
+    tmpfs:
+      - /tmp:exec
+    volumes:
+      - cadence_piston_packages:/piston/packages
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:2000/api/v2/runtimes').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+
+  piston-init:
+    image: curlimages/curl:8.11.1
+    restart: "no"
+    depends_on:
+      piston:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        for pkg in \
+          '{"language":"python","version":"3.10.0"}' \
+          '{"language":"gcc","version":"10.2.0"}' \
+          '{"language":"java","version":"15.0.2"}' \
+          '{"language":"go","version":"1.16.2"}'; do
+          curl -sf -X POST http://piston:2000/api/v2/packages \
+            -H 'Content-Type: application/json' \
+            -d "$$pkg" || true
+        done
+
   app:
     build: .
     restart: unless-stopped
     depends_on:
       postgres:
+        condition: service_healthy
+      piston:
         condition: service_healthy
     ports:
       - "3000:3000"
@@ -28,7 +66,7 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       ALLOW_SIGNUP: ${ALLOW_SIGNUP:-true}
       INVITE_CODES: ${INVITE_CODES:-}
-      JUDGE0_URL: ${JUDGE0_URL:-}
+      PISTON_URL: ${PISTON_URL:-http://piston:2000}
       BRIDGE_ALLOWED_HOSTS: ${BRIDGE_ALLOWED_HOSTS:-leetcode.com,neetcode.io,postgresql.org,en.cppreference.com,docs.python.org,go.dev}
     healthcheck:
       test:
@@ -45,3 +83,4 @@ services:
 
 volumes:
   cadence_pgdata:
+  cadence_piston_packages:

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DELETE as accountDeleteHandler } from "../../src/app/api/account/route";
 import { GET as exportGetHandler } from "../../src/app/api/account/export/route";
 import { POST as attemptsPostHandler } from "../../src/app/api/attempts/route";
+import { POST as judgeSubmitPostHandler } from "../../src/app/api/judge/submit/route";
 import { POST as loginPostHandler } from "../../src/app/api/auth/login/route";
 import { POST as logoutPostHandler } from "../../src/app/api/auth/logout/route";
 import { GET as meGetHandler } from "../../src/app/api/auth/me/route";
@@ -204,6 +205,21 @@ describe("API route handlers (/api/*)", () => {
         expect(timerPost.status).toBe(200);
 
         nowMs += 20_000;
+        const submitPost = await judgeSubmitPostHandler(
+          makeReq(ctx, "/api/judge/submit", {
+            method: "POST",
+            cookie: cookieA,
+            csrf: bodyA.csrfToken,
+            body: {
+              itemId: "dsa.contains-duplicate",
+              language: "python",
+              code: "def contains_duplicate(nums):\n    return len(nums) != len(set(nums))\n",
+              timerSessionId: "api-sess-1",
+            },
+          }),
+        );
+        expect(submitPost.status).toBe(200);
+
         const attemptPost = await attemptsPostHandler(
           makeReq(ctx, "/api/attempts", {
             method: "POST",
@@ -212,11 +228,7 @@ describe("API route handlers (/api/*)", () => {
             body: {
               clientEventId: "api-att-1",
               itemId: "dsa.contains-duplicate",
-              tier: "T1",
-              solved: true,
-              hintsUsed: 0,
               elapsedMinutes: 10,
-              timed: true,
             },
           }),
         );

@@ -1,4 +1,5 @@
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
+import { computeEvidenceSummary } from "@/lib/ux/passOdds";
 import { authedJsonResponse, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -18,13 +19,26 @@ export async function GET(req: Request): Promise<Response> {
     ctx.runSimulation.execute(auth.session.userId, loopProfileId),
   ]);
 
-  // BUG-09: Gate full Copula simulation payload on Starter while keeping historical mastery 100% readable
+  const evidence = computeEvidenceSummary(view.skills);
+  // Gate full Copula simulation payload on Starter or when insufficient evidence exists
   const simulationGated = entitlement.tier === "starter";
+  const suppressSimulation = simulationGated || !evidence.hasEnoughSignal;
+
+  // Omit unactionable noise (e.g. delta_per_hour: 0.0001) when sensitivity delta is negligible
+  const actionableSensitivity = suppressSimulation
+    ? []
+    : view.sensitivity.filter((item) => item.delta_pass >= 0.005);
 
   return authedJsonResponse(auth, {
     ...view,
     entitlementTier: entitlement.tier,
     simulationGated,
-    ...(simulationGated ? { simulation: undefined } : {}),
+    calibratedSkillCount: evidence.calibratedSkillCount,
+    evidenceThreshold: evidence.threshold,
+    evidenceStatus: evidence.status,
+    evidenceProgressText: evidence.progressText,
+    priorRangePct: evidence.priorRangePct,
+    sensitivity: actionableSensitivity,
+    simulation: suppressSimulation ? null : view.simulation,
   });
 }

@@ -1,13 +1,14 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import type { EvidenceTier } from "@/domain/engine";
 import {
   getUserEntitlement,
   refundDailyDrill,
   tryConsumeDailyDrill,
 } from "@/infrastructure/billing/entitlement-service";
 import { syncAttemptToEngineV3 } from "@/infrastructure/db/engine-v3-sync";
-import { telemetryEvents } from "@/infrastructure/db/schema";
+import { judgeSubmissions, telemetryEvents } from "@/infrastructure/db/schema";
 import { authedJsonResponse, parseJsonBody, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
@@ -24,6 +25,8 @@ const FailureTagSchema = z.enum([
   "timeout",
 ]);
 
+// Client may NOT submit solved, hintsUsed, timed, or tier — all are derived server-side
+// from the stored judge_submissions record for this user + item.
 const LogAttemptBodySchema = z
   .object({
     clientEventId: z.string().min(1).max(200),
@@ -32,12 +35,8 @@ const LogAttemptBodySchema = z
     archetype: z.string().min(1).optional(),
     difficultyElo: z.number().int().min(800).max(2400).optional(),
     parMinutes: z.number().positive().max(240).optional(),
-    tier: z.enum(["T1", "T2", "T3", "T4"]),
-    solved: z.boolean(),
-    hintsUsed: z.number().int().min(0).max(10),
     elapsedMinutes: z.number().min(0).max(360).optional(),
     timerSessionId: z.string().min(1).optional(),
-    timed: z.boolean(),
     isMcq: z.boolean().optional(),
     responseTimeMs: z.number().int().min(0).nullable().optional(),
     medianResponseTimeMs: z.number().int().min(0).nullable().optional(),
@@ -72,6 +71,55 @@ export async function POST(req: Request): Promise<Response> {
     .limit(1);
   const existingDuplicate = existingRows.length > 0;
 
+  // Resolve the server-side submission record for this (user, item).
+  // For fresh attempts, an unconsumed submission record MUST exist.
+  let submission: typeof judgeSubmissions.$inferSelect | undefined;
+  if (existingDuplicate) {
+    const linked = await ctx.db.orm
+      .select()
+      .from(judgeSubmissions)
+      .where(
+        and(
+          eq(judgeSubmissions.userId, auth.session.userId),
+          eq(judgeSubmissions.attemptEventId, b.clientEventId),
+        ),
+      )
+      .limit(1);
+    submission = linked[0];
+  } else {
+    const unconsumed = await ctx.db.orm
+      .select()
+      .from(judgeSubmissions)
+      .where(
+        and(
+          eq(judgeSubmissions.userId, auth.session.userId),
+          eq(judgeSubmissions.itemId, b.itemId),
+          isNull(judgeSubmissions.attemptEventId),
+        ),
+      )
+      .orderBy(desc(judgeSubmissions.createdAt))
+      .limit(1);
+    submission = unconsumed[0];
+    if (!submission) {
+      return NextResponse.json(
+        {
+          code: "SUBMISSION_REQUIRED",
+          error:
+            "No server-side submission record found for this item. Submit via /api/judge/submit first.",
+        },
+        { status: 409 },
+      );
+    }
+  }
+
+  // Derive solved, hintsUsed, timed, and evidence tier strictly server-side
+  const solved = submission ? submission.verdict === "PASS" : false;
+  const hintsUsed = submission ? submission.hintsUsed : 0;
+  const timed = submission ? submission.timed : false;
+  const serverVerified = submission ? submission.verified : false;
+  const derivedTier: EvidenceTier =
+    !solved || !serverVerified ? "T3" : hintsUsed > 0 ? "T2" : "T1";
+
   // Enforce Starter 3 drills/day UTC cap atomically on server (only for fresh attempts)
   let consumedStarterDrill = false;
   if (!existingDuplicate) {
@@ -94,42 +142,56 @@ export async function POST(req: Request): Promise<Response> {
       }
     }
   }
+
   let result: Awaited<ReturnType<typeof ctx.logAttempt.execute>>;
   try {
     result = await ctx.logAttempt.execute({
-    userId: auth.session.userId,
-    clientEventId: b.clientEventId,
-    itemId: b.itemId,
-    tier: b.tier,
-    solved: b.solved,
-    hintsUsed: b.hintsUsed,
-    timed: b.timed,
-    ...(b.subskills !== undefined ? { subskills: b.subskills } : {}),
-    ...(b.archetype !== undefined ? { archetype: b.archetype } : {}),
-    ...(b.difficultyElo !== undefined ? { difficultyElo: b.difficultyElo } : {}),
-    ...(b.parMinutes !== undefined ? { parMinutes: b.parMinutes } : {}),
-    ...(b.elapsedMinutes !== undefined ? { elapsedMinutes: b.elapsedMinutes } : {}),
-    ...(b.timerSessionId !== undefined ? { timerSessionId: b.timerSessionId } : {}),
-    ...(b.isMcq !== undefined ? { isMcq: b.isMcq } : {}),
-    ...(b.responseTimeMs !== undefined ? { responseTimeMs: b.responseTimeMs } : {}),
-    ...(b.medianResponseTimeMs !== undefined
-      ? { medianResponseTimeMs: b.medianResponseTimeMs }
-      : {}),
-    ...(b.confidence !== undefined ? { confidence: b.confidence } : {}),
-    ...(b.failureTags !== undefined ? { failureTags: b.failureTags } : {}),
-    ...(b.patternCorrect !== undefined ? { patternCorrect: b.patternCorrect } : {}),
-    ...(b.tacticArm !== undefined ? { tacticArm: b.tacticArm } : {}),
-    ...(b.sessionId !== undefined ? { sessionId: b.sessionId } : {}),
-    ...(b.sessionElapsedMinutes !== undefined
-      ? { sessionElapsedMinutes: b.sessionElapsedMinutes }
-      : {}),
-    ...(b.isProbeAttempt !== undefined ? { isProbeAttempt: b.isProbeAttempt } : {}),
+      userId: auth.session.userId,
+      clientEventId: b.clientEventId,
+      itemId: b.itemId,
+      tier: derivedTier,
+      solved,
+      hintsUsed,
+      timed,
+      serverVerified,
+      ...(b.subskills !== undefined ? { subskills: b.subskills } : {}),
+      ...(b.archetype !== undefined ? { archetype: b.archetype } : {}),
+      ...(b.difficultyElo !== undefined ? { difficultyElo: b.difficultyElo } : {}),
+      ...(b.parMinutes !== undefined ? { parMinutes: b.parMinutes } : {}),
+      ...(b.elapsedMinutes !== undefined ? { elapsedMinutes: b.elapsedMinutes } : {}),
+      ...(submission?.timerSessionId
+        ? { timerSessionId: submission.timerSessionId }
+        : b.timerSessionId !== undefined
+          ? { timerSessionId: b.timerSessionId }
+          : {}),
+      ...(b.isMcq !== undefined ? { isMcq: b.isMcq } : {}),
+      ...(b.responseTimeMs !== undefined ? { responseTimeMs: b.responseTimeMs } : {}),
+      ...(b.medianResponseTimeMs !== undefined
+        ? { medianResponseTimeMs: b.medianResponseTimeMs }
+        : {}),
+      ...(b.confidence !== undefined ? { confidence: b.confidence } : {}),
+      ...(b.failureTags !== undefined ? { failureTags: b.failureTags } : {}),
+      ...(b.patternCorrect !== undefined ? { patternCorrect: b.patternCorrect } : {}),
+      ...(b.tacticArm !== undefined ? { tacticArm: b.tacticArm } : {}),
+      ...(b.sessionId !== undefined ? { sessionId: b.sessionId } : {}),
+      ...(b.sessionElapsedMinutes !== undefined
+        ? { sessionElapsedMinutes: b.sessionElapsedMinutes }
+        : {}),
+      ...(b.isProbeAttempt !== undefined ? { isProbeAttempt: b.isProbeAttempt } : {}),
     });
   } catch (err) {
     if (consumedStarterDrill) {
       await refundDailyDrill(ctx.db.orm, auth.session.userId);
     }
     throw err;
+  }
+
+  // Bind submission record permanently to this attempt event so it cannot be replayed
+  if (!result.duplicate && submission) {
+    await ctx.db.orm
+      .update(judgeSubmissions)
+      .set({ attemptEventId: b.clientEventId })
+      .where(eq(judgeSubmissions.id, submission.id));
   }
 
   let engineV3Sync: {

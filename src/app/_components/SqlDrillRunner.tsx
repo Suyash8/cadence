@@ -231,18 +231,27 @@ export function SqlDrillRunner({
 
   async function handleCommitFsrs(grade: FsrsGrade) {
     setLogging(true);
-    const solved = grade >= 2 && Boolean(cellDiff?.passed);
-    const tier = grade === 1 ? "T3" : hintsUsed > 0 ? "T2" : "T1";
+    const submitRes = await apiFetch<{ verdict?: string }>("/api/judge/submit", {
+      method: "POST",
+      body: {
+        itemId: drill.id,
+        language: "sql",
+        code: sqlText,
+        hintsUsed,
+      },
+    });
+    if (!submitRes.ok) {
+      setLogging(false);
+      setFeedback(submitRes.error ?? "Server-side SQL verification failed.");
+      return;
+    }
+    const solved = grade >= 2 && submitRes.data?.verdict === "PASS";
     const res = await apiFetch("/api/attempts", {
       method: "POST",
       body: {
         clientEventId: makeClientEventId("sql"),
         itemId: drill.id,
-        tier,
-        solved,
-        hintsUsed,
         elapsedMinutes: Math.max(1, Math.round(elapsedSeconds / 60)),
-        timed: true,
         failureTags: solved ? [] : [cellDiff?.columnMismatch ? "off_by_one" : "sql_join_logic"],
       },
     });
@@ -357,7 +366,7 @@ export function SqlDrillRunner({
           <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
             <div className="flex items-center gap-2">
               <span className="font-mono text-[12px] font-semibold text-[var(--text-ink)]">
-                PostgreSQL 16 (PGlite)
+                PostgreSQL (PGlite WASM)
               </span>
               <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
                 {drill.order_sensitive ? "Order-sensitive" : "Order-independent"}

@@ -34,6 +34,7 @@ export interface LogAttemptInput {
   tier: EvidenceTier;
   solved: boolean;
   hintsUsed: number;
+  serverVerified?: boolean;
   elapsedMinutes?: number;
   timerSessionId?: string;
   timed: boolean;
@@ -150,10 +151,13 @@ export class LogAttemptUseCase {
         const difficultyElo = itemMeta?.difficulty_elo ?? input.difficultyElo ?? 1400;
         const parMinutes = itemMeta?.par_minutes ?? input.parMinutes ?? 20;
         const isProbeAttempt = input.isProbeAttempt ?? false;
-        // Only SQL drills verified by client PGlite may submit T1 via the attempts API;
-        // all other unverified manual logs are capped at T3 (§4.3).
+        // Only server-verified submissions (or legacy SQL drills in direct use-case calls)
+        // may record T1 evidence; unverified manual logs are capped at T3 (§4.3).
         const isSqlDrill = this.catalog.sqlDrills.some((d) => d.id === input.itemId);
-        const effectiveTier: EvidenceTier = input.tier === "T1" && !isSqlDrill ? "T3" : input.tier;
+        const allowVerifiedT1 =
+          input.serverVerified !== undefined ? input.serverVerified : isSqlDrill;
+        const effectiveTier: EvidenceTier =
+          input.tier === "T1" && !allowVerifiedT1 ? "T3" : input.tier;
 
         const attemptEvent: AttemptEvent = {
           event_id: input.clientEventId,

@@ -134,18 +134,13 @@ export async function GET(req: Request): Promise<Response> {
     const coreCsCards = [
       ...ctx.catalog.coreCsCards
         .filter((c) => !flaggedIds.has(c.id))
-        .map((c) => {
-          const lockInfo = nodeLockMap.get(c.subskill_id);
-          const locked = lockInfo?.locked ?? false;
-          if (!locked) return { ...c, locked: false, requiredTier: null };
-          return {
-            ...c,
-            answer: "Upgrade to unlock model answer and rubric checkpoints.",
-            key_points: [],
-            locked: true,
-            requiredTier: lockInfo?.requiredTier ?? "pro",
-          };
-        }),
+        .map((c) => ({
+          ...c,
+          // P1-1: Always include real model answer and rubric checkpoints on Starter so learners
+          // can verify recall honestly; gate volume/extras instead of withholding the answer key.
+          locked: false,
+          requiredTier: null,
+        })),
       ...userCards.map((c) => ({
         id: c.cardId,
         subskill_id: c.subskillId,

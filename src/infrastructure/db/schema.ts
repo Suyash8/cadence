@@ -444,3 +444,28 @@ export const billingInvoices = pgTable(
   },
   (t) => [index("idx_billing_invoices_user_issued").on(t.userId, t.issuedAt)],
 );
+
+export const judgeSubmissions = pgTable(
+  "judge_submissions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    language: text("language").notNull(),
+    verdict: text("verdict").notNull(),
+    passedCases: integer("passed_cases").notNull().default(0),
+    totalCases: integer("total_cases").notNull().default(0),
+    runtimeMs: integer("runtime_ms").notNull().default(0),
+    hintsUsed: integer("hints_used").notNull().default(0),
+    timed: boolean("timed").notNull().default(false),
+    timerSessionId: text("timer_session_id"),
+    codeSha256: text("code_sha256").notNull().default(""),
+    verified: boolean("verified").notNull().default(false),
+    failureSummary: text("failure_summary"),
+    attemptEventId: text("attempt_event_id"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("idx_judge_submissions_user_item_created").on(t.userId, t.itemId, t.createdAt)],
+);

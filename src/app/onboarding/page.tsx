@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/Input";
 import { Kbd } from "@/components/ui/Kbd";
 import { HairlineProgress } from "@/components/ui/Progress";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import { computeSprintDaysFromDate } from "@/lib/ux/datedPlanSummary";
+import { computeDiagnosticPriorRange } from "@/lib/ux/passOdds";
 import { apiFetch, makeClientEventId, setCsrfToken } from "../_components/api-client";
 import type { AuthMeResponse } from "../_components/WorkspaceContext";
 import { CadenceMark } from "../_components/CadenceMark";
@@ -122,6 +124,7 @@ export default function OnboardingPage() {
   const [step, setStep] = useState<DiagnosticStepPayload | null>(null);
   const [phase, setPhase] = useState<"track" | "floor" | "calibrate" | "baseline">("track");
   const [selectedTrack, setSelectedTrack] = useState<string>("general_swe");
+  const [targetRole, setTargetRole] = useState<string>("SDE-2 / Backend");
   const [selectedFloor, setSelectedFloor] = useState<string>("basics");
   const [explanationDepth, setExplanationDepth] = useState<"step_by_step" | "concise">(
     "step_by_step",
@@ -207,11 +210,16 @@ export default function OnboardingPage() {
 
   async function handleContinueTrack() {
     const track = TRACK_CARDS.find((t) => t.id === selectedTrack);
-    if (track) {
-      await apiFetch("/api/settings", {
-        method: "PATCH",
-        body: { sprint_days: track.sprintDays },
-      });
+    const derivedDays = computeSprintDaysFromDate(targetDate) ?? track?.sprintDays ?? 15;
+    await apiFetch("/api/settings", {
+      method: "PATCH",
+      body: { sprint_days: Math.min(30, Math.max(7, derivedDays)) },
+    });
+    try {
+      window.localStorage.setItem("cadence-target-role", targetRole);
+      if (targetDate) window.localStorage.setItem("cadence-target-date", targetDate);
+    } catch {
+      // ignore storage errors
     }
     setPhase("floor");
   }
@@ -335,23 +343,30 @@ export default function OnboardingPage() {
   }
 
   async function handleSynthesizePlan(): Promise<void> {
+    if (busy) return;
     setBusy(true);
     setError(null);
-    const res = await apiFetch("/api/diagnostic", {
-      method: "POST",
-      body: {
-        action: "complete",
-        skippedDomains,
-        skipCoding,
-        clientEventId: makeClientEventId("complete"),
-      },
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error ?? "Failed to initialize Today's Queue.");
-      return;
+    try {
+      const res = await apiFetch("/api/diagnostic", {
+        method: "POST",
+        body: {
+          action: "complete",
+          skippedDomains,
+          skipCoding,
+          clientEventId: makeClientEventId("complete"),
+        },
+      });
+      if (!res.ok) {
+        setError(res.error ?? "Failed to initialize Today's Queue.");
+        setBusy(false);
+        return;
+      }
+      router.replace("/today");
+      router.refresh();
+    } catch {
+      setError("Network error while initializing Today's Queue. Please retry.");
+      setBusy(false);
     }
-    router.replace("/today");
   }
 
   // Keyboard grammar on Step 2: 1-4 selects, Enter confirms, S skips topic safely
@@ -407,14 +422,10 @@ export default function OnboardingPage() {
 
   const stepIndex = phase === "track" || phase === "floor" ? 1 : phase === "calibrate" ? 2 : 3;
 
-  // Initial estimated pass odds from domain estimates (human-readable)
-  const estimatedOdds = (() => {
-    if (step?.stepType !== "ready_to_synthesize") return 58.4;
-    const vals = Object.values(step.domainEstimates).filter(Boolean) as Array<{ theta: number }>;
-    if (vals.length === 0) return 56.0;
-    const avgTheta = vals.reduce((acc, v) => acc + v.theta, 0) / vals.length;
-    return Number(Math.min(88, Math.max(38, 60 + avgTheta * 14)).toFixed(1));
-  })();
+  // Shared prior range (never a bare percentage that contradicts /profile)
+  const diagnosticPrior = computeDiagnosticPriorRange(
+    step?.stepType === "ready_to_synthesize" ? step.domainEstimates : {},
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
@@ -534,14 +545,29 @@ export default function OnboardingPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-[12.5px] font-medium text-[var(--text-ink)]">
+                <span>Target role</span>
+                <select
+                  aria-label="Target role"
+                  value={targetRole}
+                  onChange={(e) => setTargetRole(e.target.value)}
+                  className="h-[38px] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-ink)]"
+                >
+                  <option value="SDE-1 / New Grad">SDE-1 / New Grad</option>
+                  <option value="SDE-2 / Backend">SDE-2 / Backend</option>
+                  <option value="Senior / L5 Systems">Senior / L5 Systems</option>
+                  <option value="Staff / Principal">Staff / Principal</option>
+                  <option value="Full-Stack Engineer">Full-Stack Engineer</option>
+                </select>
+              </label>
               <Input
                 type="date"
                 label="Target interview date"
-                optionalTag="Optional — paces decay"
+                optionalTag="Builds your dated sprint"
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
               />
-              <div className="flex flex-col justify-end">
+              <div className="flex flex-col justify-end sm:col-span-2">
                 <button
                   type="button"
                   onClick={() => setShowLeetCode((v) => !v)}
@@ -866,10 +892,14 @@ export default function OnboardingPage() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
-                <div className="type-micro text-[var(--text-muted)]">INITIAL 4-ROUND PASS ODDS</div>
-                <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">{estimatedOdds}%</div>
+                <div className="type-micro text-[var(--text-muted)]">INITIAL PRIOR RANGE</div>
+                <div className="mt-1 type-kpi-xl text-[var(--text-ink)]">
+                  {diagnosticPrior.priorRangePct
+                    ? `${diagnosticPrior.priorRangePct[0]}–${diagnosticPrior.priorRangePct[1]}%`
+                    : "Pending"}
+                </div>
                 <div className="mt-1 text-[12px] text-[var(--text-muted)]">
-                  Calibrated across 1,000 simulated hiring loops
+                  {diagnosticPrior.progressText}. Exact pass odds unlock after calibration.
                 </div>
               </div>
 

@@ -12,7 +12,7 @@ import { ThemeToggle } from "./_components/ThemeToggle";
 
 const PROOF_METRICS = [
   { value: "120", label: WORKSPACE_COPY["proof.stat1"], sub: "61 DSA · 15 SQL · 44 Core CS" },
-  { value: "36", label: WORKSPACE_COPY["proof.stat2"], sub: "Real PGlite PostgreSQL 16" },
+  { value: "36", label: WORKSPACE_COPY["proof.stat2"], sub: "Real PostgreSQL (PGlite WASM)" },
   { value: "1,000", label: WORKSPACE_COPY["proof.stat3"], sub: "Monte Carlo pass odds" },
   { value: "3", label: WORKSPACE_COPY["proof.stat4"], sub: "Starter · Pro · Elite (UPI & USD)" },
 ] as const;

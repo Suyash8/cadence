@@ -1,4 +1,5 @@
-// src/app/api/judge/route.ts — Authenticated hidden test suite resolver for DSA Submit
+// src/app/api/judge/route.ts — Public test case metadata for local practice debugging ONLY.
+// Hidden test cases and their expected values NEVER leave the server.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { canAccessNodeTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
@@ -99,9 +100,23 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
+  // Strictly strip all hidden cases at the serialization boundary.
+  // Hidden expected values and hidden args never leave the server.
+  const publicCases = raw.test_cases
+    .filter((tc) => tc.visibility !== "hidden")
+    .map((tc) => ({
+      name: tc.name,
+      ...(tc.input !== undefined ? { input: tc.input } : {}),
+      ...(tc.args !== undefined ? { args: tc.args } : {}),
+      visibility: "public" as const,
+    }));
+
+  const hiddenCaseCount = raw.test_cases.filter((tc) => tc.visibility === "hidden").length;
+
   return authedJsonResponse(auth, {
     itemId: dsa.id,
     judge_spec: raw.judge_spec,
-    test_cases: raw.test_cases,
+    test_cases: publicCases,
+    hiddenCaseCount,
   });
 }

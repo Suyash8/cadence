@@ -43,7 +43,9 @@ import {
   runPythonJudgeInWasm,
   type WasmJudgeResponse,
 } from "@/lib/sandbox/wasm-client";
+import { buildDatedPlanSummary } from "@/lib/ux/datedPlanSummary";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
+import { advanceQueue, resolveDeepLinkedItem } from "@/lib/ux/queueNavigator";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
 import { CodeEditor, type EditorLanguage } from "../../_components/CodeEditor";
 import { getPatternPlaybook } from "../../_components/pattern-playbooks";
@@ -108,6 +110,23 @@ function TodayStudioInner() {
   const [mobilePane, setMobilePane] = useState<"problem" | "code" | "output">("problem");
   const [splitPct, setSplitPct] = useState<number>(42);
   const [customLang, setCustomLang] = useState<EditorLanguage | null>(null);
+  const [availableLangs, setAvailableLangs] = useState<EditorLanguage[]>(["python"]);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ availableLanguages?: EditorLanguage[] }>("/api/execute")
+      .then((res) => {
+        if (!active || !res.ok || !Array.isArray(res.data?.availableLanguages)) return;
+        const langs = res.data.availableLanguages;
+        if (langs.length > 0) setAvailableLangs(langs);
+      })
+      .catch(() => {
+        // Keep python-only fallback when sandbox status is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Code buffer + 400ms localStorage autosave
   const [codeBuffer, setCodeBuffer] = useState("");
@@ -137,6 +156,12 @@ function TodayStudioInner() {
   const [strictConfirmOpen, setStrictConfirmOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [peakEndOpen, setPeakEndOpen] = useState(false);
+  const [sessionSummary, setSessionSummary] = useState<{
+    done: number;
+    misses: number;
+    skipped: number;
+    completed: boolean;
+  }>({ done: 0, misses: 0, skipped: 0, completed: false });
   const [pullingBonus, setPullingBonus] = useState(false);
   const [showLessonMode, setShowLessonMode] = useState(false);
   const [skeletonMode, setSkeletonMode] = useState<"skeleton" | "blank">("blank");
@@ -237,31 +262,28 @@ function TodayStudioInner() {
     if (hasSql) void warmBrowserPglite();
   }, [catalogItemMap, planToday?.plan?.items]);
 
-  // Select initial or deep-linked item
+  // Select initial or deep-linked item deterministically
   useEffect(() => {
-    if (requestedItemId) {
-      setSelectedItemId(requestedItemId);
-      return;
-    }
     const items = planToday?.plan?.items ?? [];
-    if (requestedSkillId) {
-      const inPlan = items.find((i) => i.subskills.includes(requestedSkillId));
-      if (inPlan) {
-        setSelectedItemId(inPlan.item_id);
-        return;
-      }
-      const inCatalog = catalog?.items.find((i) => i.subskills.includes(requestedSkillId));
-      if (inCatalog) {
-        setSelectedItemId(inCatalog.id);
-        return;
-      }
+    if (requestedItemId || requestedSkillId) {
+      if (requestedSkillId && !catalog) return;
+      const resolved = resolveDeepLinkedItem({
+        requestedItemId,
+        requestedSkillId,
+        planItems: items,
+        catalogItems: catalog?.items ?? [],
+        coreCsCards: catalog?.coreCsCards ?? [],
+        sqlDrills: catalog?.sqlDrills ?? [],
+      });
+      if (resolved) setSelectedItemId(resolved);
+      return;
     }
     if (items.length === 0) return;
     setSelectedItemId((prev) => {
-      if (prev) return prev;
+      if (prev && items.some((i) => i.item_id === prev)) return prev;
       return items.find((i) => !i.completed)?.item_id ?? items[0]?.item_id ?? null;
     });
-  }, [catalog?.items, planToday?.plan?.items, requestedItemId, requestedSkillId]);
+  }, [catalog, planToday?.plan?.items, requestedItemId, requestedSkillId]);
 
   const plan = planToday?.plan ?? null;
   const planItems = useMemo(() => plan?.items ?? [], [plan]);
@@ -288,9 +310,11 @@ function TodayStudioInner() {
     [planItems, selectedItemId],
   );
 
-  const editorLang: EditorLanguage =
+  const rawEditorLang: EditorLanguage =
     customLang ??
     (activeCatalogItem?.domain === "sql" ? "sql" : (me?.profile.target_language ?? "python"));
+  const editorLang: EditorLanguage =
+    rawEditorLang === "sql" || availableLangs.includes(rawEditorLang) ? rawEditorLang : "python";
 
   const primarySkillId = activeCatalogItem?.subskills[0] ?? activePlanItem?.subskills[0] ?? "";
   const primarySkillName = skillNameMap.get(primarySkillId) ?? "Core Skill";
@@ -375,9 +399,12 @@ function TodayStudioInner() {
     return () => clearTimeout(t);
   }, [codeBuffer, editorLang, notesBuffer, selectedItemId]);
 
-  // Session timer
+  // Session timer — pauses automatically when tab is hidden
   useEffect(() => {
-    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    const id = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      setElapsedSec((s) => s + 1);
+    }, 1000);
     return () => clearInterval(id);
   }, [selectedItemId]);
 
@@ -449,7 +476,7 @@ function TodayStudioInner() {
           setConsecutiveMisses(0);
           setRunOutput({
             status: "passed",
-            message: `Passed ${jRes.passedCount}/${jRes.totalCount} public test cases. Press Submit (⌘⇧↵) to run full hidden test suite.`,
+            message: `Self-checked (not verified): Passed ${jRes.passedCount}/${jRes.totalCount} public test cases in browser WASM. Press Submit (⌘⇧↵) for server-side verification.`,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
             isSubmitRun: false,
@@ -458,7 +485,7 @@ function TodayStudioInner() {
           setConsecutiveMisses((c) => c + 1);
           setRunOutput({
             status: "needs_review",
-            message: `${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} public test cases passed.`,
+            message: `Self-checked (not verified) · ${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} public test cases passed.`,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
             isSubmitRun: false,
@@ -563,32 +590,39 @@ function TodayStudioInner() {
       return;
     }
 
-    if (editorLang === "python" && activeCatalogItem?.judge_spec && selectedItemId) {
+    if (activeCatalogItem?.judge_spec && selectedItemId) {
       setShowFsrs(false);
       setRunOutput({
         status: "idle",
-        message: "Running full verification suite (public + hidden test cases)...",
+        message: "Running server-side verification (public + hidden test cases)...",
         latencyMs: 0,
         judgeResult: null,
         isSubmitRun: true,
       });
-      const suiteRes = await apiFetch<{
-        judge_spec?: typeof activeCatalogItem.judge_spec;
-        test_cases?: typeof activeCatalogItem.test_cases;
+      const submitRes = await apiFetch<{
+        verdict?: "PASS" | "WA" | "TLE" | "RE" | "CE";
+        passedCases?: number;
+        totalCases?: number;
+        runtimeMs?: number;
+        failureSummary?: string | null;
         message?: string;
         error?: string;
-      }>("/api/judge", {
+      }>("/api/judge/submit", {
         method: "POST",
-        body: { itemId: selectedItemId },
+        body: {
+          itemId: selectedItemId,
+          language: editorLang,
+          code: codeBuffer,
+          hintsUsed: Math.min(2, hintsUnlockedCount),
+        },
       });
-      const fullCases = (suiteRes.data?.test_cases ?? []).filter((tc) => Array.isArray(tc.args));
-      const spec = suiteRes.data?.judge_spec ?? activeCatalogItem.judge_spec;
-      if (!suiteRes.ok || fullCases.length === 0) {
-        if (suiteRes.status === 402) {
+
+      if (!submitRes.ok || !submitRes.data?.verdict) {
+        if (submitRes.status === 402) {
           setDailyLimitModal({
             open: true,
             message:
-              suiteRes.data?.message ??
+              submitRes.data?.message ??
               "Upgrade to unlock full automated judging for this tier.",
           });
         }
@@ -596,10 +630,10 @@ function TodayStudioInner() {
         setRunOutput({
           status: "needs_review",
           message:
-            suiteRes.data?.message ??
-            suiteRes.data?.error ??
-            suiteRes.error ??
-            "Could not load the full hidden verification suite. Please retry.",
+            submitRes.data?.message ??
+            submitRes.data?.error ??
+            submitRes.error ??
+            "Server-side verification failed. Please retry.",
           latencyMs: 0,
           judgeResult: null,
           isSubmitRun: true,
@@ -607,28 +641,17 @@ function TodayStudioInner() {
         return;
       }
 
-      const jRes = await runPythonJudgeInWasm(
-        codeBuffer,
-        spec,
-        fullCases.map((tc) => ({
-          id: tc.name,
-          args: tc.args ?? [],
-          expected: tc.expected,
-          visibility: tc.visibility ?? "public",
-        })),
-        3500,
-      );
-      const firstFailIdx = jRes.cases.findIndex((c) => !c.passed);
-      setSelectedCaseIdx(firstFailIdx >= 0 ? firstFailIdx : 0);
+      const { verdict, passedCases = 0, totalCases = 0, runtimeMs = 0, failureSummary } =
+        submitRes.data;
 
-      if (jRes.verdict === "PASS") {
+      if (verdict === "PASS") {
         setConsecutiveMisses(0);
         setShowFsrs(true);
         setRunOutput({
           status: "passed",
-          message: `All ${jRes.passedCount}/${jRes.totalCount} test cases passed. Grade your recall (1–4) to lock your next FSRS-6 interval.`,
-          latencyMs: jRes.elapsedMs,
-          judgeResult: jRes,
+          message: `Verified on server: All ${passedCases}/${totalCases} test cases passed (${runtimeMs}ms). Grade your recall (1–4) to lock your next FSRS-6 interval.`,
+          latencyMs: runtimeMs,
+          judgeResult: null,
           isSubmitRun: true,
         });
       } else {
@@ -636,19 +659,19 @@ function TodayStudioInner() {
         setShowFsrs(false);
         setRunOutput({
           status: "needs_review",
-          message: `${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} test cases passed. Fix failing cases or log this attempt as a miss.`,
-          latencyMs: jRes.elapsedMs,
-          judgeResult: jRes,
+          message: `Server verdict ${verdict}: ${passedCases}/${totalCases} test cases passed.${failureSummary ? ` ${failureSummary}` : ""}`,
+          latencyMs: runtimeMs,
+          judgeResult: null,
           isSubmitRun: true,
         });
       }
       return;
     }
 
-    // Non-Python languages: run remote compile/exec check and unlock FSRS only if it passes
+    // Fallback for items without judge_spec: run local/remote check
     const remoteOk = await handleRunLocalCheck();
     setShowFsrs(remoteOk);
-  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, selectedItemId]);
+  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, hintsUnlockedCount, selectedItemId]);
 
   useEffect(() => {
     if (activeSqlDrill || activeCoreCsCard) return;
@@ -694,7 +717,31 @@ function TodayStudioInner() {
       if (!selectedItemId || busy) return;
       setBusy(true);
       const solved = grade >= 2;
-      const tier = grade === 1 ? "T3" : hintsUnlockedCount > 0 ? "T2" : "T1";
+
+      // For Core CS flashcards, record a server-side unverified recall submission first (T3)
+      if (activeCoreCsCard) {
+        await apiFetch("/api/judge/submit", {
+          method: "POST",
+          body: {
+            itemId: selectedItemId,
+            language: "core_cs",
+            code: "self-recall",
+            hintsUsed: Math.min(2, hintsUnlockedCount),
+            selfReportedPassed: solved,
+          },
+        });
+      } else if (!solved && !runOutput.isSubmitRun) {
+        // Logging a DSA miss without a prior submit: submit current buffer server-side
+        await apiFetch("/api/judge/submit", {
+          method: "POST",
+          body: {
+            itemId: selectedItemId,
+            language: editorLang,
+            code: codeBuffer || "# incomplete",
+            hintsUsed: Math.min(2, hintsUnlockedCount),
+          },
+        });
+      }
 
       // Optimistic queue progress update
       if (solved) optimisticCompletePlanItem(selectedItemId);
@@ -704,11 +751,7 @@ function TodayStudioInner() {
         body: {
           clientEventId: makeClientEventId("studio"),
           itemId: selectedItemId,
-          tier,
-          solved,
-          hintsUsed: Math.min(2, hintsUnlockedCount),
           elapsedMinutes: Math.max(1, Math.round(elapsedSec / 60)),
-          timed: strictMode,
           tacticArm: `linucb_arm_${pedagogySelection.armIndex}`,
           failureTags: solved ? [] : ["wrong_pattern"],
         },
@@ -763,27 +806,50 @@ function TodayStudioInner() {
         tone: solved ? "success" : "neutral",
       });
 
-      const remaining = planItems.filter((i) => !i.completed && i.item_id !== selectedItemId);
+      setSessionSummary((prev) => ({
+        ...prev,
+        done: prev.done + (solved ? 1 : 0),
+        misses: prev.misses + (solved ? 0 : 1),
+      }));
+
+      const adv = advanceQueue(planItems, selectedItemId, grade);
       await refreshPlan();
-      if (remaining.length > 0) {
-        setSelectedItemId(remaining[0]!.item_id);
-      } else if (totalCount > 0) {
+      if (adv.sessionComplete) {
+        setSessionSummary((prev) => ({ ...prev, completed: true }));
         setPeakEndOpen(true);
+      } else if (adv.nextItemId) {
+        setSelectedItemId(adv.nextItemId);
       }
     },
     [
+      activeCoreCsCard,
+      activeDiffNorm,
+      activeMasteryNorm,
       busy,
+      codeBuffer,
+      editorLang,
       elapsedSec,
       hintsUnlockedCount,
       optimisticCompletePlanItem,
+      pedagogySelection.armIndex,
       planItems,
       pushToast,
       refreshPlan,
+      runOutput.isSubmitRun,
       selectedItemId,
-      strictMode,
-      totalCount,
     ],
   );
+
+  const handleSkipDrill = useCallback(() => {
+    const adv = advanceQueue(planItems, selectedItemId, "skip");
+    setSessionSummary((prev) => ({ ...prev, skipped: prev.skipped + 1 }));
+    if (adv.nextItemId && adv.nextItemId !== selectedItemId) {
+      setSelectedItemId(adv.nextItemId);
+      pushToast({ title: "Skipped for now · moved to next item in queue", tone: "info" });
+    } else {
+      pushToast({ title: "This is the last remaining item in today's queue", tone: "info" });
+    }
+  }, [planItems, pushToast, selectedItemId]);
 
   async function handlePullBonusDrill() {
     setPullingBonus(true);
@@ -809,6 +875,36 @@ function TodayStudioInner() {
   const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
   const ss = String(elapsedSec % 60).padStart(2, "0");
   const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
+  const plannedSubskillCount = useMemo(() => {
+    const s = new Set<string>();
+    for (const p of planToday?.plans ?? []) {
+      for (const it of p.items) {
+        for (const sub of it.subskills) s.add(sub);
+      }
+    }
+    for (const it of planItems) {
+      for (const sub of it.subskills) s.add(sub);
+    }
+    return s.size || Math.min(23, planToday?.summary?.totalSkills ?? 120);
+  }, [planItems, planToday?.plans, planToday?.summary?.totalSkills]);
+  const datedPlan = useMemo(
+    () =>
+      buildDatedPlanSummary({
+        sprintDays: planToday?.summary?.sprintDays ?? me?.profile.sprint_days ?? 15,
+        dayNumber: planToday?.summary?.dayNumber ?? 1,
+        dailyMinutes: me?.profile.sprint_daily_minutes ?? 120,
+        plannedSkillsCount: plannedSubskillCount,
+        totalDagSkills: planToday?.summary?.totalSkills ?? 120,
+      }),
+    [
+      me?.profile.sprint_daily_minutes,
+      me?.profile.sprint_days,
+      planToday?.summary?.dayNumber,
+      planToday?.summary?.sprintDays,
+      planToday?.summary?.totalSkills,
+      plannedSubskillCount,
+    ],
+  );
   const displayTitle = strictMode
     ? `${activeCatalogItem?.domain?.toUpperCase() ?? "DSA"} Problem (Strict Mode)`
     : (activeCatalogItem?.title ?? activeCoreCsCard?.prompt.slice(0, 64) ?? "Today's Focus Studio");
@@ -935,8 +1031,28 @@ function TodayStudioInner() {
               )}
           </div>
 
-          {/* Right: Micro-Lesson Toggle + Strict Mode Switch */}
+          {/* Right: I don't know / Skip + Micro-Lesson Toggle + Strict Mode Switch */}
           <div className="flex items-center gap-2">
+            {selectedItemId && !sessionSummary.completed && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleCommitFsrs(1)}
+                  className="hidden sm:inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
+                >
+                  I don&apos;t know
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleSkipDrill}
+                  className="hidden sm:inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-transparent px-2 text-[11.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-ink)] cursor-pointer"
+                >
+                  Skip
+                </button>
+              </>
+            )}
             {!strictMode && !activeCoreCsCard && (
               <Button
                 variant={showLessonMode ? "secondary" : "ghost"}
@@ -976,6 +1092,33 @@ function TodayStudioInner() {
           ratio={progressRatio}
           label={`Today's queue progress: ${completedCount} of ${totalCount} completed`}
         />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-1.5 text-[12px] text-[var(--text-secondary)]">
+          <span className="font-medium text-[var(--text-ink)]">{datedPlan.headline}</span>
+          <Link
+            href="/roadmap"
+            className="text-[11.5px] text-[var(--text-muted)] hover:text-[var(--brand-text)] no-underline"
+          >
+            View full 120-skill map →
+          </Link>
+        </div>
+        {sessionSummary.completed && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-[13px]">
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge variant="confirmed">Session Complete</Badge>
+              <span className="text-[var(--text-ink)] font-medium">
+                {sessionSummary.done} drills done · {sessionSummary.misses} misses
+                {sessionSummary.skipped > 0 ? ` · ${sessionSummary.skipped} skipped` : ""}
+              </span>
+              <span className="text-[var(--text-secondary)]">
+                Tomorrow&apos;s queue has been updated with your FSRS-6 review intervals
+                {sessionSummary.misses > 0 ? " and missed-skill reinforcement." : "."}
+              </span>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => void handlePullBonusDrill()}>
+              Pull 1 bonus drill
+            </Button>
+          </div>
+        )}
       </header>
 
       {/* BODY: Micro-Lesson (Delta 01), Route R05 (SQL), Route R06 (Core CS), or Route R04 (DSA IDE) */}
@@ -1175,10 +1318,10 @@ function TodayStudioInner() {
                     onChange={(e) => setCustomLang(e.target.value as EditorLanguage)}
                     className="h-7 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[12px] font-medium text-[var(--text-ink)] cursor-pointer"
                   >
-                    <option value="python">Python 3</option>
-                    <option value="cpp">C++</option>
-                    <option value="java">Java</option>
-                    <option value="go">Go</option>
+                    {availableLangs.includes("python") && <option value="python">Python 3</option>}
+                    {availableLangs.includes("cpp") && <option value="cpp">C++</option>}
+                    {availableLangs.includes("java") && <option value="java">Java</option>}
+                    {availableLangs.includes("go") && <option value="go">Go</option>}
                   </select>
                   {!strictMode && activeMicroLesson.guided_skeleton_python && editorLang === "python" && (
                     <SegmentedTabs

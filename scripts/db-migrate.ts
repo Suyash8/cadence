@@ -1,4 +1,4 @@
-import { createPostgresDb } from "../src/infrastructure/db/client";
+import { createPgliteDb, createPostgresDb } from "../src/infrastructure/db/client";
 import { runMigrations } from "../src/infrastructure/db/migrate";
 
 async function main(): Promise<void> {
@@ -10,10 +10,19 @@ async function main(): Promise<void> {
   const rejectRaw = process.env["DATABASE_SSL_REJECT_UNAUTHORIZED"];
   const sslRejectUnauthorized =
     rejectRaw === "true" ? true : rejectRaw === "false" ? false : undefined;
-  const db = createPostgresDb(databaseUrl, {
-    sslCa: process.env["DATABASE_SSL_CA"] ?? "",
-    ...(sslRejectUnauthorized !== undefined ? { sslRejectUnauthorized } : {}),
-  });
+
+  const isPglite = databaseUrl.startsWith("pglite://");
+  const db = isPglite
+    ? createPgliteDb(
+        databaseUrl === "pglite://memory" || databaseUrl === "pglite://mem"
+          ? undefined
+          : databaseUrl.slice("pglite://".length),
+      )
+    : createPostgresDb(databaseUrl, {
+        sslCa: process.env["DATABASE_SSL_CA"] ?? "",
+        ...(sslRejectUnauthorized !== undefined ? { sslRejectUnauthorized } : {}),
+      });
+
   try {
     const applied = await runMigrations(db);
     console.log(

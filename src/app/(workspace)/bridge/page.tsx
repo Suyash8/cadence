@@ -21,6 +21,7 @@ import {
   extractAndHealJson,
   sanitizeAndAutoRepairBundle,
 } from "@/domain/engine/bridge-ingest-v2";
+import { exportPlanToMarkdown } from "@/lib/ux/planExport";
 import {
   buildOneClickRepairPrompt,
   type ValidationIssue,
@@ -65,6 +66,22 @@ export default function BridgePage() {
   const [pgliteStatus, setPgliteStatus] = useState<PgliteDryRunStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [directAiBusy, setDirectAiBusy] = useState(false);
+  const [aiConfigured, setAiConfigured] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ aiConfigured?: boolean }>("/api/capabilities")
+      .then((res) => {
+        if (!active || !res.ok) return;
+        setAiConfigured(Boolean(res.data?.aiConfigured));
+      })
+      .catch(() => {
+        if (active) setAiConfigured(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [upgradeModal, setUpgradeModal] = useState<{
     open: boolean;
     requiredTier: "pro" | "elite";
@@ -422,12 +439,54 @@ export default function BridgePage() {
 
         <div className="flex items-center gap-2">
           <Button
+            variant="secondary"
+            onClick={() => {
+              const md = exportPlanToMarkdown({
+                localDate: new Date().toISOString().slice(0, 10),
+                sprintDays: me?.profile.sprint_days ?? 15,
+                dayNumber: 1,
+                dailyMinutes: me?.profile.sprint_daily_minutes ?? 120,
+                items: (catalog?.items ?? []).slice(0, 8).map((it) => ({
+                  item_id: it.id,
+                  title: it.title,
+                  domain: it.domain,
+                  expected_minutes: it.par_minutes,
+                  completed: false,
+                  subskills: it.subskills,
+                })),
+                totalDagSkills: catalog?.dagNodes.length ?? 120,
+              });
+              const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `cadence-sprint-plan-${new Date().toISOString().slice(0, 10)}.md`;
+              a.click();
+              URL.revokeObjectURL(url);
+              pushToast({ title: "Exported dated sprint plan as Markdown", tone: "success" });
+            }}
+          >
+            Export Plan (.md)
+          </Button>
+          <Button
             variant="primary"
-            disabled={directAiBusy}
-            onClick={() => void handleDirectAiGenerate()}
+            disabled={directAiBusy || !aiConfigured}
+            title={
+              aiConfigured
+                ? "Generate a targeted drill directly into your workspace"
+                : "Direct AI generation is not configured on this instance"
+            }
+            onClick={() => {
+              if (!aiConfigured) return;
+              void handleDirectAiGenerate();
+            }}
           >
             <Sparkles size={14} />
-            {directAiBusy ? "Generating..." : "1-Click Direct AI Drill"}
+            {directAiBusy
+              ? "Generating..."
+              : aiConfigured
+                ? "1-Click Direct AI Drill"
+                : "Direct AI Not Configured"}
           </Button>
           <div className="lg:hidden">
             <SegmentedTabs
@@ -690,7 +749,7 @@ export default function BridgePage() {
                 PGlite Live SQL Dry-Run: {pgliteStatus.passed} / {pgliteStatus.checked} drills
                 verified
               </span>
-              <span className="font-mono text-[11px]">PostgreSQL 16</span>
+              <span className="font-mono text-[11px]">PostgreSQL (PGlite)</span>
             </div>
           )}
 
