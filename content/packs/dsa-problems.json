@@ -10752,6 +10752,305 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.adjacency-matrix",
+      "platform": "cadence",
+      "slug": "adjacency-matrix",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.graphs_adjacency",
+      "title": "Edge List to Adjacency Matrix",
+      "subskills": ["found.graphs_adjacency"],
+      "archetype": "representation_conversion",
+      "difficulty_elo": 1150,
+      "par_minutes": 15,
+      "tags": ["graph", "adjacency_matrix"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given `n` nodes labelled `0..n-1` and an undirected edge list, return the `n` by `n` adjacency matrix where entry `[u][v]` is 1 when an edge joins the two nodes. Edges are undirected, so the matrix is symmetric.\n\n### Examples\n- **Input:** `n = 3, edges = [[0,1],[1,2]]` -> **Output:** `[[0,1,0],[1,0,1],[0,1,0]]`\n- **Input:** `n = 2, edges = []` -> **Output:** `[[0,0],[0,0]]`\n- **Input:** `n = 2, edges = [[0,1],[0,1]]` -> **Output:** `[[0,1],[1,0]]`\n\n### Constraints\n- `1 <= n <= 500`\n- `0 <= edges.length <= 10^5`\n- Duplicate edges set the same cell twice and must stay 1.\n\n### Edge cases to handle\n- A duplicate edge must not produce a value of 2.\n- A self-loop `[1,1]` sets the diagonal, which is legal but unusual.\n- An empty edge list still returns an `n` by `n` matrix of zeros.\n- Both `[u][v]` and `[v][u]` must be set, or the matrix is not symmetric.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef adjacency_matrix(n: int, edges: List[List[int]]) -> List[List[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::vector<int>> adjacencyMatrix(int n, std::vector<std::vector<int>> edges) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[][] adjacencyMatrix(int n, int[][] edges) {\n        return new int[n][n];\n    }\n}\n",
+        "go": "package main\n\nfunc adjacencyMatrix(n int, edges [][]int) [][]int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "adjacency_matrix",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            3,
+            [
+              [0, 1],
+              [1, 2]
+            ]
+          ],
+          "input": "n=3, edges=[[0,1],[1,2]]",
+          "expected": [
+            [0, 1, 0],
+            [1, 0, 1],
+            [0, 1, 0]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [2, []],
+          "input": "n=2, edges=[]",
+          "expected": [
+            [0, 0],
+            [0, 0]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            2,
+            [
+              [0, 1],
+              [0, 1]
+            ]
+          ],
+          "input": "n=2, edges=[[0,1],[0,1]]",
+          "expected": [
+            [0, 1],
+            [1, 0]
+          ],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [1, []],
+          "input": "n=1, edges=[]",
+          "expected": [[0]],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [2, [[1, 1]]],
+          "input": "n=2, edges=[[1,1]]",
+          "expected": [
+            [0, 0],
+            [0, 1]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [4, [[0, 3]]],
+          "input": "n=4, edges=[[0,3]]",
+          "expected": [
+            [0, 0, 0, 1],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+            [1, 0, 0, 0]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            3,
+            [
+              [0, 1],
+              [0, 2],
+              [1, 2]
+            ]
+          ],
+          "input": "n=3, edges=[[0,1],[0,2],[1,2]]",
+          "expected": [
+            [0, 1, 1],
+            [1, 0, 1],
+            [1, 1, 0]
+          ],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [5, [[2, 4]]],
+          "input": "n=5, edges=[[2,4]]",
+          "expected": [
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 1],
+            [0, 0, 0, 0, 0],
+            [0, 0, 1, 0, 0]
+          ],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.kadane",
+      "platform": "cadence",
+      "slug": "kadane",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.loops_invariants",
+      "title": "Largest Sum of a Contiguous Subarray",
+      "subskills": ["found.loops_invariants"],
+      "archetype": "kadane_invariant",
+      "difficulty_elo": 1300,
+      "par_minutes": 20,
+      "tags": ["loop_invariant", "subarray", "kadane"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Return the largest sum of any non-empty contiguous subarray. The array may contain negative values, and at least one element is present.\n\n### Examples\n- **Input:** `[-2,1,-3,4,-1,2,1,-5,4]` -> **Output:** `6`  (the subarray `[4,-1,2,1]`)\n- **Input:** `[1]` -> **Output:** `1`\n- **Input:** `[-3,-1,-2]` -> **Output:** `-1`\n\n### Constraints\n- `1 <= nums.length <= 10^5`\n- `-10^4 <= nums[i] <= 10^4`\n- One pass, O(1) extra space: the invariant is the best sum ending at the current index.\n\n### Edge cases to handle\n- All-negative arrays must return the least negative value, not 0.\n- A single element returns itself.\n- A zero in the array is a valid subarray value and can extend a run.\n- The best sum can end before the last element, so the running best must be compared at every step.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef max_subarray(nums: List[int]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int maxSubarray(std::vector<int> nums) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int maxSubarray(int[] nums) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc maxSubarray(nums []int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "max_subarray",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[-2, 1, -3, 4, -1, 2, 1, -5, 4]],
+          "input": "[-2,1,-3,4,-1,2,1,-5,4]",
+          "expected": 6,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[-3, -1, -2]],
+          "input": "[-3,-1,-2]",
+          "expected": -1,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[0]],
+          "input": "[0]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[-1, 0, -2]],
+          "input": "[-1,0,-2]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[5, -10, 5]],
+          "input": "[5,-10,5]",
+          "expected": 5,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[1, 2, 3, 4]],
+          "input": "[1,2,3,4]",
+          "expected": 10,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[-2, -1]],
+          "input": "[-2,-1]",
+          "expected": -1,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.invert-tree",
+      "platform": "cadence",
+      "slug": "invert-tree",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.trees_traversal_basics",
+      "title": "Invert a Binary Tree",
+      "subskills": ["found.trees_traversal_basics"],
+      "archetype": "tree_mutation",
+      "difficulty_elo": 1200,
+      "par_minutes": 18,
+      "tags": ["tree", "recursion", "swap"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the level-order serialization of a binary tree, where `null` marks a missing child, swap every node's left and right child and return the serialization of the result in the same format.\n\n### Examples\n- **Input:** `[4,2,7,1,3,6,9]` -> **Output:** `[4,7,2,9,6,3,1]`\n- **Input:** `[2,1,3]` -> **Output:** `[2,3,1]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nodes <= 10^4`\n- The serialization omits null children from the queue, so the output must use the same convention.\n\n### Edge cases to handle\n- An empty tree serializes to an empty list.\n- A single node is unchanged.\n- A node with one child moves that child to the other side, which changes the serialization.\n- The output must not contain trailing nulls beyond what the convention requires.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef invert(level_order: List[Optional[int]]) -> List[Optional[int]]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::optional<int>> invert(std::vector<std::optional<int>> levelOrder) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public Integer[] invert(Integer[] levelOrder) {\n        return new Integer[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc invert(levelOrder []*int) []*int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "invert",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[4, 2, 7, 1, 3, 6, 9]],
+          "input": "[4,2,7,1,3,6,9]",
+          "expected": [4, 7, 2, 9, 6, 3, 1],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[2, 1, 3]],
+          "input": "[2,1,3]",
+          "expected": [2, 3, 1],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": [1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2]],
+          "input": "[1,2]",
+          "expected": [1, null, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[1, null, 2]],
+          "input": "[1,null,2]",
+          "expected": [1, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[3, 1, 2]],
+          "input": "[3,1,2]",
+          "expected": [3, 2, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[0, -1, -2]],
+          "input": "[0,-1,-2]",
+          "expected": [0, -2, -1],
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
