@@ -8919,6 +8919,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.first-recurring",
+      "platform": "cadence",
+      "slug": "first-recurring",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.hash_basics",
+      "title": "First Value That Appears Twice",
+      "subskills": ["found.hash_basics"],
+      "archetype": "hash_seen_set",
+      "difficulty_elo": 1050,
+      "par_minutes": 12,
+      "tags": ["hash_set", "scan"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Scan an array from left to right and return the first value that has already been seen. Return `null` when every value is distinct.\n\n### Examples\n- **Input:** `[2,5,1,2,3,5,1]` -> **Output:** `2`\n- **Input:** `[2,1,1,2]` -> **Output:** `1`\n- **Input:** `[7]` -> **Output:** `null`\n\n### Constraints\n- `0 <= nums.length <= 10^5`\n- `-10^9 <= nums[i] <= 10^9`\n- One pass: the answer is the value whose second occurrence comes first, not the smallest duplicated value.\n\n### Edge cases to handle\n- The second occurrence decides, not the first: in `[2,1,1,2]` the answer is `1`.\n- An empty array and an all-distinct array both return `null`.\n- Negative values and zeros are ordinary values.\n- A value repeated more than twice still answers at its second occurrence.",
+      "starter_code": {
+        "python": "from typing import List, Optional\n\ndef first_recurring(nums: List[int]) -> Optional[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::optional<int> firstRecurring(std::vector<int> nums) {\n        return std::nullopt;\n    }\n};\n",
+        "java": "class Solution {\n    public Integer firstRecurring(int[] nums) {\n        return null;\n    }\n}\n",
+        "go": "package main\n\nfunc firstRecurring(nums []int) *int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "first_recurring",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[2, 5, 1, 2, 3, 5, 1]],
+          "input": "[2,5,1,2,3,5,1]",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[2, 1, 1, 2]],
+          "input": "[2,1,1,2]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[7]],
+          "input": "[7]",
+          "expected": null,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[]],
+          "input": "[]",
+          "expected": null,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, 3]],
+          "input": "[1,2,3]",
+          "expected": null,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[0, -1, 0]],
+          "input": "[0,-1,0]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[4, 4, 4]],
+          "input": "[4,4,4]",
+          "expected": 4,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[-5, 6, -5, 6]],
+          "input": "[-5,6,-5,6]",
+          "expected": -5,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.sort-by-frequency",
+      "platform": "cadence",
+      "slug": "sort-by-frequency",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.sorting_basics",
+      "title": "Sort by Frequency Then by Value",
+      "subskills": ["found.sorting_basics"],
+      "archetype": "custom_comparator",
+      "difficulty_elo": 1250,
+      "par_minutes": 18,
+      "tags": ["sorting", "comparator", "stability"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given an array of integers, return them sorted by how often each value occurs, most frequent first. Values with equal frequency are ordered by value ascending.\n\n### Examples\n- **Input:** `[4,4,1,2,2,2]` -> **Output:** `[2,2,2,4,4,1]`\n- **Input:** `[3,1,2]` -> **Output:** `[1,2,3]`\n- **Input:** `[]` -> **Output:** `[]`\n\n### Constraints\n- `0 <= nums.length <= 10^4`\n- `-10^4 <= nums[i] <= 10^4`\n- The comparator must be total: frequency descending, then value ascending, or the sort order is unspecified.\n\n### Edge cases to handle\n- All values distinct means the result is sorted ascending.\n- All values equal means the result is the original multiset.\n- Negative values sort before positive ones under the ascending tie break.\n- Duplicates are all kept: this is a reordering, not a deduplication.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef sort_by_frequency(nums: List[int]) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> sortByFrequency(std::vector<int> nums) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] sortByFrequency(int[] nums) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc sortByFrequency(nums []int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "sort_by_frequency",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[4, 4, 1, 2, 2, 2]],
+          "input": "[4,4,1,2,2,2]",
+          "expected": [2, 2, 2, 4, 4, 1],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[3, 1, 2]],
+          "input": "[3,1,2]",
+          "expected": [1, 2, 3],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 1, 1]],
+          "input": "[1,1,1]",
+          "expected": [1, 1, 1],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[-1, -1, 0, 0, 2]],
+          "input": "[-1,-1,0,0,2]",
+          "expected": [-1, -1, 0, 0, 2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[5, 5, -3]],
+          "input": "[5,5,-3]",
+          "expected": [5, 5, -3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[2, 1, 2, 1, 3]],
+          "input": "[2,1,2,1,3]",
+          "expected": [1, 1, 2, 2, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[0, 0, -1, -1, 5, 5]],
+          "input": "[0,0,-1,-1,5,5]",
+          "expected": [-1, -1, 0, 0, 5, 5],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.lower-bound",
+      "platform": "cadence",
+      "slug": "lower-bound",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.binary_search_basics",
+      "title": "First Index At or Above a Target",
+      "subskills": ["found.binary_search_basics"],
+      "archetype": "lower_bound",
+      "difficulty_elo": 1200,
+      "par_minutes": 15,
+      "tags": ["binary_search", "bounds"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a sorted array of integers and a target, return the first index whose value is greater than or equal to the target. When every value is smaller, return the array length. The search must run in O(log n).\n\n### Examples\n- **Input:** `nums = [1,3,5,7], target = 5` -> **Output:** `2`\n- **Input:** `nums = [1,3,5,7], target = 6` -> **Output:** `3`\n- **Input:** `nums = [1,3,5,7], target = 9` -> **Output:** `4`\n\n### Constraints\n- `0 <= nums.length <= 10^5`\n- `nums` is sorted ascending and may contain duplicates.\n- `-10^9 <= nums[i], target <= 10^9`\n\n### Edge cases to handle\n- A target smaller than every element returns `0`.\n- A target larger than every element returns the length, not `length - 1`.\n- Duplicates must resolve to the first occurrence at or above the target.\n- An empty array returns `0`, which is also the length.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef lower_bound(nums: List[int], target: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int lowerBound(std::vector<int> nums, int target) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int lowerBound(int[] nums, int target) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc lowerBound(nums []int, target int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "lower_bound",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 3, 5, 7], 5],
+          "input": "nums=[1,3,5,7], target=5",
+          "expected": 2,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1, 3, 5, 7], 6],
+          "input": "nums=[1,3,5,7], target=6",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1, 3, 5, 7], 9],
+          "input": "nums=[1,3,5,7], target=9",
+          "expected": 4,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[], 3],
+          "input": "nums=[], target=3",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 3, 5, 7], 0],
+          "input": "nums=[1,3,5,7], target=0",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[2, 2, 2, 2], 2],
+          "input": "nums=[2,2,2,2], target=2",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[2, 2, 3, 3], 3],
+          "input": "nums=[2,2,3,3], target=3",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[-5, -1, 0], -3],
+          "input": "nums=[-5,-1,0], target=-3",
+          "expected": 1,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
