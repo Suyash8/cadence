@@ -44,6 +44,7 @@ import {
   type WasmJudgeResponse,
 } from "@/lib/sandbox/wasm-client";
 import { buildDatedPlanSummary } from "@/lib/ux/datedPlanSummary";
+import { deriveConsoleState, type ConsoleState } from "@/lib/ux/console-state";
 import { computeFsrsPreviews, type FsrsGrade } from "@/lib/ux/fsrsPreview";
 import { advanceQueue, resolveDeepLinkedItem } from "@/lib/ux/queueNavigator";
 import { apiFetch, makeClientEventId } from "../../_components/api-client";
@@ -138,13 +139,25 @@ function TodayStudioInner() {
   const [savedIndicator, setSavedIndicator] = useState(false);
   const [hasRunOnce, setHasRunOnce] = useState(false);
   const [hintsUnlockedCount, setHintsUnlockedCount] = useState(0);
-  const [runOutput, setRunOutput] = useState<{
-    status: "idle" | "passed" | "needs_review";
-    message: string;
-    latencyMs: number;
-    judgeResult?: WasmJudgeResponse | null;
-    isSubmitRun?: boolean;
-  }>({ status: "idle", message: "", latencyMs: 0, judgeResult: null, isSubmitRun: false });
+  const [runOutput, setRunOutput] = useState<
+    ConsoleState & {
+      latencyMs: number;
+      judgeResult: WasmJudgeResponse | null;
+      isSubmitRun: boolean;
+    }
+  >({
+    ...deriveConsoleState({
+      sandboxConfigured: true,
+      hasJudgeSpec: false,
+      submitAttempted: false,
+      httpStatus: null,
+      serverCode: null,
+      verdict: null,
+    }),
+    latencyMs: 0,
+    judgeResult: null,
+    isSubmitRun: false,
+  });
   const [selectedCaseIdx, setSelectedCaseIdx] = useState(0);
   const sessionStartMasteryRef = useRef<number | null>(null);
   useEffect(() => {
@@ -391,7 +404,16 @@ function TodayStudioInner() {
     if (!selectedItemId) return;
     setHasRunOnce(false);
     setHintsUnlockedCount(0);
-    setRunOutput({ status: "idle", message: "", latencyMs: 0 });
+    setRunOutput({
+      status: "idle",
+      judged: false,
+      badgeLabel: null,
+      message: "",
+      showFixPrompt: false,
+      latencyMs: 0,
+      judgeResult: null,
+      isSubmitRun: false,
+    });
     setShowFsrs(false);
     setShowLessonMode(false);
     setConsecutiveMisses(0);
@@ -467,8 +489,13 @@ function TodayStudioInner() {
       setConsecutiveMisses((c) => c + 1);
       setRunOutput({
         status: "needs_review",
+        judged: false,
+        badgeLabel: "Needs input",
         message: "Buffer is still at starter template. Write your core invariant before running.",
+        showFixPrompt: false,
         latencyMs: 12,
+        judgeResult: null,
+        isSubmitRun: false,
       });
       return false;
     }
@@ -489,7 +516,10 @@ function TodayStudioInner() {
       if (activeCatalogItem?.judge_spec && publicCases.length > 0) {
         setRunOutput({
           status: "idle",
+          judged: false,
+          badgeLabel: null,
           message: `Running ${publicCases.length} public test cases in Python WASM...`,
+          showFixPrompt: false,
           latencyMs: 0,
           judgeResult: null,
           isSubmitRun: false,
@@ -511,7 +541,10 @@ function TodayStudioInner() {
           setConsecutiveMisses(0);
           setRunOutput({
             status: "passed",
-            message: `Self-checked (not verified): Passed ${jRes.passedCount}/${jRes.totalCount} public test cases in browser WASM. Press Submit (⌘⇧↵) for server-side verification.`,
+            judged: false,
+            badgeLabel: "Self-check passed",
+            message: `Self-checked (not verified): Passed ${jRes.passedCount}/${jRes.totalCount} public test cases in browser WASM.${sandboxConfigured ? " Press Submit (⌘⇧↵) for server-side verification." : ""}`,
+            showFixPrompt: false,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
             isSubmitRun: false,
@@ -520,7 +553,10 @@ function TodayStudioInner() {
           setConsecutiveMisses((c) => c + 1);
           setRunOutput({
             status: "needs_review",
+            judged: false,
+            badgeLabel: "Self-check failed",
             message: `Self-checked (not verified) · ${jRes.verdict}: ${jRes.passedCount}/${jRes.totalCount} public test cases passed.`,
+            showFixPrompt: false,
             latencyMs: jRes.elapsedMs,
             judgeResult: jRes,
             isSubmitRun: false,
@@ -529,15 +565,27 @@ function TodayStudioInner() {
         return jRes.verdict === "PASS";
       }
 
-      setRunOutput({ status: "idle", message: "Running Python in browser WASM (3.0s limit)...", latencyMs: 0, judgeResult: null, isSubmitRun: false });
+      setRunOutput({
+        status: "idle",
+        judged: false,
+        badgeLabel: null,
+        message: "Running Python in browser WASM (3.0s limit)...",
+        showFixPrompt: false,
+        latencyMs: 0,
+        judgeResult: null,
+        isSubmitRun: false,
+      });
       const wasmRes = await runPythonInWasm(codeBuffer, 3000);
       if (wasmRes.ok) {
         setConsecutiveMisses(0);
         setRunOutput({
           status: "passed",
+          judged: false,
+          badgeLabel: "Self-check passed",
           message: wasmRes.stdout
             ? `WASM stdout:\n${wasmRes.stdout}`
-            : `Python WASM executed cleanly (${nonEmptyLines} lines). Press Submit (⌘⇧↵) to grade recall.`,
+            : `Python WASM executed cleanly (${nonEmptyLines} lines).${sandboxConfigured ? " Press Submit (⌘⇧↵) to grade recall." : ""}`,
+          showFixPrompt: false,
           latencyMs: wasmRes.elapsedMs,
           judgeResult: null,
           isSubmitRun: false,
@@ -546,7 +594,10 @@ function TodayStudioInner() {
         setConsecutiveMisses((c) => c + 1);
         setRunOutput({
           status: "needs_review",
+          judged: false,
+          badgeLabel: "Self-check failed",
           message: wasmRes.stderr || "Python execution error.",
+          showFixPrompt: false,
           latencyMs: wasmRes.elapsedMs,
           judgeResult: null,
           isSubmitRun: false,
@@ -559,8 +610,13 @@ function TodayStudioInner() {
     const t0 = performance.now();
     setRunOutput({
       status: "idle",
+      judged: false,
+      badgeLabel: null,
       message: `Compiling & running ${editorLang.toUpperCase()} in remote sandbox...`,
+      showFixPrompt: false,
       latencyMs: 0,
+      judgeResult: null,
+      isSubmitRun: false,
     });
     const execRes = await apiFetch<{
       ok?: boolean;
@@ -580,9 +636,18 @@ function TodayStudioInner() {
           "Remote C++, Java, and Go execution is included in Cadence Pro (50/day) and Elite (250/day).",
       });
       setRunOutput({
-        status: "needs_review",
-        message: "Remote compiled-language sandbox requires Cadence Pro or Elite.",
+        ...deriveConsoleState({
+          sandboxConfigured,
+          hasJudgeSpec: Boolean(activeCatalogItem?.judge_spec),
+          submitAttempted: false,
+          httpStatus: 402,
+          serverCode: null,
+          verdict: null,
+          message: "Remote compiled-language sandbox requires Cadence Pro or Elite.",
+        }),
         latencyMs: elapsedMs,
+        judgeResult: null,
+        isSubmitRun: false,
       });
       return false;
     }
@@ -590,24 +655,53 @@ function TodayStudioInner() {
       setConsecutiveMisses(0);
       setRunOutput({
         status: "passed",
+        judged: false,
+        badgeLabel: "Self-check passed",
         message: execRes.data.stdout || `${editorLang.toUpperCase()} executed cleanly.`,
+        showFixPrompt: false,
         latencyMs: elapsedMs,
+        judgeResult: null,
+        isSubmitRun: false,
       });
       return true;
     } else {
       setConsecutiveMisses((c) => c + 1);
       setRunOutput({
-        status: "needs_review",
+        status: "unavailable",
+        judged: false,
+        badgeLabel: "Not graded",
         message: execRes.data?.stderr ?? execRes.error ?? "Sandbox execution failed.",
+        showFixPrompt: false,
         latencyMs: elapsedMs,
+        judgeResult: null,
+        isSubmitRun: false,
       });
       return false;
     }
-  }, [activeCatalogItem, catalog?.entitlementTier, codeBuffer, editorLang]);
+  }, [activeCatalogItem, catalog?.entitlementTier, codeBuffer, editorLang, sandboxConfigured]);
 
   const handleSubmitDsa = useCallback(async () => {
     setHasRunOnce(true);
     setMobilePane("output");
+
+    if (!sandboxConfigured) {
+      setShowFsrs(false);
+      setRunOutput({
+        ...deriveConsoleState({
+          sandboxConfigured: false,
+          hasJudgeSpec: true,
+          submitAttempted: true,
+          httpStatus: null,
+          serverCode: null,
+          verdict: null,
+        }),
+        latencyMs: 0,
+        judgeResult: null,
+        isSubmitRun: true,
+      });
+      return;
+    }
+
     const nonEmptyLines = codeBuffer
       .split("\n")
       .map((l) => l.trim())
@@ -617,7 +711,10 @@ function TodayStudioInner() {
       setConsecutiveMisses((c) => c + 1);
       setRunOutput({
         status: "needs_review",
+        judged: false,
+        badgeLabel: "Needs input",
         message: "Write your solution before submitting.",
+        showFixPrompt: false,
         latencyMs: 0,
         judgeResult: null,
         isSubmitRun: true,
@@ -629,13 +726,17 @@ function TodayStudioInner() {
       setShowFsrs(false);
       setRunOutput({
         status: "idle",
+        judged: false,
+        badgeLabel: null,
         message: "Running server-side verification (public + hidden test cases)...",
+        showFixPrompt: false,
         latencyMs: 0,
         judgeResult: null,
         isSubmitRun: true,
       });
       const submitRes = await apiFetch<{
         verdict?: "PASS" | "WA" | "TLE" | "RE" | "CE";
+        code?: string;
         passedCases?: number;
         totalCases?: number;
         runtimeMs?: number;
@@ -663,12 +764,19 @@ function TodayStudioInner() {
         }
         setShowFsrs(false);
         setRunOutput({
-          status: "needs_review",
-          message:
-            submitRes.data?.message ??
-            submitRes.data?.error ??
-            submitRes.error ??
-            "Server-side verification failed. Please retry.",
+          ...deriveConsoleState({
+            sandboxConfigured,
+            hasJudgeSpec: true,
+            submitAttempted: true,
+            httpStatus: submitRes.status || 500,
+            serverCode: submitRes.data?.code ?? null,
+            verdict: null,
+            message:
+              submitRes.data?.message ??
+              submitRes.data?.error ??
+              submitRes.error ??
+              "Server-side verification failed. Please retry.",
+          }),
           latencyMs: 0,
           judgeResult: null,
           isSubmitRun: true,
@@ -683,8 +791,15 @@ function TodayStudioInner() {
         setConsecutiveMisses(0);
         setShowFsrs(true);
         setRunOutput({
-          status: "passed",
-          message: `Verified on server: All ${passedCases}/${totalCases} test cases passed (${runtimeMs}ms). Grade your recall (1–4) to lock your next FSRS-6 interval.`,
+          ...deriveConsoleState({
+            sandboxConfigured,
+            hasJudgeSpec: true,
+            submitAttempted: true,
+            httpStatus: submitRes.status,
+            serverCode: null,
+            verdict,
+            message: `Verified on server: All ${passedCases}/${totalCases} test cases passed (${runtimeMs}ms). Grade your recall (1–4) to lock your next FSRS-6 interval.`,
+          }),
           latencyMs: runtimeMs,
           judgeResult: null,
           isSubmitRun: true,
@@ -693,8 +808,15 @@ function TodayStudioInner() {
         setConsecutiveMisses((c) => c + 1);
         setShowFsrs(false);
         setRunOutput({
-          status: "needs_review",
-          message: `Server verdict ${verdict}: ${passedCases}/${totalCases} test cases passed.${failureSummary ? ` ${failureSummary}` : ""}`,
+          ...deriveConsoleState({
+            sandboxConfigured,
+            hasJudgeSpec: true,
+            submitAttempted: true,
+            httpStatus: submitRes.status,
+            serverCode: null,
+            verdict,
+            message: `Server verdict ${verdict}: ${passedCases}/${totalCases} test cases passed.${failureSummary ? ` ${failureSummary}` : ""}`,
+          }),
           latencyMs: runtimeMs,
           judgeResult: null,
           isSubmitRun: true,
@@ -706,7 +828,7 @@ function TodayStudioInner() {
     // Fallback for items without judge_spec: run local/remote check
     const remoteOk = await handleRunLocalCheck();
     setShowFsrs(remoteOk);
-  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, hintsUnlockedCount, selectedItemId]);
+  }, [activeCatalogItem, codeBuffer, editorLang, handleRunLocalCheck, hintsUnlockedCount, sandboxConfigured, selectedItemId]);
 
   useEffect(() => {
     if (activeSqlDrill || activeCoreCsCard) return;
@@ -1436,12 +1558,12 @@ function TodayStudioInner() {
                       activeCatalogItem?.locked
                         ? "Upgrade to unlock this tier"
                         : !sandboxConfigured
-                          ? "Server-side code judging is not configured on this instance yet. Use Run for browser self-check."
+                          ? "This deployment has no code sandbox, so submitted code cannot be run or graded. Use Run for a browser self-check, or record the attempt as a miss."
                           : "Submit to server-side judge"
                     }
-                    onClick={handleSubmitDsa}
+                    onClick={() => void handleSubmitDsa()}
                   >
-                    {sandboxConfigured ? "Submit" : "Judge unavailable"}
+                    {sandboxConfigured ? "Submit" : "Verified judging unavailable"}
                     {sandboxConfigured && (
                       <Kbd className="bg-white/15 border-white/25 text-white">⌘⇧↵</Kbd>
                     )}
@@ -1477,14 +1599,20 @@ function TodayStudioInner() {
               >
                 <div className="flex h-9 items-center justify-between px-3 border-b border-[var(--border-subtle)]">
                   <span className="type-micro text-[var(--text-muted)]">TEST CONSOLE</span>
-                  {runOutput.status !== "idle" && (
-                    <Badge variant={runOutput.status === "passed" ? "confirmed" : "provisional"}>
+                  {runOutput.status !== "idle" && runOutput.badgeLabel && (
+                    <Badge
+                      variant={
+                        runOutput.status === "passed"
+                          ? "confirmed"
+                          : runOutput.status === "unavailable"
+                            ? "neutral"
+                            : "provisional"
+                      }
+                    >
                       {runOutput.judgeResult
                         ? `${runOutput.judgeResult.verdict} · ${runOutput.judgeResult.passedCount}/${runOutput.judgeResult.totalCount}`
-                        : runOutput.status === "passed"
-                          ? "Passed"
-                          : "Needs fix"}{" "}
-                      · {runOutput.latencyMs}ms
+                        : runOutput.badgeLabel}
+                      {runOutput.judged ? ` · ${runOutput.latencyMs}ms` : ""}
                     </Badge>
                   )}
                 </div>
@@ -1600,7 +1728,7 @@ function TodayStudioInner() {
                       {runOutput.judgeResult.error}
                     </pre>
                   )}
-                  {runOutput.isSubmitRun && runOutput.status === "needs_review" && !showFsrs && (
+                  {runOutput.showFixPrompt && !showFsrs && (
                     <div className="flex items-center justify-between gap-2 pt-1 font-sans">
                       <span className="text-[12px] text-[var(--text-muted)]">
                         Fix the failing case and resubmit, or record this attempt as a miss.
@@ -1613,6 +1741,30 @@ function TodayStudioInner() {
                       >
                         Log miss (Again)
                       </Button>
+                    </div>
+                  )}
+                  {runOutput.status === "unavailable" && !showFsrs && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-sans">
+                      <span className="text-[12px] text-[var(--text-muted)]">
+                        Your code was not run. Nothing was graded.
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void handleRunLocalCheck()}
+                        >
+                          Run self-check (⌘↵)
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleCommitFsrs(1)}
+                        >
+                          Record as a miss
+                        </Button>
+                      </div>
                     </div>
                   )}
                   {consecutiveMisses >= 2 && plateauReading && !strictMode && (
