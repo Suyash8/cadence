@@ -14170,6 +14170,258 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.found.sort-words-by-length",
+      "platform": "cadence",
+      "slug": "sort-words-by-length",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.sorting_basics",
+      "title": "Sort Words by Length Then Alphabetically",
+      "subskills": ["found.sorting_basics"],
+      "archetype": "multi_key_sort",
+      "difficulty_elo": 1150,
+      "par_minutes": 15,
+      "tags": ["sorting", "comparator", "strings"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given a list of words, return them sorted by length ascending, and alphabetically among words of equal length. Duplicates are kept.\n\n### Examples\n- **Input:** `[\"bb\",\"a\",\"ccc\",\"aa\"]` -> **Output:** `[\"a\",\"aa\",\"bb\",\"ccc\"]`\n- **Input:** `[\"z\"]` -> `[\"z\"]`\n- **Input:** `[]` -> `[]`\n\n### Constraints\n- `0 <= words.length <= 10^4`\n- Words are lower-case ASCII, length at most 50.\n- The comparator must be total: length first, then lexicographic order.\n\n### Edge cases to handle\n- An empty list returns an empty list.\n- Words of equal length must be alphabetical, not in input order.\n- A word that is a prefix of another sorts first only when the lengths tie, which they do not here.\n- Duplicates are kept, so this is a reordering rather than a deduplication.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef sort_words(words: List[str]) -> List[str]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<std::string> sortWords(std::vector<std::string> words) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public String[] sortWords(String[] words) {\n        return new String[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc sortWords(words []string) []string {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "sort_words",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [["bb", "a", "ccc", "aa"]],
+          "input": "[bb,a,ccc,aa]",
+          "expected": ["a", "aa", "bb", "ccc"],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [["z"]],
+          "input": "[z]",
+          "expected": ["z"],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[]],
+          "input": "[]",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [["ba", "ab"]],
+          "input": "[ba,ab]",
+          "expected": ["ab", "ba"],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [["aa", "aa"]],
+          "input": "[aa,aa]",
+          "expected": ["aa", "aa"],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [["bbb", "a", "bb"]],
+          "input": "[bbb,a,bb]",
+          "expected": ["a", "bb", "bbb"],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [["abc", "def", "ghi"]],
+          "input": "[abc,def,ghi]",
+          "expected": ["abc", "def", "ghi"],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [["b", "c", "a"]],
+          "input": "[b,c,a]",
+          "expected": ["a", "b", "c"],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.remove-nth-from-end",
+      "platform": "cadence",
+      "slug": "remove-nth-from-end",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.linked_list_refs",
+      "title": "Remove the n-th Node From the End",
+      "subskills": ["found.linked_list_refs"],
+      "archetype": "two_pointer_gap",
+      "difficulty_elo": 1350,
+      "par_minutes": 20,
+      "tags": ["linked_list", "two_pointers"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Given the values of a singly linked list and a 1-based position `n` counted from the end, remove that node and return the remaining values in order.\n\n### Examples\n- **Input:** `values = [1,2,3,4,5], n = 2` -> **Output:** `[1,2,3,5]`\n- **Input:** `values = [1], n = 1` -> **Output:** `[]`\n- **Input:** `values = [1,2], n = 1` -> **Output:** `[1]`\n\n### Constraints\n- `1 <= nodes <= 10^4`\n- `1 <= n <= nodes`\n- One pass: a leading pointer `n` steps ahead keeps a gap, so the tail is never walked twice.\n\n### Edge cases to handle\n- Removing the only node leaves an empty list.\n- Removing the head happens when `n` equals the length, so a dummy node avoids a special case.\n- Removing the last node must clear the previous node's next pointer.\n- `n` is always valid for the given list, so no range check is required.",
+      "starter_code": {
+        "python": "from typing import List\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef remove_nth_from_end(values: List[int], n: int) -> List[int]:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    std::vector<int> removeNthFromEnd(std::vector<int> values, int n) {\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] removeNthFromEnd(int[] values, int n) {\n        return new int[]{};\n    }\n}\n",
+        "go": "package main\n\nfunc removeNthFromEnd(values []int, n int) []int {\n\treturn nil\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "remove_nth_from_end",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 4, 5], 2],
+          "input": "values=[1,2,3,4,5], n=2",
+          "expected": [1, 2, 3, 5],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[1], 1],
+          "input": "values=[1], n=1",
+          "expected": [],
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1, 2], 1],
+          "input": "values=[1,2], n=1",
+          "expected": [1],
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 2], 2],
+          "input": "values=[1,2], n=2",
+          "expected": [2],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 2, 3], 3],
+          "input": "values=[1,2,3], n=3",
+          "expected": [2, 3],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[5, 5, 5], 2],
+          "input": "values=[5,5,5], n=2",
+          "expected": [5, 5],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[-1, 0, 1], 1],
+          "input": "values=[-1,0,1], n=1",
+          "expected": [-1, 0],
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, 2, 3, 4], 4],
+          "input": "values=[1,2,3,4], n=4",
+          "expected": [2, 3, 4],
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.found.postfix-eval",
+      "platform": "cadence",
+      "slug": "postfix-eval",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=found.stacks_queues_basics",
+      "title": "Evaluate a Postfix Expression",
+      "subskills": ["found.stacks_queues_basics"],
+      "archetype": "stack_evaluation",
+      "difficulty_elo": 1350,
+      "par_minutes": 20,
+      "tags": ["stack", "parsing", "expressions"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Evaluate a postfix (reverse Polish) expression given as a list of tokens. Tokens are integers or one of `+`, `-`, `*`, `/`. Division truncates toward zero. The expression is always valid.\n\n### Examples\n- **Input:** `[\"2\",\"1\",\"+\",\"3\",\"*\"]` -> **Output:** `9`\n- **Input:** `[\"4\",\"13\",\"5\",\"/\",\"+\"]` -> **Output:** `6`\n- **Input:** `[\"7\"]` -> **Output:** `7`\n\n### Constraints\n- `1 <= tokens.length <= 10^4`\n- Operands fit in a 32-bit integer, and the result does too.\n- Division truncates toward zero, so `-7 / 2` is `-3`, not `-4`.\n\n### Edge cases to handle\n- A single number with no operator returns that number.\n- The order of operands matters for `-` and `/`: the second popped is the left operand.\n- Truncation toward zero differs from floor for negative values.\n- A multi-digit or negative operand arrives as one token, so it is parsed whole.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef eval_postfix(tokens: List[str]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int evalPostfix(std::vector<std::string> tokens) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int evalPostfix(String[] tokens) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc evalPostfix(tokens []string) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "eval_postfix",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [["2", "1", "+", "3", "*"]],
+          "input": "[2,1,+,3,*]",
+          "expected": 9,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [["4", "13", "5", "/", "+"]],
+          "input": "[4,13,5,/,+]",
+          "expected": 6,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [["7"]],
+          "input": "[7]",
+          "expected": 7,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [["-7", "2", "/"]],
+          "input": "[-7,2,/]",
+          "expected": -3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [["3", "4", "-"]],
+          "input": "[3,4,-]",
+          "expected": -1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [["10", "3", "-", "2", "*"]],
+          "input": "[10,3,-,2,*]",
+          "expected": 14,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [["0", "5", "*"]],
+          "input": "[0,5,*]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [["1", "2", "+", "3", "4", "+", "*"]],
+          "input": "[1,2,+,3,4,+,*]",
+          "expected": 21,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
