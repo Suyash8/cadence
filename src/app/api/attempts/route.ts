@@ -120,26 +120,25 @@ export async function POST(req: Request): Promise<Response> {
   const derivedTier: EvidenceTier =
     !solved || !serverVerified ? "T3" : hintsUsed > 0 ? "T2" : "T1";
 
-  // Enforce Starter 3 drills/day UTC cap atomically on server (only for fresh attempts)
-  let consumedStarterDrill = false;
+  // Track daily drill usage across every tier; cap at 3/day UTC for Starter only.
+  let consumedDailyDrill = false;
   if (!existingDuplicate) {
     const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
-    if (entitlement.tier === "starter") {
-      const drillQuota = await tryConsumeDailyDrill(ctx.db.orm, auth.session.userId, 3);
-      consumedStarterDrill = drillQuota.allowed;
-      if (!drillQuota.allowed) {
-        return NextResponse.json(
-          {
-            code: "DAILY_DRILL_LIMIT",
-            requiredTier: "pro",
-            resetsAtIso: drillQuota.resetsAtIso,
-            message:
-              "Starter accounts include 3 logged drills per UTC day. Upgrade to Pro for unlimited daily drills.",
-            upgradeUrl: "/pricing",
-          },
-          { status: 402 },
-        );
-      }
+    const drillLimit = entitlement.tier === "starter" ? 3 : 2_147_483_647;
+    const drillQuota = await tryConsumeDailyDrill(ctx.db.orm, auth.session.userId, drillLimit);
+    consumedDailyDrill = drillQuota.allowed;
+    if (entitlement.tier === "starter" && !drillQuota.allowed) {
+      return NextResponse.json(
+        {
+          code: "DAILY_DRILL_LIMIT",
+          requiredTier: "pro",
+          resetsAtIso: drillQuota.resetsAtIso,
+          message:
+            "Starter accounts include 3 logged drills per UTC day. Upgrade to Pro for unlimited daily drills.",
+          upgradeUrl: "/pricing",
+        },
+        { status: 402 },
+      );
     }
   }
 
@@ -180,7 +179,7 @@ export async function POST(req: Request): Promise<Response> {
       ...(b.isProbeAttempt !== undefined ? { isProbeAttempt: b.isProbeAttempt } : {}),
     });
   } catch (err) {
-    if (consumedStarterDrill) {
+    if (consumedDailyDrill) {
       await refundDailyDrill(ctx.db.orm, auth.session.userId);
     }
     throw err;
