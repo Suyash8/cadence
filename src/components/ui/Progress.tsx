@@ -12,6 +12,8 @@ export interface ProgressProps {
   /** 0 to 100. Clamped; NaN reads as 0. */
   value: number;
   label?: string;
+  /** Accessible name when the surrounding card already has visible copy. */
+  ariaLabel?: string;
   /** Right-hand side of the label row, e.g. "72%". */
   valueLabel?: string;
   tone?: ProgressTone;
@@ -29,9 +31,8 @@ function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
 }
 
-export function Progress({ value, label, valueLabel, tone = "action", className }: ProgressProps) {
+export function Progress({ value, label, ariaLabel, valueLabel, tone = "action", className }: ProgressProps) {
   const pct = clampPercent(value);
-  const ariaLabel = label ?? "Progress";
 
   return (
     <div className={cn("cd-progress", TONE_CLASS[tone], className)}>
@@ -43,7 +44,7 @@ export function Progress({ value, label, valueLabel, tone = "action", className 
       )}
       <div
         role="progressbar"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? label ?? "Progress"}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(pct)}

@@ -548,3 +548,18 @@
     grid-column: 1 / -1;
   }
 }
+
+.cd-card.cd-practice-skill {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.cd-practice-skill > :last-child {
+  margin-block-start: auto;
+}
+
+.cadence-nav-link.cadence-nav-link--collapsed {
+  justify-content: center;
+  padding-inline: 0;
+}

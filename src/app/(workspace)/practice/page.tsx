@@ -204,13 +204,12 @@ function PracticeHubInner() {
             Got something wrong? Turn the miss into a drill on the exact skill that slipped.
           </p>
         </div>
-        <Link
-          href="/today?autopsy=1"
-          className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-line-strong bg-sunk px-3 py-1.5 text-caption font-medium text-ink no-underline hover:bg-sunk"
-        >
-          Open mistake autopsy
-          <ArrowRight size={12} />
-        </Link>
+        <Button asChild variant="secondary" size="sm">
+          <Link href="/today?autopsy=1">
+            Open mistake autopsy
+            <ArrowRight size={14} />
+          </Link>
+        </Button>
       </section>
 
       {/* 3-Position Ruled Mode Selector */}
@@ -242,9 +241,9 @@ function PracticeHubInner() {
               type="button"
               aria-pressed={active}
               onClick={() => setMode(card.id)}
-              className={`relative flex flex-col gap-1 border-0 border-b md:border-b-0 ${
+              className={`relative flex min-w-0 flex-col gap-1 border-0 border-b md:border-b-0 ${
                 i > 0 ? "md:border-l" : ""
-              } border-line bg-transparent px-0 md:px-4 py-3 text-left cursor-pointer transition-colors hover:bg-sunk`}
+              } border-line bg-transparent px-3 py-3 text-left cursor-pointer transition-colors hover:bg-sunk md:px-4`}
             >
               {active && (
                 <span
@@ -258,7 +257,7 @@ function PracticeHubInner() {
                 </span>
                 <span>{card.title}</span>
               </span>
-              <p className="m-0 pl-6 text-caption leading-normal text-ink-muted">
+              <p className="m-0 pl-6 text-caption leading-normal break-words text-ink-muted">
                 {card.desc}
               </p>
             </button>
@@ -369,7 +368,7 @@ function PracticeHubInner() {
                   <Card
                     key={r.node.id}
                     variant="plain"
-                    className="flex flex-col justify-between gap-3"
+                    className="cd-practice-skill"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-micro font-bold text-ink-soft">
@@ -397,7 +396,7 @@ function PracticeHubInner() {
                           {r.attempts === 0 ? "Not assessed" : `${pct}%`}
                         </span>
                       </div>
-                      <Progress value={pct} label={`${r.node.name} mastery`} />
+                      <Progress value={r.attempts > 0 ? pct : 0} ariaLabel={`${r.node.name} mastery`} />
                     </div>
 
                     {expanded && (

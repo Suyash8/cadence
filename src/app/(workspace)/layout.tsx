@@ -21,7 +21,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { IconButton } from "@/components/ui/IconButton";
-import { Kbd, KeyChord } from "@/components/ui/Kbd";
+import { Kbd } from "@/components/ui/Kbd";
 import { Progress } from "@/components/ui/Progress";
 import { ChordStateMachine, isEditableTarget } from "@/lib/keyboard/chordManager";
 import {
@@ -322,8 +322,8 @@ function WorkspaceChrome({
                 href={item.href}
                 prefetch
                 aria-current={isActive ? "page" : undefined}
-                title={collapsed ? `${item.label} (${item.chord[0]} then ${item.chord[1]})` : undefined}
-                className={`cadence-nav-link group ${collapsed ? "justify-center px-0" : "justify-between"}`}
+                title={`${item.label} (${item.chord[0]} then ${item.chord[1]})`}
+                className={`cadence-nav-link${collapsed ? " cadence-nav-link--collapsed" : ""}`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon
@@ -334,11 +334,7 @@ function WorkspaceChrome({
                   />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
-                {!collapsed && (
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity">
-                    <KeyChord keys={item.chord} />
-                  </span>
-                )}
+
               </Link>
             );
           })}
