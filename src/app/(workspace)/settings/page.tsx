@@ -201,7 +201,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:l-split-196">
+      <div className="grid gap-6 l-split-196">
         {/* Left Nav / Mobile Horizontal Strip */}
         <nav
           aria-label="Sections"

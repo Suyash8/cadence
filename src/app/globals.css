@@ -331,12 +331,27 @@
   width: 34%;
 }
 
+/* Two-column splits. The breakpoint lives in the class: a hand-written class
+ * cannot take a responsive variant, and `md:l-split-196` silently did nothing,
+ * which left both the settings rail and the SQL lab stacked at every width. */
 .l-split-220 {
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .l-split-196 {
-  grid-template-columns: 196px 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 48rem) {
+  .l-split-196 {
+    grid-template-columns: 196px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .l-split-220 {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
 }
 
 .l-viewport {

@@ -303,7 +303,7 @@ export function SqlDrillRunner({
       </div>
 
       {/* Main Split: 220px Schema Explorer + 1fr SQL Editor & Cell Diff */}
-      <div className="grid flex-1 min-h-0 grid-cols-1 lg:l-split-220">
+      <div className="grid flex-1 min-h-0 l-split-220">
         {/* Left 220px Schema Explorer */}
         <aside
           className={`border-r border-line bg-sunk overflow-y-auto p-3 space-y-3 ${
