@@ -388,6 +388,24 @@ function TodayStudioInner() {
       selectedItemId ? (catalog?.sqlDrills.find((d) => d.id === selectedItemId) ?? null) : null,
     [catalog?.sqlDrills, selectedItemId],
   );
+  // Only link out when the problem has an external original. Problems written in this repo
+  // carry platform "cadence" and point at our own deployment, so they get no link: there is
+  // no "original" to open, and from a local build the link would jump to production.
+  const externalOriginalUrl = useMemo(() => {
+    const item = activeCatalogItem as { url?: string | null; platform?: string } | undefined;
+    const raw = item?.url?.trim();
+    if (!raw) return null;
+    if (item?.platform === "cadence") return null;
+    try {
+      const host = new URL(raw).host;
+      if (host === "cadence-liart-phi.vercel.app") return null;
+      if (typeof window !== "undefined" && host === window.location.host) return null;
+    } catch {
+      return null;
+    }
+    return raw;
+  }, [activeCatalogItem]);
+
   const activePlanItem = useMemo(
     () => planItems.find((i) => i.item_id === selectedItemId) ?? null,
     [planItems, selectedItemId],
@@ -1707,9 +1725,9 @@ function TodayStudioInner() {
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h1 className="type-h2 m-0 text-ink">{displayTitle}</h1>
-                    {!strictMode && activeCatalogItem?.url && (
+                    {!strictMode && externalOriginalUrl && (
                       <a
-                        href={activeCatalogItem.url}
+                        href={externalOriginalUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-caption font-medium text-action-text no-underline hover:underline"
