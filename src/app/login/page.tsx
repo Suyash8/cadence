@@ -171,7 +171,7 @@ function LoginForm() {
           </div>
 
           <p className="m-0 text-center font-mono text-[11px] text-[var(--text-muted)]">
-            72 skills · 14ms PGlite SQL · Deterministic BKT + FSRS-4.5
+            120 skills · in-browser PostgreSQL SQL · Deterministic BKT + FSRS-6
           </p>
         </div>
       </main>

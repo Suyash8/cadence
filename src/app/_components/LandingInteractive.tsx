@@ -15,7 +15,7 @@ const DEMO_QUEUE = [
     id: "q1",
     title: "Course Schedule II",
     domain: "DSA",
-    meta: "Priority Bottleneck · +6.4% Pass Odds",
+    meta: "Priority Bottleneck · +3.2% Pass Odds",
     mins: "18m",
     status: "bottleneck" as const,
   },
@@ -71,7 +71,7 @@ export function LandingInteractivePreview() {
           ]}
         />
         <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-          {tab === "sql" ? "14ms PGlite" : tab === "dag" ? "72 nodes · 5 tiers" : "3-item cap"}
+          {tab === "sql" ? "In-Browser PGlite" : tab === "dag" ? "120 nodes · 6 tiers" : "3-item cap"}
         </span>
       </div>
 
@@ -96,6 +96,7 @@ export function LandingInteractivePreview() {
                   <button
                     key={item.id}
                     type="button"
+                    aria-pressed={done}
                     onClick={() => toggleQueue(item.id)}
                     className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left bg-transparent border-0 hover:bg-[var(--bg-surface)] cursor-pointer transition-colors"
                   >
@@ -136,9 +137,9 @@ export function LandingInteractivePreview() {
             <div className="flex items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[12px]">
               <span className="text-[var(--text-secondary)]">Projected 4-Round Pass Odds</span>
               <span className="font-mono font-semibold tabular-nums text-[var(--text-ink)]">
-                {(64.8 + checkedIds.length * 2.2).toFixed(1)}%{" "}
+                {(64.8 + checkedIds.length * 3.2).toFixed(1)}%{" "}
                 <span className="text-[var(--status-confirmed)]">
-                  (+{(checkedIds.length * 2.2).toFixed(1)}%)
+                  (+{(checkedIds.length * 3.2).toFixed(1)}%)
                 </span>
               </span>
             </div>
@@ -264,7 +265,7 @@ export function LandingInteractivePreview() {
                     ? "Exact match · 4 rows × 4 cols"
                     : "2 cells differ · RANK() skipped rank 2 after the tie. Swap in DENSE_RANK()."}
                 </span>
-                <span className="font-mono text-[10.5px] tabular-nums">14ms PGlite</span>
+                <span className="font-mono text-[10.5px] tabular-nums">In-Browser PGlite</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse font-mono text-[12px] tabular-nums">
@@ -337,7 +338,7 @@ const STARTER_FEATURES = [
 
 const PRO_FEATURES = [
   "Tiers 0–4 full curriculum (90 nodes) · unlimited daily drills",
-  "Full Cognitive Engine v3 (FSRS-6, SSP-MMC, DAS3H, FIRe)",
+  "Full Cognitive FSRS-6 & BKT (FSRS-6, SSP-MMC, DAS3H, FIRe)",
   "40 Direct 1-Click AI Generations/mo + AI Mistake Autopsy Diff",
   "Unlimited Browser WASM + 50/day remote C++/Java/Go sandbox",
   "1,000-loop Gaussian Copula hiring readiness simulator",
@@ -446,7 +447,7 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                     <h3 className="type-h3 m-0 text-[var(--text-ink)]">
                       {WORKSPACE_COPY["pricing.pro.title"]}
                     </h3>
-                    <Badge variant="bottleneck">Most Popular</Badge>
+                    <Badge variant="bottleneck">Recommended</Badge>
                   </div>
                   <p className="mt-1 mb-0 text-[12.5px] text-[var(--text-muted)]">
                     {WORKSPACE_COPY["pricing.pro.sub"]}
@@ -548,12 +549,12 @@ export function LandingEditorialShowcase() {
     {
       id: "skill-graph",
       kicker: "01 · KNOWLEDGE TOPOLOGY",
-      title: "72-Node Prerequisite DAG with Implicit Review Credit",
-      body: "Flat problem lists hide why you stall on Hard graphs or interval DP. Cadence maps 42 DSA, 8 PostgreSQL, and 22 Core CS nodes across 5 topological depth tiers so mastering a harder node reinforces its prerequisites automatically.",
-      spec: ["5 Topological Depth Tiers", "Cubic Bezier Chain Highlighting", "Zero-Jitter Deterministic Layout"],
+      title: "120-Node Prerequisite DAG with Implicit Review Credit",
+      body: "Flat problem lists hide why you stall on Hard graphs or interval DP. Cadence maps 61 DSA, 15 PostgreSQL, and 44 Core CS nodes across 6 topological depth tiers so mastering a harder node reinforces its prerequisites automatically.",
+      spec: ["6 Topological Depth Tiers", "Cubic Bezier Chain Highlighting", "Zero-Jitter Deterministic Layout"],
       codeTitle: "Skill Node Sensitivity",
       codeLines: [
-        "dsa_topological_sort   pKnown=0.42   ROI: +6.4% Pass Odds",
+        "dsa_topological_sort   pKnown=0.42   ROI: +3.2% Pass Odds",
         "sql_window_ranking     pKnown=0.58   ROI: +4.1% Pass Odds",
         "cs_db_mvcc             pKnown=0.61   Fading in 14h",
       ],
@@ -561,9 +562,9 @@ export function LandingEditorialShowcase() {
     {
       id: "sql-sandbox",
       kicker: "02 · IN-BROWSER POSTGRESQL 16",
-      title: "14ms Local PGlite Execution with Deterministic Cell Diff",
+      title: "In-Browser PGlite Execution with Deterministic Cell Diff",
       body: "No remote container spin-up and no blunt Wrong Answer banners. Run real PostgreSQL 16 queries inside WebAssembly, inspect PK/FK table schemas, and see exact strikethrough cell diffs with plain-English trap diagnoses.",
-      spec: ["14ms Warm PGlite Execution", "Inline Red → Emerald Cell Diff", "5s Runaway Recursive CTE Guard"],
+      spec: ["In-Browser PostgreSQL Execution", "Inline Red → Emerald Cell Diff", "5s Runaway Recursive CTE Guard"],
       codeTitle: "Deterministic Trap Detector",
       codeLines: [
         "Actual:   (Eng, Cal, 172000, rnk=3)",
@@ -575,12 +576,12 @@ export function LandingEditorialShowcase() {
       id: "engine",
       kicker: "03 · MONTE CARLO & AI BRIDGE",
       title: "1,000 Simulated Hiring Loops and Zero-Lock-In AI Bridge",
-      body: "Switch between 4-Round SWE, Backend Heavy, and Startup 2-Round templates to watch your simulated offer odds recalculate in under 18ms. Need custom drills? Compile a schema-enforced prompt for Claude, ChatGPT, or Gemini and import validated JSON directly.",
-      spec: ["1,000 Seeded Client Loops", "FSRS-4.5 Live Interval Previews", "Bring-Your-Own-LLM JSON Bridge"],
+      body: "Switch between 4-Round SWE, Backend Heavy, and Startup 2-Round templates to watch your simulated offer odds recalculate immediately in-browser. Need custom drills? Compile a schema-enforced prompt for Claude, ChatGPT, or Gemini and import validated JSON directly.",
+      spec: ["1,000 Seeded Client Loops", "FSRS-6 Live Interval Previews", "Bring-Your-Own-LLM JSON Bridge"],
       codeTitle: "Keyboard-First Studio",
       codeLines: [
         "G then T  → Focus Studio       ⌘↵   Run Sample Tests / SQL",
-        "G then R  → 72-Node Skill DAG  1–4  Commit FSRS Grade",
+        "G then R  → 120-Node Skill DAG  1–4  Commit FSRS Grade",
         "⌘K        → Command Palette    ⌘⇧L  Toggle Light / Dark",
       ],
     },

@@ -74,7 +74,10 @@ export function CoreCsScenarioPanel({
               rows={2}
               value={scratch}
               onChange={(e) => setScratch(e.target.value)}
-              placeholder="Press Esc to blur, then Space to reveal rubric..."
+              onKeyDown={(e) => {
+            if (e.key === "Escape") e.currentTarget.blur();
+          }}
+          placeholder="Press Esc to blur, then Space to reveal rubric..."
               className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[13.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
             />
           </div>
