@@ -40,8 +40,9 @@
   --c-action-soft: #e9f9ef;
   /* Green that holds 4.5:1 as text on cream. --action-deep does not (3.2:1). */
   --c-action-text: #15803d;
-  /* Label on a green fill. Ink, not white: white on #22c55e is 2.2:1. */
-  --c-on-action: #1b1b1f;
+  /* Label on a green fill. White in light, ink in dark: the approved
+   * reference file draws it that way, and it is the owner's call. */
+  --c-on-action: #ffffff;
 
   --c-reward: #fbbf24;
   --c-reward-deep: #d99a06;

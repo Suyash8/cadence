@@ -15,7 +15,7 @@ export interface ThemeTokens {
   border: string;
   accentText: string;
   brandFill: string;
-  /** Label colour on a brand fill. Ink, not white: white on #22c55e is 2.2:1. */
+  /** Label colour on a brand fill: white in light, ink in dark, as approved. */
   onAction: string;
   confirmed: string;
   provisional: string;
@@ -33,7 +33,7 @@ export const LIGHT_TOKENS: ThemeTokens = {
   border: "#E8E3D8",
   accentText: "#15803D",
   brandFill: "#22C55E",
-  onAction: "#1B1B1F",
+  onAction: "#FFFFFF",
   confirmed: "#15803D",
   provisional: "#7A5200",
   weak: "#C92F2F",
