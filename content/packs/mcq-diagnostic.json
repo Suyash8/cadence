@@ -96,7 +96,7 @@
       "question": "In Container With Most Water, why is moving the pointer with the smaller height guaranteed not to miss the global optimum?",
       "options": [
         "Any narrower container bounded by the smaller height has strictly less area",
-        "The taller line always doubles when moved",
+        "Moving the shorter pointer always reaches a taller line, so the height of the container grows at least as fast as its width shrinks at each step",
         "Moving the taller pointer always increases width",
         "Heights are sorted in non-decreasing order"
       ],
@@ -161,7 +161,7 @@
       "subskill_id": "sw.variable_longest",
       "question": "In Longest Repeating Character Replacement, why do we never need to decrement maxFreq when shrinking the left pointer?",
       "options": [
-        "maxFreq always equals the window length, so it cannot decrease",
+        "maxFreq is always equal to the current window length whenever the window is valid, so shrinking from the left cannot change its value at all",
         "Alphabet size is unbounded, so maxFreq is only a heuristic",
         "Shrinking left automatically increases maxFreq, so it stays correct",
         "Only a strictly larger maxFreq can yield a valid window longer than the best length found so far"
@@ -205,7 +205,7 @@
       "subskill_id": "st.monotonic",
       "question": "To find the next strictly warmer temperature for every day in O(N) time, what invariant should the stack maintain from bottom to top?",
       "options": [
-        "Strictly increasing temperatures, so the top is always the warmest day",
+        "Strictly increasing temperatures, so the top of the stack is always the warmest unresolved day seen so far in the scan",
         "Strictly or non-increasing temperatures (indices whose warmer day is unresolved)",
         "Sorted by index modulo K, so the stack covers a rolling window",
         "Alternating peaks and valleys, so each pop closes a local extreme"
@@ -288,7 +288,7 @@
       "subskill_id": "ll.cycle_merge",
       "question": "In Floyd's cycle-finding algorithm, once fast and slow meet inside a cycle, how do you locate the cycle entry node in O(1) extra space?",
       "options": [
-        "Advance fast 3 steps at a time from the meeting point",
+        "Keep the slow pointer where they met and advance the fast pointer three steps at a time until the two collide again at the entry",
         "Reset one pointer to head and advance both 1 step at a time until they meet",
         "Count list nodes from tail to head",
         "Reverse the cycle in place"
@@ -311,7 +311,7 @@
       "question": "Why is checking only left.val < node.val < right.val at each node insufficient to validate a Binary Search Tree?",
       "options": [
         "BSTs cannot have leaf nodes on the right",
-        "Inorder traversal is O(N^2)",
+        "An inorder traversal of a valid tree need not be sorted, so comparing each node with its children says nothing about the ordering of the whole tree",
         "A node deep in the left subtree could still exceed an ancestor's upper bound",
         "Duplicate values are always allowed in left children"
       ],
@@ -371,7 +371,7 @@
       "subskill_id": "hp.two_heaps",
       "question": "When streaming numbers with two heaps to query the median in O(1), which invariant keeps the median accessible at the heap tops?",
       "options": [
-        "Two min-heaps of equal size",
+        "Two min-heaps of equal size, one for each half of the stream in arrival order, so the median is always the average of the two heap tops",
         "A max-heap for the smaller half and a min-heap for the larger half differing in size by at most 1",
         "One max-heap and one FIFO queue",
         "A min-heap for the smaller half and max-heap for the larger half"
@@ -393,7 +393,7 @@
       "subskill_id": "bt.subsets_perms",
       "question": "How do you avoid duplicate subsets in Subsets II when the input contains duplicate numbers?",
       "options": [
-        "Sort the array and skip any duplicate anywhere in the recursion tree",
+        "Sort the array and skip any value that already appears anywhere earlier in the current subset, at every depth of the recursion tree",
         "Keep only even-indexed elements",
         "Sort the array and skip nums[i] when i > start && nums[i] == nums[i - 1] at the same recursion level",
         "Reverse the array before DFS"
@@ -416,7 +416,7 @@
       "question": "In Kahn's topological sort, how do you detect that a directed graph contains a cycle?",
       "options": [
         "A vertex has out-degree 0, so nothing can follow it",
-        "The graph has more edges than vertices, which only a cycle allows",
+        "The number of edges exceeds the number of vertices, which can only happen when at least one cycle is present",
         "Any vertex starts with indegree above 1, so two paths merge",
         "Fewer than V vertices are popped from the zero-indegree queue before it empties"
       ],
@@ -504,7 +504,7 @@
       "question": "In Burst Balloons (interval DP on range (l, r)), why do we choose which balloon k is burst LAST rather than FIRST?",
       "options": [
         "Bursting last always gives zero coins, so the order is irrelevant",
-        "Greedy choice works if burst last, so the split is forced",
+        "Choosing the last balloon makes the greedy rule valid, so each range takes its largest remaining balloon last without trying other splits",
         "Sorting balloons removes interval overlap, so the range is contiguous",
         "The neighbors of k when burst last are fixed as l and r, keeping subproblems (l, k) and (k, r) independent"
       ],
@@ -592,7 +592,7 @@
       "question": "Why does putting `AND e.active = true` in the WHERE clause instead of the ON clause break a LEFT JOIN?",
       "options": [
         "SQL forbids predicates on the right table inside ON, so WHERE is the only place",
-        "ON filters only apply after GROUP BY, so the predicate is too early",
+        "The WHERE clause is evaluated before the join is formed, so the right table is filtered first and every left row then loses its partner entirely",
         "LEFT JOIN ignores WHERE clauses on the left table",
         "Rows from the left table with no match have e.active AS NULL, which WHERE filters out, turning it into an INNER JOIN"
       ],
@@ -614,7 +614,7 @@
       "question": "What is the difference between COUNT(*) and COUNT(col) in SQL?",
       "options": [
         "COUNT(*) counts all rows including NULLs; COUNT(col) counts only rows where col IS NOT NULL",
-        "COUNT(*) ignores duplicate rows; COUNT(col) counts duplicates",
+        "COUNT(*) counts only rows where every column is non-null; COUNT(col) counts every row, including the rows where col itself happens to be NULL",
         "COUNT(col) fails if col is indexed",
         "They are always identical"
       ],
@@ -674,7 +674,7 @@
       "subskill_id": "sql.subqueries_cte",
       "question": "In PostgreSQL, how do you reference the recursive term inside a `WITH RECURSIVE` CTE?",
       "options": [
-        "Write a WHILE loop inside SELECT, incrementing a counter per row",
+        "Call the CTE from a WHILE loop in the outer SELECT, passing the previous iteration's rows in as a parameter until no new rows are produced",
         "Use a TRIGGER on the CTE, so each row fires the recursive step",
         "Pass a lambda function to RECURSE(), which applies it per level",
         "Union a non-recursive anchor query with a recursive query that joins the CTE name itself"
@@ -741,7 +741,7 @@
       "question": "What does `NULL = NULL` evaluate to in standard SQL WHERE predicates, and which operator compares NULLs safely as equal?",
       "options": [
         "Evaluates to TRUE; use `==`",
-        "Evaluates to FALSE; use `COALESCE` only",
+        "Evaluates to FALSE; wrap both sides in `COALESCE(col, col)` to compare them safely",
         "Evaluates to UNKNOWN; use `IS NOT DISTINCT FROM`",
         "Throws a runtime type error"
       ],
@@ -762,7 +762,7 @@
       "subskill_id": "sql.set_ops_null",
       "question": "What is the performance and behavioral difference between UNION and UNION ALL?",
       "options": [
-        "UNION ALL sorts the output; UNION does not",
+        "UNION keeps duplicate rows and streams both inputs as they arrive; UNION ALL sorts the combined result first so that repeated rows can be removed",
         "UNION ALL removes NULLs; UNION keeps them",
         "They have identical execution plans and differ only in syntax",
         "UNION removes duplicate rows via sort/hash; UNION ALL appends all rows without deduplication"
@@ -808,7 +808,7 @@
       "options": [
         "WHERE user_id = 42 AND created_at > '2026-01-01'",
         "WHERE created_at > '2026-01-01' (without constraining user_id)",
-        "WHERE user_id = 42 ORDER BY created_at DESC",
+        "WHERE user_id = 42 ORDER BY created_at DESC, because a B-tree can only be read in ascending order",
         "WHERE user_id = 42"
       ],
       "correct_index": 1,
@@ -1049,7 +1049,7 @@
       "question": "What dependency violation does Third Normal Form (3NF) eliminate beyond 2NF?",
       "options": [
         "Transitive functional dependencies of non-key attributes on a candidate key via another non-key attribute",
-        "Repeating comma-separated arrays in one column, which 1NF forbids",
+        "Partial functional dependencies of non-key attributes on only some of the columns of a composite candidate key, leaving the remaining columns unused",
         "Foreign key constraints, which duplicate the parent key in each child row",
         "Composite primary keys, which force partial dependencies"
       ],
@@ -1137,7 +1137,7 @@
       "question": "How does HTTP/3 eliminate TCP head-of-line blocking that still affects HTTP/2?",
       "options": [
         "Runs multiplexed independent streams over QUIC (UDP) so packet loss on one stream does not stall other streams",
-        "Uses a separate TCP connection per byte, so no stream waits on another",
+        "Opens a separate TCP connection for every HTTP stream and balances them in the kernel, so a lost segment only delays its own connection",
         "Removes TLS encryption entirely, so no handshake can block",
         "Disables packet retransmission, so a lost packet is simply dropped"
       ],
@@ -1158,7 +1158,7 @@
       "subskill_id": "cn.sockets_io",
       "question": "In Linux edge-triggered epoll (`EPOLLET`), what bug occurs if a server reads only 1024 bytes when 4096 bytes arrived and returns to `epoll_wait`?",
       "options": [
-        "The kernel automatically closes the socket, because the read was incomplete",
+        "The unread 3072 bytes are discarded by the kernel when epoll_wait is called again, so the server silently processes a truncated request from that client",
         "epoll_wait will not fire again for the remaining 3072 buffered bytes until new data arrives, stalling the socket",
         "The data is duplicated to all other clients, because the buffer is shared",
         "EPOLLET switches back to blocking I/O, so the next read waits"
@@ -1396,7 +1396,7 @@
       "question": "A loop claims the invariant that the array prefix [0..i) is sorted. After swapping elements at i and j where j > i, what must be re-established?",
       "options": [
         "The prefix invariant for the new i, which may require rescanning",
-        "Nothing, because swaps preserve sortedness",
+        "Nothing at all, because exchanging two elements cannot change whether any part of the array is in sorted order",
         "Only the array length",
         "The hash of the array"
       ],
@@ -1440,7 +1440,7 @@
       "question": "Two records compare equal on the sort key. A stable sort guarantees what?",
       "options": [
         "Their original relative order is preserved",
-        "They are placed in random order",
+        "Their order is decided by comparing the remaining fields from left to right",
         "The sort becomes O(n)",
         "Duplicates are removed"
       ],
@@ -1464,7 +1464,7 @@
         "There is no O(1) index access, so position must be found by traversal",
         "Pointers are faster than integers",
         "The list is always sorted",
-        "Linked lists store their length in each node"
+        "Linked lists store their length in every node, so indexing works but has to be recomputed from the tail each time the list changes"
       ],
       "correct_index": 0,
       "rationale": "A linked list only offers next pointers, so a position is reached by walking; two pointers at different speeds find the middle in one pass.",
@@ -1559,7 +1559,7 @@
         "WHERE discount IS DISTINCT FROM 5",
         "WHERE discount <> 5",
         "WHERE NOT discount = 5",
-        "WHERE discount IS NOT 5"
+        "WHERE discount <> 5 AND discount IS NOT NULL"
       ],
       "correct_index": 0,
       "rationale": "Any comparison with NULL is unknown, so `<> 5` drops NULL rows; IS DISTINCT FROM treats NULL as a value and keeps them.",
@@ -1580,7 +1580,7 @@
       "options": [
         "WHERE runs before grouping, so aggregates are not available yet",
         "COUNT is not an aggregate function",
-        "The comparison must use HAVING inside WHERE",
+        "COUNT(*) returns NULL inside a WHERE clause, and comparing NULL with 1 removes every row",
         "COUNT returns NULL in WHERE"
       ],
       "correct_index": 0,
@@ -1618,7 +1618,7 @@
       "question": "Two threads in one process each increment a shared integer 1000 times without synchronization. What is the final value?",
       "options": [
         "Anywhere from 2 to 2000, because increments can interleave",
-        "Always 2000, because increments are atomic",
+        "Always 2000, because a single shared process serializes the increments of its threads",
         "Always 1000",
         "Always 1"
       ],
@@ -1702,7 +1702,7 @@
       "options": [
         "The window is already minimal for that right pointer, so shrinking further breaks coverage",
         "The left pointer would go out of bounds before the right one moves",
-        "The hash map becomes invalid once a count reaches zero",
+        "Once any required count falls short the hash map can no longer be updated, so the window has to be rebuilt from the next right position",
         "Coverage only depends on the right pointer, so left does not matter"
       ],
       "correct_index": 0,
@@ -1724,7 +1724,7 @@
       "options": [
         "The running total and the pending sign",
         "Only the parenthesis index",
-        "The remaining string",
+        "A reversed copy of the rest of the string, so it can be negated",
         "The operator precedence table"
       ],
       "correct_index": 0,
@@ -1833,7 +1833,7 @@
       "question": "In combination-sum search, why does the recursion pass the current index instead of 0 when candidates may be reused?",
       "options": [
         "Passing the current index prevents duplicate combinations in a different order",
-        "It makes the recursion shallower, so the stack stays small",
+        "It caps the recursion depth at the number of candidates, so reuse cannot make the stack grow without bound",
         "It allows negative candidates, which would otherwise loop forever",
         "It avoids sorting, so the input order is preserved"
       ],
@@ -1877,7 +1877,7 @@
       "question": "Counting islands with BFS, why mark a cell visited when it is enqueued rather than when it is dequeued?",
       "options": [
         "Otherwise the same cell is enqueued many times and the frontier can blow up",
-        "Dequeuing is slower than enqueuing, so the work is shifted earlier",
+        "Dequeue order is random in BFS, so a mark set at dequeue time could belong to a different island",
         "The grid cannot be modified, so the mark has to move",
         "It changes the number of islands, because cells are counted twice"
       ],
@@ -1994,7 +1994,7 @@
       "question": "Why does a trie answer prefix queries that a hash set cannot?",
       "options": [
         "Keys sharing a prefix share a path, so the subtree is exactly the matching set",
-        "Tries store keys sorted in an array, so a prefix is a range",
+        "A trie keeps all of its keys in one sorted array, so every prefix corresponds to a contiguous range found by binary search",
         "Tries hash each prefix separately, so each one is a key",
         "Hash sets cannot store strings, only numeric keys"
       ],
@@ -2016,7 +2016,7 @@
       "question": "A Go interface holds a nil pointer of a concrete type. What is the interface value?",
       "options": [
         "Non-nil, because the interface carries a type word",
-        "Nil, because the pointer is nil",
+        "Nil, because an interface compares equal to nil whenever the pointer stored in it is nil",
         "Zero, because the data word is nil",
         "It panics on comparison"
       ],
@@ -2126,7 +2126,7 @@
       "question": "What does linearizability add beyond agreeing on an order of operations?",
       "options": [
         "Each operation appears to take effect atomically between its call and its return",
-        "Operations are ordered by wall-clock time, so timestamps decide",
+        "Operations are ordered strictly by each client's wall-clock timestamp, so the replica with the latest clock decides the final order",
         "Reads never block, because they bypass the log",
         "Writes are batched, so the log is written once per round"
       ],
@@ -2280,7 +2280,7 @@
       "question": "What does mTLS add over ordinary TLS?",
       "options": [
         "The server verifies the client's certificate",
-        "Double encryption",
+        "A second layer of encryption inside the first one",
         "A faster handshake",
         "Removal of certificate authorities"
       ],
@@ -2324,7 +2324,7 @@
       "question": "A long-running read transaction causes what in PostgreSQL?",
       "options": [
         "Vacuum cannot clean tuples newer than its snapshot",
-        "The table is locked against writes",
+        "Writes to every table it has read are blocked until the transaction commits or is cancelled",
         "The transaction aborts on timeout",
         "Indexes are rebuilt"
       ],
@@ -2346,7 +2346,7 @@
       "question": "A plan node estimates 10 rows and returns 900000. What is the first thing to fix?",
       "options": [
         "Refresh the statistics the planner used",
-        "Add RAM",
+        "Add memory to the server so that the larger result fits in shared buffers",
         "Force a different join order",
         "Increase the connection pool"
       ],
@@ -2390,7 +2390,7 @@
       "question": "What does synchronous_commit = on guarantee?",
       "options": [
         "The commit waits for a standby to confirm the WAL",
-        "The standby has applied the change",
+        "Every standby has replayed the change, so a read sent to any replica sees it",
         "No data can ever be lost",
         "Writes complete faster"
       ],
@@ -2544,7 +2544,7 @@
       "question": "Before descending into a node that carries a lazy tag, what must happen?",
       "options": [
         "Push the tag to both children and clear it",
-        "Rebuild the subtree",
+        "Rebuild the subtree from its leaves so that the tag can be dropped",
         "Nothing, tags are read at leaves",
         "Double the tag"
       ],
@@ -2720,7 +2720,7 @@
       "question": "Why can a UTF-8 string not be indexed by character in constant time?",
       "options": [
         "Characters have variable byte length, so position depends on the preceding bytes",
-        "UTF-8 strings are always sorted, so position is a binary search",
+        "UTF-8 text is kept sorted by code point, so finding a position needs a binary search over the bytes",
         "UTF-8 forbids random access for security, so scanning is required",
         "Characters are stored twice, once by code point and once by byte"
       ],
@@ -2742,7 +2742,7 @@
       "question": "A hash map is resized when its load factor passes 0.75. Why does that keep lookups near constant time?",
       "options": [
         "It bounds the average chain length as entries grow",
-        "It sorts the buckets",
+        "Resizing keeps the keys sorted inside each bucket, so every lookup can binary search its chain",
         "It removes duplicates",
         "It makes the hash function faster"
       ],
@@ -2764,7 +2764,7 @@
       "question": "Binary search maintains the invariant that the target, if present, lies in [lo, hi]. What must every iteration do?",
       "options": [
         "Shrink the range while preserving that invariant",
-        "Compare every element in the range",
+        "Compare the target with every element still inside the range before moving either bound",
         "Sort the range",
         "Reset lo to 0"
       ],
@@ -2786,7 +2786,7 @@
       "question": "What does memoization change about a naive recursive Fibonacci?",
       "options": [
         "It stores subproblem results so each is computed once, dropping the cost to O(n)",
-        "It removes the recursion entirely, replacing the calls with a loop",
+        "It turns the recursion into a loop automatically, so no call frames are ever created",
         "It reduces the stack depth to 1, because calls return immediately",
         "It changes the recurrence, so a different sequence is computed"
       ],
@@ -2830,7 +2830,7 @@
       "question": "Why does a doubly linked list use more memory per node than a singly linked list?",
       "options": [
         "It stores a previous pointer as well as a next pointer",
-        "It stores the node value twice",
+        "It stores each node's value twice, once for traversal from the head and once from the tail",
         "It keeps a copy of the list length",
         "It stores an index"
       ],
@@ -2852,7 +2852,7 @@
       "question": "A queue is used to schedule print jobs. Two jobs arrive, one completes, and a third arrives. Which job runs next?",
       "options": [
         "The second job, because a queue is first in first out",
-        "The third job, because it is newest",
+        "The third job, because the most recently added item is always the next one a queue hands out",
         "Whichever is shortest",
         "The first job again"
       ],
@@ -2874,7 +2874,7 @@
       "question": "Binary search on an array with duplicates finds one matching index. What does it not tell you?",
       "options": [
         "Whether it is the first or last occurrence",
-        "Whether the target exists",
+        "Whether the target value is present anywhere in the array at all",
         "The array length",
         "Whether the array is sorted"
       ],
@@ -2935,7 +2935,7 @@
       "question": "A query uses `ORDER BY total DESC` on a column with NULLs in PostgreSQL. Where do the NULLs appear?",
       "options": [
         "First, because PostgreSQL treats NULL as larger than any value by default",
-        "Last, because NULL sorts as the smallest possible value",
+        "Last in every direction, because NULL sorts as smaller than any value and DESC reverses only the non-null rows",
         "They are excluded, because DESC only returns non-null rows",
         "In random positions, because NULL has no defined order"
       ],
@@ -3045,7 +3045,7 @@
       "question": "A property-based test fails on a large generated input. What does the framework do next?",
       "options": [
         "Shrinks the input to a minimal counterexample",
-        "Runs the same input 100 times",
+        "Runs the same large input a hundred more times to decide whether the failure is flaky",
         "Deletes the failing case",
         "Re-runs with a fixed seed only"
       ],
@@ -3089,7 +3089,7 @@
       "question": "With prefix sums, what is the cost of a subarray sum query after O(n) preprocessing?",
       "options": [
         "O(1), by subtracting two prefix values",
-        "O(n), by summing the subarray",
+        "O(log n), by binary searching the prefix array for each of the two endpoints",
         "O(log n), by binary search",
         "O(n log n)"
       ],
@@ -3135,7 +3135,7 @@
         "The sorted letters of the word",
         "The word length",
         "The first letter",
-        "The hash of the word"
+        "The sum of the character codes of the word's letters"
       ],
       "correct_index": 0,
       "rationale": "Sorting the letters produces the same key for every anagram, and costs O(k log k) per word instead of factorial work.",
@@ -3239,7 +3239,7 @@
       "options": [
         "Only when the entering character is already inside the window",
         "Every iteration",
-        "When the window exceeds half the string",
+        "Only when the window has grown longer than half of the whole input string, to keep the scan linear",
         "Never"
       ],
       "correct_index": 0,
@@ -3326,7 +3326,7 @@
       "question": "Why must a multi-digit number be accumulated before applying an operator?",
       "options": [
         "Digits arrive one at a time, so the value is only complete at the operator",
-        "Operators have higher precedence, so they bind before the digits",
+        "Operators bind more tightly than digits, so each operator must be applied as soon as the first digit after it arrives",
         "Numbers are stored as strings, so concatenation is required",
         "The stack only holds digits, so multi-digit values must be split"
       ],
@@ -3348,7 +3348,7 @@
       "question": "Why does the loop `while (lo <= hi)` need a different final return than `while (lo < hi)`?",
       "options": [
         "The two invariants leave the answer in different places (mid found, or the insertion point)",
-        "They are interchangeable, because both exit after log n comparisons",
+        "They are interchangeable, because both halve the range on every step and therefore leave lo pointing at the same index whether or not the target is present",
         "One is for strings only, since characters compare differently",
         "The second never terminates when the target is absent"
       ],
@@ -3437,7 +3437,7 @@
       "options": [
         "It removes the special case where the result head is whichever list came first",
         "It sorts the lists, so the merge can stop at the first larger value",
-        "It stores the merge count, so the length is known without a walk",
+        "It records how many nodes have been merged, so the length of the result is known without walking it again",
         "It makes the merge O(1), because the head is already linked"
       ],
       "correct_index": 0,
@@ -3503,7 +3503,7 @@
       "options": [
         "The best path may bend at a node, so the returned height alone cannot express it",
         "The return type is too small to hold both a height and a diameter",
-        "Recursion cannot return two values, so one must be captured outside",
+        "A recursive function can only report the height of the root, so values from inner nodes are lost unless stored globally",
         "The diameter is always at the root, so only the root needs the value"
       ],
       "correct_index": 0,
@@ -3619,7 +3619,7 @@
       "question": "Why does sorting the candidates first make combination-sum pruning exact?",
       "options": [
         "Once a candidate exceeds the remaining target, every later candidate does too",
-        "It removes duplicates, so each combination is generated once",
+        "It guarantees each combination is generated only once, so no later duplicate check is ever needed",
         "It makes the output sorted, so the caller can compare directly",
         "It reduces the recursion depth, so the stack stays shallow"
       ],
@@ -3664,7 +3664,7 @@
       "options": [
         "The distance from each cell to its nearest source",
         "The number of sources",
-        "The longest path between sources",
+        "For each cell, the length of the longest shortest path to any of the sources",
         "The number of components"
       ],
       "correct_index": 0,
@@ -3707,7 +3707,7 @@
       "question": "Why does union by size keep the tree shallow?",
       "options": [
         "The smaller tree always attaches under the larger, so height grows logarithmically",
-        "It sorts the nodes, so a parent always has a smaller index than its child",
+        "It keeps node indices sorted along every path, so each parent is always smaller than its children",
         "It compresses every path during find, which keeps the depth at one",
         "It balances by value, so larger keys end up near the root"
       ],
@@ -3730,7 +3730,7 @@
       "options": [
         "A settled distance can later be improved, but Dijkstra never revisits a settled node",
         "Negative weights cause overflow, so distances wrap around",
-        "It requires a heap, and a heap cannot order negative keys",
+        "Its binary heap cannot order negative keys correctly, so nodes are popped in the wrong order even before any distance has been settled",
         "The graph becomes disconnected once a negative edge is added"
       ],
       "correct_index": 0,
@@ -3751,7 +3751,7 @@
       "question": "Directed cycle detection needs three states rather than a visited flag. Why?",
       "options": [
         "An edge to a finished node is not a cycle, only an edge to a node on the current stack is",
-        "A visited flag uses more memory than three states, so it is avoided",
+        "A boolean visited flag would use more memory on large graphs than a three-valued state array, so three states are preferred for space",
         "Two states cannot be stored in a single byte per node",
         "Cycles only exist in undirected graphs, so directed ones need none"
       ],
@@ -3847,7 +3847,7 @@
       "options": [
         "The day after a sale is locked, so a new buy can only follow the free state from before it",
         "To avoid an index error when the loop starts at the first day",
-        "Because prices lag by one day, so today's value is yesterday's",
+        "Prices are only settled the following day, so the buy transition has to use the last value that is already final, which is two days back",
         "Because the array is sorted, so the best day is already known"
       ],
       "correct_index": 0,
@@ -4154,7 +4154,7 @@
       "question": "Why does an LSM-tree usually beat a B+tree on write-heavy ingestion?",
       "options": [
         "Writes append to memory and sorted runs instead of updating pages in place",
-        "It keeps every key in memory, so no write ever reaches disk",
+        "It keeps every key and value in memory permanently, so ingestion never has to write anything to disk",
         "It skips the write-ahead log, so a commit costs one append",
         "Its pages are larger, so fewer of them are touched per write"
       ],
@@ -4198,7 +4198,7 @@
       "question": "A nested loop is chosen for a 10-row outer side and an indexed inner. Why is that right?",
       "options": [
         "The index probe makes each of the 10 iterations cheap",
-        "It scans the inner table fully",
+        "The inner table is scanned in full only once and then cached for the other nine iterations",
         "It sorts both sides",
         "It uses less memory than any hash join"
       ],
@@ -4281,7 +4281,7 @@
       "question": "A non-blocking write accepts 1000 of 4096 bytes. What must the code do?",
       "options": [
         "Queue the remaining bytes and resume when writable",
-        "Retry the same buffer immediately",
+        "Immediately retry the whole 4096-byte buffer in a loop until one call accepts all of it",
         "Close the socket",
         "Ignore the short count"
       ],
@@ -4458,7 +4458,7 @@
       "options": [
         "map keeps keys ordered at O(log n); unordered_map is hashed with unspecified order",
         "Both are ordered, and both give O(log n) iteration",
-        "unordered_map is ordered by insertion, and map is ordered by key",
+        "unordered_map keeps keys in insertion order at O(log n), while map keeps them sorted and offers constant-time lookup",
         "map is O(1) for lookup, and unordered_map is O(log n)"
       ],
       "correct_index": 0,
@@ -4545,7 +4545,7 @@
       "question": "Why is fencing required during failover?",
       "options": [
         "A partitioned old primary may still accept writes, creating two histories",
-        "It speeds up replication, so the new primary catches up sooner",
+        "It forces the standby to replay the log faster, so that no committed data is missing at promotion",
         "It reduces storage cost, because only one region keeps a copy",
         "It avoids a DNS change, so clients reach the new primary at once"
       ],
@@ -4568,7 +4568,7 @@
       "options": [
         "A bloom filter per file, which rules out files that cannot hold the key",
         "A larger memtable only, so fewer flushes reach disk",
-        "Sorting the runs, so a binary search skips most of them",
+        "Keeping every run sorted by key, so that one binary search across all of them replaces the per-run checks",
         "Caching the query, so a repeated lookup avoids the runs"
       ],
       "correct_index": 0,
@@ -4655,7 +4655,7 @@
       "question": "What does the outbox pattern guarantee?",
       "options": [
         "The event exists exactly when the database change does, because both are in one local transaction",
-        "That the event is delivered twice, so consumers can deduplicate",
+        "The event is delivered to every consumer exactly once, because the relay marks the row as sent in the same transaction that the broker commits",
         "That consumers are ordered, because the relay reads the table in order",
         "That no retries are needed, because the relay never fails"
       ],
@@ -4744,7 +4744,7 @@
       "options": [
         "epoll returns only the ready descriptors, so cost follows ready events, not the registered set",
         "It uses more threads, so each descriptor gets its own waiter",
-        "It avoids system calls, because everything runs in userspace",
+        "epoll runs its readiness checks entirely in userspace over a shared ring, so waiting on descriptors no longer needs any system call into the kernel at all",
         "It compresses the descriptor set, so the kernel scans fewer bits"
       ],
       "correct_index": 0,
@@ -4765,7 +4765,7 @@
       "question": "Why does loss-based congestion control underperform on a long fat network?",
       "options": [
         "Throughput follows the loss rate, so a tiny random loss caps the window far below the available bandwidth",
-        "It cannot detect loss, so it never backs off on a congested link",
+        "It only detects loss through retransmission timeouts, which are too slow on long paths, so the window stays at its initial size for most of the transfer",
         "It uses too much memory, so the window cannot grow past the buffer",
         "It requires more round trips, so the window grows more slowly per second"
       ],
@@ -4848,7 +4848,7 @@
       "question": "Two correlated columns make the planner underestimate rows. What fixes it?",
       "options": [
         "Extended statistics on the column pair",
-        "A larger work_mem",
+        "Raising work_mem, so the planner can hold both columns in one hash table while estimating",
         "More connections",
         "A lower random_page_cost"
       ],
@@ -4914,7 +4914,7 @@
       "question": "How do you make a distributed rate limiter correct under concurrency?",
       "options": [
         "Make the check and the decrement atomic, in one script or conditional update",
-        "Use two Redis calls, one to read the count and one to write it back",
+        "Read the count with one call and write it back with another, retrying whenever the write is slow",
         "Read then write with a sleep, so concurrent callers spread out",
         "Cache the count locally, so each node enforces its own limit"
       ],
@@ -4958,7 +4958,7 @@
       "question": "Why must a consumer be idempotent?",
       "options": [
         "It commits offsets after processing, so a crash in between replays messages",
-        "The broker reorders messages, so the same record can arrive twice",
+        "The broker deliberately redelivers every record twice, so that consumers can cross-check one copy against the other",
         "Partitions are unordered, so a consumer may see a record twice",
         "Retention is unlimited, so old records are re-read after restart"
       ],
@@ -4980,7 +4980,7 @@
       "question": "Why does a refresh lock need a timeout?",
       "options": [
         "A crashed holder would otherwise block every request for that key forever",
-        "To make the refresh faster, so the origin is called sooner",
+        "So the lock holder is forced to answer quickly, which keeps the origin from seeing slow requests at all",
         "To reduce the TTL, so the key expires before the next refresh",
         "To avoid a cache miss, so every reader waits for a fresh value"
       ],
@@ -5046,7 +5046,7 @@
       "question": "A range add on [l, r] tags the covering nodes. When is the tag pushed?",
       "options": [
         "On descent, before reading or updating a child",
-        "Immediately at update time",
+        "Immediately during the update, down to every leaf in the range",
         "Never, the tag is read at leaves",
         "At the end of the query"
       ],
@@ -5090,7 +5090,7 @@
       "question": "Why must both nodes be lifted by the same power before the final loop in LCA?",
       "options": [
         "So they are at equal depth, which is the precondition for lifting them together",
-        "To reduce the table size, since only one node needs the full table",
+        "So that only one of the two nodes needs a jump table, which halves the memory used by preprocessing",
         "To avoid recursion, because the loop replaces the descent",
         "Because the root must be skipped, and equal depths guarantee that"
       ],
@@ -5134,7 +5134,7 @@
       "question": "Why does sum-over-subsets update the array in place, one bit at a time?",
       "options": [
         "Each pass reads the value for the mask with that bit cleared, which must be from before the pass",
-        "It saves memory, because the sums overwrite values that are never needed again",
+        "Updating in place is only a memory saving: a second array read in the same order would double-count nothing and give other sums",
         "It sorts the masks, so each pass reads a contiguous run of the array",
         "It avoids overflow, since each pass keeps the partial sums small"
       ],
@@ -5156,7 +5156,7 @@
       "question": "What is tail sampling?",
       "options": [
         "Deciding to keep a trace after it finishes, so slow and failed traces can be kept",
-        "Sampling the first span, so the decision is made when the trace starts",
+        "Keeping only the final span of every trace, on the assumption that errors surface at the end of a request",
         "Dropping the last span, so a trace is truncated before export",
         "Sampling by request size, so large responses are kept"
       ],
@@ -5244,7 +5244,7 @@
       "question": "A client's POST times out and it retries. What actually prevents a duplicate side effect on the server?",
       "options": [
         "An idempotency key stored with the first attempt's result",
-        "A longer server timeout",
+        "Raising the server timeout so that the first request always finishes before the client retries",
         "Returning 202 Accepted instead of 201 Created",
         "Sending the request over TLS"
       ],
@@ -5266,7 +5266,7 @@
       "question": "A cache with a 5-minute TTL serves a value that was changed 10 seconds ago. Which statement is correct?",
       "options": [
         "The cache can serve the stale value for up to 5 more minutes",
-        "The write is lost",
+        "The write made 10 seconds ago is lost, because a cached entry overrides the source until the TTL runs out",
         "The cache is corrupt",
         "TTL guarantees the value is never stale"
       ],
@@ -5288,7 +5288,7 @@
       "question": "Which access pattern makes a plain LRU cache evict the data it should have kept?",
       "options": [
         "A sequential scan over far more distinct keys than the cache holds",
-        "Repeated reads of the same 100 keys",
+        "Repeatedly reading the same hundred keys, which keeps pushing each other out of the cache",
         "Random reads over a working set smaller than the cache",
         "Writes followed by reads of the same key"
       ],
@@ -5420,7 +5420,7 @@
       "question": "What does applying backpressure mean in a service that consumes from a queue?",
       "options": [
         "The producer is slowed or rejected when the consumer's bounded queue is full",
-        "The queue is allowed to grow so nothing is ever dropped",
+        "The queue is allowed to grow without any bound, so that producers are never slowed and nothing is ever dropped",
         "The consumer retries failed messages",
         "The queue is replicated for durability"
       ],
@@ -5464,7 +5464,7 @@
       "question": "Why does consistent hashing move less data than modulo hashing when a node is added?",
       "options": [
         "Only the keys in the range the new node takes over move",
-        "Every key is rehashed to a new bucket",
+        "Every key is hashed again with a new function, but the data is copied lazily in the background so less of it moves at once",
         "It stores fewer replicas",
         "It avoids rebalancing entirely"
       ],
@@ -5574,7 +5574,7 @@
       "question": "Why does exponential backoff without jitter still cause a retry storm?",
       "options": [
         "All clients that failed together retry together",
-        "The delays are too short",
+        "The doubling delays are too short at first, so the server never gets a chance to recover",
         "The delays are too long",
         "It retries non-idempotent requests"
       ],
@@ -5664,7 +5664,7 @@
         "So what was tested is what ships; rebuilding per environment breaks that guarantee",
         "Because registries cannot store more than one version",
         "Because tests only run in staging",
-        "Because builds are always deterministic"
+        "Because builds from the same commit are always byte-for-byte identical, so rebuilding in each environment only wastes pipeline time and registry space"
       ],
       "correct_index": 0,
       "rationale": "Building again per environment produces a different binary from different inputs, so the test result no longer describes what runs in production.",
@@ -5750,7 +5750,7 @@
       "question": "What does the shape of the test pyramid actually encode?",
       "options": [
         "Feedback cost: many cheap unit tests, few slow end-to-end tests",
-        "That unit tests find more bugs than integration tests",
+        "Value: unit tests catch most bugs, so each higher layer matters proportionally less",
         "That end-to-end tests are unnecessary",
         "That coverage percentage is the goal"
       ],
@@ -5772,7 +5772,7 @@
       "question": "What does shrinking do in a property-based test?",
       "options": [
         "Reduces a failing input to a minimal case that still fails",
-        "Runs the test on smaller data sets",
+        "Reruns the same property against progressively smaller random data sets until the total run time falls under the limit",
         "Reduces the number of generated cases",
         "Compresses the test output"
       ],
@@ -5816,7 +5816,7 @@
       "question": "Why is an allowlist of destinations the reliable defence against SSRF?",
       "options": [
         "Encodings, redirects and DNS rebinding defeat blocklists",
-        "Blocklists are slower to evaluate",
+        "Blocklists are much slower to evaluate on every request, so they get disabled under heavy load",
         "Allowlists do not need DNS",
         "Blocklists cannot express IP ranges"
       ],
