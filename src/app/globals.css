@@ -77,3 +77,83 @@ body {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
+
+.cadence-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.cadence-table-wrap table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.cadence-table-wrap thead th {
+  position: sticky;
+  inset-block-start: 0;
+  background-color: var(--bg-surface);
+  z-index: 1;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+  background-color: var(--bg-surface);
+  color: var(--text-ink);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0;
+  max-width: min(32rem, calc(100vw - 2rem));
+  margin: auto;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.cadence-tablist {
+  display: flex;
+  overflow-x: auto;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cadence-tab {
+  position: relative;
+  flex: none;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.cadence-tab[aria-selected="true"] {
+  color: var(--accent-text);
+}
+
+.cadence-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--accent-text);
+}
+
+.cadence-copy-status {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.cadence-copy-status[data-visible="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cadence-copy-status {
+    transition: none;
+  }
+}
