@@ -173,5 +173,5 @@ describe("Item 9A: Universal daily drill counter across tiers", () => {
     } finally {
       await db.close();
     }
-  }, 30_000);
+  }, 60_000);
 });

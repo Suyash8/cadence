@@ -4,13 +4,17 @@ import { users } from "@/infrastructure/db/schema";
 import { buildTodayPlanPayload } from "@/infrastructure/db/today-plan-compact";
 import { authedJsonResponse, requireAuth } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
+import { ServerTiming } from "../../_lib/timing";
 
 const LOCAL_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function GET(req: Request): Promise<Response> {
+  const timing = new ServerTiming();
+  const endSession = timing.start("session");
   const ctx = await resolveAppContext(req);
   const auth = await requireAuth(req, ctx, { mutate: false });
-  if (!auth.ok) return auth.response;
+  endSession();
+  if (!auth.ok) return timing.apply(auth.response);
 
   const nowMs = ctx.clock.nowMs();
   const url = new URL(req.url);
@@ -64,6 +68,7 @@ export async function GET(req: Request): Promise<Response> {
     });
   }
 
+  const endState = timing.start("state");
   const payload = await buildTodayPlanPayload({
     uow: ctx.uow,
     catalog: ctx.catalog,
@@ -73,6 +78,7 @@ export async function GET(req: Request): Promise<Response> {
     planDaysLimit,
     includeEvents: false,
   });
+  endState();
 
-  return authedJsonResponse(auth, payload);
+  return timing.apply(authedJsonResponse(auth, payload));
 }

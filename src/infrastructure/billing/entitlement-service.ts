@@ -580,6 +580,7 @@ export async function tryConsumeDailyDrill(
   userId: string,
   limit: number,
   nowMs = Date.now(),
+  options: { existingRowKnown?: boolean } = {},
 ): Promise<{ allowed: boolean; usedAfter: number; resetsAtIso: string }> {
   const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
   const nextMidnight = new Date(`${todayUtc}T00:00:00.000Z`);
@@ -587,26 +588,28 @@ export async function tryConsumeDailyDrill(
   const resetsAtIso = nextMidnight.toISOString();
 
   try {
-    await orm
-      .insert(userEntitlements)
-      .values({
-        userId,
-        tier: "starter",
-        status: "active",
-        billingRail: "none",
-        billingCycle: "none",
-        currency: "INR",
-        aiGenerationsUsed: 0,
-        aiGenerationsLimit: 0,
-        choppedPromptsUsed: 0,
-        quotaPeriodKey: todayUtc.slice(0, 7),
-        drillsToday: 0,
-        drillsResetDate: todayUtc,
-        remoteRunsToday: 0,
-        remoteRunsResetDate: "",
-        updatedAt: nowMs,
-      })
-      .onConflictDoNothing({ target: userEntitlements.userId });
+    if (!options.existingRowKnown) {
+      await orm
+        .insert(userEntitlements)
+        .values({
+          userId,
+          tier: "starter",
+          status: "active",
+          billingRail: "none",
+          billingCycle: "none",
+          currency: "INR",
+          aiGenerationsUsed: 0,
+          aiGenerationsLimit: 0,
+          choppedPromptsUsed: 0,
+          quotaPeriodKey: todayUtc.slice(0, 7),
+          drillsToday: 0,
+          drillsResetDate: todayUtc,
+          remoteRunsToday: 0,
+          remoteRunsResetDate: "",
+          updatedAt: nowMs,
+        })
+        .onConflictDoNothing({ target: userEntitlements.userId });
+    }
 
     const rows = await orm
       .update(userEntitlements)

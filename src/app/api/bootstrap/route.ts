@@ -6,15 +6,20 @@ import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service
 import { userEngineStateV3, users } from "@/infrastructure/db/schema";
 import { authedJsonResponse, requireAuth } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
+import { ServerTiming } from "../_lib/timing";
 
 const CATALOG_VERSION_BASE = "v4.1.0-dag120";
 
 export async function GET(req: Request): Promise<Response> {
+  const timing = new ServerTiming();
+  const endSession = timing.start("session");
   const ctx = await resolveAppContext(req);
   const auth = await requireAuth(req, ctx, { mutate: false });
-  if (!auth.ok) return auth.response;
+  endSession();
+  if (!auth.ok) return timing.apply(auth.response);
 
   const userId = auth.session.userId;
+  const endPreflight = timing.start("preflight");
 
   const [entitlement, userRows] = await Promise.all([
     getUserEntitlement(ctx.db.orm, userId),
@@ -38,6 +43,7 @@ export async function GET(req: Request): Promise<Response> {
       .limit(1),
   ]);
   const userRow = userRows[0];
+  endPreflight();
 
   // Fast-path for pre-onboarding users: return a defined empty state immediately without touching v3 blobs
   if (!userRow?.onboarding_completed) {
@@ -88,6 +94,7 @@ export async function GET(req: Request): Promise<Response> {
     recentFailuresTop8: unknown;
   } | null = null;
 
+  const endState = timing.start("state");
   try {
     const rows = await ctx.db.orm
       .select()
@@ -99,6 +106,7 @@ export async function GET(req: Request): Promise<Response> {
     // Graceful fallback if 0004 migration has not yet run on an older DB
     stateRow = null;
   }
+  endState();
 
   const currentLocalDate = getLocalDateKey(
     ctx.clock.nowMs(),
@@ -113,36 +121,38 @@ export async function GET(req: Request): Promise<Response> {
       ? stateRow.todayPlanCompact
       : null;
 
-  return authedJsonResponse(auth, {
-    userId,
-    email: userRow?.email ?? null,
-    csrfToken: auth.session.csrfToken,
-    profile: userRow ?? null,
-    entitlementSummary: {
-      tier: entitlement.tier,
-      aiUsed: entitlement.aiGenerationsUsed,
-      aiLimit: entitlement.aiGenerationsLimit,
-      drillsToday: entitlement.drillsToday,
-    },
-    stateVersion: stateRow?.stateVersion ?? 1,
-    skillBlobBase64: stateRow?.skillBlob3840b
-      ? Buffer.from(stateRow.skillBlob3840b).toString("base64")
-      : null,
-    mlWeightsBase64: stateRow?.mlWeightsBlob
-      ? Buffer.from(stateRow.mlWeightsBlob).toString("base64")
-      : null,
-    learningProfile: {
-      startingFloorBand: stateRow?.startingFloorBand ?? 2,
-      explanationDepth: stateRow?.explanationDepth === 0 ? "concise" : "step_by_step",
-      targetCompanyCode: stateRow?.targetCompanyCode ?? 0,
-    },
-    dashboard: {
-      streakDays: stateRow?.streakDays ?? 0,
-      confirmedCount: stateRow?.confirmedCount ?? 0,
-      overallMasteryPct: Math.round((stateRow?.overallMasteryBp ?? 0) / 100),
-      todayPlan: projectedTodayPlan,
-      recentFailures: stateRow?.recentFailuresTop8 ?? {},
-    },
-    catalogVersion: `${CATALOG_VERSION_BASE}:${entitlement.tier}`,
-  });
+  return timing.apply(
+    authedJsonResponse(auth, {
+      userId,
+      email: userRow?.email ?? null,
+      csrfToken: auth.session.csrfToken,
+      profile: userRow ?? null,
+      entitlementSummary: {
+        tier: entitlement.tier,
+        aiUsed: entitlement.aiGenerationsUsed,
+        aiLimit: entitlement.aiGenerationsLimit,
+        drillsToday: entitlement.drillsToday,
+      },
+      stateVersion: stateRow?.stateVersion ?? 1,
+      skillBlobBase64: stateRow?.skillBlob3840b
+        ? Buffer.from(stateRow.skillBlob3840b).toString("base64")
+        : null,
+      mlWeightsBase64: stateRow?.mlWeightsBlob
+        ? Buffer.from(stateRow.mlWeightsBlob).toString("base64")
+        : null,
+      learningProfile: {
+        startingFloorBand: stateRow?.startingFloorBand ?? 2,
+        explanationDepth: stateRow?.explanationDepth === 0 ? "concise" : "step_by_step",
+        targetCompanyCode: stateRow?.targetCompanyCode ?? 0,
+      },
+      dashboard: {
+        streakDays: stateRow?.streakDays ?? 0,
+        confirmedCount: stateRow?.confirmedCount ?? 0,
+        overallMasteryPct: Math.round((stateRow?.overallMasteryBp ?? 0) / 100),
+        todayPlan: projectedTodayPlan,
+        recentFailures: stateRow?.recentFailuresTop8 ?? {},
+      },
+      catalogVersion: `${CATALOG_VERSION_BASE}:${entitlement.tier}`,
+    }),
+  );
 }

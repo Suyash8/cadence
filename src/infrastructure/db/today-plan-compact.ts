@@ -1,9 +1,9 @@
 // src/infrastructure/db/today-plan-compact.ts
 // Shared projection helper for persisting todayPlanCompact whenever a plan actually mutates.
 import { eq } from "drizzle-orm";
-import type { ContentCatalogPort, UnitOfWork } from "@/application";
+import type { ContentCatalogPort, UnitOfWork, UserProfileRecord } from "@/application";
 import { loadUserEngineStateTx } from "@/application/state-helpers";
-import { MS_PER_DAY, getLocalDateKey } from "@/domain/engine";
+import { MS_PER_DAY, getLocalDateKey, type EngineState } from "@/domain/engine";
 import { computeMeasurementSummary } from "@/lib/ux/measurement";
 import type { DrizzleDb } from "./client";
 import { userEngineStateV3 } from "./schema";
@@ -29,29 +29,14 @@ export interface TodayPlanCompactPayload {
   recentFailuresBySkill: Record<string, { tag: string; daysAgo: number }>;
 }
 
-export async function buildTodayPlanPayload(params: {
-  uow: UnitOfWork;
-  catalog: ContentCatalogPort;
-  userId: string;
+export function formatTodayPlanPayloadFromState(params: {
+  profile: UserProfileRecord;
+  state: EngineState;
   nowMs: number;
   requestedDate?: string;
   planDaysLimit?: number;
-  includeEvents?: boolean;
-}): Promise<TodayPlanCompactPayload> {
-  const { uow, catalog, userId, nowMs, requestedDate, planDaysLimit = 30, includeEvents = false } =
-    params;
-
-  const { profile, state } = await uow.withTransaction(async (repos) => {
-    const [userNodes, userEdges] = await Promise.all([
-      repos.userContent.listNodes(userId),
-      repos.userContent.listEdges(userId),
-    ]);
-    const builtDag = catalog.buildEffectiveDag(userNodes, userEdges);
-    return loadUserEngineStateTx(userId, repos, builtDag, {
-      includeDecisions: false,
-      includeEvents,
-    });
-  });
+}): TodayPlanCompactPayload {
+  const { profile, state, nowMs, requestedDate, planDaysLimit = 30 } = params;
 
   const localDate =
     requestedDate ?? getLocalDateKey(nowMs, profile.timezone, profile.rollover_hour);
@@ -141,6 +126,39 @@ export async function buildTodayPlanPayload(params: {
     },
     recentFailuresBySkill,
   };
+}
+
+export async function buildTodayPlanPayload(params: {
+  uow: UnitOfWork;
+  catalog: ContentCatalogPort;
+  userId: string;
+  nowMs: number;
+  requestedDate?: string;
+  planDaysLimit?: number;
+  includeEvents?: boolean;
+}): Promise<TodayPlanCompactPayload> {
+  const { uow, catalog, userId, nowMs, requestedDate, planDaysLimit = 30, includeEvents = false } =
+    params;
+
+  const { profile, state } = await uow.withTransaction(async (repos) => {
+    const [userNodes, userEdges] = await Promise.all([
+      repos.userContent.listNodes(userId),
+      repos.userContent.listEdges(userId),
+    ]);
+    const builtDag = catalog.buildEffectiveDag(userNodes, userEdges);
+    return loadUserEngineStateTx(userId, repos, builtDag, {
+      includeDecisions: false,
+      includeEvents,
+    });
+  });
+
+  return formatTodayPlanPayloadFromState({
+    profile,
+    state,
+    nowMs,
+    ...(requestedDate !== undefined ? { requestedDate } : {}),
+    planDaysLimit,
+  });
 }
 
 export async function persistTodayPlanCompact(
