@@ -4,7 +4,7 @@ import { FLOOR_PRIORS, type StartingFloorBand } from "@/domain/engine/bald-diagn
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
 import { packSkillStates } from "@/infrastructure/codec/packed-skill-state";
 import { userEngineStateV3 } from "@/infrastructure/db/schema";
-import { authedJsonResponse, enforceApiRateLimit, parseJsonBody, requireAuth } from "../_lib/http";
+import { authedJsonResponse, enforceApiRateLimit, parseJsonBody, requireAuth, serverErrorResponse } from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const DomainEnum = z.enum(["dsa", "sql", "core_cs"]);
@@ -171,7 +171,6 @@ export async function POST(req: Request): Promise<Response> {
     if (isClientError) {
       return authedJsonResponse(auth, { error: msg }, 400);
     }
-    console.error("diagnostic POST failed:", err);
-    return authedJsonResponse(auth, { error: "Internal server error." }, 500);
+    return serverErrorResponse(req, err, { code: "DIAGNOSTIC_ERROR" });
   }
 }

@@ -35,4 +35,4 @@ COPY --from=builder --chown=node:node /app/src ./src
 
 USER node
 EXPOSE 3000
-CMD ["sh", "-c", "npm run db:migrate && exec npm run start"]
+CMD ["sh", "-c", "npm run db:migrate && npm run db:verify-migrations && exec npm run start"]

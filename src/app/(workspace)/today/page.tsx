@@ -868,13 +868,6 @@ function TodayStudioInner() {
     }
   }
 
-  if (authLoading || (planLoading && !planToday)) {
-    return <StudioSkeleton />;
-  }
-
-  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
-  const ss = String(elapsedSec % 60).padStart(2, "0");
-  const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
   const plannedSubskillCount = useMemo(() => {
     const s = new Set<string>();
     for (const p of planToday?.plans ?? []) {
@@ -887,6 +880,7 @@ function TodayStudioInner() {
     }
     return s.size || Math.min(23, planToday?.summary?.totalSkills ?? 120);
   }, [planItems, planToday?.plans, planToday?.summary?.totalSkills]);
+
   const datedPlan = useMemo(
     () =>
       buildDatedPlanSummary({
@@ -905,6 +899,14 @@ function TodayStudioInner() {
       plannedSubskillCount,
     ],
   );
+
+  if (authLoading || (planLoading && !planToday)) {
+    return <StudioSkeleton />;
+  }
+
+  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+  const ss = String(elapsedSec % 60).padStart(2, "0");
+  const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
   const displayTitle = strictMode
     ? `${activeCatalogItem?.domain?.toUpperCase() ?? "DSA"} Problem (Strict Mode)`
     : (activeCatalogItem?.title ?? activeCoreCsCard?.prompt.slice(0, 64) ?? "Today's Focus Studio");

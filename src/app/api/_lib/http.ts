@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { z } from "zod";
 import { verifyCsrfAndOrigin } from "@/infrastructure/auth/csrf";
 import { PostgresRateLimiter } from "@/infrastructure/auth/rate-limiter";
@@ -39,6 +40,46 @@ export async function enforceApiRateLimit(
   return null;
 }
 
+export function serverErrorResponse(
+  req: Request,
+  err: unknown,
+  options: { code?: string; publicMessage?: string; status?: number } = {},
+): Response {
+  const requestId = req.headers.get("x-request-id")?.trim() || crypto.randomUUID();
+  const status = options.status ?? 500;
+  const code = options.code ?? "INTERNAL_SERVER_ERROR";
+  const publicMessage = options.publicMessage ?? "Internal server error.";
+  let path = "/";
+  try {
+    path = new URL(req.url).pathname;
+  } catch {
+    path = req.url;
+  }
+
+  console.error(
+    JSON.stringify({
+      level: "error",
+      requestId,
+      path,
+      method: req.method,
+      status,
+      code,
+      error: err instanceof Error ? err.message : String(err),
+      timestamp: new Date().toISOString(),
+    }),
+  );
+
+  return jsonResponse(
+    {
+      error: publicMessage,
+      code,
+      requestId,
+    },
+    status,
+    { "x-request-id": requestId },
+  );
+}
+
 export function jsonResponse(
   body: unknown,
   status: number = 200,
@@ -48,12 +89,24 @@ export function jsonResponse(
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
   });
+  let finalBody = body;
+  if (status >= 500 && body !== null && typeof body === "object" && !Array.isArray(body)) {
+    const obj = body as Record<string, unknown>;
+    const requestId =
+      typeof obj.requestId === "string" && obj.requestId.length > 0
+        ? obj.requestId
+        : extraHeaders?.["x-request-id"] || crypto.randomUUID();
+    if (!obj.requestId) {
+      finalBody = { ...obj, requestId };
+    }
+    headers.set("x-request-id", requestId);
+  }
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) {
       headers.set(k, v);
     }
   }
-  return new Response(JSON.stringify(body), { status, headers });
+  return new Response(JSON.stringify(finalBody), { status, headers });
 }
 
 export async function parseJsonBody<T>(
