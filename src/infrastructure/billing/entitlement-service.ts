@@ -10,8 +10,10 @@ import {
   computePrepaidStackedPeriodEnd,
   type CurrencyCode,
   type EntitlementStatus,
+  getCycleDurationDays,
   GRACE_PERIOD_MS,
   isLocalOwnerEliteBypassAllowed,
+  MS_PER_DAY_BILLING,
   PLAN_CATALOG,
   type PlanTier,
   resolveEffectiveTier,
@@ -273,6 +275,48 @@ export async function recordWebhookEventIfNew(
   return { isNew: inserted.length > 0 };
 }
 
+/**
+ * Atomically records a webhook event and executes the entitlement/invoice handler inside one
+ * database transaction. If the handler throws, the webhook event insert is rolled back so
+ * provider retries are NOT treated as duplicates.
+ */
+export async function processWebhookAtomically(
+  orm: DrizzleDb,
+  params: {
+    eventId: string;
+    provider: "razorpay" | "stripe";
+    eventType: string;
+    payloadSha256: string;
+    userId?: string | null;
+    nowMs?: number;
+  },
+  handler: (tx: DrizzleDb) => Promise<void>,
+): Promise<{ isNew: boolean }> {
+  const nowMs = params.nowMs ?? Date.now();
+  return orm.transaction(async (tx) => {
+    const txDb = tx as unknown as DrizzleDb;
+    const inserted = await txDb
+      .insert(paymentWebhookEvents)
+      .values({
+        eventId: params.eventId,
+        provider: params.provider,
+        eventType: params.eventType,
+        payloadSha256: params.payloadSha256,
+        userId: params.userId ?? null,
+        processedAt: nowMs,
+      })
+      .onConflictDoNothing({ target: paymentWebhookEvents.eventId })
+      .returning();
+
+    if (inserted.length === 0) {
+      return { isNew: false };
+    }
+
+    await handler(txDb);
+    return { isNew: true };
+  });
+}
+
 export async function activatePaidEntitlement(
   orm: DrizzleDb,
   params: {
@@ -286,6 +330,7 @@ export async function activatePaidEntitlement(
     providerPaymentId: string;
     providerCustomerId?: string | null;
     providerSubscriptionId?: string | null;
+    providerPeriodEndMs?: number | null;
     buyerGstin?: string | null;
     nowMs?: number;
   },
@@ -297,11 +342,18 @@ export async function activatePaidEntitlement(
     .where(eq(userEntitlements.userId, params.userId))
     .limit(1);
 
-  const periodEnd = computePrepaidStackedPeriodEnd(
-    existing?.currentPeriodEnd ?? null,
-    nowMs,
-    params.billingCycle,
-  );
+  // Separate subscription renewals (adopt provider period end) from prepaid passes (stack remaining days).
+  const isPrepaidPass = params.billingCycle === "sprint_90d";
+  const periodEnd = isPrepaidPass
+    ? computePrepaidStackedPeriodEnd(existing?.currentPeriodEnd ?? null, nowMs, params.billingCycle)
+    : (params.providerPeriodEndMs ??
+        nowMs + getCycleDurationDays(params.billingCycle) * MS_PER_DAY_BILLING);
+
+  const periodRolled =
+    !existing ||
+    existing.currentPeriodEnd === null ||
+    periodEnd > existing.currentPeriodEnd;
+
   const plan = PLAN_CATALOG[params.tier];
 
   await orm
@@ -336,17 +388,27 @@ export async function activatePaidEntitlement(
         providerCustomerId: params.providerCustomerId ?? existing?.providerCustomerId ?? null,
         providerSubscriptionId:
           params.providerSubscriptionId ?? existing?.providerSubscriptionId ?? null,
-        currentPeriodStart: existing?.currentPeriodStart ?? nowMs,
+        currentPeriodStart: periodRolled ? nowMs : (existing?.currentPeriodStart ?? nowMs),
         currentPeriodEnd: periodEnd,
         gracePeriodEndsAt: null,
-        aiGenerationsUsed: 0,
+        // Reset monthly AI usage only when the billing period actually rolls forward
+        ...(periodRolled ? { aiGenerationsUsed: 0 } : {}),
         aiGenerationsLimit: plan.directAiMonthlyLimit,
         updatedAt: nowMs,
       },
     });
 
-  const gst = computeGstBreakdown(params.amountMinor, params.currency);
-  const invoiceId = `INV-${params.provider.toUpperCase().slice(0, 3)}-${params.providerPaymentId.replace(/[^a-zA-Z0-9]/g, '').slice(-16).toUpperCase()}`;
+  const hasSellerGstin = Boolean(process.env.CADENCE_SELLER_GSTIN?.trim());
+  const gst = hasSellerGstin
+    ? computeGstBreakdown(params.amountMinor, params.currency)
+    : {
+        subtotalMinor: Math.max(0, Math.round(params.amountMinor)),
+        gstMinor: 0,
+        totalMinor: Math.max(0, Math.round(params.amountMinor)),
+        gstRatePct: 0,
+        sacCode: "999293",
+      };
+  const invoiceId = `INV-${params.provider.toUpperCase().slice(0, 3)}-${params.providerPaymentId.replace(/[^a-zA-Z0-9]/g, "").slice(-16).toUpperCase()}`;
 
   await orm
     .insert(billingInvoices)
@@ -366,7 +428,23 @@ export async function activatePaidEntitlement(
       status: "paid",
       issuedAt: nowMs,
     })
-    .onConflictDoNothing({ target: billingInvoices.invoiceId });
+    .onConflictDoNothing();
+}
+
+export async function markEntitlementRefunded(
+  orm: DrizzleDb,
+  userId: string,
+  nowMs = Date.now(),
+): Promise<void> {
+  await orm
+    .update(userEntitlements)
+    .set({
+      status: "refunded",
+      currentPeriodEnd: nowMs,
+      gracePeriodEndsAt: null,
+      updatedAt: nowMs,
+    })
+    .where(eq(userEntitlements.userId, userId));
 }
 
 export async function markEntitlementGracePeriod(

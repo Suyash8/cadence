@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import type { CurrencyCode } from "@/domain/engine/entitlements";
 import { isAiConfigured, isTranscriptConfigured } from "@/infrastructure/ai/provider";
+import { getPaymentCapabilities } from "../api/capabilities/route";
 import { CadenceMark } from "../_components/CadenceMark";
 import { ThemeToggle } from "../_components/ThemeToggle";
 import { PricingClient } from "./PricingClient";
@@ -17,6 +18,7 @@ export default async function PricingPage() {
   const initialCurrency: CurrencyCode = country === "IN" ? "INR" : "USD";
   const aiConfigured = isAiConfigured();
   const transcriptConfigured = isTranscriptConfigured();
+  const payments = getPaymentCapabilities();
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)]">
@@ -46,6 +48,9 @@ export default async function PricingPage() {
           initialCurrency={initialCurrency}
           aiConfigured={aiConfigured}
           transcriptConfigured={transcriptConfigured}
+          razorpayConfigured={payments.razorpayConfigured}
+          stripeConfigured={payments.stripeConfigured}
+          gstinConfigured={payments.gstinConfigured}
         />
       </main>
     </div>

@@ -46,10 +46,16 @@ export function PricingClient({
   initialCurrency,
   aiConfigured = true,
   transcriptConfigured = true,
+  razorpayConfigured = false,
+  stripeConfigured = false,
+  gstinConfigured = false,
 }: {
   initialCurrency: CurrencyCode;
   aiConfigured?: boolean;
   transcriptConfigured?: boolean;
+  razorpayConfigured?: boolean;
+  stripeConfigured?: boolean;
+  gstinConfigured?: boolean;
 }) {
   const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
   const [cycle, setCycle] = useState<BillingCycle>("sprint_90d");
@@ -232,7 +238,7 @@ export function PricingClient({
                       {display.cycleSuffix}
                     </span>
                   </div>
-                  {currency === "INR" && priceMinor > 0 && (
+                  {currency === "INR" && priceMinor > 0 && gstinConfigured && (
                     <div className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
                       Incl. 18% GST ({formatMinorCurrency(gst.gstMinor, "INR")}) · SAC {gst.sacCode}
                     </div>
@@ -277,22 +283,46 @@ export function PricingClient({
                   <ArrowRight size={14} />
                 </Link>
               ) : (
-                <button
-                  type="button"
-                  disabled={busyTier === tierKey}
-                  onClick={() => void handleCheckout(tierKey)}
-                  data-cta={isPro ? "primary" : undefined}
-                  className={`${
-                    isPro ? "cadence-btn-primary" : "cadence-btn-secondary"
-                  } inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] cursor-pointer disabled:opacity-60`}
-                >
-                  {tierKey === "pro" ? <Zap size={14} /> : <Sparkles size={14} />}
-                  {busyTier === tierKey
-                    ? "Preparing checkout..."
-                    : currency === "INR"
-                      ? `Pay with UPI · ${plan.name}`
-                      : `Subscribe with Card · ${plan.name}`}
-                </button>
+                (() => {
+                  const providerReady =
+                    currency === "INR" ? razorpayConfigured : stripeConfigured;
+                  return (
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        disabled={busyTier === tierKey || !providerReady}
+                        title={
+                          providerReady
+                            ? undefined
+                            : `${currency === "INR" ? "Razorpay UPI" : "Stripe card"} checkout is not configured on this instance yet.`
+                        }
+                        onClick={() => {
+                          if (!providerReady) return;
+                          void handleCheckout(tierKey);
+                        }}
+                        data-cta={isPro ? "primary" : undefined}
+                        className={`${
+                          isPro ? "cadence-btn-primary" : "cadence-btn-secondary"
+                        } inline-flex h-[42px] w-full items-center justify-center gap-2 text-[13px] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
+                      >
+                        {tierKey === "pro" ? <Zap size={14} /> : <Sparkles size={14} />}
+                        {!providerReady
+                          ? "Checkout not yet enabled"
+                          : busyTier === tierKey
+                            ? "Preparing checkout..."
+                            : currency === "INR"
+                              ? `Pay with UPI · ${plan.name}`
+                              : `Subscribe with Card · ${plan.name}`}
+                      </button>
+                      {!providerReady && (
+                        <p className="m-0 text-center text-[11.5px] text-[var(--text-muted)]">
+                          {currency === "INR" ? "Razorpay UPI" : "Stripe"} payments are not enabled on
+                          this instance yet.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()
               )}
             </section>
           );

@@ -159,15 +159,23 @@ function LoginForm() {
               </Button>
             </form>
 
-            <p className="m-0 border-t border-[var(--border-hairline)] pt-4 text-[13px] text-[var(--text-secondary)]">
-              New to Cadence?{" "}
+            <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 text-[13px] text-[var(--text-secondary)]">
+              <span>
+                New to Cadence?{" "}
+                <Link
+                  href="/signup"
+                  className="font-semibold text-[var(--brand-text)] no-underline hover:underline"
+                >
+                  Create an account
+                </Link>
+              </span>
               <Link
-                href="/signup"
-                className="font-semibold text-[var(--brand-text)] no-underline hover:underline"
+                href="/reset-password"
+                className="text-[12.5px] text-[var(--text-muted)] no-underline hover:text-[var(--brand-text)] hover:underline"
               >
-                Create an account
+                Forgot password?
               </Link>
-            </p>
+            </div>
           </div>
 
           <p className="m-0 text-center font-mono text-[11px] text-[var(--text-muted)]">

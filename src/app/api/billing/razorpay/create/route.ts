@@ -30,25 +30,38 @@ export async function POST(req: Request): Promise<Response> {
   const amountMinor = getPlanPriceMinor(tier, "INR", billingCycle as BillingCycle);
   const gst = computeGstBreakdown(amountMinor, "INR");
 
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+  if (!keyId || !keySecret) {
+    return NextResponse.json(
+      {
+        code: "PAYMENTS_NOT_CONFIGURED",
+        error: "Razorpay UPI checkout is not configured on this instance yet.",
+      },
+      { status: 503 },
+    );
+  }
 
-  if (keyId && keySecret) {
-    const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+  const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+  const apiBase = (process.env.RAZORPAY_API_BASE_URL ?? "https://api.razorpay.com").replace(/\/+$/, "");
 
-    // BUG-02: Monthly INR plans MUST use Razorpay /v1/subscriptions (UPI Autopay e-Mandate)
+  try {
+    // Monthly INR plans use Razorpay /v1/subscriptions (UPI Autopay e-Mandate)
     if (billingCycle === "monthly") {
       const planId =
         tier === "elite"
-          ? process.env.RAZORPAY_PLAN_ELITE_MONTHLY_INR
-          : process.env.RAZORPAY_PLAN_PRO_MONTHLY_INR;
+          ? process.env.RAZORPAY_PLAN_ELITE_MONTHLY_INR?.trim()
+          : process.env.RAZORPAY_PLAN_PRO_MONTHLY_INR?.trim();
       if (!planId) {
         return NextResponse.json(
-          { error: "Monthly Razorpay plan ID not configured." },
-          { status: 500 },
+          {
+            code: "PAYMENTS_NOT_CONFIGURED",
+            error: "Monthly Razorpay plan ID is not configured on this instance.",
+          },
+          { status: 503 },
         );
       }
-      const subRes = await fetch("https://api.razorpay.com/v1/subscriptions", {
+      const subRes = await fetch(`${apiBase}/v1/subscriptions`, {
         method: "POST",
         headers: {
           Authorization: `Basic ${basicAuth}`,
@@ -65,10 +78,11 @@ export async function POST(req: Request): Promise<Response> {
             ...(gstin ? { gstin } : {}),
           },
         }),
+        signal: AbortSignal.timeout(10_000),
       });
       if (!subRes.ok) {
         return NextResponse.json(
-          { error: "Unable to create Razorpay subscription." },
+          { code: "PAYMENT_PROVIDER_ERROR", error: "Unable to create Razorpay subscription." },
           { status: 502 },
         );
       }
@@ -85,7 +99,7 @@ export async function POST(req: Request): Promise<Response> {
       });
     }
 
-    const orderRes = await fetch("https://api.razorpay.com/v1/orders", {
+    const orderRes = await fetch(`${apiBase}/v1/orders`, {
       method: "POST",
       headers: {
         Authorization: `Basic ${basicAuth}`,
@@ -102,11 +116,12 @@ export async function POST(req: Request): Promise<Response> {
           ...(gstin ? { gstin } : {}),
         },
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!orderRes.ok) {
       return NextResponse.json(
-        { error: "Unable to create Razorpay order right now." },
+        { code: "PAYMENT_PROVIDER_ERROR", error: "Unable to create Razorpay order right now." },
         { status: 502 },
       );
     }
@@ -122,19 +137,17 @@ export async function POST(req: Request): Promise<Response> {
       billingCycle,
       gst,
     });
+  } catch (err) {
+    const isTimeout =
+      err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    return NextResponse.json(
+      {
+        code: isTimeout ? "PAYMENT_PROVIDER_TIMEOUT" : "PAYMENT_PROVIDER_UNREACHABLE",
+        error: isTimeout
+          ? "Razorpay did not respond within 10 seconds. Please try again."
+          : "Unable to reach Razorpay right now. Please try again.",
+      },
+      { status: isTimeout ? 504 : 502 },
+    );
   }
-
-  // Deterministic preview checkout payload when live Razorpay keys are not configured in env
-  return authedJsonResponse(auth, {
-    mode: "preview",
-    keyId: "rzp_test_configured_on_deploy",
-    orderId: `order_preview_${tier}_${billingCycle}_${Date.now()}`,
-    amountMinor,
-    currency: "INR",
-    tier,
-    billingCycle,
-    gst,
-    message:
-      "Razorpay keys are not configured in this environment. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to launch live UPI checkout.",
-  });
 }

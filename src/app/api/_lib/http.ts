@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { verifyCsrfAndOrigin } from "@/infrastructure/auth/csrf";
 import { PostgresRateLimiter } from "@/infrastructure/auth/rate-limiter";
@@ -8,6 +9,7 @@ import {
   validateAndSlideSession,
   type SessionRecord,
 } from "@/infrastructure/auth/session";
+import { users } from "@/infrastructure/db/schema";
 import type { AppContext } from "./runtime";
 
 export function authedJsonResponse(
@@ -194,6 +196,26 @@ export async function requireAuth(
   const session = await validateAndSlideSession(ctx.db, rawToken, nowMs);
   if (!session) {
     return { ok: false, response: jsonResponse({ error: "Invalid or expired session." }, 401) };
+  }
+
+  if (process.env.REQUIRE_EMAIL_VERIFICATION === "true") {
+    const [u] = await ctx.db.orm
+      .select({ emailVerifiedAt: users.emailVerifiedAt })
+      .from(users)
+      .where(eq(users.id, session.userId))
+      .limit(1);
+    if (!u || u.emailVerifiedAt === null) {
+      return {
+        ok: false,
+        response: jsonResponse(
+          {
+            code: "EMAIL_NOT_VERIFIED",
+            error: "Please verify your email address before accessing the workspace.",
+          },
+          403,
+        ),
+      };
+    }
   }
 
   if (options.mutate !== false) {

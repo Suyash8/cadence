@@ -48,6 +48,7 @@ export const users = pgTable("users", {
   rolloverHour: integer("rollover_hour").notNull().default(4),
   leetcodeUsername: text("leetcode_username"),
   onboardingCompleted: boolean("onboarding_completed").notNull().default(false),
+  emailVerifiedAt: bigint("email_verified_at", { mode: "number" }),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
   updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
@@ -442,7 +443,25 @@ export const billingInvoices = pgTable(
     status: text("status").notNull().default("paid"),
     issuedAt: bigint("issued_at", { mode: "number" }).notNull(),
   },
-  (t) => [index("idx_billing_invoices_user_issued").on(t.userId, t.issuedAt)],
+  (t) => [
+    index("idx_billing_invoices_user_issued").on(t.userId, t.issuedAt),
+    uniqueIndex("idx_billing_invoices_provider_payment_uidx").on(t.provider, t.providerPaymentId),
+  ],
+);
+
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: text("purpose").$type<"password_reset" | "email_verify">().notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    usedAt: bigint("used_at", { mode: "number" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("idx_auth_tokens_user_purpose").on(t.userId, t.purpose)],
 );
 
 export const judgeSubmissions = pgTable(

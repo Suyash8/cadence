@@ -28,15 +28,17 @@ export default function TermsPage() {
           <h2 className="type-h3 mb-2 text-[var(--text-ink)]">2. Plans, Billing &amp; Taxes</h2>
           <p>
             Paid plans (Pro and Elite) are billed via Razorpay (INR UPI / UPI Autopay) or Stripe
-            (USD cards). INR prices include 18% GST under SAC 999293; downloadable GST tax invoices
-            are provided in Billing Settings. Prepaid 90-day Sprint Passes do not auto-renew.
+            (USD cards). Downloadable receipts (or GST tax invoices under SAC 999293 when GST
+            registration applies) are provided in Billing Settings. Prepaid 90-day Sprint Passes do
+            not auto-renew.
           </p>
         </section>
         <section>
           <h2 className="type-h3 mb-2 text-[var(--text-ink)]">3. Zero-Loss Downgrades</h2>
           <p>
-            If a paid subscription is canceled or a prepaid pass expires, you retain access through
-            the end of your paid period. Afterward, your account reverts to Starter while your solved
+            If a paid subscription is canceled, you retain full paid access through the end of your
+            current billing period. If a payment is refunded, paid access ends immediately at the
+            refund timestamp. In all cases, your account reverts to Starter while your solved
             attempts, review history, and notes remain readable.
           </p>
         </section>
