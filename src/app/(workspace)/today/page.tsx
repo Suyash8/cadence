@@ -1729,7 +1729,7 @@ function TodayStudioInner() {
                         </Button>
                       </div>
                     ) : (
-                      <div className="plate pt-4 space-y-3 text-body leading-normal text-ink-soft">
+                      <div className="plate p-4 space-y-3 text-body leading-normal text-ink-soft">
                         {activeCatalogItem?.statement_md ? (
                           <SimpleMarkdown markdown={activeCatalogItem.statement_md} />
                         ) : (
@@ -1751,7 +1751,9 @@ function TodayStudioInner() {
                             {activeCatalogItem?.par_minutes ?? 20} min target
                           </Badge>
                           {!strictMode && (
-                            <Badge variant="neutral">{playbook.complexity} expected</Badge>
+                            <Badge variant="neutral" className="cd-badge--wrap">
+                              {playbook.complexity} expected
+                            </Badge>
                           )}
                         </div>
                       </div>

@@ -23,9 +23,14 @@ export function PatternPlaybookView({
     <div className="space-y-5">
       {/* Pattern Header & Big-O Target */}
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="type-micro text-action-text">{playbook.patternName}</div>
-          <Badge variant="neutral">{playbook.complexity}</Badge>
+        <div className="type-micro text-action-text">{playbook.patternName}</div>
+        <div className="space-y-1.5">
+          <div className="type-micro text-ink-muted">Complexity target</div>
+          <div className="flex">
+            <Badge variant="neutral" className="cd-badge--wrap">
+              {playbook.complexity}
+            </Badge>
+          </div>
         </div>
         <p className="m-0 text-body leading-normal text-ink font-medium">
           {playbook.invariant}

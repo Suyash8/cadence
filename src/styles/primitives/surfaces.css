@@ -226,6 +226,17 @@
   background-color: currentColor;
 }
 
+/* A badge may hold a whole sentence, as the complexity target does. It wraps
+ * onto its own row instead of stretching the pill past the panel edge. */
+.cd-badge--wrap {
+  height: auto;
+  min-height: var(--s-6);
+  max-width: 100%;
+  padding: var(--s-1) var(--s-2);
+  align-items: flex-start;
+  white-space: normal;
+}
+
 .cd-badge--confirmed {
   border-color: var(--action-deep);
   color: var(--action-text);
