@@ -15,9 +15,27 @@ const CONTENT_SECURITY_POLICY = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@electric-sql/pglite", "@node-rs/argon2", "pg"],
+  serverExternalPackages: ["@electric-sql/pglite", "@node-rs/argon2", "pg", "pyodide"],
+  // Named files, not ./content/**/*: the packs the loader reads are traced, and a stray file
+  // dropped in content/ (a .orig, an editor backup) is not shipped into every API bundle.
   outputFileTracingIncludes: {
-    "/api/**": ["./drizzle/**/*", "./content/**/*"],
+    "/api/**": [
+      "./drizzle/**/*",
+      "./content/skill-dag.json",
+      "./content/tracks/*.json",
+      "./content/loop-profiles/*.json",
+      "./content/packs/dsa-problems.json",
+      "./content/packs/sql-drills.json",
+      "./content/packs/core-cs-cards.json",
+      "./content/packs/mcq-diagnostic.json",
+      "./content/packs/coding-probes.json",
+      "./content/packs/machine-coding.json",
+      "./content/packs/micro-lessons.json",
+      // The wasm judge loads its worker and the Pyodide runtime by path at runtime, so the
+      // deployment has to carry both even though no import statement mentions them.
+      "./src/infrastructure/sandbox/pyodide-worker.mjs",
+      "./node_modules/pyodide/**",
+    ],
   },
   async headers() {
     return [
