@@ -339,7 +339,8 @@ export function compileBridgePrompt(
         target_language: state.config.target_language,
         sprint_day: state.sprint_day_counter,
         high_signal_skills: trimmedHighSignal,
-        unverified_low_signal_count: lowSignalCount + (highSignal.length - trimmedHighSignal.length),
+        unverified_low_signal_count:
+          lowSignalCount + (highSignal.length - trimmedHighSignal.length),
         trap_signatures: cogProfile.top_trap_tags,
         axes: cogProfile.axes,
         fatigue: cogProfile.fatigue_inflection,

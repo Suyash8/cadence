@@ -106,129 +106,131 @@ export class SyncPlatformUseCase {
     return this.uow.withTransaction(
       async (repos) => {
         const [userNodes, userEdges] = await Promise.all([
-        repos.userContent.listNodes(input.userId),
-        repos.userContent.listEdges(input.userId),
-      ]);
-      const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
-      const { state: initialState } = await loadUserEngineStateTx(input.userId, repos, dag);
-      const todayLocalDate = getLocalDateKey(nowMs, profile.timezone, profile.rollover_hour);
+          repos.userContent.listNodes(input.userId),
+          repos.userContent.listEdges(input.userId),
+        ]);
+        const dag = this.catalog.buildEffectiveDag(userNodes, userEdges);
+        const { state: initialState } = await loadUserEngineStateTx(input.userId, repos, dag);
+        const todayLocalDate = getLocalDateKey(nowMs, profile.timezone, profile.rollover_hour);
 
-      let currentState = initialState;
-      const allDecisions: EngineDecision[] = [];
-      const newlySynced: SyncedSubmissionItem[] = [];
-      const unmatchedSlugs: string[] = [];
-      let skippedDuplicates = 0;
-      let lastEventOccurredAt = nowMs;
+        let currentState = initialState;
+        const allDecisions: EngineDecision[] = [];
+        const newlySynced: SyncedSubmissionItem[] = [];
+        const unmatchedSlugs: string[] = [];
+        let skippedDuplicates = 0;
+        let lastEventOccurredAt = nowMs;
 
-      for (const sub of chronological) {
-        const clientEventId = `lc_sync:${sub.titleSlug}:${sub.id}`;
-        const dup = await repos.telemetry.getEventByClientId(input.userId, clientEventId);
-        if (dup) {
-          skippedDuplicates += 1;
-          continue;
-        }
+        for (const sub of chronological) {
+          const clientEventId = `lc_sync:${sub.titleSlug}:${sub.id}`;
+          const dup = await repos.telemetry.getEventByClientId(input.userId, clientEventId);
+          if (dup) {
+            skippedDuplicates += 1;
+            continue;
+          }
 
-        const matchedItem = this.slugMap.get(sub.titleSlug);
-        if (!matchedItem) {
-          unmatchedSlugs.push(sub.titleSlug);
-          continue;
-        }
+          const matchedItem = this.slugMap.get(sub.titleSlug);
+          if (!matchedItem) {
+            unmatchedSlugs.push(sub.titleSlug);
+            continue;
+          }
 
-        const itemTimers = await repos.timer.listSessionsByItem(input.userId, matchedItem.id);
-        const activeOrCompletedTimer = itemTimers[0];
-        const hasTimer = activeOrCompletedTimer !== undefined;
-        const tier: EvidenceTier = hasTimer ? "T2" : "T4";
-        const timerMinutes = activeOrCompletedTimer
-          ? Math.max(1, getTotalActiveTimerMs(activeOrCompletedTimer) / 60_000)
-          : matchedItem.par_minutes;
+          const itemTimers = await repos.timer.listSessionsByItem(input.userId, matchedItem.id);
+          const activeOrCompletedTimer = itemTimers[0];
+          const hasTimer = activeOrCompletedTimer !== undefined;
+          const tier: EvidenceTier = hasTimer ? "T2" : "T4";
+          const timerMinutes = activeOrCompletedTimer
+            ? Math.max(1, getTotalActiveTimerMs(activeOrCompletedTimer) / 60_000)
+            : matchedItem.par_minutes;
 
-        const occurredAt = sub.timestampSec > 0 ? sub.timestampSec * 1000 : nowMs;
-        lastEventOccurredAt = occurredAt;
-        const eventClock = { nowMs: () => occurredAt };
+          const occurredAt = sub.timestampSec > 0 ? sub.timestampSec * 1000 : nowMs;
+          lastEventOccurredAt = occurredAt;
+          const eventClock = { nowMs: () => occurredAt };
 
-        const attemptEvent: AttemptEvent = {
-          event_id: clientEventId,
-          item_id: matchedItem.id,
-          subskills: [...matchedItem.subskills],
-          archetype: matchedItem.archetype,
-          difficulty_elo: matchedItem.difficulty_elo,
-          par_minutes: matchedItem.par_minutes,
-          tier,
-          solved: true,
-          hints_used: 0,
-          elapsed_minutes: hasTimer ? timerMinutes : matchedItem.par_minutes,
-          timed: hasTimer,
-          is_mcq: false,
-          response_time_ms: null,
-          median_response_time_ms: null,
-          confidence: null,
-          failure_tags: [],
-          pattern_correct: true,
-          tactic_arm: hasTimer ? "leetcode_sync_timed" : "leetcode_sync_untimed",
-          session_id: activeOrCompletedTimer?.id ?? null,
-          session_elapsed_minutes: hasTimer ? timerMinutes : null,
-          is_probe_attempt: false,
-          occurred_at: occurredAt,
-        };
+          const attemptEvent: AttemptEvent = {
+            event_id: clientEventId,
+            item_id: matchedItem.id,
+            subskills: [...matchedItem.subskills],
+            archetype: matchedItem.archetype,
+            difficulty_elo: matchedItem.difficulty_elo,
+            par_minutes: matchedItem.par_minutes,
+            tier,
+            solved: true,
+            hints_used: 0,
+            elapsed_minutes: hasTimer ? timerMinutes : matchedItem.par_minutes,
+            timed: hasTimer,
+            is_mcq: false,
+            response_time_ms: null,
+            median_response_time_ms: null,
+            confidence: null,
+            failure_tags: [],
+            pattern_correct: true,
+            tactic_arm: hasTimer ? "leetcode_sync_timed" : "leetcode_sync_untimed",
+            session_id: activeOrCompletedTimer?.id ?? null,
+            session_elapsed_minutes: hasTimer ? timerMinutes : null,
+            is_probe_attempt: false,
+            occurred_at: occurredAt,
+          };
 
-        const attRes = applyAttempt(currentState, attemptEvent, { dag }, eventClock);
-        currentState = attRes.state;
-        allDecisions.push(...attRes.decisions);
+          const attRes = applyAttempt(currentState, attemptEvent, { dag }, eventClock);
+          currentState = attRes.state;
+          allDecisions.push(...attRes.decisions);
 
-        for (const s of attemptEvent.subskills) {
-          const probeRes = injectProbes(currentState, dag, s, attemptEvent.event_id, eventClock);
-          currentState = probeRes.state;
-          allDecisions.push(...probeRes.decisions);
-        }
+          for (const s of attemptEvent.subskills) {
+            const probeRes = injectProbes(currentState, dag, s, attemptEvent.event_id, eventClock);
+            currentState = probeRes.state;
+            allDecisions.push(...probeRes.decisions);
+          }
 
-        currentState = markPlanItemCompleted(currentState, matchedItem.id, todayLocalDate, false);
+          currentState = markPlanItemCompleted(currentState, matchedItem.id, todayLocalDate, false);
 
-        await repos.telemetry.appendEvent(input.userId, {
-          id: this.idGen.nextId(),
-          clientEventId,
-          eventType: "leetcode_sync_ac",
-          payloadJson: {
+          await repos.telemetry.appendEvent(input.userId, {
+            id: this.idGen.nextId(),
+            clientEventId,
+            eventType: "leetcode_sync_ac",
+            payloadJson: {
+              slug: sub.titleSlug,
+              submission_id: sub.id,
+              attempt: attemptEvent,
+              inject_probes_on_pass: true,
+              local_date: todayLocalDate,
+            },
+            engineVersion: ENGINE_VERSION,
+            occurredAt,
+            recordedAt: nowMs,
+          });
+
+          newlySynced.push({
+            submissionId: sub.id,
             slug: sub.titleSlug,
-            submission_id: sub.id,
-            attempt: attemptEvent,
-            inject_probes_on_pass: true,
-            local_date: todayLocalDate,
-          },
-          engineVersion: ENGINE_VERSION,
-          occurredAt,
-          recordedAt: nowMs,
-        });
+            itemId: matchedItem.id,
+            title: matchedItem.title,
+            subskills: [...matchedItem.subskills],
+            tier,
+          });
+        }
 
-        newlySynced.push({
-          submissionId: sub.id,
-          slug: sub.titleSlug,
-          itemId: matchedItem.id,
-          title: matchedItem.title,
-          subskills: [...matchedItem.subskills],
-          tier,
-        });
-      }
+        if (newlySynced.length > 0) {
+          await persistEngineStateToRepos(
+            input.userId,
+            repos,
+            initialState,
+            currentState,
+            allDecisions,
+            lastEventOccurredAt,
+          );
+        }
 
-      if (newlySynced.length > 0) {
-        await persistEngineStateToRepos(
-          input.userId,
-          repos,
-          initialState,
-          currentState,
-          allDecisions,
-          lastEventOccurredAt,
-        );
-      }
-
-      return {
-        synced: true,
-        unavailable: false,
-        username: fetchResult.username,
-        newlySynced,
-        skippedDuplicates,
-        unmatchedSlugs,
-        decisions: allDecisions,
-      };
-    }, { lockUserId: input.userId });
+        return {
+          synced: true,
+          unavailable: false,
+          username: fetchResult.username,
+          newlySynced,
+          skippedDuplicates,
+          unmatchedSlugs,
+          decisions: allDecisions,
+        };
+      },
+      { lockUserId: input.userId },
+    );
   }
 }

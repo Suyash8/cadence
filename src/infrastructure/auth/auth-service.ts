@@ -70,11 +70,7 @@ export async function signupUser(
   const rateLimiter = new PostgresRateLimiter(db);
   const signupKey = input.ip ? buildSignupRateLimitKey(input.ip) : null;
   if (signupKey) {
-    const signupLimit = await rateLimiter.check(
-      signupKey,
-      nowMs,
-      RATE_LIMIT_SIGNUP_MAX_ATTEMPTS,
-    );
+    const signupLimit = await rateLimiter.check(signupKey, nowMs, RATE_LIMIT_SIGNUP_MAX_ATTEMPTS);
     if (!signupLimit.allowed) {
       return {
         ok: false,

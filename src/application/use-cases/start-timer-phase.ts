@@ -186,160 +186,162 @@ export class StartTimerPhaseUseCase {
     return this.uow.withTransaction(
       async (repos) => {
         const existingByClient = await repos.telemetry.getEventByClientId(
-        input.userId,
-        input.clientEventId,
-      );
-      if (existingByClient) {
-        const p = existingByClient.payloadJson as unknown as TimerEventPayload;
-        const sess = await repos.timer.getSession(input.userId, p.session_id);
-        if (sess) {
-          return {
-            session: sess,
-            idleGapDetected: p.action === "idle_gap",
-            clamped: p.clamped,
-            effectiveTimestampMs: p.effective_ms,
-            totalActiveMs: getTotalActiveTimerMs(sess),
-          };
-        }
-      }
-
-      const sessionId = input.sessionId ?? this.idGen.nextId();
-      const existing = input.sessionId
-        ? await repos.timer.getSession(input.userId, sessionId)
-        : null;
-
-      let session: TimerSessionRecord;
-      let idleGapDetected = false;
-
-      if (!existing) {
-        const startPhase: TimerPhase =
-          input.action === "complete" ? "done" : (input.phase ?? "think");
-        session = {
-          id: sessionId,
-          userId: input.userId,
-          itemId: input.itemId,
-          currentPhase: startPhase,
-          phaseStartedAt: effectiveNowMs,
-          pausedAt: input.action === "pause" ? effectiveNowMs : null,
-          accumulatedThinkMs: 0,
-          accumulatedCodeMs: 0,
-          accumulatedDebugMs: 0,
-          lastActivityAt: effectiveNowMs,
-          idleGapCount: 0,
-          completedAt: input.action === "complete" ? effectiveNowMs : null,
-        };
-      } else {
-        session = { ...existing };
-
-        if (session.completedAt !== null) {
-          return {
-            session,
-            idleGapDetected: false,
-            clamped,
-            effectiveTimestampMs: effectiveNowMs,
-            totalActiveMs: getTotalActiveTimerMs(session),
-          };
+          input.userId,
+          input.clientEventId,
+        );
+        if (existingByClient) {
+          const p = existingByClient.payloadJson as unknown as TimerEventPayload;
+          const sess = await repos.timer.getSession(input.userId, p.session_id);
+          if (sess) {
+            return {
+              session: sess,
+              idleGapDetected: p.action === "idle_gap",
+              clamped: p.clamped,
+              effectiveTimestampMs: p.effective_ms,
+              totalActiveMs: getTotalActiveTimerMs(sess),
+            };
+          }
         }
 
-        const gapMs = effectiveNowMs - session.lastActivityAt;
-        if (session.pausedAt === null && gapMs > TIMER_IDLE_GAP_THRESHOLD_MS) {
-          idleGapDetected = true;
-          session = {
-            ...session,
-            phaseStartedAt: effectiveNowMs,
-            lastActivityAt: effectiveNowMs,
-            idleGapCount: session.idleGapCount + 1,
-          };
-          await repos.telemetry.appendEvent(input.userId, {
-            id: this.idGen.nextId(),
-            clientEventId: `${input.clientEventId}:idle_gap`,
-            eventType: "timer_phase",
-            payloadJson: {
-              session_id: session.id,
-              item_id: session.itemId,
-              action: "idle_gap",
-              phase: session.currentPhase,
-              effective_ms: effectiveNowMs,
-              client_ms: input.clientTimestampMs ?? null,
-              clamped,
-              gap_ms: gapMs,
-            },
-            engineVersion: ENGINE_VERSION,
-            occurredAt: effectiveNowMs,
-            recordedAt: serverNowMs,
-          });
-        } else if (session.pausedAt === null && input.action !== "resume") {
-          session = addPhaseDelta(session, session.currentPhase, Math.max(0, gapMs));
-        }
+        const sessionId = input.sessionId ?? this.idGen.nextId();
+        const existing = input.sessionId
+          ? await repos.timer.getSession(input.userId, sessionId)
+          : null;
 
-        if (input.action === "pause") {
-          session = { ...session, pausedAt: effectiveNowMs, lastActivityAt: effectiveNowMs };
-        } else if (input.action === "resume") {
+        let session: TimerSessionRecord;
+        let idleGapDetected = false;
+
+        if (!existing) {
+          const startPhase: TimerPhase =
+            input.action === "complete" ? "done" : (input.phase ?? "think");
           session = {
-            ...session,
-            pausedAt: null,
+            id: sessionId,
+            userId: input.userId,
+            itemId: input.itemId,
+            currentPhase: startPhase,
             phaseStartedAt: effectiveNowMs,
+            pausedAt: input.action === "pause" ? effectiveNowMs : null,
+            accumulatedThinkMs: 0,
+            accumulatedCodeMs: 0,
+            accumulatedDebugMs: 0,
             lastActivityAt: effectiveNowMs,
-          };
-        } else if (input.action === "phase_start") {
-          session = {
-            ...session,
-            currentPhase: input.phase ?? session.currentPhase,
-            phaseStartedAt: effectiveNowMs,
-            pausedAt: null,
-            lastActivityAt: effectiveNowMs,
-          };
-        } else if (input.action === "phase_end") {
-          session = {
-            ...session,
-            phaseStartedAt: effectiveNowMs,
-            lastActivityAt: effectiveNowMs,
-          };
-        } else if (input.action === "complete") {
-          session = {
-            ...session,
-            currentPhase: "done",
-            pausedAt: null,
-            lastActivityAt: effectiveNowMs,
-            completedAt: effectiveNowMs,
+            idleGapCount: 0,
+            completedAt: input.action === "complete" ? effectiveNowMs : null,
           };
         } else {
-          session = { ...session, lastActivityAt: effectiveNowMs };
+          session = { ...existing };
+
+          if (session.completedAt !== null) {
+            return {
+              session,
+              idleGapDetected: false,
+              clamped,
+              effectiveTimestampMs: effectiveNowMs,
+              totalActiveMs: getTotalActiveTimerMs(session),
+            };
+          }
+
+          const gapMs = effectiveNowMs - session.lastActivityAt;
+          if (session.pausedAt === null && gapMs > TIMER_IDLE_GAP_THRESHOLD_MS) {
+            idleGapDetected = true;
+            session = {
+              ...session,
+              phaseStartedAt: effectiveNowMs,
+              lastActivityAt: effectiveNowMs,
+              idleGapCount: session.idleGapCount + 1,
+            };
+            await repos.telemetry.appendEvent(input.userId, {
+              id: this.idGen.nextId(),
+              clientEventId: `${input.clientEventId}:idle_gap`,
+              eventType: "timer_phase",
+              payloadJson: {
+                session_id: session.id,
+                item_id: session.itemId,
+                action: "idle_gap",
+                phase: session.currentPhase,
+                effective_ms: effectiveNowMs,
+                client_ms: input.clientTimestampMs ?? null,
+                clamped,
+                gap_ms: gapMs,
+              },
+              engineVersion: ENGINE_VERSION,
+              occurredAt: effectiveNowMs,
+              recordedAt: serverNowMs,
+            });
+          } else if (session.pausedAt === null && input.action !== "resume") {
+            session = addPhaseDelta(session, session.currentPhase, Math.max(0, gapMs));
+          }
+
+          if (input.action === "pause") {
+            session = { ...session, pausedAt: effectiveNowMs, lastActivityAt: effectiveNowMs };
+          } else if (input.action === "resume") {
+            session = {
+              ...session,
+              pausedAt: null,
+              phaseStartedAt: effectiveNowMs,
+              lastActivityAt: effectiveNowMs,
+            };
+          } else if (input.action === "phase_start") {
+            session = {
+              ...session,
+              currentPhase: input.phase ?? session.currentPhase,
+              phaseStartedAt: effectiveNowMs,
+              pausedAt: null,
+              lastActivityAt: effectiveNowMs,
+            };
+          } else if (input.action === "phase_end") {
+            session = {
+              ...session,
+              phaseStartedAt: effectiveNowMs,
+              lastActivityAt: effectiveNowMs,
+            };
+          } else if (input.action === "complete") {
+            session = {
+              ...session,
+              currentPhase: "done",
+              pausedAt: null,
+              lastActivityAt: effectiveNowMs,
+              completedAt: effectiveNowMs,
+            };
+          } else {
+            session = { ...session, lastActivityAt: effectiveNowMs };
+          }
         }
-      }
 
-      const recordedPhase: TimerPhase =
-        input.action === "complete"
-          ? "done"
-          : (input.phase ?? (session.currentPhase as TimerPhase));
+        const recordedPhase: TimerPhase =
+          input.action === "complete"
+            ? "done"
+            : (input.phase ?? (session.currentPhase as TimerPhase));
 
-      await repos.telemetry.appendEvent(input.userId, {
-        id: this.idGen.nextId(),
-        clientEventId: input.clientEventId,
-        eventType: "timer_phase",
-        payloadJson: {
-          session_id: session.id,
-          item_id: session.itemId,
-          action: input.action,
-          phase: recordedPhase,
-          effective_ms: effectiveNowMs,
-          client_ms: input.clientTimestampMs ?? null,
+        await repos.telemetry.appendEvent(input.userId, {
+          id: this.idGen.nextId(),
+          clientEventId: input.clientEventId,
+          eventType: "timer_phase",
+          payloadJson: {
+            session_id: session.id,
+            item_id: session.itemId,
+            action: input.action,
+            phase: recordedPhase,
+            effective_ms: effectiveNowMs,
+            client_ms: input.clientTimestampMs ?? null,
+            clamped,
+          },
+          engineVersion: ENGINE_VERSION,
+          occurredAt: effectiveNowMs,
+          recordedAt: serverNowMs,
+        });
+
+        await repos.timer.upsertSession(input.userId, session);
+
+        return {
+          session,
+          idleGapDetected,
           clamped,
-        },
-        engineVersion: ENGINE_VERSION,
-        occurredAt: effectiveNowMs,
-        recordedAt: serverNowMs,
-      });
-
-      await repos.timer.upsertSession(input.userId, session);
-
-      return {
-        session,
-        idleGapDetected,
-        clamped,
-        effectiveTimestampMs: effectiveNowMs,
-        totalActiveMs: getTotalActiveTimerMs(session),
-      };
-    }, { lockUserId: input.userId });
+          effectiveTimestampMs: effectiveNowMs,
+          totalActiveMs: getTotalActiveTimerMs(session),
+        };
+      },
+      { lockUserId: input.userId },
+    );
   }
 }

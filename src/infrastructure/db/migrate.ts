@@ -39,10 +39,7 @@ export async function runMigrations(
           continue;
         }
         const sqlText = fs.readFileSync(
-          /*turbopackIgnore: true*/ path.join(
-            /*turbopackIgnore: true*/ migrationsDir,
-            file,
-          ),
+          /*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ migrationsDir, file),
           "utf8",
         );
 
@@ -64,7 +61,9 @@ export async function runMigrations(
       return newlyApplied;
     } finally {
       if (locked) {
-        await client.query(`SELECT pg_advisory_unlock(${MIGRATION_ADVISORY_LOCK_KEY})`).catch(() => {});
+        await client
+          .query(`SELECT pg_advisory_unlock(${MIGRATION_ADVISORY_LOCK_KEY})`)
+          .catch(() => {});
       }
     }
   });

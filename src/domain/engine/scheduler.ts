@@ -633,7 +633,8 @@ export function pullForwardFastTrack(
 ): { state: EngineState; pulledItems: PlanItem[]; decisions: EngineDecision[] } {
   const existingPlan = state.plan_days[localDate];
   const alreadyTriggeredForDate = state.decisions.some(
-    (d) => d.rule_name === "pullForwardFastTrack" && d.trigger_event_id === `fast-track:${localDate}`,
+    (d) =>
+      d.rule_name === "pullForwardFastTrack" && d.trigger_event_id === `fast-track:${localDate}`,
   );
   if ((existingPlan && existingPlan.pull_forward_count > 0) || alreadyTriggeredForDate) {
     return {
