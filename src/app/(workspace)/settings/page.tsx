@@ -41,6 +41,10 @@ export default function SettingsPage() {
   const [maintenanceDailyMinutes, setMaintenanceDailyMinutes] = useState(45);
   const [timezone, setTimezone] = useState("UTC");
   const [leetcodeUsername, setLeetcodeUsername] = useState("");
+  const [explanationDepth, setExplanationDepth] = useState<"step_by_step" | "concise">(
+    "step_by_step",
+  );
+  const [companyArchetype, setCompanyArchetype] = useState("FAANG / Big Tech");
 
   const [availableTracks, setAvailableTracks] = useState<Array<{ id: string; name: string }>>([]);
   const [availableLoopProfiles, setAvailableLoopProfiles] = useState<
@@ -55,6 +59,14 @@ export default function SettingsPage() {
 
   useEffect(() => {
     setThemePref(readThemePreference());
+    try {
+      const d = window.localStorage.getItem("cadence-explanation-depth");
+      if (d === "concise" || d === "step_by_step") setExplanationDepth(d);
+      const c = window.localStorage.getItem("cadence-company-archetype");
+      if (c) setCompanyArchetype(c);
+    } catch {
+      // ignore
+    }
   }, []);
 
   useEffect(() => {
@@ -274,6 +286,64 @@ export default function SettingsPage() {
                     value={leetcodeUsername}
                     onChange={(e) => setLeetcodeUsername(e.target.value)}
                   />
+
+                  <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-4">
+                    <div className="text-[13px] font-medium text-[var(--text-ink)]">
+                      Explanation Depth (Lessons &amp; AI Bridge)
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {(
+                        [
+                          { id: "step_by_step", label: "Step-by-Step Hand-Holding" },
+                          { id: "concise", label: "Concise Staff-Level" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={explanationDepth === opt.id}
+                          onClick={() => {
+                            setExplanationDepth(opt.id);
+                            try {
+                              window.localStorage.setItem("cadence-explanation-depth", opt.id);
+                            } catch {
+                              // ignore
+                            }
+                          }}
+                          className="cadence-pill"
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="set-archetype"
+                      className="block text-[13px] font-medium text-[var(--text-ink)]"
+                    >
+                      Target Company Archetype
+                    </label>
+                    <select
+                      id="set-archetype"
+                      value={companyArchetype}
+                      onChange={(e) => {
+                        setCompanyArchetype(e.target.value);
+                        try {
+                          window.localStorage.setItem("cadence-company-archetype", e.target.value);
+                        } catch {
+                          // ignore
+                        }
+                      }}
+                      className="cadence-input"
+                    >
+                      <option value="FAANG / Big Tech">FAANG / Big Tech</option>
+                      <option value="High-Growth Startup">High-Growth Startup</option>
+                      <option value="Quant / Low-Latency">Quant / Low-Latency</option>
+                      <option value="Systems / Infra">Systems / Infra</option>
+                    </select>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-4">

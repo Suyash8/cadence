@@ -2,6 +2,8 @@
 
 import {
   ArrowRight,
+  BookOpen,
+  ExternalLink,
   GitBranch,
   Layers,
   Lock,
@@ -18,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Kbd } from "@/components/ui/Kbd";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
+import { getPrimarySourcesForSkill } from "@/lib/content/readingMap";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { translateSkillTelemetry, type HumanSkillStatus } from "@/lib/ux/telemetryTranslator";
 import { apiFetch } from "../../_components/api-client";
@@ -41,7 +44,7 @@ interface ProfileApiMinimal {
 
 interface PositionedNode {
   node: DagNodeDto;
-  tier: number; // 0..4
+  tier: 0 | 1 | 2 | 3 | 4 | 5; // 6 topological depth tiers (Tier 0 Foundations -> Tier 5 Staff)
   x: number;
   y: number;
   pKnown: number;
@@ -65,8 +68,8 @@ function computeTopologicalLayout(
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const depthMemo = new Map<string, number>();
 
-  function getDepth(id: string, stack = new Set<string>()): number {
-    if (depthMemo.has(id)) return depthMemo.get(id)!;
+  function getDepth(id: string, stack = new Set<string>()): 0 | 1 | 2 | 3 | 4 | 5 {
+    if (depthMemo.has(id)) return depthMemo.get(id)! as 0 | 1 | 2 | 3 | 4 | 5;
     if (stack.has(id)) return 0;
     stack.add(id);
     const n = byId.get(id);
@@ -80,12 +83,12 @@ function computeTopologicalLayout(
         maxParent = Math.max(maxParent, getDepth(p, stack) + 1);
       }
     }
-    const clamped = Math.min(4, maxParent);
+    const clamped = Math.min(5, maxParent) as 0 | 1 | 2 | 3 | 4 | 5;
     depthMemo.set(id, clamped);
     return clamped;
   }
 
-  const columns: DagNodeDto[][] = [[], [], [], [], []];
+  const columns: DagNodeDto[][] = [[], [], [], [], [], []];
   for (const n of nodes) {
     const d = getDepth(n.id);
     columns[d]!.push(n);
@@ -120,7 +123,7 @@ function computeTopologicalLayout(
 
       positioned.push({
         node,
-        tier,
+        tier: tier as 0 | 1 | 2 | 3 | 4 | 5,
         x: 40 + tier * (NODE_W + COL_GAP),
         y: 40 + rowIdx * (NODE_H + ROW_GAP),
         pKnown,
@@ -135,7 +138,7 @@ function computeTopologicalLayout(
 
   return {
     positioned,
-    width: 80 + 5 * (NODE_W + COL_GAP),
+    width: 80 + 6 * (NODE_W + COL_GAP),
     height: 80 + maxRows * (NODE_H + ROW_GAP),
   };
 }
@@ -153,6 +156,7 @@ function RoadmapDagInner() {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(initialSkill);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [tier0Collapsed, setTier0Collapsed] = useState(false);
   const [mobileMode, setMobileMode] = useState<"accordion" | "canvas">("accordion");
 
   // Hardware-composited pan & zoom state
@@ -278,7 +282,7 @@ function RoadmapDagInner() {
   }, [positioned, selectedNode]);
 
   if (authLoading || !catalog) {
-    return <WorkspaceSkeleton label="Loading 72-node Skill Dependency Graph..." />;
+    return <WorkspaceSkeleton label="Loading Skill Dependency Graph..." />;
   }
 
   const domainCounts = {
@@ -324,6 +328,15 @@ function RoadmapDagInner() {
           >
             {WORKSPACE_COPY["dag.filter.bottle"]}
           </button>
+
+          <button
+            type="button"
+            aria-pressed={tier0Collapsed}
+            onClick={() => setTier0Collapsed((v) => !v)}
+            className="cadence-pill hidden md:inline-flex"
+          >
+            {tier0Collapsed ? "Expand Foundations" : "Collapse Tier 0"}
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
@@ -338,8 +351,8 @@ function RoadmapDagInner() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter 72 nodes..."
-              aria-label="Filter 72 skill nodes"
+              placeholder={`Filter ${allNodes.length} nodes...`}
+              aria-label={`Filter ${allNodes.length} skill nodes`}
               className="h-8 w-[180px] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-7 pr-2.5 text-[12.5px] text-[var(--text-ink)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-fill)]"
             />
           </div>
@@ -391,7 +404,7 @@ function RoadmapDagInner() {
           mobileMode === "accordion" ? "block" : "hidden"
         }`}
       >
-        {[0, 1, 2, 3, 4].map((tier) => {
+        {[0, 1, 2, 3, 4, 5].map((tier) => {
           const tierNodes = positioned.filter(
             (p) => p.tier === tier && visibleIds.has(p.node.id),
           );
@@ -454,7 +467,7 @@ function RoadmapDagInner() {
 
       {/* INTERACTIVE 16px DOT-GRID SVG CANVAS */}
       <div
-        aria-label="72-Node Skill Dependency Graph"
+        aria-label={`${allNodes.length}-Node Skill Dependency Graph`}
         onWheel={(e) => {
           if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
@@ -538,9 +551,25 @@ function RoadmapDagInner() {
             )}
           </svg>
 
+          {/* Tier-0 Collapsed Vertical Pill (Delta 04) */}
+          {tier0Collapsed && (
+            <button
+              type="button"
+              onClick={() => setTier0Collapsed(false)}
+              style={{ left: 24, top: 40, width: 48, height: 280 }}
+              className="absolute flex items-center justify-center rounded-[8px] border border-[var(--status-confirmed)] bg-[var(--status-confirmed-soft)] text-[var(--status-confirmed)] cursor-pointer"
+              title="Expand Tier-0 Foundations"
+            >
+              <span className="-rotate-90 whitespace-nowrap font-mono text-[11px] font-semibold">
+                Tier 0 · Foundations (Mastered)
+              </span>
+            </button>
+          )}
+
           {/* 168x58px Topological Skill Nodes */}
           {positioned.map((p) => {
             if (!visibleIds.has(p.node.id)) return null;
+            if (tier0Collapsed && p.tier === 0) return null;
             const dimmed = focusChain !== null && !focusChain.has(p.node.id);
             const isSelected = selectedId === p.node.id;
             const leftBarColor =
@@ -624,7 +653,7 @@ function RoadmapDagInner() {
           className="pointer-events-none hidden md:block absolute bottom-4 left-4 h-[96px] w-[160px] rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-2 shadow-[var(--shadow-card)]"
         >
           <div className="type-micro text-[9px] text-[var(--text-muted)] mb-1">
-            72-NODE OVERVIEW · {Math.round(zoom * 100)}%
+            {allNodes.length}-NODE OVERVIEW · {Math.round(zoom * 100)}%
           </div>
           <div className="relative h-[66px] w-full overflow-hidden rounded bg-[var(--bg-surface)]">
             {positioned.map((p) => (
@@ -779,6 +808,41 @@ function RoadmapDagInner() {
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* Go Deeper: Curated Primary-Source Reading Shelf (Delta 07) */}
+            <div className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
+              <div className="flex items-center gap-1.5 type-micro text-[var(--text-muted)]">
+                <BookOpen size={12} aria-hidden="true" />
+                <span>GO DEEPER (PRIMARY SOURCES)</span>
+              </div>
+              <div className="space-y-1.5">
+                {getPrimarySourcesForSkill(selectedNode.node.id, selectedNode.node.domain).map(
+                  (src) => (
+                    <a
+                      key={src.url}
+                      href={src.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-start justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 no-underline hover:border-[var(--border-strong)] transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[12px] font-semibold text-[var(--text-ink)]">
+                          {src.authority}
+                        </div>
+                        <div className="text-[11.5px] text-[var(--text-secondary)]">
+                          {src.citation} · {src.minutes}m
+                        </div>
+                      </div>
+                      <ExternalLink
+                        size={12}
+                        className="mt-1 shrink-0 text-[var(--text-muted)]"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  ),
+                )}
+              </div>
             </div>
 
             <div className="pt-1 font-mono text-[11px] text-[var(--text-muted)]">
