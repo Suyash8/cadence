@@ -1,6 +1,6 @@
 // src/app/api/webhooks/stripe/route.ts
 // Raw-body timing-safe HMAC-SHA256 Stripe global webhook handler (bypasses CSRF, atomic idempotency).
-import { NextResponse } from "next/server";
+import { jsonResponse } from "../../_lib/http";
 import {
   type BillingCycle,
   type CurrencyCode,
@@ -56,14 +56,14 @@ export async function POST(req: Request): Promise<Response> {
   const secret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
 
   if (!verifyStripeSignature(rawBody, signature, secret)) {
-    return NextResponse.json({ error: "Invalid Stripe signature" }, { status: 400 });
+    return jsonResponse({ error: "Invalid Stripe signature" }, 400);
   }
 
   let event: StripeWebhookEvent;
   try {
     event = JSON.parse(rawBody) as StripeWebhookEvent;
   } catch {
-    return NextResponse.json({ error: "Malformed JSON payload" }, { status: 400 });
+    return jsonResponse({ error: "Malformed JSON payload" }, 400);
   }
 
   const eventType = event.type ?? "unknown";
@@ -102,10 +102,7 @@ export async function POST(req: Request): Promise<Response> {
   if (userId && (eventType === "checkout.session.completed" || eventType === "invoice.paid")) {
     const expectedMinor = getPlanPriceMinor(tier, currency, billingCycle);
     if (paidMinor < expectedMinor) {
-      return NextResponse.json(
-        { error: "AMOUNT_MISMATCH", paidMinor, expectedMinor },
-        { status: 400 },
-      );
+      return jsonResponse({ error: "AMOUNT_MISMATCH", paidMinor, expectedMinor }, 400);
     }
   }
 
@@ -165,8 +162,8 @@ export async function POST(req: Request): Promise<Response> {
   );
 
   if (!isNew) {
-    return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
+    return jsonResponse({ ok: true, duplicate: true }, 200);
   }
 
-  return NextResponse.json({ ok: true, eventType }, { status: 200 });
+  return jsonResponse({ ok: true, eventType }, 200);
 }

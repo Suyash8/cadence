@@ -1,5 +1,4 @@
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { EvidenceTier } from "@/domain/engine";
 import { allowedSubskillsForTier, requiredTierForNodeTier } from "@/domain/engine/entitlements";
@@ -19,7 +18,13 @@ import {
   formatTodayPlanPayloadFromState,
   persistTodayPlanCompact,
 } from "@/infrastructure/db/today-plan-compact";
-import { authedJsonResponse, parseJsonBody, requireAuth, serverErrorResponse } from "../_lib/http";
+import {
+  authedJsonResponse,
+  parseJsonBody,
+  requireAuth,
+  serverErrorResponse,
+  jsonResponse,
+} from "../_lib/http";
 import { isOnFirstDrill } from "../_lib/first-loop";
 import { resolveAppContext } from "../_lib/runtime";
 import { ServerTiming } from "../_lib/timing";
@@ -147,12 +152,12 @@ async function handlePost(req: Request): Promise<Response> {
     if (!attemptedItem) {
       endPreflight();
       return timing.apply(
-        NextResponse.json(
+        jsonResponse(
           {
             code: "ITEM_NOT_FOUND",
             error: `Item "${b.itemId}" was not found in the effective catalog.`,
           },
-          { status: 404 },
+          404,
         ),
       );
     }
@@ -174,13 +179,13 @@ async function handlePost(req: Request): Promise<Response> {
           ?.tier ?? 0;
       endPreflight();
       return timing.apply(
-        NextResponse.json(
+        jsonResponse(
           {
             code: "ENTITLEMENT_REQUIRED",
             requiredTier: requiredTierForNodeTier(nodeTier) ?? "pro",
             message: "This drill is part of the Pro curriculum.",
           },
-          { status: 402 },
+          402,
         ),
       );
     }
@@ -271,7 +276,7 @@ async function handlePost(req: Request): Promise<Response> {
     if (entitlement.tier === "starter" && !drillQuota.allowed) {
       endPreflight();
       return timing.apply(
-        NextResponse.json(
+        jsonResponse(
           {
             code: "DAILY_DRILL_LIMIT",
             requiredTier: "pro",
@@ -280,7 +285,7 @@ async function handlePost(req: Request): Promise<Response> {
               "Starter accounts include 3 logged drills per day. Upgrade to Pro for unlimited daily drills.",
             upgradeUrl: "/pricing",
           },
-          { status: 402 },
+          402,
         ),
       );
     }

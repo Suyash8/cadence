@@ -1,11 +1,16 @@
 // src/app/api/judge/route.ts — Public test case metadata for local practice debugging ONLY.
 // Hidden test cases and their expected values NEVER leave the server.
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveNodeAccess } from "@/domain/engine/entitlements";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
 import { getUserEntitlement } from "@/infrastructure/billing/entitlement-service";
-import { authedJsonResponse, enforceApiRateLimit, parseJsonBody, requireAuth } from "../_lib/http";
+import {
+  authedJsonResponse,
+  enforceApiRateLimit,
+  parseJsonBody,
+  requireAuth,
+  jsonResponse,
+} from "../_lib/http";
 import { resolveAppContext } from "../_lib/runtime";
 
 const JudgeFetchSchema = z.object({
@@ -29,7 +34,7 @@ export async function POST(req: Request): Promise<Response> {
 
   const dsa = ctx.catalog.dsaProblems.find((p) => p.id === parsed.data.itemId);
   if (!dsa) {
-    return NextResponse.json({ error: "DSA problem not found." }, { status: 404 });
+    return jsonResponse({ error: "DSA problem not found." }, 404);
   }
 
   const entitlement = await getUserEntitlement(ctx.db.orm, auth.session.userId);
@@ -48,21 +53,18 @@ export async function POST(req: Request): Promise<Response> {
   const primaryRequiredTier = access?.requiredTier ?? null;
 
   if (!primaryAllowed) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "ENTITLEMENT_REQUIRED",
         requiredTier: primaryRequiredTier ?? "pro",
         message: "Server judging is included in Pro and Elite.",
       },
-      { status: 402 },
+      402,
     );
   }
 
   if (!dsa.judge_spec || !Array.isArray(dsa.test_cases) || dsa.test_cases.length === 0) {
-    return NextResponse.json(
-      { error: "Automated test harness not available for this item." },
-      { status: 404 },
-    );
+    return jsonResponse({ error: "Automated test harness not available for this item." }, 404);
   }
 
   // Strictly strip all hidden cases at the serialization boundary.

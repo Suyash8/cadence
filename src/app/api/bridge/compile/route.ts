@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { compileChoppedFreePrompt } from "@/domain/engine/chopped-free-prompt";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
@@ -11,6 +10,7 @@ import {
   enforceApiRateLimit,
   parseJsonBody,
   requireAuth,
+  jsonResponse,
 } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
@@ -55,7 +55,7 @@ export async function POST(req: Request): Promise<Response> {
       entitlement.choppedPromptsLimit,
     );
     if (!quota.allowed) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           code: "ENTITLEMENT_REQUIRED",
           requiredTier: "pro",
@@ -63,7 +63,7 @@ export async function POST(req: Request): Promise<Response> {
             "You have used your 2 monthly Starter study prompts. Upgrade to Pro for full AI Bridge & 40 Direct AI generations/month.",
           upgradeUrl: "/pricing",
         },
-        { status: 402 },
+        402,
       );
     }
     const nowMs = ctx.clock.nowMs();

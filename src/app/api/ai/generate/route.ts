@@ -3,7 +3,6 @@
 // atomic monthly quota reservation/refund, workspace DB persistence, and zero free-bypass preview on 402.
 import { eq } from "drizzle-orm";
 import crypto from "node:crypto";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { compileChoppedFreePrompt } from "@/domain/engine/chopped-free-prompt";
 import { canAccessFeature } from "@/domain/engine/entitlements";
@@ -22,7 +21,7 @@ import {
   deriveDrillFacts,
 } from "@/domain/engine/drill-facts";
 import { executeDsaServerJudge, resolveJudgeBackend } from "@/infrastructure/sandbox/server-judge";
-import { authedJsonResponse, parseJsonBody, requireAuth } from "../../_lib/http";
+import { authedJsonResponse, parseJsonBody, requireAuth, jsonResponse } from "../../_lib/http";
 import { resolveAppContext } from "../../_lib/runtime";
 
 const GenerateBodySchema = z
@@ -173,7 +172,7 @@ export async function POST(req: Request): Promise<Response> {
       entitlement.choppedPromptsLimit,
     );
     if (!quota.allowed) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           code: "ENTITLEMENT_REQUIRED",
           requiredTier: "pro",
@@ -182,7 +181,7 @@ export async function POST(req: Request): Promise<Response> {
             "You have used your 2 monthly Starter study prompts. Pro includes 40 generated drills a month.",
           upgradeUrl: "/pricing",
         },
-        { status: 402 },
+        402,
       );
     }
 
@@ -210,7 +209,7 @@ export async function POST(req: Request): Promise<Response> {
 
   if (!canAccessFeature(entitlement.tier, requiredFeature)) {
     // BUG-07: Never leak choppedPromptPreview for free on 402
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "ENTITLEMENT_REQUIRED",
         requiredTier: body.mode === "jd_sprint" ? "elite" : "pro",
@@ -223,30 +222,30 @@ export async function POST(req: Request): Promise<Response> {
               : "Generated drills are included in Pro, 40 a month, and Elite, 150 a month.",
         upgradeUrl: "/pricing",
       },
-      { status: 402 },
+      402,
     );
   }
 
   // BUG-07 & BUG-08: Atomic monthly quota reservation before LLM call
   const aiProvider = createAiProvider();
   if (!aiProvider) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "AI_NOT_CONFIGURED",
         error: "Generation is not set up on this deployment. No quota was used.",
       },
-      { status: 503 },
+      503,
     );
   }
 
   if (body.mode === "jd_sprint" && !body.jobDescription) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "JD_REQUIRED",
         message:
           "A company sprint needs a job description of at least 40 characters. No quota was used.",
       },
-      { status: 400 },
+      400,
     );
   }
 
@@ -282,12 +281,12 @@ export async function POST(req: Request): Promise<Response> {
     if (match) resolvedSubskillId = match.id;
   }
   if (!resolvedSubskillId) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "SKILL_REQUIRED",
         message: "Choose the skill this drill belongs to. No quota was used.",
       },
-      { status: 400 },
+      400,
     );
   }
   const subskillId = resolvedSubskillId;
@@ -301,7 +300,7 @@ export async function POST(req: Request): Promise<Response> {
     entitlement.aiGenerationsLimit,
   );
   if (!quota.allowed) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "QUOTA_EXCEEDED",
         requiredTier: "elite",
@@ -309,7 +308,7 @@ export async function POST(req: Request): Promise<Response> {
         message: `You have used all ${entitlement.aiGenerationsLimit} generated drills this month.`,
         upgradeUrl: "/pricing",
       },
-      { status: 402 },
+      402,
     );
   }
 
@@ -352,9 +351,9 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (!llmRes.ok || !llmRes.parsed) {
     await refundAiQuota(ctx.db.orm, auth.session.userId, "direct");
-    return NextResponse.json(
+    return jsonResponse(
       { error: "AI generation upstream failed. Your monthly quota was refunded." },
-      { status: 502 },
+      502,
     );
   }
   let candidate = llmRes.parsed;
@@ -409,7 +408,7 @@ export async function POST(req: Request): Promise<Response> {
         timestamp: new Date().toISOString(),
       }),
     );
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "AI_DRILL_INCONSISTENT",
         error:
@@ -417,7 +416,7 @@ export async function POST(req: Request): Promise<Response> {
         issues: consistencyIssues,
         requestId,
       },
-      { status: 502 },
+      502,
     );
   }
 
@@ -507,14 +506,14 @@ export async function POST(req: Request): Promise<Response> {
         timestamp: new Date().toISOString(),
       }),
     );
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "AI_OUTPUT_INVALID",
         error: "The model's output did not pass validation. Your monthly quota was refunded.",
         issues,
         requestId,
       },
-      { status: 502 },
+      502,
     );
   }
 

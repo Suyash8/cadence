@@ -2,12 +2,11 @@
 // Printable Tax Invoice (when CADENCE_SELLER_GSTIN is set) or Payment Receipt / Bill of Supply
 // (when operating without GST registration — 0% GST, never printing placeholder GSTINs or raw UUIDs).
 import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import type { CurrencyCode } from "@/domain/engine/entitlements";
 import { getInvoiceByIdForUser } from "@/infrastructure/billing/entitlement-service";
 import { buildSinglePagePdf } from "@/infrastructure/billing/pdf-builder";
 import { users } from "@/infrastructure/db/schema";
-import { requireAuth } from "../../../../_lib/http";
+import { requireAuth, jsonResponse } from "../../../../_lib/http";
 import { resolveAppContext } from "../../../../_lib/runtime";
 
 function formatExactMinor(amountMinor: number, currency: CurrencyCode): string {
@@ -33,7 +32,7 @@ export async function GET(
       .limit(1),
   ]);
   if (!invoice) {
-    return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+    return jsonResponse({ error: "Invoice not found" }, 404);
   }
 
   const buyerEmail = userRows[0]?.email ?? "Registered Account Holder";

@@ -1,6 +1,6 @@
 // src/app/api/webhooks/razorpay/route.ts
 // Raw-body timing-safe HMAC-SHA256 Razorpay UPI webhook handler (bypasses CSRF, atomic idempotency).
-import { NextResponse } from "next/server";
+import { jsonResponse } from "../../_lib/http";
 import {
   type BillingCycle,
   type CurrencyCode,
@@ -68,14 +68,14 @@ export async function POST(req: Request): Promise<Response> {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET ?? "";
 
   if (!verifyRazorpaySignature(rawBody, signature, secret)) {
-    return NextResponse.json({ error: "Invalid Razorpay signature" }, { status: 400 });
+    return jsonResponse({ error: "Invalid Razorpay signature" }, 400);
   }
 
   let parsed: RazorpayWebhookPayload;
   try {
     parsed = JSON.parse(rawBody) as RazorpayWebhookPayload;
   } catch {
-    return NextResponse.json({ error: "Malformed JSON payload" }, { status: 400 });
+    return jsonResponse({ error: "Malformed JSON payload" }, 400);
   }
 
   const eventType = parsed.event ?? "unknown";
@@ -100,10 +100,7 @@ export async function POST(req: Request): Promise<Response> {
     const paidMinor = payment?.amount ?? order?.amount_paid ?? 0;
     const expectedMinor = getPlanPriceMinor(tier, currency, billingCycle);
     if (paidMinor < expectedMinor) {
-      return NextResponse.json(
-        { error: "AMOUNT_MISMATCH", paidMinor, expectedMinor },
-        { status: 400 },
-      );
+      return jsonResponse({ error: "AMOUNT_MISMATCH", paidMinor, expectedMinor }, 400);
     }
   }
 
@@ -176,8 +173,8 @@ export async function POST(req: Request): Promise<Response> {
   );
 
   if (!isNew) {
-    return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
+    return jsonResponse({ ok: true, duplicate: true }, 200);
   }
 
-  return NextResponse.json({ ok: true, eventType }, { status: 200 });
+  return jsonResponse({ ok: true, eventType }, 200);
 }

@@ -2,7 +2,6 @@
 // Executes all public + hidden cases server-side and NEVER returns expected values, args, or hidden case bodies.
 import crypto from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveNodeAccess } from "@/domain/engine/entitlements";
 import { buildApiRateLimitKey } from "@/infrastructure/auth/rate-limiter";
@@ -18,6 +17,7 @@ import {
   enforceApiRateLimit,
   parseJsonBody,
   requireAuth,
+  jsonResponse,
 } from "../../_lib/http";
 import { isOnFirstDrill } from "../../_lib/first-loop";
 import { resolveAppContext } from "../../_lib/runtime";
@@ -98,13 +98,13 @@ export async function POST(req: Request): Promise<Response> {
           entitlement.drillsToday === 0 &&
           (await isOnFirstDrill(ctx.db.orm, auth.session.userId, itemId)));
       if (!allowed) {
-        return NextResponse.json(
+        return jsonResponse(
           {
             code: "ENTITLEMENT_REQUIRED",
             requiredTier: access?.requiredTier ?? "pro",
             message: "Server judging is included in Pro and Elite.",
           },
-          { status: 402 },
+          402,
         );
       }
     }
@@ -114,7 +114,7 @@ export async function POST(req: Request): Promise<Response> {
   if (language === "sql") {
     const drill = ctx.catalog.sqlDrills.find((d) => d.id === itemId);
     if (!drill) {
-      return NextResponse.json({ error: "SQL drill not found." }, { status: 404 });
+      return jsonResponse({ error: "SQL drill not found." }, 404);
     }
     const result = await executeSqlServerJudge({
       schemaSql: drill.schema_sql,
@@ -162,7 +162,7 @@ export async function POST(req: Request): Promise<Response> {
         repos.userContent.listCards(auth.session.userId),
       );
       if (!userCards.some((c) => c.cardId === itemId)) {
-        return NextResponse.json({ error: "Core CS card not found." }, { status: 404 });
+        return jsonResponse({ error: "Core CS card not found." }, 404);
       }
     }
     const passed = Boolean(selfReportedPassed);
@@ -199,14 +199,11 @@ export async function POST(req: Request): Promise<Response> {
   // 3. DSA problem server-side judging
   const dsa = ctx.catalog.dsaProblems.find((p) => p.id === itemId);
   if (!dsa) {
-    return NextResponse.json({ error: "DSA problem not found." }, { status: 404 });
+    return jsonResponse({ error: "DSA problem not found." }, 404);
   }
 
   if (!dsa.judge_spec || !Array.isArray(dsa.test_cases) || dsa.test_cases.length === 0) {
-    return NextResponse.json(
-      { error: "Automated test harness not available for this item." },
-      { status: 404 },
-    );
+    return jsonResponse({ error: "Automated test harness not available for this item." }, 404);
   }
 
   const result = await executeDsaServerJudge({
@@ -219,13 +216,13 @@ export async function POST(req: Request): Promise<Response> {
   if (result.verdict === "UNCONFIGURED" && result.unsupportedLanguage) {
     // The judge works, it just cannot run this language. Nothing is recorded: a refusal is not a
     // submission, and it must not be stored as a miss the learner never made.
-    return NextResponse.json(
+    return jsonResponse(
       {
         code: "SANDBOX_LANGUAGE_UNSUPPORTED",
         error: result.failureSummary ?? "This deployment cannot run that language.",
         languages: ["python", "sql"],
       },
-      { status: 503 },
+      503,
     );
   }
 
@@ -237,12 +234,12 @@ export async function POST(req: Request): Promise<Response> {
     // an unverified submission - the same shape the Core CS recall path already uses - and it can
     // only ever be T3 evidence, never a verified pass.
     if (selfReportedPassed === undefined) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           code: "SANDBOX_NOT_CONFIGURED",
           error: "Server judging is not set up on this deployment.",
         },
-        { status: 503 },
+        503,
       );
     }
     const selfVerdict = selfReportedPassed ? "PASS" : "WA";
