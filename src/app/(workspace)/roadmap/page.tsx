@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Card } from "@/components/ui/Card";
+import { IconButton } from "@/components/ui/IconButton";
 import { LearningPath, type LearningPathNode } from "@/components/ui/LearningPath";
 import { Kbd } from "@/components/ui/Kbd";
 import { CardProgressBar, MasteryRing } from "@/components/ui/Progress";
@@ -258,13 +259,7 @@ function RoadmapDagInner() {
       id: p.node.id,
       label: p.node.name,
       caption:
-        p.pKnown >= 0.8
-          ? "Complete"
-          : p.node.id === firstOpen
-            ? `Up next · ${p.node.domain}`
-            : p.locked
-              ? "Locked"
-              : "Ready",
+        p.pKnown >= 0.8 ? "Complete" : p.node.id === firstOpen ? `Up next · ${p.node.domain}` : "Locked",
       state: p.pKnown >= 0.8 ? "completed" : p.node.id === firstOpen ? "current" : "locked",
     }));
   }, [positioned]);
@@ -442,28 +437,22 @@ function RoadmapDagInner() {
           </div>
 
           <div className="hidden md:flex items-center gap-1">
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Zoom out"
-              className="h-7 w-7 px-0"
+            <IconButton
+              label="Zoom out"
               onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.12).toFixed(2))))}
             >
-              <Minus size={13} />
-            </Button>
+              <Minus size={16} />
+            </IconButton>
             <Button variant="secondary" size="sm" onClick={fitView} title="Fit View (0)">
               <Maximize2 size={12} />
               <span className="font-mono-tabular text-micro">Zoom {Math.round(zoom * 100)}%</span>
             </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Zoom in"
-              className="h-7 w-7 px-0"
+            <IconButton
+              label="Zoom in"
               onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))))}
             >
-              <Plus size={13} />
-            </Button>
+              <Plus size={16} />
+            </IconButton>
           </div>
 
           <button
@@ -502,7 +491,7 @@ function RoadmapDagInner() {
 
       {/* The learning road: the plan as a single vertical path. */}
       <section aria-label="Learning path" className="border-b border-line bg-ground px-4 py-5">
-        <Card variant="plain" className="mx-auto w-full max-w-3xl">
+        <Card variant="plain" className="mx-auto w-full max-w-5xl">
           <LearningPath
             nodes={pathNodes}
             ariaLabel="Learning path"
@@ -614,7 +603,7 @@ function RoadmapDagInner() {
           draggingRef.current = null;
         }}
         ref={paneRef}
-        className={`cadence-dag-grid relative flex-1 overflow-hidden cursor-grab active:cursor-grabbing ${
+        className={`cadence-dag-grid relative min-h-120 flex-1 overflow-hidden cursor-grab active:cursor-grabbing ${
           mobileMode === "canvas" ? "block" : "hidden md:block"
         }`}
       >

@@ -22,16 +22,16 @@ export interface LearningPathNode {
   state: LearningPathState;
 }
 
-const VIEW_WIDTH = 900;
-const NODE_X = [380, 520] as const;
-const LABEL_LEFT = 330;
-const LABEL_RIGHT = 570;
+const VIEW_WIDTH = 1120;
+const NODE_X = [500, 640] as const;
+const LABEL_LEFT = 452;
+const LABEL_RIGHT = 688;
 const TOP = 76;
 const STEP_Y = 116;
 const NODE_R = 26;
 const ACTIVE_R = 38;
 const HALO_R = 52;
-const LABEL_MAX = 30;
+const LABEL_MAX = 46;
 
 function nodeX(index: number): number {
   return NODE_X[index % NODE_X.length] ?? NODE_X[0];
