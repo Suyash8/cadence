@@ -1,0 +1,2821 @@
+{
+  "version": "1.0.0",
+  "cards": [
+    {
+      "id": "cs.os.processes.01",
+      "subskill_id": "os.processes_threads",
+      "language": "any",
+      "difficulty_elo": 1200,
+      "prompt": "What kernel data structures and memory segments are shared versus private between two threads in the same POSIX process?",
+      "answer": "Threads share the virtual address space (code, data, heap, mmap regions), open file descriptors, signal handlers, and current working directory. Each thread owns its own thread ID, register set (including program counter and stack pointer), call stack, errno, and thread-local storage (TLS).",
+      "key_points": [
+        "Shared: address space, heap, globals, FD table",
+        "Private: stack, registers, PC, TLS, errno",
+        "Process-level signals affect handlers shared across threads, though signal masks are per-thread"
+      ],
+      "tags": ["os", "threads", "address-space"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.processes.02",
+      "subskill_id": "os.processes_threads",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Walk through what happens mechanically during a context switch between two processes versus two threads of the same process.",
+      "answer": "In both cases the kernel saves user-space registers and PC into the outgoing task's kernel stack/PCB/TCB and restores the incoming task's state. Switching processes additionally requires swapping the page table base register (e.g., CR3 on x86-64), which flushes non-ASID/PCID TLB entries and causes cold cache/TLB misses.",
+      "key_points": [
+        "Save/restore CPU registers, flags, and stack pointer",
+        "Process switch changes virtual memory root (CR3) and invalidates TLB without PCID",
+        "Thread switch keeps the same page table and TLB mappings"
+      ],
+      "tags": ["os", "context-switch", "tlb"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.processes.03",
+      "subskill_id": "os.processes_threads",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Explain Copy-on-Write (CoW) in fork() and why a subsequent execve() avoids copying the parent's heap.",
+      "answer": "fork() duplicates the parent's page tables while marking writable private pages read-only in both parent and child. Neither process copies physical frames until one attempts a write, triggering a page fault where the kernel allocates a new physical frame for the writer. Calling execve() discards those mapped pages immediately before writes occur.",
+      "key_points": [
+        "fork() copies page tables, not physical pages",
+        "Shared physical frames are marked read-only to trap writes",
+        "Page fault allocates a private copy lazily on first write"
+      ],
+      "tags": ["os", "fork", "copy-on-write"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.processes.04",
+      "subskill_id": "os.processes_threads",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Distinguish a zombie process from an orphan process and explain how the kernel handles each.",
+      "answer": "A zombie has terminated but retains its process table entry and exit status because its parent has not called wait()/waitpid(). An orphan is a still-running process whose parent exited; the kernel reparents it to PID 1 (init/systemd) or a designated subreaper, which reaps it upon exit.",
+      "key_points": [
+        "Zombie = exited, un-reaped, holds PID and exit code",
+        "Orphan = running, parent gone, reparented to init/subreaper",
+        "Ignoring SIGCHLD or using waitpid(WNOHANG) prevents zombie accumulation"
+      ],
+      "tags": ["os", "zombie", "orphan"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.processes.05",
+      "subskill_id": "os.processes_threads",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Compare user-level green threads (M:N) against 1:1 kernel threads in terms of blocking syscalls, parallelism, and switch cost.",
+      "answer": "1:1 kernel threads execute in parallel across cores and handle blocking syscalls transparently, at the cost of kernel transitions (~microseconds) and larger per-thread stacks. M:N user-level fibers/goroutines switch in tens of nanoseconds in user space, but a blocking syscall stalls the underlying OS thread unless the runtime uses non-blocking I/O or spawns a spare carrier thread.",
+      "key_points": [
+        "1:1 allows true SMP parallelism and kernel-handled blocking",
+        "M:N offers tiny stacks and fast user-space scheduling",
+        "M:N runtimes pair event loops (epoll/kqueue) with thread handoff on blocking calls"
+      ],
+      "tags": ["os", "green-threads", "concurrency"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.processes.06",
+      "subskill_id": "os.processes_threads",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why does a syscall cost more than a regular function call even when no thread context switch occurs?",
+      "answer": "A syscall crosses privilege rings (user mode to kernel mode), saving user registers, switching to the kernel stack, validating arguments/pointers from user space, and mitigating speculative-execution boundaries (e.g., KPTI page-table switch or IBPB/retpoline overhead), reducing L1/TLB locality.",
+      "key_points": [
+        "Privilege level transition (ring 3 -> ring 0) and stack switch",
+        "Pointer validation and kernel security checks",
+        "Spectre/Meltdown mitigations (like KPTI) add TLB flush overhead"
+      ],
+      "tags": ["os", "syscall", "kernel"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.processes.07",
+      "subskill_id": "os.processes_threads",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Compare IPC mechanisms (pipes, Unix domain sockets, shared memory) across latency, copy count, and synchronization.",
+      "answer": "Pipes and Unix domain sockets transfer bytes through kernel buffers (2 copies: user->kernel->user) and provide built-in blocking/readiness semantics via poll/epoll. POSIX/SysV shared memory maps the same physical pages into multiple address spaces for zero-copy transfer, but callers must provide explicit synchronization (futexes, semaphores, atomics).",
+      "key_points": [
+        "Pipes/UDS: kernel-buffered, easy epoll integration, two copies",
+        "Shared memory: zero-copy throughput, fastest latency",
+        "Shared memory requires manual synchronization and memory barriers"
+      ],
+      "tags": ["os", "ipc", "shared-memory"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.processes.08",
+      "subskill_id": "os.processes_threads",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What is false sharing between two threads running on separate CPU cores, and how do you eliminate it?",
+      "answer": "False sharing occurs when two threads modify logically independent variables that reside on the same CPU cache line (typically 64 bytes). Under MESI/MOESI cache coherence, each write invalidates the other core's cache line, forcing costly coherence traffic. Fix it by padding or alignas(64) aligning per-thread hot counters onto separate cache lines.",
+      "key_points": [
+        "Independent fields share a 64-byte cache line",
+        "MESI invalidation bounces the line between cores on every write",
+        "Pad or align per-thread variables to cache-line size (64B)"
+      ],
+      "tags": ["os", "cache-coherence", "false-sharing"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.scheduling.01",
+      "subskill_id": "os.scheduling",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Explain the convoy effect in FIFO scheduling and why Shortest Job First (SJF) minimizes average waiting time.",
+      "answer": "In FIFO, a single long CPU-bound job blocks many short I/O-bound jobs behind it, hurting turnaround time and leaving I/O devices idle. SJF always dispatches the shortest remaining burst next, placing smaller wait times earlier in the sum and provably minimizing mean waiting time when burst lengths are known.",
+      "key_points": [
+        "Convoy effect: short tasks stall behind one long CPU hog",
+        "SJF / SRTF minimizes average turnaround and wait time",
+        "SJF requires burst estimation and risks starving long jobs"
+      ],
+      "tags": ["os", "scheduling", "sjf"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.scheduling.02",
+      "subskill_id": "os.scheduling",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "How does a Multi-Level Feedback Queue (MLFQ) balance interactive responsiveness with high throughput without knowing job lengths ahead of time?",
+      "answer": "New jobs start in the highest-priority queue with a short time quantum. Jobs that consume their full quantum are demoted to lower queues with longer quanta, while jobs that yield early for I/O stay high priority. Periodic priority boosts lift all starved low-priority jobs back to the top.",
+      "key_points": [
+        "Interactive I/O jobs stay in high-priority short-quantum queues",
+        "CPU-bound jobs sink to lower queues with larger quanta (fewer switches)",
+        "Periodic priority boost prevents starvation and adapts to phase changes"
+      ],
+      "tags": ["os", "mlfq", "scheduling"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.scheduling.03",
+      "subskill_id": "os.scheduling",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "How does Linux's Completely Fair Scheduler (CFS) track fairness, and what data structure selects the next runnable task?",
+      "answer": "CFS tracks each task's virtual runtime (vruntime), weighted inversely by its priority/nice weight so higher-priority tasks accrue vruntime more slowly. Runnable tasks sit in a time-ordered red-black tree keyed by vruntime, so picking the leftmost node takes O(1) via a cached pointer and reinsertion is O(log n).",
+      "key_points": [
+        "vruntime grows inversely with nice weight",
+        "Red-black tree ordered by vruntime picks the minimum-vruntime task",
+        "Dynamic time slice prevents excessive preemption as runnable count grows"
+      ],
+      "tags": ["os", "cfs", "linux"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.scheduling.04",
+      "subskill_id": "os.scheduling",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Describe priority inversion and contrast priority inheritance with priority ceiling.",
+      "answer": "Priority inversion happens when a high-priority thread H waits on a mutex held by a low-priority thread L, while medium-priority thread M repeatedly preempts L. Priority inheritance temporarily elevates L to H's priority until L releases the lock. Priority ceiling assigns each lock the highest priority of any thread that may acquire it, preventing deadlock and bounded blocking.",
+      "key_points": [
+        "H blocks on L while M starves L",
+        "Priority inheritance boosts lock holder L dynamically to H's priority",
+        "Priority ceiling avoids chained blocking and mutual deadlocks"
+      ],
+      "tags": ["os", "priority-inversion", "realtime"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.scheduling.05",
+      "subskill_id": "os.scheduling",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Explain the tradeoff between CPU affinity (pinning a thread to a core) and work-stealing load balancing.",
+      "answer": "Keeping a thread on the same core preserves hot L1/L2 caches and NUMA-local memory, cutting cache misses. However, strict affinity causes load imbalance when one core's runqueue empties while another has queued work; modern schedulers prefer the home core first and migrate tasks only after an imbalance threshold.",
+      "key_points": [
+        "Cache and NUMA locality strongly favor soft affinity",
+        "Strict pinning risks idle cores under bursty workloads",
+        "Per-core runqueues + work stealing balance locality and utilization"
+      ],
+      "tags": ["os", "cpu-affinity", "smp"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.scheduling.06",
+      "subskill_id": "os.scheduling",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Why is choosing the time quantum in Round-Robin scheduling a delicate tradeoff, and what is a typical rule of thumb?",
+      "answer": "If the quantum is too large, Round-Robin degenerates into FIFO with poor interactive tail latency. If it is too small, context-switch overhead dominates CPU time. A standard guideline is keeping context-switch cost under ~1–5% of the quantum and sizing the quantum so ~80% of CPU bursts finish within one slice.",
+      "key_points": [
+        "Too small -> thrashing on context-switch overhead",
+        "Too large -> high tail response latency (FIFO behavior)",
+        "Rule of thumb: ~80% of CPU bursts should complete within one quantum"
+      ],
+      "tags": ["os", "round-robin", "quantum"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.scheduling.07",
+      "subskill_id": "os.scheduling",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Compare preemptive kernel scheduling with cooperative scheduling, including tail-latency behavior under tight loops.",
+      "answer": "Preemptive kernels use hardware timer interrupts (and kernel preemption points) to forcibly pause a running task when its slice ends or a higher-priority task wakes, bounding tail latency even under infinite loops. Cooperative scheduling relies on explicit yields or blocking points, eliminating involuntary switches but letting a single CPU-heavy task stall the entire scheduler.",
+      "key_points": [
+        "Preemptive: timer-interrupt driven, protects tail latency against rogue loops",
+        "Cooperative: explicit yield points, zero involuntary preemption overhead",
+        "Modern Go/Tokio hybrids add async preemption or yield checks in function prologues"
+      ],
+      "tags": ["os", "preemption", "tail-latency"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.scheduling.08",
+      "subskill_id": "os.scheduling",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "In NUMA systems, why can memory allocation policy hurt scheduler throughput even when CPU utilization looks balanced?",
+      "answer": "Under first-touch allocation, pages live on the NUMA node of the thread that first faults them in. If the scheduler later migrates the thread to another socket, every memory access traverses the cross-socket interconnect (UPI/Infinity Fabric), doubling memory latency and saturating inter-socket bandwidth.",
+      "key_points": [
+        "First-touch pins physical pages to the faulting socket's RAM",
+        "Cross-socket migration incurs remote NUMA hops",
+        "Pin worker pools per NUMA node or interleave shared read-only structures"
+      ],
+      "tags": ["os", "numa", "scheduling"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.memory.01",
+      "subskill_id": "os.memory_virtual",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Why do 64-bit CPUs use multi-level page tables (e.g., 4-level/5-level radix trees) instead of a single flat page table?",
+      "answer": "A flat table for a 48-bit virtual address space with 4 KiB pages requires 2^36 entries (~512 GiB per process). Multi-level page tables allocate lower-level tables lazily only for populated virtual address regions, reducing metadata to a few kilobytes for sparse processes.",
+      "key_points": [
+        "Flat 48-bit table would consume hundreds of GiB per process",
+        "Hierarchical page tables omit unmapped subtrees",
+        "Tradeoff: hardware page-table walker needs up to 4–5 memory reads on a TLB miss"
+      ],
+      "tags": ["os", "paging", "virtual-memory"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.memory.02",
+      "subskill_id": "os.memory_virtual",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "What is a TLB shootdown, and why does munmap() on a multithreaded process scale poorly across many cores?",
+      "answer": "Each CPU core caches virtual-to-physical translations in its private TLB without hardware coherence against page-table updates. When a thread unmaps or changes protections on shared memory, the kernel must send Inter-Processor Interrupts (IPIs) to all cores running threads of that process, forcing them to invalidate stale TLB entries and wait for acknowledgment.",
+      "key_points": [
+        "Per-core TLBs are not automatically invalidated by page-table writes",
+        "Requires synchronous IPIs (TLB shootdown) across active sibling cores",
+        "Batching unmaps and avoiding frequent mprotect/munmap reduces IPI storms"
+      ],
+      "tags": ["os", "tlb", "shootdown"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.memory.03",
+      "subskill_id": "os.memory_virtual",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Distinguish a minor (soft) page fault from a major (hard) page fault.",
+      "answer": "A minor page fault happens when the target page is already in physical RAM (e.g., demand-zeroed anonymous memory, Copy-on-Write split, or shared library page in the page cache) and only needs a PTE update. A major page fault requires reading the page from backing storage (swap or mmap'd disk file), blocking the thread for milliseconds.",
+      "key_points": [
+        "Minor fault: no disk I/O, just allocate/link PTE or CoW copy",
+        "Major fault: requires synchronous disk/swap read",
+        "High major faults cause severe tail latency spikes"
+      ],
+      "tags": ["os", "page-fault", "virtual-memory"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.memory.04",
+      "subskill_id": "os.memory_virtual",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How does the Clock (Second-Chance) page replacement algorithm approximate LRU without maintaining an ordered list on every memory access?",
+      "answer": "Page frames sit in a circular ring with a hand pointer and a hardware-set Reference (R) bit per PTE. When eviction is needed, the hand sweeps: if R=1, clear R to 0 and advance; if R=0, evict that frame. It avoids touching data structures on hits while avoiding Belady's anomaly.",
+      "key_points": [
+        "Hardware sets PTE accessed/reference bit cheaply on hits",
+        "Clock sweep clears R=1 on first pass, evicts on R=0",
+        "Linux uses Two-List Clock (active/inactive) to handle scan resistance"
+      ],
+      "tags": ["os", "page-replacement", "clock"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.memory.05",
+      "subskill_id": "os.memory_virtual",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What are Transparent Huge Pages (THP), and when do 2 MiB pages improve versus hurt latency?",
+      "answer": "Replacing 512 x 4 KiB pages with one 2 MiB huge page lets a single TLB entry cover 512x more memory, slashing TLB misses on large heaps/buffers. However, THP can worsen tail latency via synchronous memory compaction stalls during allocation, memory bloat for sparse regions, and 2 MiB CoW copies on fork() (e.g., Redis BGSAVE).",
+      "key_points": [
+        "Huge pages drastically increase TLB reach (2 MiB / 1 GiB)",
+        "Risk: background/direct compaction pauses and CoW amplification",
+        "Redis/databases often recommend disabling THP or using madvise"
+      ],
+      "tags": ["os", "hugepages", "tlb"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.memory.06",
+      "subskill_id": "os.memory_virtual",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Contrast internal fragmentation with external fragmentation and give one allocator strategy that tackles each.",
+      "answer": "Internal fragmentation is wasted space inside an allocated fixed block (e.g., a 4 KiB page storing 100 bytes), mitigated by slab/size-class allocators (jemalloc/SLUB). External fragmentation is free memory split into non-contiguous holes too small for a large contiguous request, mitigated by virtual paging and buddy/compacting allocators.",
+      "key_points": [
+        "Internal = unused slack inside an allocated chunk",
+        "External = unusable small gaps between allocated chunks",
+        "Paging eliminates external fragmentation for physical RAM frames"
+      ],
+      "tags": ["os", "fragmentation", "allocators"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.memory.07",
+      "subskill_id": "os.memory_virtual",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Explain virtual vs. physical caches (VIPT vs. PIPT) and why cache aliasing happens on virtually indexed caches.",
+      "answer": "PIPT caches index and tag using physical addresses, avoiding aliasing but waiting for TLB lookup before indexing. VIPT indexes L1 concurrently with the TLB lookup using page-offset bits and compares the physical tag; if cache index bits extend above the page offset (4 KiB = 12 bits), two virtual addresses sharing a physical frame could map to different cache sets (aliasing).",
+      "key_points": [
+        "VIPT overlaps TLB translation with cache-set indexing",
+        "No aliasing if index_bits <= page_offset_bits (or OS page coloring)",
+        "Larger L1 caches increase associativity to keep index bits <= 12"
+      ],
+      "tags": ["os", "cpu-cache", "vipt"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.memory.08",
+      "subskill_id": "os.memory_virtual",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What triggers thrashing, and how does the Working Set model diagnose and break out of it?",
+      "answer": "Thrashing occurs when the sum of active processes' working sets (pages referenced in the recent time window Delta) exceeds available physical RAM. Every process repeatedly page-faults and stalls on disk I/O while CPU utilization drops toward zero. Breaking thrashing requires suspending/swapping out selected processes or adding memory until remaining working sets fit.",
+      "key_points": [
+        "Working set = distinct pages touched over recent window Delta",
+        "Sum(WSS) > RAM leads to continuous major page faults",
+        "Admission control swaps out processes rather than degrading all"
+      ],
+      "tags": ["os", "thrashing", "working-set"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.sync.01",
+      "subskill_id": "os.sync_deadlocks",
+      "language": "any",
+      "difficulty_elo": 1250,
+      "prompt": "State all four Coffman conditions required for deadlock and give a practical way to break each.",
+      "answer": "1) Mutual exclusion (use lock-free structures or shareable resources); 2) Hold and wait (acquire all needed locks atomically at once or drop held locks before retrying); 3) No preemption (allow lock stealing or trylock with backoff); 4) Circular wait (enforce a strict global lock acquisition order).",
+      "key_points": [
+        "Mutual exclusion, Hold-and-Wait, No Preemption, Circular Wait",
+        "All four must hold simultaneously for deadlock",
+        "Global lock ordering is the most common practical prevention"
+      ],
+      "tags": ["os", "deadlock", "coffman"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.sync.02",
+      "subskill_id": "os.sync_deadlocks",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does a condition variable wait() always require a surrounding while-loop rather than an if-statement, and why must it atomically release the mutex?",
+      "answer": "A while-loop re-checks the predicate after waking to guard against spurious wakeups and stolen wakeups (another thread acquires the mutex and consumes the condition before the woken waiter runs). Releasing the mutex and sleeping must be atomic so a concurrent signal() cannot be lost in between.",
+      "key_points": [
+        "While-loop handles spurious wakeups and intercepted/stolen conditions",
+        "Atomic unlock+sleep closes the lost-wakeup race window",
+        "Always check the shared state predicate under the lock"
+      ],
+      "tags": ["os", "condition-variable", "mesa"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.sync.03",
+      "subskill_id": "os.sync_deadlocks",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Compare a spinlock against a futex-based OS mutex. When is spinning faster, and when is it catastrophic?",
+      "answer": "A spinlock polls an atomic flag in user space without entering the kernel, winning when critical sections take tens of nanoseconds and the holder runs concurrently on another core. It is catastrophic on a single core or oversubscribed CPUs because the waiter burns an entire quantum while preventing the lock holder from being scheduled.",
+      "key_points": [
+        "Spinlocks avoid syscall/wakeup cost for very short critical sections",
+        "Futexes take an uncontended atomic fast-path in user space, sleeping in kernel only on contention",
+        "Adaptive mutexes spin briefly if the owner is running, then sleep"
+      ],
+      "tags": ["os", "futex", "spinlock"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.sync.04",
+      "subskill_id": "os.sync_deadlocks",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Contrast deadlock, livelock, and starvation with concrete synchronization examples.",
+      "answer": "In deadlock, threads sleep forever waiting for each other in a cycle (A holds L1 wants L2, B holds L2 wants L1). In livelock, threads actively execute state changes without making progress (two threads each trylock L2, fail, release L1, and collide forever). In starvation, one runnable thread makes progress while another is indefinitely bypassed (unfair reader-preference RWLock starving writers).",
+      "key_points": [
+        "Deadlock: blocked indefinitely, zero CPU progress",
+        "Livelock: burning CPU retrying and backing off in lockstep",
+        "Starvation: unfair policy skips one thread repeatedly; fix with randomized backoff or fair queuing"
+      ],
+      "tags": ["os", "livelock", "starvation"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.sync.05",
+      "subskill_id": "os.sync_deadlocks",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Compare reader-preference, writer-preference, and phase-fair Reader-Writer locks, plus why RCU beats them for read-mostly workloads.",
+      "answer": "Reader-preference starves waiting writers under heavy reads; writer-preference blocks new readers once a writer queues. RWLocks still suffer cache-line bouncing on the shared reader counter across cores. RCU (Read-Copy-Update) lets readers run completely lock-free with zero atomic writes, deferring old memory reclamation until a grace period passes.",
+      "key_points": [
+        "Reader-preference risks writer starvation; FIFO/writer-preference prevents it",
+        "RWLock reader counters still cause cache-line contention on multicore",
+        "RCU gives zero-overhead lock-free reads for mostly-read structures"
+      ],
+      "tags": ["os", "rwlock", "rcu"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.sync.06",
+      "subskill_id": "os.sync_deadlocks",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Explain Test-and-Set vs. Test-and-Test-and-Set (TTAS) vs. MCS queue spinlocks under heavy contention.",
+      "answer": "Plain TAS unconditionally issues atomic RMW writes in a loop, invalidating the cache line across all waiting cores. TTAS reads the lock in Shared state first and only issues CAS when it sees unlocked, though all waiters still stampede on release. MCS links waiters into a per-node queue where each thread spins only on its own local cache line.",
+      "key_points": [
+        "TAS saturates interconnect with write invalidations",
+        "TTAS spins locally on Shared reads until unlock, then suffers thundering herd",
+        "MCS provides FIFO fairness and O(1) cache-line invalidation per handoff"
+      ],
+      "tags": ["os", "mcs-lock", "spinlocks"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.sync.07",
+      "subskill_id": "os.sync_deadlocks",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Compare a binary semaphore and a mutex with respect to ownership and priority inheritance.",
+      "answer": "A mutex has strict thread ownership: only the thread that locked it may unlock it, enabling priority inheritance and deadlock debugging. A binary semaphore is a counter (0/1) with no ownership, so Thread A can wait() while Thread B or an ISR calls post(), making it suitable for cross-thread signaling rather than mutual exclusion.",
+      "key_points": [
+        "Mutex enforces ownership (same thread must lock and unlock)",
+        "Ownership enables priority inheritance and recursive detection",
+        "Semaphores lack ownership and are suited for producer/consumer signaling"
+      ],
+      "tags": ["os", "semaphore", "mutex"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.sync.08",
+      "subskill_id": "os.sync_deadlocks",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "What is lock-free vs. wait-free progress, and how does the ABA problem break naive CAS loops?",
+      "answer": "Lock-free guarantees at least one thread makes progress in finite steps; wait-free guarantees every thread finishes in bounded steps. ABA happens when Thread 1 reads node A, gets preempted, Thread 2 pops A, pushes B, frees/reuses A at the same address, and Thread 1's CAS sees A and succeeds while corrupting pointers. Fix with versioned tagged pointers, hazard pointers, or epoch reclamation.",
+      "key_points": [
+        "Lock-free = system-wide progress; wait-free = per-thread bounded progress",
+        "ABA fools pointer-value CAS when an address is recycled",
+        "Mitigate via generation tags (DWCAS), hazard pointers, or epoch reclamation"
+      ],
+      "tags": ["os", "lock-free", "aba"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.io.01",
+      "subskill_id": "os.io_filesystems",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Trace how a POSIX filesystem resolves `/var/log/app.log` across directories, inodes, and data blocks, and distinguish hard vs. symbolic links.",
+      "answer": "Starting from root inode (2), the VFS reads directory entries mapping name->inode across path components (`var` -> `log` -> `app.log`), caching lookups in the dcache. A hard link creates another directory entry pointing to the same inode (incrementing link count; cannot cross filesystems or safely link directories). A symlink is a separate inode whose payload stores a path string.",
+      "key_points": [
+        "Directory entries map filename -> inode number",
+        "Inode holds metadata (permissions, size, block pointers), not the filename",
+        "Hard link shares inode; symlink stores target path and can dangle"
+      ],
+      "tags": ["os", "filesystem", "inodes"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.io.02",
+      "subskill_id": "os.io_filesystems",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does write() returning success not guarantee durability on disk, and what is the difference between fsync() and fdatasync()?",
+      "answer": "Standard write() copies bytes into the kernel page cache and returns immediately; dirty pages flush lazily. fsync() flushes dirty data blocks AND all modified file metadata (mtime, size, inode pointers) to non-volatile storage. fdatasync() skips metadata unless needed to retrieve the data (such as file size growth), cutting extra disk seeks on append-free overwrites.",
+      "key_points": [
+        "Buffered write() hits page cache, not durable media",
+        "fsync() flushes data + metadata + parent directory if newly created",
+        "fdatasync() omits non-essential metadata (timestamps) when size is unchanged"
+      ],
+      "tags": ["os", "fsync", "durability"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.io.03",
+      "subskill_id": "os.io_filesystems",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Explain filesystem journaling (metadata vs. data journaling) and how it prevents corruption after a power loss.",
+      "answer": "Creating or appending a file mutates multiple structures (bitmap, inode, directory). Without journaling, a crash midway leaves dangling pointers or leaked blocks. Journaling writes an intent record (plus transaction commit block) to a sequential WAL before updating home locations, allowing fast replay on mount. Metadata-only (`ordered` mode) writes file data before committing metadata so stale disk garbage is never exposed.",
+      "key_points": [
+        "Multi-block metadata updates are not atomic across crashes",
+        "Write-ahead journal logs metadata intent + commit marker first",
+        "`data=ordered` flushes data blocks before committing metadata to avoid stale reads"
+      ],
+      "tags": ["os", "journaling", "crash-consistency"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.io.04",
+      "subskill_id": "os.io_filesystems",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Compare buffered I/O (page cache), mmap(), and O_DIRECT for database storage engines.",
+      "answer": "Buffered I/O leverages OS read-ahead and shared caching but incurs double caching (OS page cache + DB buffer pool) and kernel copies. mmap() avoids read/write copies by mapping page-cache frames directly into user virtual memory, at the cost of opaque eviction and blocking page faults. O_DIRECT bypasses the page cache via DMA straight to aligned user buffers, giving DBs exact control over eviction and I/O scheduling.",
+      "key_points": [
+        "Buffered I/O: double buffering + user/kernel copy, easy async writeback",
+        "mmap(): zero-copy access but unpredictable page-fault stalls and hard error handling",
+        "O_DIRECT: DB manages its own buffer pool; requires aligned buffers/offsets"
+      ],
+      "tags": ["os", "o_direct", "mmap"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.io.05",
+      "subskill_id": "os.io_filesystems",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Explain DMA and why zero-copy sendfile() outperforms read() + write() when serving static files over TCP.",
+      "answer": "DMA lets NIC and storage controllers transfer data between hardware and RAM without CPU instructions copying every byte. Traditional read()+write() makes 4 context switches and 4 copies (disk->page cache->user buffer->socket buffer->NIC). sendfile() with scatter-gather DMA sends descriptors from the page cache straight to the NIC, dropping user-space copies to zero and context switches to two.",
+      "key_points": [
+        "DMA offloads byte-copy work from CPU",
+        "read+write = 4 copies, 4 privilege transitions",
+        "sendfile() + scatter-gather DMA eliminates user-space copies completely"
+      ],
+      "tags": ["os", "zero-copy", "sendfile"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.io.06",
+      "subskill_id": "os.io_filesystems",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How does io_uring differ conceptually from POSIX AIO and epoll for asynchronous disk and network I/O?",
+      "answer": "epoll reports readiness on sockets/pipes, not regular buffered disk files (which always report ready and still block on page faults). io_uring exposes lock-free shared ring buffers (Submission Queue and Completion Queue) mapped between user space and kernel, supporting true asynchronous disk and socket syscalls in batches with zero or minimal syscalls.",
+      "key_points": [
+        "epoll works for sockets/pipes, not regular disk reads",
+        "io_uring uses shared memory SQ/CQ ring buffers",
+        "Supports batched submissions, true async file I/O, and optional kernel polling"
+      ],
+      "tags": ["os", "io_uring", "async-io"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.io.07",
+      "subskill_id": "os.io_filesystems",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Explain write amplification on SSDs (flash translation layer) and why sequential append workloads treat SSDs better than random small updates.",
+      "answer": "NAND flash writes in pages (4–16 KiB) but must erase in much larger blocks (megabytes) before overwriting, requiring FTL garbage collection that copies live pages out of partially stale blocks. Random small writes scatter invalidations across blocks, spiking garbage-collection write amplification and wear, whereas sequential appends/LSM compaction batch invalidations cleanly.",
+      "key_points": [
+        "Flash writes pages but erases whole multi-megabyte blocks",
+        "Random overwrites force FTL GC to copy live pages (write amplification)",
+        "Sequential writes / TRIM align block erasures and extend SSD endurance"
+      ],
+      "tags": ["os", "ssd", "write-amplification"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.os.io.08",
+      "subskill_id": "os.io_filesystems",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "What happens when you unlink() an open file in Linux, and why do disk alerts sometimes show 100% full when du reports free space?",
+      "answer": "unlink() removes the directory entry and decrements the inode link count, but the kernel only frees the inode and data blocks once both link_count == 0 AND open_fd_count == 0. A running daemon holding a deleted log file open keeps occupying disk blocks invisible to directory-walking tools like du until it closes the FD or restarts.",
+      "key_points": [
+        "Data blocks free only when link count AND open handle count reach zero",
+        "du walks directories, so deleted-but-open files disappear from du",
+        "df reads superblock free blocks and still counts the unlinked open inode"
+      ],
+      "tags": ["os", "unlink", "fd"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.norm.01",
+      "subskill_id": "dbms.relational_normalization",
+      "language": "any",
+      "difficulty_elo": 1200,
+      "prompt": "Define 1NF, 2NF, 3NF, and BCNF succinctly via functional dependencies, and explain update, insert, and delete anomalies.",
+      "answer": "1NF requires atomic column values with no repeating groups. 2NF eliminates partial dependencies on a composite key. 3NF eliminates transitive dependencies of non-key attributes on candidate keys. BCNF requires every non-trivial functional dependency X -> Y to have X as a superkey. Normalization eliminates redundant storage that causes inconsistent updates, unrepresentable inserts without dummy rows, and unintended data loss on deletes.",
+      "key_points": [
+        "2NF: no partial dependency on part of a candidate key",
+        "3NF: no non-key -> non-key transitive dependency",
+        "BCNF: left-hand side of every non-trivial FD is a superkey"
+      ],
+      "tags": ["dbms", "normalization", "bcnf"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.norm.02",
+      "subskill_id": "dbms.relational_normalization",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Distinguish a natural primary key from a surrogate key (UUIDv4, UUIDv7, BIGINT sequence) for clustering and replication.",
+      "answer": "Natural keys carry domain meaning but break when business identifiers change and widen secondary indexes. Sequential BIGINT or time-ordered UUIDv7 surrogate keys append monotonically to B+Tree right-edge pages, preserving cache locality and avoiding random page splits that random UUIDv4 inserts trigger.",
+      "key_points": [
+        "Natural keys couple schema stability to business rules",
+        "Random UUIDv4 causes random B+Tree leaf splits and poor buffer hit rates",
+        "BIGINT or UUIDv7 preserves sequential insert locality"
+      ],
+      "tags": ["dbms", "keys", "uuidv7"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.norm.03",
+      "subskill_id": "dbms.relational_normalization",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "When is controlled denormalization justified, and what mechanisms keep denormalized columns consistent?",
+      "answer": "Denormalization is justified on read-heavy hot paths where multi-way joins or live COUNT/SUM aggregations miss latency budgets (e.g., cached counters or materialized views). Consistency is preserved via same-transaction updates, triggers/materialized views, or idempotent async CDC/outbox projections with reconciliation checks.",
+      "key_points": [
+        "Justified to avoid expensive joins or fan-out aggregations on hot reads",
+        "Never denormalize without an explicit write-maintenance strategy",
+        "Synchronous transaction updates vs. async outbox/CDC eventual consistency"
+      ],
+      "tags": ["dbms", "denormalization", "schema-design"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.norm.04",
+      "subskill_id": "dbms.relational_normalization",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "How can a decomposition violate dependency preservation, and why can BCNF occasionally lose a functional dependency that 3NF keeps?",
+      "answer": "A decomposition preserves dependencies if every FD can be checked locally within a single decomposed table without joining tables back together. Sometimes BCNF requires splitting a relation across columns whose cross-table FD (e.g., AB -> C and C -> B) can no longer be enforced with a single-table UNIQUE constraint, whereas 3NF tolerates C -> B when B is prime.",
+      "key_points": [
+        "3NF always achieves lossless join AND dependency preservation",
+        "BCNF guarantees lossless join but may forfeit single-table FD enforcement",
+        "Cross-table FDs require triggers or application locks if split"
+      ],
+      "tags": ["dbms", "functional-dependencies", "3nf"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.norm.05",
+      "subskill_id": "dbms.relational_normalization",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Why do NULLs complicate relational joins and UNIQUE constraints, and how does SQL three-valued logic treat them?",
+      "answer": "NULL represents unknown/missing rather than a value, so `NULL = NULL` evaluates to UNKNOWN (falsy in WHERE), NOT IN fails silently when a subquery returns any NULL, and standard UNIQUE constraints allow multiple rows with NULLs unless `NULLS NOT DISTINCT` or partial indexes are used.",
+      "key_points": [
+        "Three-valued logic: TRUE, FALSE, UNKNOWN (`WHERE` keeps only TRUE)",
+        "`NOT IN (subquery)` returns zero rows if any element is NULL; prefer `NOT EXISTS`",
+        "Use `IS DISTINCT FROM` or partial unique indexes for nullable keys"
+      ],
+      "tags": ["dbms", "null", "three-valued-logic"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.norm.06",
+      "subskill_id": "dbms.relational_normalization",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Compare the three relational inheritance patterns (Single Table, Class Table, Concrete Table) and their tradeoff on NULL density vs. joins.",
+      "answer": "Single Table stores all subtypes in one table with a type discriminator: fast queries, zero joins, but nullable subtype columns cannot enforce NOT NULL cleanly without CHECK constraints. Class Table creates a base table plus 1:1 subtype tables: strict constraints and zero NULL bloat, at the cost of joins. Concrete Table duplicates base columns per subtype: no joins, but polymorphic FKs and UNION queries are awkward.",
+      "key_points": [
+        "Single Table: fastest reads, many NULLs / CHECK rules for subtype fields",
+        "Class Table: normalized and strict, requires joins",
+        "Concrete Table: isolated tables, hard cross-type FKs and UNIONs"
+      ],
+      "tags": ["dbms", "inheritance", "modeling"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.norm.07",
+      "subskill_id": "dbms.relational_normalization",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Explain the Entity-Attribute-Value (EAV) anti-pattern vs. PostgreSQL JSONB with GIN indexing for semi-structured attributes.",
+      "answer": "EAV stores every field as a `(entity_id, attr, val)` row, destroying SQL type safety, foreign keys, and multi-attribute filtering (requiring N self-joins). Hybrid schema design keeps core invariant columns strongly typed and stores sparse user-defined properties in a validated JSONB column indexed with GIN or expression B-Tree indexes.",
+      "key_points": [
+        "EAV breaks native types, FKs, and causes multi-join query blowups",
+        "JSONB keeps one row per entity while supporting containment (`@>`) GIN indexes",
+        "Keep hot query/FK columns as first-class relational columns"
+      ],
+      "tags": ["dbms", "eav", "jsonb"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.norm.08",
+      "subskill_id": "dbms.relational_normalization",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Contrast ON DELETE CASCADE, RESTRICT, SET NULL, and soft-delete (`deleted_at`) flags in multi-tenant schemas.",
+      "answer": "CASCADE automatically removes child rows (clean for tenant deletion, dangerous for accidental root deletes on huge tables causing lock storms). RESTRICT blocks parent deletion while children exist. Soft-delete (`deleted_at`) preserves audit trails and avoids expensive cascading locks, but leaks into every query and complicates unique constraints (requiring partial `WHERE deleted_at IS NULL` unique indexes).",
+      "key_points": [
+        "CASCADE simplifies tenant cleanup but can lock millions of rows",
+        "Soft deletes require partial unique indexes and tenant/view filters everywhere",
+        "Consider archive/tombstone tables when audit retention is needed without polluting hot tables"
+      ],
+      "tags": ["dbms", "foreign-keys", "soft-delete"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.acid.01",
+      "subskill_id": "dbms.transactions_acid",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Clarify what 'Isolation' vs. 'Consistency' really mean in ACID, especially why Consistency depends on application invariants too.",
+      "answer": "Atomicity guarantees all-or-nothing execution; Isolation ensures concurrent transactions produce an outcome equivalent to some serial schedule (depending on level); Durability guarantees committed state survives crashes via WAL/fsync. Consistency means moving from one valid state to another: the DB enforces schema constraints/FKs, while multi-row business invariants require proper transactions and isolation.",
+      "key_points": [
+        "A, I, D are database guarantees; C is a joint DB + application invariant property",
+        "Constraints (CHECK, UNIQUE, FK) enforce structural C",
+        "Weak isolation can break application Consistency (e.g. write skew)"
+      ],
+      "tags": ["dbms", "acid", "transactions"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.acid.02",
+      "subskill_id": "dbms.transactions_acid",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Walk through Write-Ahead Logging (WAL) and ARIES recovery's three phases (Analysis, Redo, Undo).",
+      "answer": "Before flushing dirty buffer-pool pages to disk, the engine appends log records and fsyncs the WAL at commit (`force-log-at-commit`). After a crash, Analysis scans forward from the last checkpoint to find active transactions and dirty pages; Redo repeats history from the smallest recLSN to restore the crash-time buffer state; Undo rolls back uncommitted transactions backward using CLRs.",
+      "key_points": [
+        "STEAL/NO-FORCE requires WAL for both atomicity (undo) and durability (redo)",
+        "Redo repeats history (even uncommitted changes) first, then Undo reverts losers",
+        "Compensation Log Records (CLRs) make recovery idempotent across repeated crashes"
+      ],
+      "tags": ["dbms", "wal", "aries"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.acid.03",
+      "subskill_id": "dbms.transactions_acid",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Define the four classic SQL anomalies: Dirty Read, Non-Repeatable Read, Phantom Read, and Write Skew.",
+      "answer": "Dirty Read observes uncommitted writes from another tx. Non-Repeatable Read re-reads the same row and sees committed changes from another tx. Phantom Read re-runs a range query and sees newly inserted/deleted rows. Write Skew happens under Snapshot Isolation when two concurrent txs read overlapping sets and update disjoint rows, breaking a joint invariant (e.g., >= 1 on-call doctor).",
+      "key_points": [
+        "Read Committed prevents Dirty Reads; Repeatable Read prevents Non-Repeatable Reads",
+        "Snapshot Isolation still allows Write Skew",
+        "Serializable (SSI or 2PL+gap locks) prevents all four including Write Skew"
+      ],
+      "tags": ["dbms", "isolation", "write-skew"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.acid.04",
+      "subskill_id": "dbms.transactions_acid",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Compare PostgreSQL vs. MySQL InnoDB behavior at REPEATABLE READ isolation.",
+      "answer": "PostgreSQL implements REPEATABLE READ using MVCC Snapshot Isolation: transactions see a frozen snapshot from start and reject conflicting concurrent updates on the same row, preventing phantom reads too (though not write skew). InnoDB uses MVCC for consistent non-locking SELECTs, while locking reads/writes take gap/next-key locks to stop phantoms, though mixed locking/non-locking reads still allow snapshot anomalies.",
+      "key_points": [
+        "Postgres REPEATABLE READ = Snapshot Isolation (no phantoms, first-committer-wins on row conflict, still allows write skew)",
+        "InnoDB mixes MVCC snapshots on plain SELECT with gap locks on writes/FOR UPDATE",
+        "Both need SERIALIZABLE (or explicit SELECT FOR UPDATE/constraints) for cross-row invariants"
+      ],
+      "tags": ["dbms", "postgres", "innodb"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.acid.05",
+      "subskill_id": "dbms.transactions_acid",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "How does Group Commit improve WAL throughput without sacrificing ACID durability?",
+      "answer": "fsync() latency on SSDs/disks caps individual commits to a few hundred/thousand per second. Group Commit batches log records from multiple concurrent transactions committing within a tiny window and issues a single fsync() for the whole batch before acknowledging all transactions in the group, amortizing disk flush latency.",
+      "key_points": [
+        "Single fsync() flushes WAL frames for multiple concurrent commits",
+        "Preserves strict Durability (no ack before flush finishes)",
+        "Trades microseconds of batching delay for orders-of-magnitude commit throughput"
+      ],
+      "tags": ["dbms", "wal", "group-commit"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.acid.06",
+      "subskill_id": "dbms.transactions_acid",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does Lost Update occur under Read Committed when doing read-modify-write in application code, and name two fixes?",
+      "answer": "Two transactions under Read Committed both read `balance = 100`, compute `100 - 20 = 80` in app memory, and execute `UPDATE ... SET balance = 80`, silently dropping one debit. Fix either by atomic SQL expressions (`SET balance = balance - 20`, where the DB acquires the row lock and re-evaluates on the latest version), pessimistic `SELECT ... FOR UPDATE`, or optimistic CAS (`WHERE version = old_version`).",
+      "key_points": [
+        "App-side read-modify-write fails under Read Committed",
+        "Atomic relative UPDATE or SELECT FOR UPDATE serializes row updates",
+        "Optimistic version check (`WHERE version = ?`) detects stale writes safely"
+      ],
+      "tags": ["dbms", "lost-update", "read-committed"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.acid.07",
+      "subskill_id": "dbms.transactions_acid",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Explain the Transactional Outbox pattern and why dual-writing to Postgres and Kafka/webhooks without it breaks atomicity.",
+      "answer": "Calling an external queue or HTTP API inside or after a DB transaction can fail asymmetrically (commit succeeds + publish fails, or publish succeeds + commit rolls back). The Transactional Outbox writes domain changes and an `outbox_events` row inside the SAME ACID transaction, and a relay/CDC worker reliably publishes and marks/deletes rows with idempotency keys.",
+      "key_points": [
+        "Local DB + remote broker cannot share one lightweight ACID commit without 2PC",
+        "Outbox piggybacks event emission onto the local transaction's atomicity",
+        "Consumers must handle at-least-once delivery idempotently"
+      ],
+      "tags": ["dbms", "outbox", "atomicity"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.acid.08",
+      "subskill_id": "dbms.transactions_acid",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "What are the failure modes of Two-Phase Commit (2PC) across independent services or shards?",
+      "answer": "In 2PC, coordinators ask participants to Prepare (writing undo/redo stably and holding locks), then Commit/Abort. If the coordinator crashes after sending Prepare and receiving YES votes, participants are blocked holding locks indefinitely in an in-doubt state until the coordinator recovers, hurting availability.",
+      "key_points": [
+        "Prepare phase holds locks across network round trips",
+        "Coordinator crash leaves prepared participants blocked ('in-doubt')",
+        "Microservices often prefer Sagas or Outbox over blocking distributed 2PC"
+      ],
+      "tags": ["dbms", "2pc", "distributed-transactions"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.idx.01",
+      "subskill_id": "dbms.indexing_storage",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Why do relational databases use B+Trees rather than plain binary search trees or B-Trees for disk/page-oriented indexes?",
+      "answer": "B+Trees match fixed page sizes (4–16 KiB) with high fanout (hundreds of keys per internal node), keeping tree height to 3–4 even for billions of rows. Storing actual record pointers/tuples ONLY in leaf nodes maximizes internal node fanout, and doubly-linked leaf siblings make ordered range scans fast sequential reads.",
+      "key_points": [
+        "High fanout minimizes disk/page I/Os per lookup (depth 3–4)",
+        "Data/TIDs only at leaves -> smaller keys -> higher fanout in upper levels",
+        "Linked leaf nodes make range scans O(log N + K) sequential traversals"
+      ],
+      "tags": ["dbms", "b-plus-tree", "indexing"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.idx.02",
+      "subskill_id": "dbms.indexing_storage",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Compare Clustered Indexes (InnoDB primary B+Tree) with Heap Tables + Secondary Indexes (PostgreSQL) on point reads, secondary lookups, and updates.",
+      "answer": "InnoDB stores full row payloads inside the primary B+Tree leaves, so primary-key lookups avoid a heap hop, whereas secondary indexes store the primary key and require a second B+Tree lookup. PostgreSQL stores rows unordered in heap pages with all indexes mapping keys to physical TIDs (page, offset); secondary lookups take one hop to the heap, though updating indexed columns or HOT-miss moves forces index updates.",
+      "key_points": [
+        "Clustered (InnoDB): PK range/point scans are single-tree; secondary keys point to PK",
+        "Heap (Postgres): all indexes store TIDs directly, keeping PK and secondary lookup cost equal",
+        "Random clustered PKs split pages frequently; Postgres HOT updates avoid secondary index churn when non-indexed cols change"
+      ],
+      "tags": ["dbms", "clustered-index", "heap-table"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.idx.03",
+      "subskill_id": "dbms.indexing_storage",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Explain the leftmost-prefix rule for a composite index `(a, b, c)` and how `INCLUDE (d)` enables covering (index-only) scans.",
+      "answer": "A B+Tree on `(a, b, c)` sorts lexicographically by `a`, then `b`, then `c`. Predicates on `(a)`, `(a, b)`, or `(a, b, c)` use the sort order directly, whereas filtering only on `b` or `c` cannot seek from the root (unless skip-scan applies), and a range condition on `a` stops ordered seeking on `b`. `INCLUDE (d)` stores `d` only at leaf pages so queries selecting `d` avoid touching the heap.",
+      "key_points": [
+        "Equality prefix columns narrow the range; first range column stops deeper key seeking",
+        "Put high-selectivity equality columns before range/sort columns",
+        "`INCLUDE` columns enable Index-Only Scans without bloating internal tree levels"
+      ],
+      "tags": ["dbms", "composite-index", "covering-index"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.idx.04",
+      "subskill_id": "dbms.indexing_storage",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Compare LSM-Trees (RocksDB/Cassandra) against B+Trees across write amplification, read amplification, and space amplification.",
+      "answer": "LSM-Trees buffer mutations in a RAM memtable + WAL and flush immutable sorted SSTables sequentially, yielding fast sequential writes and higher compression, but reads may check multiple SSTable levels (mitigated by Bloom filters) and background compaction amplifies writes. B+Trees allow predictable in-place reads (1–4 hops) and simpler point lookups, at the cost of random page dirtying on updates.",
+      "key_points": [
+        "LSM: fast sequential appends, great compression, higher read amplification without Bloom filters",
+        "B+Tree: predictable read latency, random 4–16 KiB page write amplification",
+        "Leveled vs. Size-Tiered compaction trades space amplification against write amplification"
+      ],
+      "tags": ["dbms", "lsm-tree", "storage-engine"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.idx.05",
+      "subskill_id": "dbms.indexing_storage",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does `OFFSET 100000 LIMIT 20` degrade linearly with page depth, and how does keyset (cursor) pagination fix it?",
+      "answer": "`OFFSET 100000 LIMIT 20` forces the database to scan, fetch, and discard the first 100,000 matching rows before emitting 20, making page N take O(N) work and risking duplicates/skips when rows shift. Keyset pagination seeks directly into the index using `WHERE (created_at, id) < ($cursor_ts, $cursor_id) ORDER BY created_at DESC, id DESC LIMIT 20` in O(log N + 20) time.",
+      "key_points": [
+        "OFFSET walks and discards N rows every request and shifts under live inserts",
+        "Keyset pagination uses a tie-broken composite sort tuple for O(log N) seeks",
+        "Requires a matching composite index on `(sort_col, unique_tie_breaker)`"
+      ],
+      "tags": ["dbms", "pagination", "indexing"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.idx.06",
+      "subskill_id": "dbms.indexing_storage",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "When should you use a partial index (`WHERE deleted_at IS NULL` or `WHERE status = 'pending'`) instead of a full-table index?",
+      "answer": "When a small hot subset of rows is queried frequently (e.g. pending jobs or non-null active flags), indexing the whole table wastes disk/RAM and slows every unrelated insert/update. A partial index indexes only rows matching the predicate, shrinking index size dramatically so it stays pinned in buffer RAM while avoiding write overhead on excluded rows.",
+      "key_points": [
+        "Smaller B+Tree stays hot in shared buffers",
+        "Inserts/updates not matching the predicate pay zero index maintenance",
+        "Query WHERE clause must syntactically imply the partial index predicate"
+      ],
+      "tags": ["dbms", "partial-index", "postgres"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.idx.07",
+      "subskill_id": "dbms.indexing_storage",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Explain how PostgreSQL's Visibility Map interacts with Index-Only Scans and VACUUM.",
+      "answer": "In Postgres MVCC, index entries do not store transaction visibility (`xmin`/`xmax`). Normally an index match must still fetch the heap page to verify visibility. If the page's bit in the Visibility Map says all tuples on that heap page are visible to every active transaction, the Index-Only Scan skips the heap fetch entirely. VACUUM sets visibility-map bits.",
+      "key_points": [
+        "Postgres indexes lack xmin/xmax visibility metadata",
+        "Visibility Map tracks heap pages guaranteed visible to all transactions",
+        "Outdated Visibility Map (missing VACUUM) degrades Index-Only Scans into heap fetches"
+      ],
+      "tags": ["dbms", "index-only-scan", "visibility-map"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.idx.08",
+      "subskill_id": "dbms.indexing_storage",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Compare GIN, GiST, and BRIN indexes in PostgreSQL and name an ideal workload for each.",
+      "answer": "GIN (Generalized Inverted Index) maps elements inside composite values (JSONB keys, arrays, full-text tokens) to posting lists — great for fast reads on static/read-heavy documents. GiST supports balanced generalized search trees (geometric boxes, intervals, EXCLUDE constraints, KNN). BRIN stores only min/max summaries per contiguous block range — tiny footprint for huge append-only time-series tables.",
+      "key_points": [
+        "GIN: inverted index for arrays, JSONB `@>`, tsvector full-text",
+        "GiST: spatial/range overlap (`&&`) and nearest-neighbor",
+        "BRIN: min/max per page range; orders of magnitude smaller when data correlates with physical disk order"
+      ],
+      "tags": ["dbms", "gin", "brin"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.cc.01",
+      "subskill_id": "dbms.concurrency_control",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Explain Strict Two-Phase Locking (Strict 2PL) and why locks are held until commit rather than released early.",
+      "answer": "In 2PL, a transaction acquires locks in a growing phase and releases them in a shrinking phase without acquiring more. Strict 2PL holds all exclusive (and often shared) locks until commit/abort. Releasing exclusive locks early before commit permits cascading aborts if the writer later rolls back after another transaction read its uncommitted data.",
+      "key_points": [
+        "Growing phase -> Shrinking phase guarantees conflict serializability",
+        "Holding exclusive locks to commit eliminates dirty reads and cascading aborts",
+        "Can deadlock, requiring waits-for cycle detection or timeouts"
+      ],
+      "tags": ["dbms", "2pl", "locking"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.cc.02",
+      "subskill_id": "dbms.concurrency_control",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "How does MVCC allow readers and writers to run concurrently without blocking each other, and what garbage-collection problem does it create?",
+      "answer": "Writers never overwrite tuples in place; instead they create a new tuple version tagged with their transaction ID (`xmin`) and mark the old version expired (`xmax`). Readers read whichever version is visible in their snapshot, so readers never block writers and writers never block readers. Dead old versions accumulate until garbage-collected (Postgres VACUUM or InnoDB purge thread).",
+      "key_points": [
+        "Append-only tuple versions (`xmin`/`xmax`) give lock-free snapshot reads",
+        "Readers don't block writers; writers don't block readers",
+        "Long-running transactions pin old snapshots and stall VACUUM/purge, causing table bloat"
+      ],
+      "tags": ["dbms", "mvcc", "vacuum"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.cc.03",
+      "subskill_id": "dbms.concurrency_control",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "How does Serializable Snapshot Isolation (SSI) prevent write skew without taking blocking read locks?",
+      "answer": "Instead of blocking readers, SSI tracks rw-antidependencies (when T1 reads a version that concurrent T2 later overwrites) using lightweight SIREAD predicate locks that never block execution. Every serialization cycle involving Snapshot Isolation contains two consecutive rw-antidependency edges (`T1 ->rw T2 ->rw T3`), so SSI aborts one participant upon detecting this dangerous structure.",
+      "key_points": [
+        "SIREAD locks record read sets/predicates without blocking writers",
+        "Detects two adjacent rw-antidependency edges (dangerous structure)",
+        "False positives cause occasional serialization aborts that applications must retry"
+      ],
+      "tags": ["dbms", "ssi", "serializable"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.cc.04",
+      "subskill_id": "dbms.concurrency_control",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Compare Optimistic Concurrency Control (OCC) with Pessimistic Locking (`SELECT ... FOR UPDATE`) under high vs. low contention.",
+      "answer": "Pessimistic locking acquires row locks upfront (`FOR UPDATE`), serializing threads cleanly under high contention without wasted compute, at the cost of holding locks across round-trips. OCC reads without locks and verifies a version/timestamp in the commit `UPDATE ... WHERE version = ?`, winning when conflicts are rare (~<5%), but wasting work on retries under hot-key contention.",
+      "key_points": [
+        "Low contention: OCC avoids lock overhead and round-trip stalls",
+        "High contention (hot rows): Pessimistic locking prevents retry storms",
+        "OCC requires application-level retry loops or CAS version checks"
+      ],
+      "tags": ["dbms", "occ", "for-update"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.cc.05",
+      "subskill_id": "dbms.concurrency_control",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does `SELECT ... FOR UPDATE SKIP LOCKED` enable clean SQL job queues whereas plain `SELECT ... FOR UPDATE` creates head-of-line blocking?",
+      "answer": "Under plain `FOR UPDATE LIMIT 1`, multiple worker pollers select the same top row and block waiting behind the worker currently holding that row lock. Adding `SKIP LOCKED` skips already-locked rows and immediately claims the next unlocked pending job, turning SQL tables into concurrent multi-worker queues with minimal lock contention.",
+      "key_points": [
+        "Plain FOR UPDATE serializes workers onto row #1",
+        "SKIP LOCKED skips contended rows so each worker grabs distinct work",
+        "Always pair with bounded transactions or lease expirations"
+      ],
+      "tags": ["dbms", "skip-locked", "job-queue"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.cc.06",
+      "subskill_id": "dbms.concurrency_control",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Explain Next-Key / Gap Locks in MySQL InnoDB and why they can deadlock concurrent upserts on non-existent keys.",
+      "answer": "InnoDB prevents phantom reads in locking queries using Next-Key locks (record lock + gap lock on the interval before the key). Two transactions executing `SELECT ... FOR UPDATE` or `INSERT ... ON DUPLICATE KEY UPDATE` on gaps can both acquire gap S-locks (compatible with each other) and then both block waiting to promote to insert-intention locks, causing a deadlock.",
+      "key_points": [
+        "Gap locks lock intervals between index records, not just existing rows",
+        "Two gap locks are compatible, creating lock-upgrade deadlocks on concurrent inserts",
+        "Missing indexes escalate gap locks across the whole table range"
+      ],
+      "tags": ["dbms", "gap-lock", "deadlock"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.cc.07",
+      "subskill_id": "dbms.concurrency_control",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What are Intention Locks (`IS`, `IX`) in lock granularity hierarchies, and why are they needed before locking individual rows?",
+      "answer": "Databases support table-level and row-level locks. Before Transaction A locks a single row in exclusive mode (`X`), it takes an Intention Exclusive (`IX`) lock on the table. Now Transaction B wanting a table-level Shared (`S`) lock checks only the table's lock mode in O(1) and sees `IX` conflicts with `S`, instead of scanning millions of row locks.",
+      "key_points": [
+        "IS / IX signal intent at coarser (table/page) granularity",
+        "Two IX locks on the same table are compatible (allowing concurrent disjoint row edits)",
+        "Lets coarse table locks detect conflicts in O(1) time"
+      ],
+      "tags": ["dbms", "intention-locks", "granularity"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.cc.08",
+      "subskill_id": "dbms.concurrency_control",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Compare Postgres MVCC (`update = insert + expire old tuple`) with MySQL InnoDB MVCC (`in-place update + undo log`) during rollbacks and updates.",
+      "answer": "Postgres writes new versions into the heap, making rollbacks instant (commit bit simply isn't set) and reads directly read heap tuples, at the cost of periodic VACUUM and index bloat on non-HOT updates. InnoDB updates clustered leaf pages in place and copies pre-images to an undo log, keeping indexes untouched on non-key updates, but making large rollbacks slow and deep undo chains expensive for long readers.",
+      "key_points": [
+        "Postgres: fast abort, index write amplification if indexed col changes, VACUUM needed",
+        "InnoDB: in-place heap/PK update + undo segment reconstruction for old snapshots",
+        "InnoDB avoids secondary index updates unless indexed columns change"
+      ],
+      "tags": ["dbms", "mvcc", "undo-log"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.qe.01",
+      "subskill_id": "dbms.query_execution",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Compare Nested Loop Join, Hash Join, and Sort-Merge Join across memory footprint, join condition types, and input sizes.",
+      "answer": "Nested Loop Join needs minimal memory and excels when the outer side is small and the inner side has an index lookup (and supports arbitrary non-equijoin predicates). Hash Join builds a hash table on the smaller input and probes with the larger in O(M+N), great for large unsorted equijoins if the build side fits in `work_mem`. Sort-Merge Join shines when inputs are already index-sorted or output needs sorting.",
+      "key_points": [
+        "Index Nested Loop: best when outer rows << inner rows + inner index exists",
+        "Hash Join: O(M+N) for equijoins; spills to disk batches if exceeding work_mem",
+        "Merge Join: streaming O(M+N) if inputs are pre-sorted; handles inequalities/ties cleanly"
+      ],
+      "tags": ["dbms", "joins", "query-execution"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.qe.02",
+      "subskill_id": "dbms.query_execution",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Explain the difference between `EXPLAIN` and `EXPLAIN ANALYZE` in PostgreSQL, and name three red flags when reading a plan.",
+      "answer": "`EXPLAIN` prints only optimizer cost/row estimates without running the query. `EXPLAIN ANALYZE` executes the query and displays actual elapsed times, actual row counts, and loops. Red flags: huge mismatch between estimated and actual rows (stale stats or correlated columns), unexpected `Seq Scan` or `Sort Method: external merge Disk`, and large `Buffers: read` vs `hit` ratios.",
+      "key_points": [
+        "EXPLAIN estimates; EXPLAIN ANALYZE executes (watch out on mutating queries unless wrapped in ROLLBACK)",
+        "Estimated vs. actual row divergence breaks join order and Hash Join sizing",
+        "Check `loops` count: actual time per loop multiplies by `loops`"
+      ],
+      "tags": ["dbms", "explain-analyze", "query-planner"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.qe.03",
+      "subskill_id": "dbms.query_execution",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "What makes a predicate SARGable (Search ARGument-able), and give two common mistakes that break index usage?",
+      "answer": "A predicate is SARGable when the indexed column appears bare on one side of a comparison operator so the engine can compute range bounds on a B+Tree. Applying functions (`WHERE LOWER(email) = ...`, `WHERE EXTRACT(YEAR FROM created_at) = 2025`) or implicit type casts (`varchar_col = 123`) disables standard B+Tree seeks; rewrite as range predicates (`created_at >= '2025-01-01' AND created_at < '2026-01-01'`) or create expression indexes.",
+      "key_points": [
+        "Keep indexed column unwrapped on one side of `=`, `<`, `>=`, `BETWEEN`, prefix `LIKE 'abc%'`",
+        "Leading wildcard `LIKE '%foo'` and arithmetic `col + 1 = 5` defeat B+Tree order",
+        "Match parameter types strictly to column types to prevent implicit casts"
+      ],
+      "tags": ["dbms", "sargable", "indexes"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.qe.04",
+      "subskill_id": "dbms.query_execution",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Explain how table statistics (histograms, MCV lists, NDV) drive cost-based optimization, and why correlated columns trick the planner.",
+      "answer": "Cost-based optimizers estimate selectivity using distinct counts (NDV), Most Common Values (MCVs), and equi-depth histograms gathered by `ANALYZE`. Standard planners assume column independence (`P(A and B) = P(A)*P(B)`), wildly underestimating rows for correlated pairs like `(city = 'Seattle' AND state = 'WA')`; extended multi-column statistics (`CREATE STATISTICS`) fix this.",
+      "key_points": [
+        "Planner relies on MCVs, histograms, and correlation stats from ANALYZE",
+        "Independence assumption severely underestimates correlated predicates",
+        "Bad cardinality estimates pick Nested Loop instead of Hash Join"
+      ],
+      "tags": ["dbms", "cardinality", "statistics"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.qe.05",
+      "subskill_id": "dbms.query_execution",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Compare Index Scan, Bitmap Index Scan, and Sequential Scan in PostgreSQL and when each wins.",
+      "answer": "Sequential Scan streams pages sequentially with prefetching and wins when >10–20% of a table matches (or the table is tiny). Index Scan chases random heap pages one tuple at a time, winning for selective (<1–5%) queries or when preserving `ORDER BY`. Bitmap Index Scan builds a page-level bitmap from one or more indexes (allowing OR/AND bitmap ops) and visits matching heap pages in sequential physical order.",
+      "key_points": [
+        "Seq Scan wins on small tables or low selectivity (fast sequential I/O)",
+        "Index Scan preserves sort order and wins for high selectivity / small LIMIT",
+        "Bitmap Scan combines multiple indexes and turns random heap hops into sorted page reads"
+      ],
+      "tags": ["dbms", "bitmap-scan", "query-plans"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.qe.06",
+      "subskill_id": "dbms.query_execution",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Explain the Volcano/Iterator execution model versus vectorized execution in analytical engines.",
+      "answer": "Volcano pulls one tuple per `next()` virtual call down the operator tree, creating high per-tuple function-call overhead and poor CPU branch/cache locality. Vectorized execution passes batches of ~1,000–4,096 column values per `next()` call, amortizing dispatch cost and enabling tight SIMD-friendly loops over columnar arrays (used by DuckDB, ClickHouse, Snowflake).",
+      "key_points": [
+        "Volcano = tuple-at-a-time pull; great for OLTP, high CPU overhead on OLAP scans",
+        "Vectorized = columnar mini-batches per call, fits L1/L2 cache + SIMD",
+        "JIT query compilation fuses operators to eliminate materialization altogether"
+      ],
+      "tags": ["dbms", "vectorized", "volcano"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.qe.07",
+      "subskill_id": "dbms.query_execution",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why can correlated subqueries in SELECT or WHERE execute slowly unless unnested by the optimizer, and how do you rewrite them?",
+      "answer": "A correlated subquery references outer columns, potentially re-running once per outer row (O(N^2) / Nested Loop behavior) if the optimizer fails to decorrelate it (common with `OR`, `LIMIT`, or complex aggregates). Rewriting via `JOIN` against a pre-aggregated derived table, `LATERAL` with an index, or window functions computes the result in a single pass.",
+      "key_points": [
+        "Naive correlated execution acts like a nested loop per outer tuple",
+        "Optimizers unnest simple EXISTS/IN semi-joins, but choke on tricky aggregates",
+        "Rewrite with grouped JOINs or window functions for linear/hash plans"
+      ],
+      "tags": ["dbms", "subqueries", "unnesting"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.dbms.qe.08",
+      "subskill_id": "dbms.query_execution",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What is predicate pushdown and projection pushdown, and why can an optimization fence (like `MATERIALIZED` CTEs) block them?",
+      "answer": "Predicate pushdown moves `WHERE` filters below joins/unions to discard rows early before expensive joins or disk scans; projection pushdown reads only referenced columns (crucial on Parquet/columnar stores). Marking a CTE `MATERIALIZED` (or using volatile functions / `OFFSET 0`) forces full intermediate materialization first, preventing outer filters from being pushed inside.",
+      "key_points": [
+        "Filter and drop unused columns as close to storage scan as possible",
+        "Columnar stores skip entire columns and row groups via pushdown",
+        "Optimization fences prevent pushdown across the boundary (sometimes intentionally)"
+      ],
+      "tags": ["dbms", "pushdown", "cte"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.layers.01",
+      "subskill_id": "cn.layers_tcp_ip",
+      "language": "any",
+      "difficulty_elo": 1200,
+      "prompt": "Map the TCP/IP 4-layer stack (Link, Internet, Transport, Application) to PDUs, addressing, and real protocols at each layer.",
+      "answer": "Link layer passes Frames across a local hop using MAC addresses (Ethernet, Wi-Fi, ARP). Internet layer routes Packets across networks using IP addresses (IPv4, IPv6, ICMP). Transport layer provides host-to-host process multiplexing via Ports using Segments/Datagrams (TCP, UDP, QUIC). Application layer defines message semantics (HTTP, DNS, TLS, SSH).",
+      "key_points": [
+        "Link: MAC addresses, L2 switches, Ethernet frames",
+        "Internet: IP addresses, L3 routers, TTL/hop-limit",
+        "Transport: port multiplexing, TCP reliability vs UDP datagrams"
+      ],
+      "tags": ["cn", "tcp-ip", "layers"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.layers.02",
+      "subskill_id": "cn.layers_tcp_ip",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Trace end-to-end encapsulation and MAC vs. IP rewriting as an HTTP request travels from browser through a router to an origin server.",
+      "answer": "The browser wraps HTTP bytes in a TCP segment (ports), then an IP packet (src IP, dst IP), then an Ethernet frame whose destination MAC is the default gateway (resolved via ARP/NDP). At each router, L2 framing is stripped and re-encapsulated with the router's src MAC and next-hop dst MAC, while src/dst IP and TCP ports stay intact (unless NAT rewrites them), and TTL decrements.",
+      "key_points": [
+        "L2 MAC addresses change at every router hop",
+        "L3 IP addresses remain end-to-end (barring NAT)",
+        "TTL prevents routing loops; ICMP Time Exceeded returns at TTL=0"
+      ],
+      "tags": ["cn", "routing", "arp"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.layers.03",
+      "subskill_id": "cn.layers_tcp_ip",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "How does CIDR subnetting (`10.20.4.0/22`) determine whether a destination IP is local or goes to the default gateway, and how does Longest Prefix Match work?",
+      "answer": "A `/22` mask fixes the top 22 bits (`255.255.252.0`, covering `10.20.4.0–10.20.7.255`, 1024 addresses). The host ANDs the destination IP with its subnet mask: if it matches its own masked network, it ARPs directly; otherwise it sends to the default gateway. Routers pick the routing table entry matching the longest prefix length.",
+      "key_points": [
+        "`/N` defines top N network bits; `32 - N` host bits in IPv4",
+        "Local vs. gateway decision checks `(dst & mask) == (src & mask)`",
+        "Longest Prefix Match picks the most specific route (longest mask)"
+      ],
+      "tags": ["cn", "cidr", "subnetting"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.layers.04",
+      "subskill_id": "cn.layers_tcp_ip",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Explain stateful NAT (NAPT) at a home/VPC gateway and why inbound peer-to-peer connections require STUN/TURN or port forwarding.",
+      "answer": "Outbound NAT translates private `(internal_ip, internal_port)` to `(public_ip, ephemeral_port)` and stores the 5-tuple in a translation table so reply packets route back inside. Unsolicited inbound packets lack an existing NAT mapping and are dropped unless static port forwarding or hole punching via STUN (or relaying via TURN) establishes a mapping.",
+      "key_points": [
+        "NAPT multiplexes thousands of private hosts onto one public IP via ports",
+        "Inbound packets without an active state table entry are dropped",
+        "STUN discovers external mapped port for hole punching; symmetric NAT often needs TURN"
+      ],
+      "tags": ["cn", "nat", "stun"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.layers.05",
+      "subskill_id": "cn.layers_tcp_ip",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Explain MTU, Path MTU Discovery (PMTUD), and why dropping all ICMP packets breaks TLS/large HTTP responses ('PMTUD black hole').",
+      "answer": "Ethernet's default MTU is 1500 bytes. IPv4 stacks set the Don't Fragment (DF) bit (IPv6 never fragments in routers) so oversized packets hitting a smaller-MTU tunnel (e.g., 1420B VPN) trigger an `ICMP Fragmentation Needed / Packet Too Big` error back to the sender. Firewalls that blindly block all ICMP silence that signal, causing large TLS/data packets to silently drop while small pings/handshakes succeed.",
+      "key_points": [
+        "MTU is max L3 payload per link (1500B standard Ethernet)",
+        "PMTUD relies on ICMP Type 3 Code 4 (IPv4) or Type 2 (IPv6)",
+        "Blocking ICMP causes silent stalls on large payloads ('black hole')"
+      ],
+      "tags": ["cn", "mtu", "icmp"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.layers.06",
+      "subskill_id": "cn.layers_tcp_ip",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Compare L4 (transport-level) load balancing vs. L7 (application-level) load balancing across routing capabilities, TLS termination, and overhead.",
+      "answer": "L4 load balancers (IPVS, NLB) inspect only 5-tuples (IP/port) and forward packets/TCP streams with ultra-low latency and minimal CPU, preserving client IP via DSR or NAT without decrypting TLS. L7 load balancers (Envoy, Nginx, ALB) terminate TCP and TLS, allowing path/header routing, retries, rate limiting, and connection pooling at higher CPU/memory cost.",
+      "key_points": [
+        "L4: per-connection packet forwarding, high PPS, cannot inspect HTTP headers/paths",
+        "L7: terminates TLS/TCP, parses HTTP, enables content routing and circuit breaking",
+        "Direct Server Return (DSR) lets L4 return traffic bypass the balancer"
+      ],
+      "tags": ["cn", "load-balancing", "l4-l7"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.layers.07",
+      "subskill_id": "cn.layers_tcp_ip",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Distinguish Anycast routing (used by CDNs and DNS root servers) from Unicast and explain how BGP routes clients to nearby PoPs.",
+      "answer": "In Anycast, multiple geographically distributed PoPs announce the exact same IP prefix via BGP. Internet routers forward each client's packets along the shortest BGP path to the topologically closest healthy PoP. If a PoP fails and withdraws its BGP route, traffic automatically converges to the next-closest site.",
+      "key_points": [
+        "Multiple PoPs advertise an identical IP prefix over BGP",
+        "BGP path selection directs users to the topologically nearest PoP",
+        "Long-lived TCP connections can break if mid-flow BGP route flaps hit stateless L3 routers"
+      ],
+      "tags": ["cn", "anycast", "bgp"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.layers.08",
+      "subskill_id": "cn.layers_tcp_ip",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How does ARP work on IPv4 LANs, and what security and scaling issues arise in large L2 broadcast domains?",
+      "answer": "To send to a local IP, a host broadcasts an ARP Request (`Who has 10.0.0.5?`) to `FF:FF:FF:FF:FF:FF`, and the owner replies with its MAC (cached in the ARP table). Because ARP is stateless and unauthenticated, gratuitous/spoofed ARP replies enable MITM poisoning, and large L2 subnets suffer excessive broadcast chatter.",
+      "key_points": [
+        "ARP resolves L3 IP -> L2 MAC on the local broadcast domain",
+        "ARP lacks authentication -> ARP spoofing/poisoning risk",
+        "IPv6 replaces ARP broadcast with ICMPv6 Neighbor Discovery multicast"
+      ],
+      "tags": ["cn", "arp", "ethernet"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.tcp.01",
+      "subskill_id": "cn.tcp_mechanics",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Walk through TCP's 3-way handshake and explain why initial sequence numbers (ISNs) are randomized rather than starting at 0.",
+      "answer": "Client sends `SYN(seq=x)`, server replies `SYN-ACK(seq=y, ack=x+1)`, client sends `ACK(seq=x+1, ack=y+1)`. Randomizing ISNs prevents delayed stray segments from a previous connection using the same 4-tuple from colliding with valid byte offsets, and defeats off-path TCP spoofing/hijacking attacks.",
+      "key_points": [
+        "SYN -> SYN-ACK -> ACK synchronizes bidirectional sequence spaces",
+        "Random ISNs mitigate blind packet injection/spoofing",
+        "Random ISNs also isolate incarnations from delayed old segments"
+      ],
+      "tags": ["cn", "tcp", "handshake"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.tcp.02",
+      "subskill_id": "cn.tcp_mechanics",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does TCP TIME_WAIT last `2 * MSL`, and why does active closing on high-churn backend clients exhaust ephemeral ports?",
+      "answer": "Only the active closer enters `TIME_WAIT` for `2 * MSL` (Maximum Segment Lifetime, often 60s fixed on Linux). This guarantees the final ACK can be retransmitted if lost (so the peer leaves `LAST_ACK`) and ensures old segments expire from the network before reusing the 4-tuple. High-churn proxies initiating outbound connections to one upstream IP:port quickly exhaust ~28k ephemeral ports unless connection pooling or `SO_REUSEADDR`/`tw_reuse` is used.",
+      "key_points": [
+        "TIME_WAIT protects lost final ACKs and prevents delayed-packet crosstalk",
+        "Held by whichever side calls close() first (active closer)",
+        "Use HTTP keep-alive / connection pooling between proxy and upstream to avoid ephemeral port exhaustion"
+      ],
+      "tags": ["cn", "tcp", "time-wait"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.tcp.03",
+      "subskill_id": "cn.tcp_mechanics",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Contrast TCP Flow Control (`rwnd`) with TCP Congestion Control (`cwnd`), and show how `Bandwidth-Delay Product (BDP)` determines max throughput.",
+      "answer": "Flow control (`rwnd`, advertised in TCP headers) prevents overwhelming a single receiver's socket buffer. Congestion control (`cwnd`, inferred by the sender) prevents saturating intermediate network links and router queues. In-flight bytes are bounded by `min(cwnd, rwnd)`, so max throughput is `min(cwnd, rwnd) / RTT`, requiring window sizes >= `Bandwidth * RTT` (BDP) with Window Scaling enabled.",
+      "key_points": [
+        "rwnd = receiver protection; cwnd = network/router queue protection",
+        "Sender stops when unacked bytes hit `min(cwnd, rwnd)`",
+        "BDP = Bandwidth * RTT; requires TCP Window Scaling (>64 KiB) on fast long-haul links"
+      ],
+      "tags": ["cn", "flow-control", "bdp"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.tcp.04",
+      "subskill_id": "cn.tcp_mechanics",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Compare loss-based TCP congestion control (CUBIC) with BBR across bufferbloat and wireless packet loss.",
+      "answer": "Loss-based algorithms like Reno and CUBIC keep growing `cwnd` until router buffers overflow and drop packets (or mark ECN), creating massive queuing delay ('bufferbloat') and collapsing throughput under non-congestion random wireless drops. BBR explicitly estimates bottleneck bandwidth (`BtlBw`) and minimum RTT (`RTprop`), pacing packets at the BDP without filling queues.",
+      "key_points": [
+        "Loss-based CC mistakes random packet loss for congestion and fills router queues",
+        "Bufferbloat turns high-throughput links into multi-hundred-ms latency links",
+        "BBR paces at estimated bottleneck rate + min RTT to keep queues shallow"
+      ],
+      "tags": ["cn", "cubic", "bbr"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.tcp.05",
+      "subskill_id": "cn.tcp_mechanics",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why does combining Nagle's algorithm with Delayed ACKs produce fixed ~40–200 ms latency stalls in RPC workloads, and how does `TCP_NODELAY` fix it?",
+      "answer": "Nagle holds back small writes while any unacknowledged byte is in flight; Delayed ACK holds the receiver's ACK up to ~40–200 ms waiting for return data to piggyback. When a client sends two small writes (`write(header); write(body)`), the second stalls waiting for the server's ACK, while the server waits for the full request before replying, causing a ~40–200 ms deadlock per request. Setting `TCP_NODELAY` disables Nagle.",
+      "key_points": [
+        "Nagle buffers tiny segments while unacked data is in flight",
+        "Delayed ACK waits up to 40–200 ms before sending an empty ACK",
+        "Always enable `TCP_NODELAY` on interactive/RPC sockets and write headers+body together"
+      ],
+      "tags": ["cn", "nagle", "tcp_nodelay"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.tcp.06",
+      "subskill_id": "cn.tcp_mechanics",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Trace the server's SYN queue (`tcp_max_syn_backlog`) and Accept queue (`listen(backlog) / somaxconn`) during a handshake and SYN flood.",
+      "answer": "Incoming `SYN` creates a half-open request in the SYN queue and sends `SYN-ACK`. Only upon receiving the final `ACK` does the kernel promote the socket to the completed Accept queue for `accept()` to consume. During a SYN flood, attackers send spoofed SYNs and drop SYN-ACKs to fill the SYN queue; SYN cookies respond without storing state by encoding parameters in the server ISN.",
+      "key_points": [
+        "SYN queue holds SYN_RCVD; Accept queue holds ESTABLISHED awaiting accept()",
+        "Slow `accept()` overflows Accept queue and stalls handshakes",
+        "SYN cookies reconstruct connection state cryptographically from the echoed ACK"
+      ],
+      "tags": ["cn", "syn-flood", "backlog"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.tcp.07",
+      "subskill_id": "cn.tcp_mechanics",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What is TCP Head-of-Line (HoL) blocking, why does HTTP/2 suffer from it over TCP, and how does QUIC/HTTP/3 remove it?",
+      "answer": "TCP delivers a single ordered byte stream to the application: if packet #2 is lost while packets #3–#10 arrive intact, the kernel buffers #3–#10 and stalls delivery to the app until #2 is retransmitted. Even though HTTP/2 multiplexes independent streams at L7, one lost TCP packet freezes ALL HTTP/2 streams. QUIC runs over UDP with per-stream ordering, so loss only stalls the affected stream.",
+      "key_points": [
+        "TCP enforces single-stream ordered delivery across the whole socket",
+        "HTTP/2 removes L7 HoL blocking but remains vulnerable to L4 TCP HoL blocking",
+        "QUIC multiplexes independent streams over UDP with built-in TLS 1.3 (1-RTT/0-RTT)"
+      ],
+      "tags": ["cn", "hol-blocking", "quic"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.tcp.08",
+      "subskill_id": "cn.tcp_mechanics",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Explain half-open TCP connections vs. silent peer crashes and why TCP Keepalive defaults are usually too slow for distributed systems.",
+      "answer": "If a peer machine loses power or gets network-partitioned while idle, neither FIN nor RST arrives; the survivor holds an ESTABLISHED socket indefinitely until it writes and exhausts retransmission timeouts. OS TCP Keepalive defaults to ~2 hours before probing. Distributed services use application-level heartbeats (pings with tight 5–30s timeouts) or explicit read deadlines instead.",
+      "key_points": [
+        "Idle TCP detects zero network partitions or hard power-offs until data is sent",
+        "Default Linux `tcp_keepalive_time` is 7200s (2 hours)",
+        "Application heartbeats + idle timeouts catch dead peers promptly"
+      ],
+      "tags": ["cn", "keepalive", "half-open"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.http.01",
+      "subskill_id": "cn.http_tls_dns",
+      "language": "any",
+      "difficulty_elo": 1250,
+      "prompt": "Trace DNS resolution from browser cache -> OS stub -> recursive resolver -> root -> TLD -> authoritative nameserver.",
+      "answer": "The browser and OS check local caches and `/etc/hosts`, then query a recursive resolver (ISP, 1.1.1.1, or VPC DNS). On a cache miss, the recursive resolver iteratively queries a Root server (getting `.com` TLD NS), the TLD server (getting `example.com` authoritative NS), and finally the authoritative server, caching the record up to its TTL.",
+      "key_points": [
+        "Stub -> recursive resolver is recursive; resolver -> Root/TLD/Auth is iterative",
+        "Records cache according to TTL; negative responses cache via SOA minimum (NXDOMAIN)",
+        "Large DNS responses or DNSSEC fall back from UDP 53 to TCP 53"
+      ],
+      "tags": ["cn", "dns", "resolution"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.http.02",
+      "subskill_id": "cn.http_tls_dns",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Contrast the TLS 1.2 (2-RTT) handshake with TLS 1.3 (1-RTT) and explain Forward Secrecy (ECDHE).",
+      "answer": "TLS 1.2 separates negotiation (`ClientHello`/`ServerHello` + cert) from key exchange, taking 2 RTTs after TCP handshake, and legacy static RSA cipher suites allowed past recordings to be decrypted if the server's private key ever leaked. TLS 1.3 mandates ephemeral ECDHE key shares inside `ClientHello`/`ServerHello` for 1-RTT setup and guaranteed Perfect Forward Secrecy (each session uses ephemeral keys discarded afterward).",
+      "key_points": [
+        "TLS 1.3 cuts handshake overhead from 2 RTT to 1 RTT (0-RTT PSK resumption)",
+        "Ephemeral ECDHE ensures Forward Secrecy even if long-term private key leaks later",
+        "Server certificate proves identity via signature over handshake transcript + CA chain"
+      ],
+      "tags": ["cn", "tls", "forward-secrecy"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.http.03",
+      "subskill_id": "cn.http_tls_dns",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Compare HTTP/1.1, HTTP/2, and HTTP/3 across multiplexing, header compression, and connection lifecycle.",
+      "answer": "HTTP/1.1 uses text framing and processes one request at a time per connection (pipelining failed in practice), forcing browsers to open ~6 parallel TCP connections per origin. HTTP/2 introduces binary framing, multiplexed streams on one TCP connection, and HPACK header compression. HTTP/3 runs over QUIC/UDP with QPACK, dropping TCP HoL blocking and supporting connection migration across Wi-Fi/LTE.",
+      "key_points": [
+        "HTTP/1.1: 1 active req/conn, verbose plain-text headers, ~6 sockets/host",
+        "HTTP/2: binary multiplexed streams + HPACK on 1 TCP connection",
+        "HTTP/3: QUIC streams eliminate transport HoL blocking and connect faster"
+      ],
+      "tags": ["cn", "http2", "http3"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.http.04",
+      "subskill_id": "cn.http_tls_dns",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Explain HTTP idempotency and safety across GET, HEAD, PUT, DELETE, and POST, plus why retry policies depend on them.",
+      "answer": "Safe methods (`GET`, `HEAD`, `OPTIONS`) do not mutate server state and can always be retried/cached. Idempotent methods (`GET`, `PUT`, `DELETE`) produce the same server state when executed once or multiple times, so clients/proxies can retry after network timeouts. `POST` is neither safe nor idempotent unless paired with an application `Idempotency-Key`.",
+      "key_points": [
+        "Safe implies idempotent (read-only semantics)",
+        "PUT replaces a resource at a known URI (idempotent); POST creates/acts non-idempotently",
+        "Never auto-retry non-idempotent POSTs on read timeouts without an idempotency key"
+      ],
+      "tags": ["cn", "http", "idempotency"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.http.05",
+      "subskill_id": "cn.http_tls_dns",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "How do HTTP `ETag`, `If-None-Match`, `Cache-Control: max-age, stale-while-revalidate`, and `Vary` coordinate CDN/browser caching?",
+      "answer": "`Cache-Control: max-age=N` enables fresh local hits for N seconds without origin contact. Once stale, sending `If-None-Match: <etag>` validates freshness cheaply (`304 Not Modified`). `stale-while-revalidate` serves stale cached bytes immediately while refreshing in the background. `Vary` (e.g. `Accept-Encoding` or `Authorization`) splits cache keys by request header so compressed/personalized responses never bleed.",
+      "key_points": [
+        "ETag + If-None-Match -> 304 bandwidth savings on revalidation",
+        "`public`/`private` governs shared CDN vs browser-only caching",
+        "Missing `Vary: Accept-Encoding` or `Origin` causes subtle cache-poisoning bugs"
+      ],
+      "tags": ["cn", "http-caching", "etag"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.http.06",
+      "subskill_id": "cn.http_tls_dns",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does TLS SNI exist, and how does ALPN negotiate HTTP/2 without extra round trips?",
+      "answer": "One IP address commonly hosts hundreds of HTTPS domains. SNI (Server Name Indication) sends the target hostname unencrypted inside `ClientHello` (or encrypted via ECH) so the server chooses the matching TLS certificate before decrypting HTTP. ALPN (Application-Layer Protocol Negotiation) negotiates `h2` vs `http/1.1` inside the same TLS `ClientHello`/`ServerHello` exchange.",
+      "key_points": [
+        "SNI lets multi-tenant servers/CDNs select the right certificate on one IP",
+        "ALPN picks HTTP/2 (`h2`) during TLS handshake with zero extra RTT",
+        "Without ALPN, HTTP/2 requires Cleartext/Upgrade hacks"
+      ],
+      "tags": ["cn", "sni", "alpn"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.http.07",
+      "subskill_id": "cn.http_tls_dns",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Contrast WebSockets, Server-Sent Events (SSE), and Long Polling for server-to-client push updates.",
+      "answer": "Long Polling uses repeated HTTP requests held open until data arrives (simple, high header overhead per cycle). SSE streams UTF-8 events over standard HTTP (`text/event-stream`), supports automatic reconnection + `Last-Event-ID`, works over HTTP/2 multiplexing, and fits unidirectional feeds. WebSockets upgrade TCP to full-duplex binary/text frames, ideal for low-latency bidirectional chat/games but harder on L7 proxies.",
+      "key_points": [
+        "SSE: server -> client over plain HTTP, built-in retry & HTTP/2 friendly",
+        "WebSockets: full-duplex custom framing after HTTP 101 Upgrade",
+        "Long polling: fallback with higher connection/header churn"
+      ],
+      "tags": ["cn", "websockets", "sse"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.http.08",
+      "subskill_id": "cn.http_tls_dns",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How does Origin-based CORS enforcement protect browsers, and why do Preflight `OPTIONS` requests appear on certain API calls?",
+      "answer": "Browsers enforce the Same-Origin Policy (`scheme + host + port`) to stop malicious sites from reading responses from authenticated third-party origins using the victim's cookies. Simple GET/form requests trigger without preflight, whereas custom headers, `application/json`, or PUT/DELETE trigger a preflight `OPTIONS` check asking `Access-Control-Allow-*` before the browser sends the actual mutating request.",
+      "key_points": [
+        "CORS is browser-enforced; curl/servers ignore it",
+        "Preflight `OPTIONS` guards non-simple methods/headers against legacy backends",
+        "Never combine `Access-Control-Allow-Credentials: true` with wildcard or reflected untrusted `Origin`"
+      ],
+      "tags": ["cn", "cors", "browser-security"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.sock.01",
+      "subskill_id": "cn.sockets_io",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Explain why thread-per-connection servers hit memory/scheduler walls around ~10k connections (the C10K problem) and how I/O multiplexing solves it.",
+      "answer": "Dedicating one OS thread + stack per client wastes gigabytes of virtual/resident stack memory and degrades kernel scheduling/context switching as tens of thousands of mostly-idle sockets wait for I/O. I/O multiplexing puts all sockets in non-blocking mode and uses a single kernel readiness call (`epoll`/`kqueue`) on a small thread pool sized near CPU core count.",
+      "key_points": [
+        "Thread-per-conn wastes stacks and incurs context-switch overhead on idle connections",
+        "Event loop handles 100k+ concurrent idle/bursty connections per core",
+        "Requires strict non-blocking socket/handler discipline so one slow op doesn't stall the loop"
+      ],
+      "tags": ["cn", "c10k", "epoll"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.sock.02",
+      "subskill_id": "cn.sockets_io",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why does `epoll`/`kqueue` scale in O(ready_events) while `select`/`poll` scale in O(total_watched_fds)?",
+      "answer": "`select()` and `poll()` take the entire FD bitmap/array on every call, copy it from user space into the kernel, scan every FD for readiness, and copy all results back in O(N), with `select()` also capped at `FD_SETSIZE` (usually 1024). `epoll` maintains a red-black tree inside the kernel (`epoll_ctl`), hooks device callbacks to push ready FDs onto a linked list, and `epoll_wait` returns only ready events in O(K).",
+      "key_points": [
+        "select/poll re-send and O(N)-scan the full FD list every iteration",
+        "epoll registers FDs once via `epoll_ctl` in a kernel RB-tree",
+        "epoll_wait returns only the ready subset in O(ready_fds)"
+      ],
+      "tags": ["cn", "epoll", "select"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.sock.03",
+      "subskill_id": "cn.sockets_io",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Contrast Level-Triggered (LT) vs. Edge-Triggered (ET) mode in `epoll` and explain the starvation/missed-wakeup bug with ET.",
+      "answer": "Level-triggered keeps reporting an FD as ready as long as its kernel buffer still holds readable bytes (or writable space). Edge-triggered (`EPOLLET`) notifies ONLY when state transitions (e.g., empty -> non-empty). With ET, you MUST set `O_NONBLOCK` and loop `read()`/`write()` until `EAGAIN`/`EWOULDBLOCK`; reading only a partial chunk leaves remaining bytes invisible until new packets arrive, deadlocking the connection.",
+      "key_points": [
+        "LT = readiness level; ET = state-change transition only",
+        "ET requires non-blocking loops draining until EAGAIN",
+        "In ET, always cap reads per turn or re-arm fairly to prevent one chatty socket starving others"
+      ],
+      "tags": ["cn", "epoll", "edge-triggered"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.sock.04",
+      "subskill_id": "cn.sockets_io",
+      "language": "any",
+      "difficulty_elo": 1350,
+      "prompt": "Why does TCP have no 'message boundaries', and how do protocols frame discrete RPC/stream messages over a TCP socket?",
+      "answer": "TCP exposes an unstructured byte stream: one `send(1000)` on the sender may deliver two `recv()` chunks of 400 and 600 bytes, or coalesce with the next message. Protocols recover frames using explicit length prefixes (`4B uint32 length + payload`), fixed-size records, or sentinel delimiters (`\\r\\n` with escaping).",
+      "key_points": [
+        "One send() != one recv() in TCP (UDP preserves datagram boundaries, TCP does not)",
+        "Length-prefix framing is fastest and handles arbitrary binary payloads",
+        "Servers must buffer partial reads cleanly across loop ticks"
+      ],
+      "tags": ["cn", "framing", "tcp-stream"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.sock.05",
+      "subskill_id": "cn.sockets_io",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Explain backpressure in non-blocking socket servers when a slow consumer stops reading from a fast publisher.",
+      "answer": "When a client stops calling `recv()`, its TCP `rwnd` shrinks to 0 and the server's kernel socket send buffer fills, causing non-blocking `write()` to return `EAGAIN`. If the server blindly appends pending messages into unbounded user-space queues, it hits OOM. Proper backpressure stops reading from upstream sources (dropping/mutating epoll read interest), bounds queue bytes, and disconnects stalled slow clients.",
+      "key_points": [
+        "Write returns EAGAIN when kernel `SO_SNDBUF` fills",
+        "Unbounded user-space send buffers hide backpressure until OOM",
+        "Bound per-connection send buffers and propagate pause signals upstream"
+      ],
+      "tags": ["cn", "backpressure", "non-blocking"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.sock.06",
+      "subskill_id": "cn.sockets_io",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What are `SO_REUSEADDR` and `SO_REUSEPORT`, and how does `SO_REUSEPORT` scale multi-core `accept()` throughput?",
+      "answer": "`SO_REUSEADDR` allows a restarting server to bind its port even if old sockets remain in `TIME_WAIT`. `SO_REUSEPORT` lets multiple independent worker threads/processes bind separate listening sockets to the exact same `IP:port`; the kernel hashes incoming 4-tuples across their accept queues, eliminating user-space/kernel accept-lock thundering herds and preserving core locality.",
+      "key_points": [
+        "SO_REUSEADDR handles fast restarts over lingering TIME_WAIT sockets",
+        "SO_REUSEPORT shards listening queues per worker thread in kernel",
+        "Avoids accept() lock contention and thundering-herd wakeups on multicore"
+      ],
+      "tags": ["cn", "so_reuseport", "sockets"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.sock.07",
+      "subskill_id": "cn.sockets_io",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Compare Reactor (readiness-based, e.g. epoll/Netty/Node) vs. Proactor (completion-based, e.g. IOCP/io_uring) I/O patterns.",
+      "answer": "In Reactor, the kernel notifies your loop when a socket is ready (`can read without blocking`), and user space synchronously runs the `read()` syscall into user buffers. In Proactor, user space submits an asynchronous `read(buf)` operation up front, the kernel performs the transfer directly into `buf` in the background, and notifies only upon completion (requiring pinned buffers alive until completion).",
+      "key_points": [
+        "Reactor = readiness notification -> app calls read/write",
+        "Proactor = async submission -> kernel notifies after copy finishes",
+        "Proactor needs stable buffer lifetimes until completion callbacks fire"
+      ],
+      "tags": ["cn", "reactor", "proactor"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.cn.sock.08",
+      "subskill_id": "cn.sockets_io",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What is the 'thundering herd' problem with shared `epoll` or `accept()`, and how do `EPOLLEXCLUSIVE` / per-worker loops resolve it?",
+      "answer": "If N worker threads share one listening socket (or `epoll` instance), one incoming connection wakes all N sleeping threads, of which 1 succeeds and N-1 hit `EAGAIN` and go back to sleep — wasting CPU cycles and hurting tail latency. `EPOLLEXCLUSIVE` wakes only a single waiter, or better yet, give each core its own `epoll` loop with `SO_REUSEPORT`.",
+      "key_points": [
+        "Shared listening FD across threads wakes all waiters for 1 event",
+        "`EPOLLEXCLUSIVE` wakes one thread per event",
+        "Share-nothing per-core event loops + SO_REUSEPORT eliminate cross-core contention"
+      ],
+      "tags": ["cn", "thundering-herd", "epoll"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.locks.01",
+      "subskill_id": "conc.threads_locks",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "What is a data race vs. a logical race condition, and why can code free of low-level data races still be broken?",
+      "answer": "A data race occurs when two threads access the same memory location concurrently without synchronization and at least one is a write (undefined behavior in C++/Go, memory corruption). A logical race condition happens when operations are individually mutex-protected but compound check-then-act sequences violate invariants (e.g., `if (!map.contains(k)) map.put(k, v)` releasing the lock in between).",
+      "key_points": [
+        "Data race: unsynchronized concurrent conflicting memory accesses",
+        "Race condition: timing-dependent logic bug even when every individual call is thread-safe",
+        "Hold one lock (or atomic computeIfAbsent) across the whole check-then-act invariant"
+      ],
+      "tags": ["concurrency", "data-race", "race-condition"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.locks.02",
+      "subskill_id": "conc.threads_locks",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Give four practical patterns to shrink lock contention in a high-throughput shared hash map or cache.",
+      "answer": "1) Lock striping/sharding (partition keys across 64–256 independent buckets/mutexes); 2) Shrink critical sections (never hold locks during network/disk I/O or slow allocations); 3) Read-mostly locks or snapshot/RCU pointer swaps; 4) Thread-local batching/buffers merged periodically into the global state.",
+      "key_points": [
+        "Lock striping shards contention across N buckets",
+        "Keep I/O and heavy allocations strictly outside locks",
+        "Thread-local aggregation converts per-op locking into rare batch flushes"
+      ],
+      "tags": ["concurrency", "lock-striping", "contention"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.locks.03",
+      "subskill_id": "conc.threads_locks",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why can non-reentrant mutexes deadlock on recursive callbacks, and why are reentrant mutexes still often discouraged?",
+      "answer": "A non-reentrant mutex deadlocks immediately if a thread already holding `M` calls a helper/callback that tries to lock `M` again. Reentrant (recursive) mutexes track owner + depth count so re-locking succeeds, but they mask broken invariants: inner methods expect invariants to hold when entering locks, yet an outer caller may be mid-mutation.",
+      "key_points": [
+        "Non-reentrant mutex self-deadlocks on re-entry",
+        "Reentrant mutex breaks single-lock invariant clarity and is incompatible with std::condition_variable",
+        "Prefer splitting into public locked entrypoints calling private `_unlocked` helpers"
+      ],
+      "tags": ["concurrency", "reentrant-lock", "invariants"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.locks.04",
+      "subskill_id": "conc.threads_locks",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "How do you safely acquire two dynamic locks (such as bank account transfers `transfer(from, to, amt)`) without deadlock?",
+      "answer": "Impose a deterministic total order on lock acquisition — for example, compare stable account IDs (or lock object addresses/mutexes) and always lock the lower ID before the higher ID (plus handle `from == to` self-transfer as a special case or no-op). Alternatively, use `std::scoped_lock` deadlock-avoidance locking.",
+      "key_points": [
+        "Consistent total ordering breaks Circular Wait",
+        "Check `from == to` early to avoid self-deadlock on non-reentrant locks",
+        "Address-based ordering works only if lock objects stay pinned in memory"
+      ],
+      "tags": ["concurrency", "lock-ordering", "deadlock"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.locks.05",
+      "subskill_id": "conc.threads_locks",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Explain RAII lock guards (`lock_guard`, `unique_lock`, Go `defer mu.Unlock()`) and why manual `lock()` / `unlock()` calls leak locks.",
+      "answer": "Manual `unlock()` calls are routinely skipped on early error returns or thrown exceptions, permanently deadlocking subsequent callers. RAII guards tie lock release to lexical scope exit/stack unwinding (`defer` at function exit in Go), guaranteeing deterministic unlock across all normal and exception paths.",
+      "key_points": [
+        "Early returns and exceptions bypass manual `unlock()` calls",
+        "RAII ties mutex release to deterministic destructor/defer scope",
+        "`unique_lock` / manual scope blocks let you release early before slow work"
+      ],
+      "tags": ["concurrency", "raii", "locks"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.locks.06",
+      "subskill_id": "conc.threads_locks",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why does double-checked locking fail without proper `volatile` (Java) or atomic acquire/release (C++) fences?",
+      "answer": "Compiling `instance = new Singleton()` has three steps: allocate memory, run constructor, and assign the pointer. Without memory barriers, the compiler or CPU can reorder pointer assignment before construction completes! A second thread reading the non-null pointer without acquiring a lock skips initialization and observes partially constructed garbage fields.",
+      "key_points": [
+        "Pointer publication can reorder before constructor field writes",
+        "Requires `volatile` (JMM >= Java 5), C++11 acquire/release atomics, or language once-init (`call_once`, `sync.Once`)",
+        "Function-local statics in C++11+ and Go `sync.Once` are thread-safe by default"
+      ],
+      "tags": ["concurrency", "dcl", "initialization"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.locks.07",
+      "subskill_id": "conc.threads_locks",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Explain the convoy effect on heavily contended OS mutexes (lock convoying) and how spinning/work-reduction avoids it.",
+      "answer": "In a FIFO-wakeup OS mutex, when a lock holder is preempted right after unlocking or takes a long pause, waking threads go through slow sleep/wakeup transitions where each waiter gets scheduled, sleeps again, or burns quanta switching—forming a queue behind an unscheduled owner so throughput collapses far below single-threaded speed.",
+      "key_points": [
+        "Slow kernel sleep/wakeup scheduling lags lock handoff",
+        "Waiters queue up faster than holders finish, crashing multicore throughput",
+        "Use barge/non-strict fairness, smaller critical sections, or lock-free queues"
+      ],
+      "tags": ["concurrency", "lock-convoy", "mutex"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.locks.08",
+      "subskill_id": "conc.threads_locks",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What are async-await cancellation / lock-across-await hazards when mixing sync mutexes with cooperative async tasks?",
+      "answer": "Holding an OS blocking `Mutex` across an `.await` point can deadlock an entire executor if the awaiting task suspends on a worker thread while another task scheduled on that SAME thread tries to block on the mutex—or if a thread resumes on a different worker. Use async-aware mutexes (`tokio::sync::Mutex`) only when holding across `.await`, or prefer dropping synchronous mutexes before awaiting.",
+      "key_points": [
+        "Never hold a blocking OS mutex across an async `.await` suspension point",
+        "Blocking calls inside async loops stall the executor thread for all sibling tasks",
+        "Collect data under a fast sync mutex, release it, then perform async I/O"
+      ],
+      "tags": ["concurrency", "async", "mutex"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.atomics.01",
+      "subskill_id": "conc.atomics_memory_model",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why can two concurrent threads executing `x = 1; r1 = y;` and `y = 1; r2 = x;` (initially 0) both observe `r1 == 0 && r2 == 0` on modern CPUs?",
+      "answer": "Even without compiler reordering, modern x86/ARM CPUs use per-core Store Buffers! Each core buffers its write (`x = 1` / `y = 1`) locally in its store buffer while immediately reading the other variable (`y` / `x`) from shared cache before store buffers drain, producing `r1 == 0 && r2 == 0`. Sequential Consistency (`seq_cst`) inserts store-load fences (`mfence`/`dmb`) to forbid this.",
+      "key_points": [
+        "Store buffers delay writes from becoming globally visible across cores",
+        "Reads bypass local store buffers to hit L1 cache early",
+        "Requires explicit seq_cst fence (`MFENCE` / `LOCK XCHG`) to order store-before-load"
+      ],
+      "tags": ["concurrency", "memory-model", "store-buffer"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.atomics.02",
+      "subskill_id": "conc.atomics_memory_model",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Explain Acquire-Release memory ordering (`memory_order_acquire` / `memory_order_release`) and how it models producer-consumer publication.",
+      "answer": "If Thread A writes plain payload fields, then executes an atomic `store(release)` on a flag/pointer, and Thread B sees that value via `load(acquire)`, a synchronizes-with edge establishes happens-before: all writes in A prior to the release are guaranteed visible to B after the acquire, without needing a global `seq_cst` store-load barrier.",
+      "key_points": [
+        "Release publishes all prior memory writes before making the flag visible",
+        "Acquire prevents subsequent reads/writes from hoisting above the acquire load",
+        "Zero extra fence instructions needed on x86-64 (TSO); cheaper than seq_cst on ARM64"
+      ],
+      "tags": ["concurrency", "acquire-release", "happens-before"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.atomics.03",
+      "subskill_id": "conc.atomics_memory_model",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Contrast `memory_order_relaxed` with `seq_cst` and give a valid use case for `relaxed`.",
+      "answer": "`relaxed` guarantees only atomicity and modification order on that single atomic variable — it provides zero cross-variable happens-before guarantees, allowing compilers and CPUs to reorder surrounding non-atomic accesses freely. It is safe for independent statistics counters (metrics/hit counts) or reference-count increments where tearing must be prevented without publishing accompanying state.",
+      "key_points": [
+        "Relaxed prevents torn reads/writes on that variable, nothing more",
+        "Valid for counters (`fetch_add(1, relaxed)`) and refcount increments",
+        "Refcount decrements still need release+acquire before calling destructor"
+      ],
+      "tags": ["concurrency", "relaxed", "atomics"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.atomics.04",
+      "subskill_id": "conc.atomics_memory_model",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Compare `compare_exchange_weak` vs. `compare_exchange_strong` on ARM64 vs. x86-64, and explain LL/SC spurious failures.",
+      "answer": "x86 uses single-instruction `LOCK CMPXCHG` (cannot fail spuriously). ARM (without LSE atomics) implements CAS using Load-Linked / Store-Conditional (`LDAXR`/`STLXR`), where any interrupt, cache eviction, or contention on the reservation granule between load and store causes `STLXR` to fail spuriously. `weak` skips an extra inner retry loop and fits naturally inside `while (!cas_weak(...))` loops.",
+      "key_points": [
+        "LL/SC architectures can fail spuriously if reservation is disturbed",
+        "Use `compare_exchange_weak` inside retry loops for efficiency on ARM/POWER",
+        "Use `compare_exchange_strong` when testing once without a retry loop"
+      ],
+      "tags": ["concurrency", "cas", "ll-sc"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.atomics.05",
+      "subskill_id": "conc.atomics_memory_model",
+      "language": "any",
+      "difficulty_elo": 1550,
+      "prompt": "Contrast x86 Total Store Order (TSO) with ARMv8 Weak Memory Ordering for concurrency bugs.",
+      "answer": "x86 TSO already orders Load-Load, Load-Store, and Store-Store, only relaxing Store-Load via store buffers — so missing `acquire/release` bugs often pass silently in x86 CI! ARMv8 allows arbitrary reordering of independent loads and stores across unrelated addresses, exposing missing acquire/release fences through silent memory corruption in production on Graviton/Apple Silicon.",
+      "key_points": [
+        "x86 TSO is strong: acquires/releases largely compile to compiler barriers + regular mov",
+        "ARM64 is weak: requires explicit LDAR/STLR or barriers (`dmb ish`)",
+        "Test under ThreadSanitizer (TSan) and ARM64 rather than trusting x86 test runs"
+      ],
+      "tags": ["concurrency", "tso", "arm64"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.atomics.06",
+      "subskill_id": "conc.atomics_memory_model",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Explain what happens-before means formally in the Java/C++/Go memory models and name three actions that create it.",
+      "answer": "If action A happens-before action B, the memory effects of A are guaranteed visible to B (else concurrent conflicting accesses form a data race). Standard happens-before edges: 1) Program order within one thread; 2) Mutex unlock -> subsequent lock on same mutex; 3) Thread spawn -> first instruction of child, and thread completion -> `join()`; 4) Atomic release store -> acquire load reading that value.",
+      "key_points": [
+        "Transitive partial order governing visibility across threads",
+        "Without a happens-before chain, conflicting read/write is a data race",
+        "Unlocks, atomics, channel sends->receives, and thread start/join build edges"
+      ],
+      "tags": ["concurrency", "happens-before", "memory-model"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.atomics.07",
+      "subskill_id": "conc.atomics_memory_model",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Why does writing `while (!ready) {}` on a plain non-atomic boolean flag hang forever with `-O2` compiler optimizations?",
+      "answer": "Without `atomic` (or `volatile` in embedded memory-mapped I/O, though `volatile` alone is NOT thread-safe synchronization in C++), the compiler assumes single-threaded semantics, proves `ready` isn't modified inside the loop body, hoists the load once before the loop, and emits an infinite `jmp` loop! Use `std::atomic<bool>` / `volatile` (Java) with acquire/release.",
+      "key_points": [
+        "Compiler caches plain non-atomic reads in registers across loops",
+        "C++ `volatile` prevents register caching but gives NO ordering or atomicity guarantees across threads",
+        "Always use language atomics (`std::atomic`, `AtomicBoolean`, `sync/atomic`) for flags"
+      ],
+      "tags": ["concurrency", "compiler-optimization", "atomics"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.atomics.08",
+      "subskill_id": "conc.atomics_memory_model",
+      "language": "any",
+      "difficulty_elo": 1600,
+      "prompt": "How does a Sequence Lock (seqlock) allow lock-free, zero-allocation reads of multi-word structs when writers are rare?",
+      "answer": "A seqlock pairs an atomic version counter `seq` with plain payload fields. A writer increments `seq` to odd (release), writes fields, and increments `seq` to even (release). A reader loads `seq1` (acquire; spin if odd), copies the payload speculatively, and re-loads `seq2` (acquire); if `seq1 == seq2`, the snapshot is consistent, otherwise retry.",
+      "key_points": [
+        "Odd version = write in progress; even = stable version",
+        "Zero writer waiting: readers never block writers (never starve writers)",
+        "Only valid for trivially copyable structs without pointers that could segfault mid-read"
+      ],
+      "tags": ["concurrency", "seqlock", "lock-free"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pc.01",
+      "subskill_id": "conc.producer_consumer",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "Compare a bounded blocking queue against an unbounded queue in production services under traffic spikes.",
+      "answer": "Unbounded queues decouple producer bursts temporarily, but when downstream stalls, queue depth grows until the process hits OOM and loses everything in memory. Bounded queues enforce backpressure by blocking/failing fast (`429`) when full, bounding memory and queuing latency so callers can shed load or fail over early.",
+      "key_points": [
+        "Unbounded queues turn slow downstream failures into OOM crashes",
+        "Bounded queues cap RAM and surface overload promptly (shed/block/drop)",
+        "Choose overflow policy explicitly: block, fail-fast (429), or drop-oldest"
+      ],
+      "tags": ["concurrency", "bounded-queue", "backpressure"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pc.02",
+      "subskill_id": "conc.producer_consumer",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Implement the synchronization skeleton for a bounded MPMC ring buffer using one mutex and two condition variables (`not_full`, `not_empty`).",
+      "answer": "Hold `mutex`: producer loops `while (count == cap) not_full.wait(lock)`, inserts at `tail = (tail + 1) % cap`, increments `count`, unlocks, and signals `not_empty`. Consumer loops `while (count == 0) not_empty.wait(lock)`, pops from `head = (head + 1) % cap`, decrements `count`, unlocks, and signals `not_full`.",
+      "key_points": [
+        "Separate `not_full` and `not_empty` condition variables avoid waking wrong-role waiters",
+        "Always guard waits with `while` loops for spurious/stolen wakeups",
+        "Watch out: using a single CV with `notify_one()` can deadlock if a consumer wakes another consumer when full"
+      ],
+      "tags": ["concurrency", "ring-buffer", "condition-variable"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pc.03",
+      "subskill_id": "conc.producer_consumer",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why does a lock-free Single-Producer Single-Consumer (SPSC) ring buffer require zero CAS loops, and how do you avoid false sharing between `head` and `tail`?",
+      "answer": "In SPSC, only the producer updates `tail` and only the consumer updates `head`, so simple atomic loads/stores with acquire-release suffice (no CAS contention). Place `head` and `tail` on separate cache lines (`alignas(64)`) and cache a local snapshot of the peer index so neither core bounces cache lines unnecessarily.",
+      "key_points": [
+        "Single writer per index -> acquire/release load/store only, wait-free O(1)",
+        "Pad `head` and `tail` to 64-byte cache lines to eliminate false sharing",
+        "Power-of-two capacity replaces `% cap` division with `& (cap - 1)`"
+      ],
+      "tags": ["concurrency", "spsc", "ring-buffer"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pc.04",
+      "subskill_id": "conc.producer_consumer",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Compare graceful shutdown via poison-pill sentinel items versus an explicit `closed` boolean flag on a multi-consumer queue.",
+      "answer": "A single poison pill works cleanly only for 1 consumer unless each consumer pushes the pill back or the producer enqueues N pills (which breaks if queue capacity blocks or workers die early). A shared `closed` flag paired with `notify_all()` wakes all consumers cleanly once the remaining queued items drain: consumers exit when `queue.empty() && closed`.",
+      "key_points": [
+        "Drain-then-exit condition: `while (q.empty() && !closed) wait(); if (q.empty() && closed) break;`",
+        "Use `notify_all()` on close so every parked consumer wakes",
+        "Reject new `push()` attempts once `closed == true`"
+      ],
+      "tags": ["concurrency", "shutdown", "producer-consumer"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pc.05",
+      "subskill_id": "conc.producer_consumer",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Explain batch draining in high-throughput queues and why transferring the whole queue (or swapping vectors) reduces lock contention.",
+      "answer": "If a consumer locks the mutex to pop 1 item, process it, and repeat, it pays mutex overhead and cache-line contention on every task. Swapping the queue buffer (e.g., `std::swap(local_batch, shared_queue)` in O(1)) under a single lock acquisition amortizes synchronization across dozens of items and wakes producers less frequently.",
+      "key_points": [
+        "O(1) pointer/vector swap cuts mutex acquisitions by batch size",
+        "Improves CPU instruction/data cache locality during batch execution",
+        "Watch bounded-latency tradeoffs: cap max batch size so tail items aren't delayed"
+      ],
+      "tags": ["concurrency", "batching", "queues"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pc.06",
+      "subskill_id": "conc.producer_consumer",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why does the LMAX Disruptor pattern outperform standard mutex-based blocking queues in ultra-low-latency trading/telemetry pipelines?",
+      "answer": "Disruptor uses a pre-allocated fixed power-of-two array of reusable slots (zero per-message heap/GC churn), cache-line padded monotonic sequence cursors updated via single-writer ownership or CAS, and optional busy-spin/yielding wait strategies that avoid kernel futex transitions and lock contention.",
+      "key_points": [
+        "Pre-allocated ring eliminates malloc/GC pressure on the hot path",
+        "Cache-line padding stops false sharing across producer/consumer cursors",
+        "Sequence barriers let multiple consumer stages pipeline without copying"
+      ],
+      "tags": ["concurrency", "disruptor", "low-latency"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pc.07",
+      "subskill_id": "conc.producer_consumer",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How do you prevent 'dropped wakeups' and 'thundering herds' on a `not_empty` condition variable in a busy producer-consumer queue?",
+      "answer": "Avoid calling `notify_all()` on every single push when only 1 item became available (that wakes all sleeping consumers, of which K-1 go straight back to sleep). Call `notify_one()` (ideally only when the queue transitioned from empty or waiters > 0), and unlock the mutex BEFORE calling `notify_one()` so the woken thread doesn't immediately block re-acquiring the mutex ('wait-morphing' avoidance).",
+      "key_points": [
+        "notify_one() for single item push; notify_all() for batch/close",
+        "Signal after unlocking (or when lock-released) to avoid immediate re-contention",
+        "Edge-triggered signaling (only notify if `was_empty`) cuts redundant futex syscalls"
+      ],
+      "tags": ["concurrency", "wakeups", "condition-variable"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pc.08",
+      "subskill_id": "conc.producer_consumer",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "How do you compose fair concurrency throttling when multiple tenants share one producer-consumer worker pool?",
+      "answer": "A single shared FIFO queue allows one noisy tenant enqueueing 100k jobs to starve every other tenant behind them. Fix by using per-tenant sub-queues behind a Weighted Fair Queuing / Deficit Round Robin / virtual-time scheduler so each idle worker pulls across tenants proportionally instead of draining one noisy backlog.",
+      "key_points": [
+        "Single shared FIFO suffers noisy-neighbor head-of-line blocking",
+        "Sharded per-tenant queues + round-robin/weighted scheduling isolate tenants",
+        "Pair with per-tenant in-flight caps before accepting tasks"
+      ],
+      "tags": ["concurrency", "fair-queuing", "multi-tenant"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pools.01",
+      "subskill_id": "conc.thread_pools",
+      "language": "any",
+      "difficulty_elo": 1300,
+      "prompt": "What is the standard sizing rule of thumb for CPU-bound vs. blocking I/O-bound thread pools?",
+      "answer": "For pure CPU-bound workloads, set `N_threads ≈ N_cores` (or `N_cores + 1` to cover page faults) — adding more threads only adds context-switching and cache thrashing. For blocking I/O workloads, Little's Law suggests `N_cores * (1 + wait_time / compute_time)`, capped by downstream DB/FD limits (or better yet, switch to async non-blocking I/O).",
+      "key_points": [
+        "CPU-bound: ~N_cores to avoid preemption thrashing",
+        "Blocking I/O: N_cores * (1 + W/C), bounded by downstream pools",
+        "Check container cgroup CPU quota (`cpu.max`), not host physical cores!"
+      ],
+      "tags": ["concurrency", "thread-pool", "sizing"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pools.02",
+      "subskill_id": "conc.thread_pools",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "Explain how a work-stealing thread pool (ForkJoinPool, Tokio, Go) reduces contention and improves cache locality compared to a single central queue.",
+      "answer": "Each worker owns a private double-ended queue (Chase-Lev deque). The owning worker pushes and pops spawned subtasks from its own bottom/tail (LIFO) lock-free, hitting hot L1 cache data with zero cross-thread locks. Only when a worker runs dry does it steal an older parent task from another worker's top/head (FIFO), maximizing chunk granularity and minimizing contention.",
+      "key_points": [
+        "Owner pushes/pops LIFO locally (hot cache, large leaf subtasks)",
+        "Thief steals FIFO from peer's top (steals bigger coarser chunks, reduces steal rate)",
+        "Eliminates central queue lock bottleneck across cores"
+      ],
+      "tags": ["concurrency", "work-stealing", "deque"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pools.03",
+      "subskill_id": "conc.thread_pools",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "What causes 'thread-pool deadlock' in fork-join or nested-task workloads, and how do you avoid it?",
+      "answer": "If outer tasks block inside `.get()` / `join()` waiting for child tasks they submitted to the SAME fixed-size pool, and all K worker threads get occupied by blocked parent tasks while child tasks wait in the queue, nobody remains free to run the children — permanent deadlock! Fix by never blocking worker threads on inner pool tasks (use async continuations/callbacks, `ManagedBlocker`, or separate pools for parent vs. leaf tasks).",
+      "key_points": [
+        "Blocked parent tasks occupy every worker while child tasks sit queued",
+        "Happens even in non-cyclic DAG dependencies when pool size is fixed",
+        "Use async futures/continuations, separate pools by dependency tier, or work-stealing help"
+      ],
+      "tags": ["concurrency", "thread-pool", "deadlock"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pools.04",
+      "subskill_id": "conc.thread_pools",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Why should you isolate pools (bulkheads) for fast vs. slow/untrusted dependencies instead of using one global shared pool?",
+      "answer": "In one shared pool, a latency spike on one slow downstream dependency (e.g. a third-party webhook) parks all threads waiting on timeouts, causing cascading failure across unrelated fast endpoints (like health checks and local cache reads). Separate fixed-size pools or concurrency semaphores act as bulkheads, capping blast radius to the degraded dependency.",
+      "key_points": [
+        "Shared pool lets one degraded dependency starve healthy endpoints",
+        "Bulkheads assign separate thread/connection/semaphore caps per dependency",
+        "Combine bulkheads with short timeouts and circuit breakers"
+      ],
+      "tags": ["concurrency", "bulkhead", "resilience"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pools.05",
+      "subskill_id": "conc.thread_pools",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "Explain why Java `ThreadPoolExecutor` with an unbounded queue never spawns threads above `corePoolSize` and what happens with `CallerRunsPolicy`.",
+      "answer": "`ThreadPoolExecutor` adds core threads up to `corePoolSize`, then enqueues into `workQueue`, and ONLY spawns up to `maximumPoolSize` once `workQueue.offer()` rejects! An unbounded `LinkedBlockingQueue` never fills, locking the pool at `corePoolSize` forever. With a bounded queue + `CallerRunsPolicy`, rejected tasks run synchronously on the submitting caller thread, providing automatic natural backpressure.",
+      "key_points": [
+        "Standard order: core threads -> queue -> max threads -> rejection handler",
+        "Unbounded queue keeps `maximumPoolSize` completely unused",
+        "`CallerRunsPolicy` slows down fast producers cleanly, though beware stalling event-loop callers"
+      ],
+      "tags": ["concurrency", "threadpoolexecutor", "rejection-policy"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pools.06",
+      "subskill_id": "conc.thread_pools",
+      "language": "any",
+      "difficulty_elo": 1400,
+      "prompt": "How do ThreadLocal leaks occur inside long-lived thread pools, and what is the safe lifecycle pattern?",
+      "answer": "Thread pools reuse worker threads indefinitely across unrelated requests. Storing request-scoped auth context, DB handles, or large buffers in a `ThreadLocal` without calling `.remove()` in a `finally`/RAII guard leaks memory across the process lifetime and leaks tenant/user context into the next request landing on that worker.",
+      "key_points": [
+        "Pooled threads never die -> ThreadLocals persist across requests",
+        "Causes both memory leaks and cross-tenant data leakage",
+        "Always clear ThreadLocals in a `finally` block or prefer explicit context passing"
+      ],
+      "tags": ["concurrency", "threadlocal", "memory-leak"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pools.07",
+      "subskill_id": "conc.thread_pools",
+      "language": "any",
+      "difficulty_elo": 1450,
+      "prompt": "What are structured concurrency and cancellation propagation in worker pools?",
+      "answer": "Fire-and-forget thread submission orphans background work when a parent request times out or fails, leaking DB connections and wasted CPU. Structured concurrency binds child task lifetimes to a lexical scope (e.g., Go `errgroup.WithContext`, Java `StructuredTaskScope`, Trio nurseries): if any child fails or the parent cancels, sibling tasks receive cancellation and the scope waits for all to finish before returning.",
+      "key_points": [
+        "Task lifetimes stay strictly nested inside the lexical call tree",
+        "Parent timeout/error cancels all in-flight siblings automatically",
+        "Prevents orphaned goroutines/threads outliving request state"
+      ],
+      "tags": ["concurrency", "structured-concurrency", "cancellation"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.conc.pools.08",
+      "subskill_id": "conc.thread_pools",
+      "language": "any",
+      "difficulty_elo": 1500,
+      "prompt": "Why does Little's Law (`L = lambda * W`) combined with queueing theory (`M/M/1`) explain sudden latency spikes above ~75–80% pool utilization?",
+      "answer": "Queue wait time scales roughly as `rho / (1 - rho)` where `rho` is utilization. Above ~80% utilization, minor arrival variance makes average queue length `L` and response latency `W` explode asymptotically toward infinity even before reaching 100% CPU. Keeping pools under target utilization headroom (~70%) and capping queue depth preserves predictable p99 latency.",
+      "key_points": [
+        "Latency diverges non-linearly (`1 / (1 - rho)`) near saturation",
+        "Little's Law links concurrency `L = arrival_rate * latency`",
+        "CoDel / LIFO-under-load / admission limits prevent queuing collapse"
+      ],
+      "tags": ["concurrency", "littles-law", "queueing"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.mem.py.01",
+      "subskill_id": "lang.memory_model",
+      "language": "python",
+      "difficulty_elo": 1300,
+      "prompt": "In CPython, how do Python names, objects, and small-integer/string interning work in memory compared to value variables?",
+      "answer": "Python names are references in namespace dicts or frame fast-local arrays pointing to heap-allocated `PyObject` structs; assignment (`b = a`) copies the pointer, never the object. CPython pre-allocates/interns small ints (`-5..256`) and identifier-like strings (`sys.intern`), so `is` tests object pointer identity whereas `==` calls value equality (`__eq__`).",
+      "key_points": [
+        "Variables bind names to heap `PyObject*` pointers; pass-by-object-reference",
+        "Never use `is` for numeric/string equality — interning is an implementation detail",
+        "Mutable defaults (`def f(x=[])`) share the single function-creation-time object across calls"
+      ],
+      "tags": ["python", "memory-model", "pyobject"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.mem.py.02",
+      "subskill_id": "lang.memory_model",
+      "language": "python",
+      "difficulty_elo": 1450,
+      "prompt": "Explain CPython's GIL and why multi-threading helps Python I/O-bound workloads (until recently / free-threaded builds) while failing CPU-bound pure-Python loops.",
+      "answer": "CPython's Global Interpreter Lock serializes execution of Python bytecode across threads inside one process so reference-count updates (`Py_INCREF`/`Py_DECREF`) stay lock-free per object. Blocking I/O syscalls and C extensions (NumPy) explicitly release the GIL, allowing concurrency on I/O or native C kernels, whereas pure-Python CPU loops fight over one GIL (~`multiprocessing` or PEP 703 free-threading avoids it).",
+      "key_points": [
+        "GIL protects CPython refcounts and internal structures",
+        "Socket/file syscalls and NumPy C loops release the GIL (`Py_BEGIN_ALLOW_THREADS`)",
+        "Use `multiprocessing` / C extensions (or 3.13+ free-threaded builds) for CPU parallelism"
+      ],
+      "tags": ["python", "gil", "concurrency"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.mem.cpp.01",
+      "subskill_id": "lang.memory_model",
+      "language": "cpp",
+      "difficulty_elo": 1400,
+      "prompt": "Contrast stack allocation, heap allocation, `unique_ptr`, and `shared_ptr` (including `make_shared`'s control-block optimization).",
+      "answer": "Stack objects allocate in O(1) via stack-pointer adjustment and auto-destruct deterministically at scope exit. `unique_ptr` imposes zero memory overhead over a raw pointer and enforces sole RAII ownership via move-only semantics. `shared_ptr` allocates a thread-safe atomic control block for strong/weak refcounts; `std::make_shared<T>` combines object + control block into one heap allocation (though weak_ptrs delay freeing the whole slab until weak count hits 0).",
+      "key_points": [
+        "Prefer value/stack -> unique_ptr -> shared_ptr only when ownership is genuinely shared",
+        "`make_shared` merges object + control block into 1 allocation (better cache locality)",
+        "Cycles of `shared_ptr` leak memory; break cycles with `weak_ptr`"
+      ],
+      "tags": ["cpp", "raii", "smart-pointers"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.mem.cpp.02",
+      "subskill_id": "lang.memory_model",
+      "language": "cpp",
+      "difficulty_elo": 1500,
+      "prompt": "Explain C++ strict aliasing, undefined behavior (`UB`), and why `std::bit_cast` is preferred over casting pointers to reinterpret bytes.",
+      "answer": "Under strict aliasing, the compiler assumes pointers of unrelated types (except `char*`/`unsigned char*`/`std::byte*`) never alias the same memory and caches loads in registers across writes! Reinterpreting a `float*` via `*(uint32_t*)&f` violates strict aliasing (UB) and breaks silently under `-O2`. Use `std::memcpy` or C++20 `std::bit_cast` so compilers emit safe register moves with zero overhead.",
+      "key_points": [
+        "Type-punning through mismatched pointers (`*(int*)&float_val`) is UB",
+        "Strict aliasing allows compiler dead-store elimination/hoisting across mismatched pointer types",
+        "`memcpy` and C++20 `std::bit_cast` are well-defined and optimize to zero-cost instructions"
+      ],
+      "tags": ["cpp", "strict-aliasing", "ub"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.mem.java.01",
+      "subskill_id": "lang.memory_model",
+      "language": "java",
+      "difficulty_elo": 1350,
+      "prompt": "Compare JVM Heap, Stack (per-thread frames), and Metaspace, plus how Escape Analysis enables scalar replacement.",
+      "answer": "Each JVM thread has its own stack of frames holding primitives and object references; objects themselves conceptually live on the shared Heap, while class metadata lives in native-memory Metaspace. HotSpot C2 JIT's Escape Analysis proves when an object never escapes a method/thread and either eliminates locks or applies Scalar Replacement to explode fields directly onto registers/stack with zero heap allocation.",
+      "key_points": [
+        "Primitives and refs live on thread stacks/registers; objects live on shared Heap",
+        "Metaspace replaced PermGen using native memory for class definitions",
+        "JIT Escape Analysis + Scalar Replacement eliminates temporary object allocations"
+      ],
+      "tags": ["java", "jvm", "escape-analysis"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.mem.java.02",
+      "subskill_id": "lang.memory_model",
+      "language": "java",
+      "difficulty_elo": 1450,
+      "prompt": "What guarantees does Java `volatile` provide (and NOT provide), and when does `VarHandle` / `AtomicReference` replace it?",
+      "answer": "`volatile` guarantees cross-thread visibility (happens-before between write and subsequent read), forbids word tearing on 64-bit longs/doubles, and prevents reordering across the access. It does NOT make compound read-modify-write ops (`count++`) atomic! Use `AtomicInteger`/`VarHandle` for CAS/fetch-add updates.",
+      "key_points": [
+        "Volatile gives visibility + ordering fences, NOT compound atomicity",
+        "Writing volatile acts like release; reading acts like acquire",
+        "Java `final` fields also carry special publication guarantees after safe construction"
+      ],
+      "tags": ["java", "volatile", "jmm"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.mem.go.01",
+      "subskill_id": "lang.memory_model",
+      "language": "go",
+      "difficulty_elo": 1400,
+      "prompt": "How does Go's compiler decide stack vs. heap allocation (escape analysis), and why is returning a pointer to a local struct safe?",
+      "answer": "Unlike C++, Go uses static compile-time escape analysis (`go build -gcflags='-m'`) rather than syntax (`new` vs `&T{}`). Returning `&x`, capturing a variable in a goroutine closure, boxing into `any`/interfaces, or exceeding stack size thresholds makes `x` escape to the garbage-collected heap, keeping pointers valid safely; otherwise `x` stays cheaply on the goroutine stack.",
+      "key_points": [
+        "Go decides stack vs heap by lifetime/escape analysis, not `new()` syntax",
+        "Taking `&local` does NOT force heap unless the pointer escapes the function frame",
+        "Large interface boxing and closures commonly trigger unintended heap escapes"
+      ],
+      "tags": ["go", "escape-analysis", "memory"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.mem.go.02",
+      "subskill_id": "lang.memory_model",
+      "language": "go",
+      "difficulty_elo": 1450,
+      "prompt": "Explain Go's slice header `(Data, Len, Cap)` and two classic memory-aliasing / retention footguns.",
+      "answer": "A slice is a 24-byte value header (`*T data`, `int len`, `int cap`) copied by value on function calls. Footgun 1: `append()` mutates the shared backing array in place whenever `cap` permits (affecting other slices unless `full slice expression s[a:b:b]` caps capacity). Footgun 2: sub-slicing a 10 MB slice down to 10 bytes (`s[:10]`) pins all 10 MB from GC until you copy into a fresh slice.",
+      "key_points": [
+        "Slice assignment copies the 3-word header, sharing the backing array",
+        "Use 3-index slicing `s[:n:n]` to prevent `append` from mutating sibling slices",
+        "`copy(dst, smallSlice)` detaches backing arrays so huge buffers can be GC'd"
+      ],
+      "tags": ["go", "slices", "memory-leak"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.obj.py.01",
+      "subskill_id": "lang.object_model",
+      "language": "python",
+      "difficulty_elo": 1350,
+      "prompt": "How do Python `__dict__` instances vs. `__slots__` store attributes, and how does the descriptor protocol power `@property` and bound methods?",
+      "answer": "Standard Python instances keep a per-object hash table (`__dict__`) on top of object header overhead. Defining `__slots__ = ('a', 'b')` replaces per-instance `__dict__` with fixed pointer offsets inside the object struct, cutting RAM by ~2–3x for millions of instances. Attribute lookup checks data descriptors (`__get__`/`__set__` like `@property`), then instance `__dict__`, then non-data descriptors (regular functions, whose `__get__` binds `self`).",
+      "key_points": [
+        "`__slots__` removes per-instance `__dict__` and blocks arbitrary dynamic attributes",
+        "Data descriptors beat `__dict__`; `__dict__` beats non-data descriptors (methods)",
+        "Bound methods are created dynamically by `function.__get__(instance, cls)`"
+      ],
+      "tags": ["python", "slots", "descriptors"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.obj.py.02",
+      "subskill_id": "lang.object_model",
+      "language": "python",
+      "difficulty_elo": 1450,
+      "prompt": "Explain Python's C3 linearization Method Resolution Order (MRO) and how `super()` resolves mixins dynamically.",
+      "answer": "Python computes each class's `__mro__` via C3 linearization, preserving local parent order (`class C(A, B)` puts A before B) and monotonicity (never putting a parent ahead of its child in diamond inheritance). `super()` delegates to the *next* class in the runtime `type(self).__mro__` rather than statically calling the direct parent, ensuring each diamond ancestor runs once.",
+      "key_points": [
+        "C3 MRO prevents duplicate diamond calls and enforces local precedence",
+        "`super()` follows `type(self).__mro__`, enabling cooperative multiple inheritance mixins",
+        "Inconsistent class hierarchies raise `TypeError: Cannot create a consistent MRO`"
+      ],
+      "tags": ["python", "mro", "super"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.obj.cpp.01",
+      "subskill_id": "lang.object_model",
+      "language": "cpp",
+      "difficulty_elo": 1400,
+      "prompt": "Explain vptr/vtable dynamic dispatch in C++, object slicing, and why polymorphic base classes need a virtual destructor.",
+      "answer": "Each class with virtual methods generates a static `vtable` array of function pointers, and each instance stores a hidden `vptr` (usually first word) pointing to its dynamic class's vtable, making virtual calls an indirect pointer dereference. Passing a `Derived` by value to a `Base` parameter copies only `Base`'s bytes ('slicing'). Deleting a `Derived*` through `Base*` without `virtual ~Base()` is UB and leaks `Derived` resources.",
+      "key_points": [
+        "One vptr per polymorphic object; one vtable per polymorphic class",
+        "Pass/store base types via pointers/references/smart pointers to avoid slicing",
+        "Base class destructors must be `virtual` (or `protected` non-virtual if non-owning)"
+      ],
+      "tags": ["cpp", "vtable", "polymorphism"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.obj.cpp.02",
+      "subskill_id": "lang.object_model",
+      "language": "cpp",
+      "difficulty_elo": 1450,
+      "prompt": "Compare static dispatch (templates / CRTP / C++20 concepts) with virtual runtime dispatch on inlining, code size, and flexibility.",
+      "answer": "Templates/concepts resolve concrete types at compile time: zero vptr overhead, full compiler inlining across call boundaries, and devirtualized hot loops, at the expense of larger compiled binaries (monomorphization per type) and homogeneous containers (`vector<T>`). Virtual dispatch allows heterogeneous runtime plugins (`vector<unique_ptr<Base>>`) and faster compile times with minor indirect-branch cost.",
+      "key_points": [
+        "Templates monomorphize -> zero runtime overhead + full inlining, larger code size",
+        "Virtual dispatch supports runtime polymorphism and heterogeneous collections",
+        "Use `final` when a class/method cannot be overridden to help JIT/LTO devirtualize"
+      ],
+      "tags": ["cpp", "templates", "devirtualization"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.obj.java.01",
+      "subskill_id": "lang.object_model",
+      "language": "java",
+      "difficulty_elo": 1350,
+      "prompt": "Describe a JVM object header (Mark Word + Klass Word), Compressed Oops, and the contract between `equals()` and `hashCode()`.",
+      "answer": "Every Java heap object starts with an object header: a Mark Word (identity hashcode, GC age bits, lock/monitor state) and a Klass Word (pointer to class metadata; 4 bytes under Compressed Oops up to 32 GiB heaps). Two objects where `a.equals(b)` is true MUST return identical `hashCode()` values, or `HashMap`/`HashSet` lookups fail across equal keys.",
+      "key_points": [
+        "Object header (~12 bytes with compressed OOPs) explains Java memory overhead on tiny objects",
+        "`a.equals(b) => a.hashCode() == b.hashCode()` is mandatory for hash collections",
+        "Mutating fields used by `hashCode()` while stored in a HashMap orphans the entry"
+      ],
+      "tags": ["java", "object-header", "hashcode"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.obj.java.02",
+      "subskill_id": "lang.object_model",
+      "language": "java",
+      "difficulty_elo": 1400,
+      "prompt": "How does Java Generics type erasure work, and what runtime limitations does it create?",
+      "answer": "Java erases type parameters (`List<String>` -> `List`, inserting casts at call sites and synthetic bridge methods for covariant overrides) to preserve binary compatibility with pre-Java 5 bytecode. Consequently, at runtime you cannot inspect `T` via `new T()`, `x instanceof List<String>`, or create generic arrays (`new T[n]`), and `ArrayList<Integer>` cannot store unboxed `int`s (causing pointer chasing until Project Valhalla value types).",
+      "key_points": [
+        "Compile-time checks + synthetic casts; erased to Object/bound at bytecode level",
+        "No `new T[]`, `instanceof List<String>`, or primitive `List<int>`",
+        "Bridge methods preserve polymorphism when overriding generic methods"
+      ],
+      "tags": ["java", "generics", "type-erasure"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.obj.go.01",
+      "subskill_id": "lang.object_model",
+      "language": "go",
+      "difficulty_elo": 1400,
+      "prompt": "Explain Go's two-word interface representation (`itab`/`_type` + `data`) and the classic 'typed-nil interface != nil' bug.",
+      "answer": "A non-empty Go interface holds two pointers: `(itab, data)` where `itab` identifies the dynamic concrete type + method table and `data` points to the value. An interface value equals `nil` ONLY when BOTH `type` and `data` are nil. Returning a typed nil pointer `var err *MyError = nil; return err` as `error` produces `(type=*MyError, data=nil)`, so `err != nil` evaluates true!",
+      "key_points": [
+        "Interface value = 2-word tuple `(type descriptor, data pointer)`",
+        "Structural typing: types satisfy interfaces implicitly without `implements`",
+        "Always return untyped `nil` explicitly for zero errors, never a typed nil pointer"
+      ],
+      "tags": ["go", "interfaces", "typed-nil"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.obj.go.02",
+      "subskill_id": "lang.object_model",
+      "language": "go",
+      "difficulty_elo": 1350,
+      "prompt": "When should Go methods use a pointer receiver `(s *T)` vs. a value receiver `(s T)`, and how does method-set satisfaction affect interfaces?",
+      "answer": "Use pointer receivers when mutating the receiver, avoiding copying large structs, or when any other method on `T` uses a pointer receiver (consistency). Crucially, `*T`'s method set includes both value and pointer methods, whereas `T`'s method set includes ONLY value methods — so passing a non-addressable value `T` fails to satisfy an interface with pointer-receiver methods.",
+      "key_points": [
+        "Value receivers copy the struct; pointer receivers mutate and share identity",
+        "Method set of `T` contains only `(T)` methods; `*T` contains `(T)` + `(*T)`",
+        "Zero-value safety (`sync.Mutex`, `bytes.Buffer`) relies on pointer receivers"
+      ],
+      "tags": ["go", "receivers", "method-sets"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.gc.py.01",
+      "subskill_id": "lang.runtime_gc",
+      "language": "python",
+      "difficulty_elo": 1350,
+      "prompt": "How does CPython combine Reference Counting with its Cyclic Garbage Collector, and why does `gc` only run on container objects?",
+      "answer": "CPython immediately deallocates objects as soon as `ob_refcnt` drops to 0 (deterministic `__del__` timing in non-cyclic code). Because reference cycles (`a.self = a`) never reach 0 refcount, CPython maintains a 3-generation cyclic GC tracking ONLY container types capable of holding references (`list`, `dict`, instances, tuples) using trial reference-count subtraction to detect unreachable cycles.",
+      "key_points": [
+        "Primary: immediate reference counting -> low pause latency, spreads free work",
+        "Secondary: generational cycle detector tracks only container types (gc-tracked)",
+        "Large in-memory caches of tiny dicts/lists inflate cyclic GC pauses unless `gc.freeze()` or disabled"
+      ],
+      "tags": ["python", "gc", "refcounting"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.gc.py.02",
+      "subskill_id": "lang.runtime_gc",
+      "language": "python",
+      "difficulty_elo": 1400,
+      "prompt": "Compare `asyncio`'s single-threaded cooperative event loop in Python against CPU/blocking calls accidentally placed inside `async def`.",
+      "answer": "An `asyncio` loop runs coroutines on a single thread and switches only at `await` points. Calling synchronous `time.sleep()`, `requests.get()`, or CPU-heavy JSON parsing/crypto directly inside `async def` freezes the entire event loop for every concurrent connection until it returns. Offload blocking/CPU work via `asyncio.to_thread()` or `ProcessPoolExecutor`.",
+      "key_points": [
+        "Cooperative multitasking yields strictly at `await` boundaries",
+        "One blocking call freezes all coroutines on that event loop",
+        "Use `asyncio.to_thread` for blocking I/O and process pools for Python CPU work"
+      ],
+      "tags": ["python", "asyncio", "event-loop"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.gc.cpp.01",
+      "subskill_id": "lang.runtime_gc",
+      "language": "cpp",
+      "difficulty_elo": 1450,
+      "prompt": "Why does C++ have deterministic destruction (`RAII`) instead of GC, and what happens if a destructor throws an exception during stack unwinding?",
+      "answer": "C++ runs destructors deterministically when scopes exit, deterministically releasing locks, FDs, and memory with zero tracing pauses. However, if an exception is already unwinding the stack and a destructor throws an uncaught exception (C++11 marks destructors `noexcept(true)` by default), `std::terminate()` immediately aborts the process. Catch and log inside destructors instead of throwing.",
+      "key_points": [
+        "Deterministic cleanup handles memory AND non-memory resources (locks, sockets)",
+        "Destructors are implicitly `noexcept` since C++11",
+        "Throwing out of a destructor during stack unwinding calls `std::terminate()`"
+      ],
+      "tags": ["cpp", "raii", "exceptions"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.gc.cpp.02",
+      "subskill_id": "lang.runtime_gc",
+      "language": "cpp",
+      "difficulty_elo": 1500,
+      "prompt": "Compare `malloc`/glibc `ptmalloc2` vs. `jemalloc`/`tcmalloc` in multithreaded C++ services.",
+      "answer": "System allocators use thread-local caches and multiple arenas to avoid a global heap lock, plus size classes to eliminate fragmentation. Modern `jemalloc`/`tcmalloc` further optimize per-CPU/thread caching, compact size-class bins, aggressive background dirty-page purging, and lock-free fast paths, slashing tail latency and RSS fragmentation compared to older `ptmalloc2` arena growth.",
+      "key_points": [
+        "Thread-local allocation caches make small new/delete lock-free in the common case",
+        "Size classes bound internal fragmentation without coalescing locks",
+        "Cross-thread frees (producer allocs, consumer frees) need careful arena accounting"
+      ],
+      "tags": ["cpp", "allocators", "jemalloc"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.gc.java.01",
+      "subskill_id": "lang.runtime_gc",
+      "language": "java",
+      "difficulty_elo": 1400,
+      "prompt": "Explain the Weak Generational Hypothesis and how G1GC / ZGC keep Stop-the-World (STW) pauses bounded.",
+      "answer": "Most objects die young (Eden allocations rarely survive even one minor collection), so copying collectors only trace live survivors in young space in time proportional to survivors rather than dead garbage. G1 divides the heap into regions and collects high-garbage regions first within a pause target using Remembered Sets/card tables; ZGC uses colored pointers and load barriers for concurrent relocation with sub-millisecond STW pauses.",
+      "key_points": [
+        "Minor GC work scales with live survivors, not allocated garbage",
+        "Write barriers + card tables track old->young pointers without scanning all of Old Gen",
+        "G1 = regional mixed GC (~tens of ms); ZGC/Shenandoah = concurrent sub-ms pauses"
+      ],
+      "tags": ["java", "gc", "g1-zgc"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.gc.java.02",
+      "subskill_id": "lang.runtime_gc",
+      "language": "java",
+      "difficulty_elo": 1450,
+      "prompt": "How do Safepoints ('Time to Safepoint') affect JVM GC and profiling latency, and how do Java 21 Virtual Threads avoid OS thread pinning?",
+      "answer": "STW GC pauses and deoptimizations require all mutator threads to reach a safepoint check (e.g. method returns, non-counted loop backedges). A long counted loop or slow JNI call can stall every other thread waiting for a safepoint! Java 21 Virtual Threads mount onto ForkJoin carrier threads and unmount automatically on blocking JDK I/O, avoiding OS thread exhaustion (unless pinned inside `synchronized` blocks on pre-Java 24).",
+      "key_points": [
+        "All threads must hit a safepoint before STW phase begins ('Time to Safepoint')",
+        "Virtual Threads unmount user continuations onto heap on blocking I/O",
+        "Avoid `synchronized` around I/O in Java 21 virtual threads (use `ReentrantLock`)"
+      ],
+      "tags": ["java", "safepoints", "virtual-threads"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.gc.go.01",
+      "subskill_id": "lang.runtime_gc",
+      "language": "go",
+      "difficulty_elo": 1450,
+      "prompt": "Explain Go's tri-color concurrent mark-and-sweep GC, write barriers, and how `GOGC` / `GOMEMLIMIT` tune CPU vs. RAM.",
+      "answer": "Go uses a non-generational, non-compacting concurrent tri-color collector (White=unvisited, Grey=queued, Black=scanned). A hybrid write barrier maintains the strong/weak tri-color invariant while mutators run concurrently, keeping STW pauses under ~1 ms. `GOGC=100` (default) triggers GC when live heap doubles; `GOMEMLIMIT` acts as a soft memory cap to prevent OOM while preventing thrashing.",
+      "key_points": [
+        "Concurrent tri-color mark with hybrid write barrier -> sub-ms STW pauses",
+        "Size-classed `mcache`/`mcentral` arenas avoid compaction fragmentation",
+        "`GOGC` controls target heap growth ratio; `GOMEMLIMIT` sets soft container ceiling"
+      ],
+      "tags": ["go", "gc", "tri-color"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.gc.go.02",
+      "subskill_id": "lang.runtime_gc",
+      "language": "go",
+      "difficulty_elo": 1450,
+      "prompt": "Walk through Go's GMP scheduler (`G`, `M`, `P`) and what happens when a goroutine executes a blocking syscall vs. a network poll.",
+      "answer": "`G` is a goroutine (starting at a 2 KiB growable stack), `M` is an OS thread, and `P` is a logical processor (`GOMAXPROCS`) owning a local runqueue and allocator cache (`mcache`). On network I/O, Go uses the integrated netpoller (`epoll`/`kqueue`), parking `G` off `M` cleanly. On a blocking OS syscall, `M` blocks with `G`, while `P` detaches (`handoff`) to another idle or new `M` so other goroutines keep running.",
+      "key_points": [
+        "`P` count = `GOMAXPROCS`, holds lock-free local runqueue + work stealing",
+        "Network calls park `G` in `netpoller` without tying up an OS thread `M`",
+        "Blocking syscalls trigger `M`-to-`M` handoff of `P` so parallelism continues"
+      ],
+      "tags": ["go", "gmp", "scheduler"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.stl.py.01",
+      "subskill_id": "lang.stdlib_containers",
+      "language": "python",
+      "difficulty_elo": 1300,
+      "prompt": "Describe Python `dict` (compact open-addressed hash table since 3.6) and `list` vs. `collections.deque` complexity.",
+      "answer": "Since Python 3.6/3.7, `dict` is insertion-ordered using two arrays: a dense compact array of `(hash, key, value)` entries and a sparse index table pointing into it, cutting memory ~20–25% while keeping O(1) expected lookup. `list` is an over-allocated array of pointers (O(1) append/index, O(N) `pop(0)`), whereas `deque` is a doubly-linked list of fixed blocks giving O(1) `appendleft`/`popleft`.",
+      "key_points": [
+        "`dict` preserves insertion order via compact entry table + sparse open-addressing indices",
+        "`list.pop(0)` is O(N); use `collections.deque.popleft()` for O(1) queues",
+        "Python `dict` requires hashable immutable keys (`__hash__` + `__eq__`)"
+      ],
+      "tags": ["python", "dict", "deque"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.stl.py.02",
+      "subskill_id": "lang.stdlib_containers",
+      "language": "python",
+      "difficulty_elo": 1350,
+      "prompt": "Compare `heapq` (min-heap on a Python `list`), `bisect`, and `functools.lru_cache` internals and caveats.",
+      "answer": "`heapq` maintains a 0-indexed binary min-heap in place on a Python `list` (`heappush`/`heappop` O(log N)); max-heaps negate keys or wrap objects. `bisect` binary-searches sorted lists in O(log N), though `insort` still shifts in O(N). `lru_cache` combines a `dict` with a circular doubly-linked list for O(1) lookups/eviction, keeping strong references to args/instances (caution on methods causing leaks).",
+      "key_points": [
+        "`heapq` has no O(log N) decrease-key; use lazy deletion with stale-check on pop",
+        "`bisect_left`/`bisect_right` find bounds; `insort` is O(N) array shift",
+        "`@lru_cache` on instance methods retains `self` forever unless on class/weakref"
+      ],
+      "tags": ["python", "heapq", "lru_cache"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.stl.cpp.01",
+      "subskill_id": "lang.stdlib_containers",
+      "language": "cpp",
+      "difficulty_elo": 1400,
+      "prompt": "Compare iterator/pointer invalidation rules across `std::vector`, `std::deque`, and `std::unordered_map`, plus why `std::vector` beats `std::list` almost everywhere.",
+      "answer": "`vector` reallocates on capacity growth (invalidating ALL pointers/iterators, and requires `noexcept` move constructors or falls back to copying!) and invalidates elements after an erase/insert. `deque` preserves pointer validity on `push_front`/`push_back` (only invalidating iterators). `unordered_map` invalidates iterators on rehash but preserves references/pointers to values! Contiguous cache locality makes `vector` outperform `list` even for many mid-array operations.",
+      "key_points": [
+        "Mark move constructors `noexcept` so `std::vector` reallocations move instead of copy",
+        "`unordered_map` uses bucket chaining (pointer stability, poor cache locality -> prefer flat hash maps for speed)",
+        "Pre-allocate with `reserve()` to prevent exponential reallocation spikes"
+      ],
+      "tags": ["cpp", "vector", "invalidation"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.stl.cpp.02",
+      "subskill_id": "lang.stdlib_containers",
+      "language": "cpp",
+      "difficulty_elo": 1400,
+      "prompt": "Contrast `std::string` Short String Optimization (SSO) and `std::string_view` lifetime traps.",
+      "answer": "Modern `std::string` embeds ~15–22 bytes inline inside the object itself (SSO), avoiding heap allocations for short strings. `std::string_view` is a non-owning `(const char*, size_t)` span allowing zero-copy slicing, but holds a dangling pointer if bound to a temporary `std::string` or outliving the underlying buffer (and is NOT guaranteed null-terminated!).",
+      "key_points": [
+        "SSO eliminates heap mallocs for short strings",
+        "`string_view` slices substrings in O(1) zero-copy",
+        "Never store a `string_view` pointing to a temporary or pass `.data()` to C APIs expecting `\\0`"
+      ],
+      "tags": ["cpp", "sso", "string_view"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.stl.java.01",
+      "subskill_id": "lang.stdlib_containers",
+      "language": "java",
+      "difficulty_elo": 1350,
+      "prompt": "Describe Java `HashMap`'s bucket treeification (`TREEIFY_THRESHOLD = 8`), load factor `0.75`, and why `ConcurrentHashMap` outperforms `Collections.synchronizedMap`.",
+      "answer": "`HashMap` defaults to load factor 0.75 (power-of-two capacity, hashing `(h ^ (h >>> 16)) & (n-1)`). When a single bucket hits 8 colliding nodes (and table size >= 64), it converts the linked list into a Red-Black tree, preventing O(N^2) hash-flooding DoS. `ConcurrentHashMap` uses lock-free CAS reads (`volatile` nodes) and locks ONLY individual bucket head nodes on writes, whereas `synchronizedMap` locks the entire map.",
+      "key_points": [
+        "Collision chains >= 8 convert to balanced trees (O(log N) worst case)",
+        "`ConcurrentHashMap` allows concurrent lock-free reads + per-bucket locking on writes",
+        "`ConcurrentHashMap` forbids `null` keys/values to distinguish absent from null atomically"
+      ],
+      "tags": ["java", "hashmap", "concurrenthashmap"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.stl.java.02",
+      "subskill_id": "lang.stdlib_containers",
+      "language": "java",
+      "difficulty_elo": 1350,
+      "prompt": "Compare `ArrayDeque` vs. `LinkedList` as a Java stack/queue, and explain fail-fast `ConcurrentModificationException` iterators.",
+      "answer": "`ArrayDeque` is a circular resizable array with contiguous memory, no node allocations, and much better cache locality — strictly preferred over `LinkedList` and legacy `Stack` for queues and stacks. Standard `java.util` iterators check a `modCount` counter on `next()`, failing fast with `ConcurrentModificationException` if mutated structurally outside `iterator.remove()`.",
+      "key_points": [
+        "Always prefer `ArrayDeque` over `LinkedList` for FIFO/LIFO",
+        "Fail-fast `modCount` detects unsynchronized mutation best-effort (never rely on it for correctness)",
+        "`CopyOnWriteArrayList` / `ConcurrentHashMap` use weakly consistent snapshot iterators"
+      ],
+      "tags": ["java", "arraydeque", "collections"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.stl.go.01",
+      "subskill_id": "lang.stdlib_containers",
+      "language": "go",
+      "difficulty_elo": 1400,
+      "prompt": "How does Go's built-in `map` work (randomized iteration, SwissTable/8-slot buckets, unaddressable values, concurrent fatal panic)?",
+      "answer": "Go maps use hash buckets seeded randomly per map (randomizing iteration order deliberately so callers never depend on order), and cannot yield pointers to map values (`&m[k]`) because map growth relocates buckets. Concurrent read+write on a Go map triggers an unrecoverable runtime fatal crash (`concurrent map read and map write`), requiring `sync.RWMutex`, sharded maps, or `sync.Map` (optimized for append-mostly / disjoint-key workloads).",
+      "key_points": [
+        "Iteration order is intentionally randomized",
+        "Never assume map elements keep stable addresses; updates must reassign struct values",
+        "Concurrent writes crash fatally (`fatal error`, not recoverable with `recover()`)"
+      ],
+      "tags": ["go", "map", "concurrency"],
+      "verified_at": null,
+      "source": "cadence-original"
+    },
+    {
+      "id": "cs.lang.stl.go.02",
+      "subskill_id": "lang.stdlib_containers",
+      "language": "go",
+      "difficulty_elo": 1450,
+      "prompt": "Contrast unbuffered vs. buffered Go channels (`make(chan T)` vs `make(chan T, n)`), `close()` semantics, and `select` scheduling.",
+      "answer": "An unbuffered channel requires both sender and receiver to rendezvous synchronously (providing a happens-before sync point). Buffered channels block senders only when full. Sending to or closing an already-closed channel PANICS, whereas receiving from a closed channel never blocks and drains buffered values before immediately returning `(zero, false)`. `select` picks uniformly at random among multiple ready cases.",
+      "key_points": [
+        "Only senders should `close()` channels; receivers check `v, ok := <-ch`",
+        "Sending on `nil` channel blocks forever (useful to disable a `select` branch dynamically!)",
+        "`select` chooses pseudo-randomly among simultaneously ready cases to prevent starvation"
+      ],
+      "tags": ["go", "channels", "select"],
+      "verified_at": null,
+      "source": "cadence-original"
+    }
+  ]
+}
