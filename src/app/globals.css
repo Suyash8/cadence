@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/motion.css";
 
 /* The Tailwind colour namespace, pointed at the design tokens. Nothing here
  * holds a value: every entry is an alias onto tokens.css, so a utility class

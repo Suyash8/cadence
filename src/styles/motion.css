@@ -1,0 +1,225 @@
+/* src/styles/motion.css — Cadence motion vocabulary
+ *
+ * Motion is a vocabulary, not decoration. One easing family, one duration
+ * scale, and one pattern per intent. Nothing here invents a duration between
+ * the steps: 140, 180, 220, 400, 900, 1400ms and no others.
+ *
+ * Every animation is inside `prefers-reduced-motion: no-preference` or paired
+ * with a reduced-motion branch that keeps the state change and drops the
+ * movement. A reduced-motion user still sees the press shadow shorten, the
+ * card appear and the progress fill land; they just do not see it travel.
+ */
+
+/* ------------------------------------------------------ duration & easing */
+:root {
+  --d-1: 140ms;
+  --d-2: 180ms;
+  --d-3: 220ms;
+  --d-4: 400ms;
+  --d-5: 900ms;
+  --d-6: 1400ms;
+
+  /* Arriving. */
+  --e-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Moving between states. */
+  --e-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Overshoot: celebration and card entry only, never layout. */
+  --e-back: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* Instrument-era aliases. */
+  --ease-out: var(--e-out);
+  --ease-drawer: var(--e-in-out);
+}
+
+/* ------------------------------------------------------------- keyframes */
+@keyframes m-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes m-page-enter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes m-ack {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes m-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes m-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------- intent patterns
+ * Pattern classes carry the shape of the movement. Where a pattern needs a
+ * value from the element (its resting lift, its own duration) it reads a
+ * custom property the element sets.
+ */
+
+/* press: translate down 2px, shadow 4px to 2px, no scale. */
+.m-press {
+  transition:
+    transform var(--d-1) var(--e-out),
+    box-shadow var(--d-1) var(--e-out);
+}
+
+.m-press:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(2px);
+  box-shadow: var(--m-press-shadow, var(--lift-press));
+}
+
+/* hover lift: translate up 2px, border to --line-strong. */
+.m-hover-lift {
+  transition:
+    transform var(--d-1) var(--e-out),
+    border-color var(--d-1) var(--e-out);
+}
+
+.m-hover-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+}
+
+/* card enter: opacity 0 to 1, translateY 16px to 0, overshoot easing. */
+.m-card-enter {
+  animation: m-card-enter var(--d-3) var(--e-back) both;
+}
+
+/* page change: the shell moves in; the old page fades in place. */
+.m-page-enter {
+  animation: m-page-enter var(--d-2) var(--e-out) both;
+}
+
+.m-page-exit {
+  animation: m-page-enter var(--d-2) var(--e-out) both reverse;
+}
+
+/* reveal: a row opens from 0fr to 1fr and fades in with it. */
+.m-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--d-3) var(--e-in-out),
+    opacity var(--d-3) var(--e-in-out);
+}
+
+.m-reveal > * {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.m-reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* count up: the number interpolates, 400ms, no bounce. The interpolation is
+   the component's job (a rAF loop reading --count-duration); the class fixes
+   the figure style so digits never jitter while it runs. */
+.m-count-up {
+  --count-duration: var(--d-4);
+  font-variant-numeric: tabular-nums;
+  transition: none;
+}
+
+/* acknowledge: one 1 to 1.04 to 1 beat. Applied on the element that
+   acknowledged the touch, keyed so a repeat re-runs it. */
+.m-ack {
+  animation: m-ack var(--d-1) var(--e-in-out) 1;
+}
+
+/* progress fill: width, eased in and out. */
+.m-progress-fill {
+  transition: width var(--d-4) var(--e-in-out);
+}
+
+/* celebrate: confetti (see Confetti), or the celebration surface scaling in
+   when motion is reduced. */
+.m-celebrate {
+  animation: m-card-enter var(--d-4) var(--e-out) both;
+}
+
+/* ---------------------------------------------------------- reduced motion
+ * Keep the state change, drop the movement.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .m-press,
+  .m-hover-lift,
+  .m-reveal,
+  .m-count-up,
+  .m-progress-fill {
+    transition: none;
+  }
+
+  .m-press:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+    box-shadow: var(--m-press-shadow, var(--lift-press));
+  }
+
+  .m-hover-lift:hover {
+    transform: none;
+  }
+
+  .m-card-enter,
+  .m-page-enter,
+  .m-page-exit,
+  .m-ack {
+    animation: none;
+  }
+
+  .m-celebrate {
+    animation: m-card-enter var(--d-4) var(--e-out) both;
+  }
+
+  .m-reveal {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+/* A reduced-motion user still gets feedback, never a travelling element.
+   The celebration surface is the one exception the spec keeps: a single
+   400ms scale-in, so it is exempted from the blanket reset. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.m-celebrate),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
