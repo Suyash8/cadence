@@ -11555,6 +11555,284 @@
           "visibility": "hidden"
         }
       ]
+    },
+    {
+      "id": "dsa.bs.ship-capacity",
+      "platform": "cadence",
+      "slug": "ship-capacity",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=bs.answer_space",
+      "title": "Smallest Capacity That Ships in D Days",
+      "subskills": ["bs.answer_space"],
+      "archetype": "binary_search_on_answer",
+      "difficulty_elo": 1550,
+      "par_minutes": 28,
+      "tags": ["binary_search", "answer_space", "greedy_check"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "Packages must be shipped in order, and each day a ship carries a prefix of the remaining packages with total weight at most its capacity. Given the weights and a day limit `d`, return the smallest capacity that ships everything within `d` days.\n\n### Examples\n- **Input:** `weights = [1,2,3,4,5,6,7,8,9,10], d = 5` -> **Output:** `15`\n- **Input:** `weights = [3,2,2,4,1,4], d = 3` -> **Output:** `6`\n- **Input:** `weights = [1,2,3,1,1], d = 4` -> **Output:** `3`\n\n### Constraints\n- `1 <= weights.length <= 5 * 10^4`\n- `1 <= d <= weights.length`\n- `1 <= weight <= 500`\n- The capacity is monotone: if it works, any larger capacity works, which is what makes binary search valid.\n\n### Edge cases to handle\n- The lower bound is the heaviest single package, since a ship cannot split one.\n- The upper bound is the total weight, which always fits in one day.\n- `d` equal to the number of packages forces capacity at least the maximum weight.\n- A capacity that exactly fills a day must not spill into the next day, so the check compares against the limit with `>=`.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef ship_within_days(weights: List[int], d: int) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int shipWithinDays(std::vector<int> weights, int d) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int shipWithinDays(int[] weights, int d) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc shipWithinDays(weights []int, d int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "ship_within_days",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5],
+          "input": "weights=[1..10], d=5",
+          "expected": 15,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[3, 2, 2, 4, 1, 4], 3],
+          "input": "weights=[3,2,2,4,1,4], d=3",
+          "expected": 6,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1, 2, 3, 1, 1], 4],
+          "input": "weights=[1,2,3,1,1], d=4",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[5], 1],
+          "input": "weights=[5], d=1",
+          "expected": 5,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[1, 1, 1], 3],
+          "input": "weights=[1,1,1], d=3",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[10, 10], 1],
+          "input": "weights=[10,10], d=1",
+          "expected": 20,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[7, 2, 5, 10, 8], 2],
+          "input": "weights=[7,2,5,10,8], d=2",
+          "expected": 18,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[1, 2], 1],
+          "input": "weights=[1,2], d=1",
+          "expected": 3,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.bs.rotated-minimum",
+      "platform": "cadence",
+      "slug": "rotated-minimum",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=bs.rotated_modified",
+      "title": "Minimum in a Rotated Sorted Array",
+      "subskills": ["bs.rotated_modified"],
+      "archetype": "rotated_binary_search",
+      "difficulty_elo": 1450,
+      "par_minutes": 22,
+      "tags": ["binary_search", "rotation"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A sorted array of distinct integers was rotated some number of times, so it looks like `[4,5,6,7,0,1,2]`. Return the minimum value in O(log n). The array may also be rotated zero times.\n\n### Examples\n- **Input:** `[3,4,5,1,2]` -> **Output:** `1`\n- **Input:** `[4,5,6,7,0,1,2]` -> **Output:** `0`\n- **Input:** `[1]` -> **Output:** `1`\n\n### Constraints\n- `1 <= nums.length <= 5000`\n- All values are distinct.\n- A linear scan is O(n) and does not meet the bound.\n\n### Edge cases to handle\n- An array rotated zero times is still sorted, so the first element is the minimum.\n- The rotation point may be at the last element, so the answer can be the final value.\n- A two-element array must not loop forever, so the search must shrink strictly each step.\n- Comparing against the last element is more robust than comparing against the first.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef find_min(nums: List[int]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int findMin(std::vector<int> nums) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int findMin(int[] nums) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc findMin(nums []int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "find_min",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [[3, 4, 5, 1, 2]],
+          "input": "[3,4,5,1,2]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [[4, 5, 6, 7, 0, 1, 2]],
+          "input": "[4,5,6,7,0,1,2]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [[1]],
+          "input": "[1]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[1, 2, 3]],
+          "input": "[1,2,3]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[2, 1]],
+          "input": "[2,1]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[2, 3, 4, 5, 1]],
+          "input": "[2,3,4,5,1]",
+          "expected": 1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [[-1, 0, 1]],
+          "input": "[-1,0,1]",
+          "expected": -1,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [[5, 1, 2, 3, 4]],
+          "input": "[5,1,2,3,4]",
+          "expected": 1,
+          "visibility": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "dsa.gr.islands",
+      "platform": "cadence",
+      "slug": "islands",
+      "url": "https://cadence-liart-phi.vercel.app/practice?skill=gr.traversal_grid",
+      "title": "Count Islands in a Grid",
+      "subskills": ["gr.traversal_grid"],
+      "archetype": "grid_flood_fill",
+      "difficulty_elo": 1400,
+      "par_minutes": 22,
+      "tags": ["grid", "dfs", "components"],
+      "testcases_ref": null,
+      "verified_at": "2026-12-22T20:30:00Z",
+      "source": "cadence-original",
+      "statement_md": "A grid of `1`s (land) and `0`s (water) is given. An island is a group of land cells connected horizontally or vertically, not diagonally. Return the number of islands.\n\n### Examples\n- **Input:** `[[1,1,0],[0,1,0],[1,0,1]]` -> **Output:** `3`\n- **Input:** `[[1,1],[1,1]]` -> **Output:** `1`\n- **Input:** `[[0,0],[0,0]]` -> **Output:** `0`\n\n### Constraints\n- `0 <= rows, cols <= 300`\n- The grid may be empty.\n- Each cell must be visited at most once, so mark land as water when you flood it.\n\n### Edge cases to handle\n- An empty grid, or a grid with empty rows, has no islands.\n- Diagonal land does not connect, so only four neighbours count.\n- An all-water grid returns 0.\n- A deep snake of land can overflow recursion, so use an explicit stack or mark iteratively.",
+      "starter_code": {
+        "python": "from typing import List\n\ndef count_islands(grid: List[List[int]]) -> int:\n    pass\n",
+        "cpp": "class Solution {\npublic:\n    int countIslands(std::vector<std::vector<int>> grid) {\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int countIslands(int[][] grid) {\n        return 0;\n    }\n}\n",
+        "go": "package main\n\nfunc countIslands(grid [][]int) int {\n\treturn 0\n}\n"
+      },
+      "judge_spec": {
+        "entry_fn": "count_islands",
+        "comparator": "exact"
+      },
+      "test_cases": [
+        {
+          "name": "public_case_1",
+          "args": [
+            [
+              [1, 1, 0],
+              [0, 1, 0],
+              [1, 0, 1]
+            ]
+          ],
+          "input": "[[1,1,0],[0,1,0],[1,0,1]]",
+          "expected": 3,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_2",
+          "args": [
+            [
+              [1, 1],
+              [1, 1]
+            ]
+          ],
+          "input": "[[1,1],[1,1]]",
+          "expected": 1,
+          "visibility": "public"
+        },
+        {
+          "name": "public_case_3",
+          "args": [
+            [
+              [0, 0],
+              [0, 0]
+            ]
+          ],
+          "input": "[[0,0],[0,0]]",
+          "expected": 0,
+          "visibility": "public"
+        },
+        {
+          "name": "hidden_case_4",
+          "args": [[]],
+          "input": "[]",
+          "expected": 0,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_5",
+          "args": [[[1, 0, 1, 0, 1]]],
+          "input": "[[1,0,1,0,1]]",
+          "expected": 3,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_6",
+          "args": [[[1], [0], [1]]],
+          "input": "[[1],[0],[1]]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_7",
+          "args": [
+            [
+              [1, 0],
+              [0, 1]
+            ]
+          ],
+          "input": "[[1,0],[0,1]]",
+          "expected": 2,
+          "visibility": "hidden"
+        },
+        {
+          "name": "hidden_case_8",
+          "args": [
+            [
+              [1, 1, 1],
+              [1, 1, 1]
+            ]
+          ],
+          "input": "[[1,1,1],[1,1,1]]",
+          "expected": 1,
+          "visibility": "hidden"
+        }
+      ]
     }
   ]
 }
