@@ -64,9 +64,9 @@ interface PositionedNode {
   status: HumanSkillStatus;
 }
 
-const NODE_W = 216;
-const NODE_H = 66;
-const COL_GAP = 64;
+const NODE_W = 190;
+const NODE_H = 80;
+const COL_GAP = 40;
 const ROW_GAP = 32;
 const GRAPH_INSET = 16;
 const GRAPH_MIN_ZOOM = 0.22;
@@ -828,6 +828,7 @@ function RoadmapDagInner() {
                     key={p.node.id}
                     type="button"
                     onClick={() => openNode(p)}
+                    title={p.node.name}
                     onMouseEnter={() => setHoveredId(p.node.id)}
                     onMouseLeave={() => setHoveredId(null)}
                     style={{
@@ -845,9 +846,9 @@ function RoadmapDagInner() {
                     }`}
                   >
                     <div
-                      className={`flex items-center justify-between gap-1.5 ${dimmed ? "opacity-40" : ""}`}
+                      className={`flex items-start justify-between gap-1.5 ${dimmed ? "opacity-40" : ""}`}
                     >
-                      <span className="truncate text-caption font-semibold leading-normal text-ink">
+                      <span className="line-clamp-2 min-w-0 text-caption font-semibold leading-normal text-ink">
                         {p.node.name}
                       </span>
                       <span className="shrink-0 font-mono-tabular text-micro text-ink-soft">
