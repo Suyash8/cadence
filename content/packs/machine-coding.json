@@ -1,0 +1,63 @@
+{
+  "version": "1.0.0",
+  "specs": [
+    {
+      "id": "mc.rate-limiter",
+      "title": "Thread-Safe Rate Limiter",
+      "excluded_from_mastery": true,
+      "summary": "Design and implement an in-process thread-safe rate limiter supporting per-key quotas with configurable algorithms (Token Bucket / Sliding Window Log) and low lock contention.",
+      "functional_requirements": [
+        "Expose allowRequest(key: string, nowMs?: number): boolean with per-client isolation.",
+        "Support Token Bucket (capacity + refill rate) and Sliding Window Counter strategies behind a common interface.",
+        "Evict stale inactive client keys to bound memory growth under high-cardinality traffic."
+      ],
+      "non_functional_requirements": [
+        "Thread-safe under concurrent multi-worker access without global lock serialization.",
+        "O(1) amortized check and update per request with monotonic clock usage."
+      ],
+      "design_checklist": [
+        "Per-key striped locking or concurrent hash map + atomic CAS refill state.",
+        "Use monotonic clock instead of wall-clock time to prevent NTP drift bugs.",
+        "Avoid floating-point precision loss over long idle periods (clamp tokens to capacity).",
+        "Validate negative/zero capacity or rate inputs upfront and expose clean configuration.",
+        "Document memory cleanup strategy (lazy TTL expiration or background sweeper)."
+      ],
+      "edge_cases": [
+        "Clock skew or simultaneous timestamps from multiple threads on the same key.",
+        "Burst traffic exhausting capacity followed immediately by partial refill.",
+        "High-cardinality one-off keys causing unbounded map growth without TTL eviction."
+      ],
+      "verified_at": null,
+      "source": "cadence-reference-checklist"
+    },
+    {
+      "id": "mc.splitwise",
+      "title": "Splitwise Expense Sharing System",
+      "excluded_from_mastery": true,
+      "summary": "Design a multi-user expense-splitting service supporting EQUAL, EXACT, and PERCENTAGE splits, group balances, and optional debt-simplification settlement.",
+      "functional_requirements": [
+        "Register users, create expense groups, and record expenses with EXACT, EQUAL, or PERCENTAGE splits.",
+        "Query net balances per user pair and per-user total owed/owing summaries.",
+        "Compute minimal settlement transactions (debt simplification) on demand without losing precision."
+      ],
+      "non_functional_requirements": [
+        "Exact integer-cent (minor-unit) arithmetic everywhere to eliminate floating-point rounding drift.",
+        "Atomic multi-entry ledger updates so partial splits never leave unbalanced totals."
+      ],
+      "design_checklist": [
+        "Represent money strictly in integer minor units (cents) and distribute remainder cents deterministically on EQUAL splits.",
+        "Validate split invariants upfront: EXACT sum == total, PERCENTAGE sum == 100.00%.",
+        "Separate immutable expense ledger entries from materialized net-balance projections.",
+        "Model debt simplification as greedy matching of max-creditor and max-debtor net balances.",
+        "Guard against self-splits, duplicate participants, and zero/negative expense amounts."
+      ],
+      "edge_cases": [
+        "Splitting $10.00 equally among 3 users (remainder cent deterministic assignment).",
+        "Circular debts (A->B->C->A) collapsing to zero net transfers.",
+        "Concurrent expense additions to the same group requiring transactional balance consistency."
+      ],
+      "verified_at": null,
+      "source": "cadence-reference-checklist"
+    }
+  ]
+}
