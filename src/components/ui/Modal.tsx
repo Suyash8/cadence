@@ -1,10 +1,14 @@
-// src/components/ui/Modal.tsx — Cadence 2.0 C09 Modal Dialog & Destructive Confirm
+// src/components/ui/Modal.tsx — design system v3 Modal primitive
+//
+// 24px radius on the panel, scrim behind, focus trapped. The API is the one
+// callers already use.
 "use client";
 
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFocusTrap } from "./useFocusTrap";
+import { IconButton } from "./IconButton";
 
 export function Modal({
   open,
@@ -35,8 +39,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4"
-      style={{ backgroundColor: "var(--bg-scrim)" }}
+      className="cd-modal"
       onMouseDown={(e) => {
         if (dismissOnBackdrop && e.target === e.currentTarget) onClose();
       }}
@@ -48,43 +51,29 @@ export function Modal({
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         className={cn(
-          "w-full rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] overflow-hidden",
-          size === "wide" ? "max-w-[520px]" : "max-w-[440px]",
+          "cd-modal__panel m-card-enter",
+          size === "wide" && "cd-modal__panel--wide",
         )}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--rule-ink)] px-5 py-4">
+        <div className="cd-modal__header">
           <div className="min-w-0">
-            <h2 id={titleId} className="type-h2 m-0 text-[var(--text-ink)]">
+            <h2 id={titleId} className="cd-modal__title">
               {title}
             </h2>
             {description && (
-              <p
-                id={descId}
-                className="mt-1 mb-0 text-[13px] leading-[1.5] text-[var(--text-secondary)]"
-              >
+              <p id={descId} className="cd-modal__description">
                 {description}
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close dialog"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-[var(--border-hairline)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent cursor-pointer"
-          >
-            <X size={15} />
-          </button>
+          <IconButton label="Close dialog" size="sm" variant="ghost" onClick={onClose}>
+            <X size={18} />
+          </IconButton>
         </div>
 
-        {children && (
-          <div className="px-5 py-4 text-[13.5px] text-[var(--text-secondary)]">{children}</div>
-        )}
+        {children && <div className="cd-modal__body">{children}</div>}
 
-        {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--rule-ink)] bg-[var(--bg-surface)] px-5 py-3">
-            {footer}
-          </div>
-        )}
+        {footer && <div className="cd-modal__footer">{footer}</div>}
       </div>
     </div>
   );

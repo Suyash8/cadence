@@ -1,10 +1,14 @@
-// src/components/ui/Drawer.tsx — Cadence 2.0 C10 Floating Slide-Over Drawer / Mobile Bottom Sheet
+// src/components/ui/Drawer.tsx — design system v3 Drawer primitive
+//
+// A right-hand slide-over on desktop, a bottom sheet on mobile. The API is
+// the one callers already use; the width is a class, not an inline number.
 "use client";
 
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFocusTrap } from "./useFocusTrap";
+import { IconButton } from "./IconButton";
 
 export function Drawer({
   open,
@@ -32,58 +36,29 @@ export function Drawer({
 
   return (
     <>
-      {modal && (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-[var(--z-drawer)]"
-          style={{ backgroundColor: "var(--bg-scrim)" }}
-          onClick={onClose}
-        />
-      )}
+      {modal && <div aria-hidden="true" className="cd-drawer__scrim" onClick={onClose} />}
       <aside
         ref={panelRef}
         tabIndex={-1}
         role={modal ? "dialog" : "complementary"}
         aria-modal={modal ? "true" : undefined}
         aria-label={title}
-        className={cn(
-          "fixed z-[var(--z-drawer)] flex flex-col border-[var(--rule-ink)] bg-[var(--bg-elevated)]",
-          "md:top-0 md:right-0 md:h-screen md:border-l",
-          "max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[85vh] max-md:rounded-t-[4px] max-md:border-t",
-        )}
-        style={{ width: undefined }}
+        className={cn("cd-drawer m-page-enter", width === 420 ? "cd-drawer--lg" : "cd-drawer--md")}
       >
-        <div
-          className="flex flex-col h-full w-full"
-          style={{ maxWidth: "100vw", width: width === 420 ? "min(420px, 100vw)" : "min(340px, 100vw)" }}
-        >
-          {/* Sticky Header */}
-          <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--rule-ink)] px-5">
+        <div className="cd-drawer__panel">
+          <div className="cd-drawer__header">
             <div className="min-w-0">
-              <h2 className="type-h2 m-0 truncate text-[var(--text-ink)]">{title}</h2>
-              {subtitle && (
-                <p className="m-0 truncate text-[12px] text-[var(--text-muted)]">{subtitle}</p>
-              )}
+              <h2 className="cd-drawer__title">{title}</h2>
+              {subtitle && <p className="cd-drawer__subtitle">{subtitle}</p>}
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close inspector"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-[var(--border-hairline)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-ink)] bg-transparent cursor-pointer"
-            >
-              <X size={15} />
-            </button>
+            <IconButton label="Close inspector" size="sm" variant="ghost" onClick={onClose}>
+              <X size={18} />
+            </IconButton>
           </div>
 
-          {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto p-5">{children}</div>
+          <div className="cd-drawer__body">{children}</div>
 
-          {/* Pinned Footer */}
-          {footer && (
-            <div className="shrink-0 border-t border-[var(--rule-ink)] bg-[var(--bg-surface)] px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-              {footer}
-            </div>
-          )}
+          {footer && <div className="cd-drawer__footer">{footer}</div>}
         </div>
       </aside>
     </>
