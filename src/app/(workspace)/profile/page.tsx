@@ -210,7 +210,11 @@ export default function ProfileReadinessPage() {
             <span className="font-mono text-[11px] text-[var(--text-muted)]">Seeded CRN</span>
           </div>
 
-          <div className="grid grid-cols-5 items-end gap-3 h-[120px] pt-2">
+          <div
+            role="img"
+            aria-label={`Monte Carlo 1,000-loop distribution for ${activeTemplate.name}: ${sim.passOddsPct}% pass odds with plus or minus ${sim.confidenceMarginPct}% confidence interval.`}
+            className="grid grid-cols-5 items-end gap-3 h-[120px] pt-2"
+          >
             {sim.histogram.map((count, roundsWon) => {
               const heightPct = Math.max(6, Math.round((count / maxHist) * 100));
               const passes = roundsWon >= activeTemplate.passThreshold;
@@ -234,6 +238,29 @@ export default function ProfileReadinessPage() {
               );
             })}
           </div>
+
+          {/* Screen-Reader Accessible Telemetry Table */}
+          <table className="sr-only">
+            <caption>Domain Mastery Percentiles and Hiring Loop Distribution</caption>
+            <thead>
+              <tr>
+                <th scope="col">Domain</th>
+                <th scope="col">Mastered Nodes</th>
+                <th scope="col">Average Mastery</th>
+              </tr>
+            </thead>
+            <tbody>
+              {domainBreakdown.map((d) => (
+                <tr key={d.key}>
+                  <td>{d.label}</td>
+                  <td>
+                    {d.mastered} of {d.total}
+                  </td>
+                  <td>{d.avgPct}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
           {/* 3 Domain Bars */}
           <div className="grid grid-cols-1 gap-3 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-3">
