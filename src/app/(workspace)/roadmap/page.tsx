@@ -378,7 +378,7 @@ function RoadmapDagInner() {
   };
 
   return (
-    <div className="relative flex l-viewport-rail md:h-screen w-full flex-col overflow-hidden bg-ground">
+    <div className="relative flex min-w-0 w-full flex-col bg-ground">
       {/* Floating Filter Toolbar */}
       <div
         role="toolbar"
@@ -581,7 +581,7 @@ function RoadmapDagInner() {
       </div>
 
       {/* The legend is outside the measured, clipped graph viewport. */}
-      <div className="flex min-w-0 flex-1">
+      <div className="cd-roadmap-graph">
         <div
           aria-label={`Skill graph, ${allNodes.length} skills`}
           onWheel={(e) => {
@@ -617,7 +617,7 @@ function RoadmapDagInner() {
             draggingRef.current = null;
           }}
           ref={paneRef}
-          className={`cadence-dag-grid relative min-h-120 min-w-0 flex-1 overflow-hidden cursor-grab active:cursor-grabbing ${
+          className={`cadence-dag-grid cd-roadmap-graph__viewport relative min-w-0 overflow-hidden cursor-grab active:cursor-grabbing ${
             mobileMode === "canvas" ? "block" : "hidden md:block"
           }`}
         >
@@ -782,7 +782,7 @@ function RoadmapDagInner() {
         {/* Legend and minimap rail */}
         <aside
           aria-label="Graph legend and overview"
-          className="hidden w-40 shrink-0 flex-col justify-between lg:flex border-l border-line bg-ground/95 p-3"
+          className="hidden min-w-0 flex-col justify-between border-l border-line bg-ground p-3 lg:flex"
         >
           <div className="space-y-2">
             <div className="type-micro border-b border-line pb-1.5">Legend</div>

@@ -512,6 +512,24 @@
   background-size: 16px 16px;
 }
 
+/* Scroll the page to the graph; only the panning viewport clips its canvas. */
+.cd-roadmap-graph {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cd-roadmap-graph__viewport {
+  block-size: clamp(30rem, 66dvh, 44rem);
+}
+
+@media (min-width: 64rem) {
+  .cd-roadmap-graph {
+    grid-template-columns: minmax(0, 1fr) 10rem;
+  }
+}
+
 /* Continuous-feed stock is retired with the instrument direction; the class
  * stays until the landing route is migrated, as a plain sunk panel. */
 .feed-stock {
