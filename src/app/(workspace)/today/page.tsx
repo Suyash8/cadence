@@ -367,6 +367,15 @@ function TodayStudioInner() {
   const planItems = useMemo(() => plan?.items ?? [], [plan]);
   const completedCount = planItems.filter((i) => i.completed).length;
   const totalCount = planItems.length;
+  // The counter names the card on screen, so it moves with the queue instead of sitting on
+  // completed+1 while a skip or a miss shows a different drill.
+  const queuePosition = useMemo(() => {
+    const idx = selectedItemId
+      ? planItems.findIndex((i) => i.item_id === selectedItemId)
+      : -1;
+    if (idx >= 0) return idx + 1;
+    return Math.min(completedCount + 1, Math.max(1, totalCount));
+  }, [completedCount, planItems, selectedItemId, totalCount]);
 
   const activeCatalogItem = selectedItemId ? catalogItemMap.get(selectedItemId) : undefined;
   const activeCoreCsCard = useMemo(
@@ -1331,8 +1340,7 @@ function TodayStudioInner() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-strong bg-card px-2.5 font-mono text-caption font-semibold tabular-nums text-ink hover:bg-sunk cursor-pointer"
               >
                 <span>
-                  Queue {totalCount === 0 ? 0 : Math.min(completedCount + 1, totalCount)} of{" "}
-                  {totalCount}
+                  Queue {totalCount === 0 ? 0 : queuePosition} of {totalCount}
                 </span>
                 <ChevronDown size={13} className="text-ink-muted" />
               </button>
