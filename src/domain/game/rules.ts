@@ -177,14 +177,14 @@ const ACHIEVEMENTS: ReadonlyArray<Omit<Achievement, "progress"> & { stat: keyof 
   {
     id: "stars10",
     name: "Explorer",
-    detail: "Star 10 skills",
+    detail: "Star 10 topics",
     stat: "starredSkills",
     target: 10,
   },
   {
     id: "stars50",
     name: "Cartographer",
-    detail: "Star 50 skills",
+    detail: "Star 50 topics",
     stat: "starredSkills",
     target: 50,
   },

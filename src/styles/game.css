@@ -1329,3 +1329,10 @@
 .goal .chip {
   padding: 0 var(--s-2);
 }
+
+/* Phones: the drill itself needs the height the mission banner takes. */
+@media (max-width: 34rem) {
+  .cd-card.cd-card.cd-today-mission {
+    display: none;
+  }
+}
