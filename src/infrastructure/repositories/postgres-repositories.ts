@@ -295,11 +295,10 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
       tx?: DrizzleDb,
     ): Promise<void> {
       if (items.length === 0) return;
-      const exec = executor(tx);
-      for (const sk of items) {
-        await exec
-          .insert(skillState)
-          .values({
+      await executor(tx)
+        .insert(skillState)
+        .values(
+          items.map((sk) => ({
             userId,
             subskillId: sk.id,
             elo: sk.elo,
@@ -316,27 +315,27 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
             verificationState: sk.verification_state,
             skillRetrievability: sk.skill_retrievability,
             remedialFlagged: sk.remedial_flagged,
-          })
-          .onConflictDoUpdate({
-            target: [skillState.userId, skillState.subskillId],
-            set: {
-              elo: sk.elo,
-              sigma: sk.sigma,
-              pMastery: sk.p_mastery,
-              distinctArchetypes: sk.distinct_archetypes,
-              seenArchetypes: sk.seen_archetypes,
-              countedSolves: sk.counted_solves,
-              assistedSolves: sk.assisted_solves,
-              earliestCountedSolveAt: sk.earliest_counted_solve_at,
-              latestCountedSolveAt: sk.latest_counted_solve_at,
-              lastEvidenceAt: sk.last_evidence_at,
-              consecutiveEasyFails: sk.consecutive_easy_fails,
-              verificationState: sk.verification_state,
-              skillRetrievability: sk.skill_retrievability,
-              remedialFlagged: sk.remedial_flagged,
-            },
-          });
-      }
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [skillState.userId, skillState.subskillId],
+          set: {
+            elo: sql`excluded.elo`,
+            sigma: sql`excluded.sigma`,
+            pMastery: sql`excluded.p_mastery`,
+            distinctArchetypes: sql`excluded.distinct_archetypes`,
+            seenArchetypes: sql`excluded.seen_archetypes`,
+            countedSolves: sql`excluded.counted_solves`,
+            assistedSolves: sql`excluded.assisted_solves`,
+            earliestCountedSolveAt: sql`excluded.earliest_counted_solve_at`,
+            latestCountedSolveAt: sql`excluded.latest_counted_solve_at`,
+            lastEvidenceAt: sql`excluded.last_evidence_at`,
+            consecutiveEasyFails: sql`excluded.consecutive_easy_fails`,
+            verificationState: sql`excluded.verification_state`,
+            skillRetrievability: sql`excluded.skill_retrievability`,
+            remedialFlagged: sql`excluded.remedial_flagged`,
+          },
+        });
     },
 
     async replaceAllSkills(
@@ -366,11 +365,10 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
       tx?: DrizzleDb,
     ): Promise<void> {
       if (cards.length === 0) return;
-      const exec = executor(tx);
-      for (const c of cards) {
-        await exec
-          .insert(itemState)
-          .values({
+      await executor(tx)
+        .insert(itemState)
+        .values(
+          cards.map((c) => ({
             userId,
             itemId: c.item_id,
             subskills: c.subskills,
@@ -383,23 +381,23 @@ export function createPostgresRepositories(db: CadenceDb): PerUserRepositories {
             state: c.state,
             lastReviewMs: c.last_review_ms,
             dueMs: c.due_ms,
-          })
-          .onConflictDoUpdate({
-            target: [itemState.userId, itemState.itemId],
-            set: {
-              subskills: c.subskills,
-              stability: c.stability,
-              difficulty: c.difficulty,
-              elapsedDays: c.elapsed_days,
-              scheduledDays: c.scheduled_days,
-              reps: c.reps,
-              lapses: c.lapses,
-              state: c.state,
-              lastReviewMs: c.last_review_ms,
-              dueMs: c.due_ms,
-            },
-          });
-      }
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [itemState.userId, itemState.itemId],
+          set: {
+            subskills: sql`excluded.subskills`,
+            stability: sql`excluded.stability`,
+            difficulty: sql`excluded.difficulty`,
+            elapsedDays: sql`excluded.elapsed_days`,
+            scheduledDays: sql`excluded.scheduled_days`,
+            reps: sql`excluded.reps`,
+            lapses: sql`excluded.lapses`,
+            state: sql`excluded.state`,
+            lastReviewMs: sql`excluded.last_review_ms`,
+            dueMs: sql`excluded.due_ms`,
+          },
+        });
     },
 
     async replaceAllCards(
