@@ -1,5 +1,6 @@
 "use client";
 
+import { enqueueRating, type OutboxEntry } from "@/lib/ux/outbox";
 import dynamic from "next/dynamic";
 import {
   ArrowRight,
@@ -1329,6 +1330,41 @@ function TodayStudioInner() {
         void refreshPlan();
       };
 
+      // With no network the rating stays on screen and goes to this browser's outbox.
+      const keepForLater = (entry: OutboxEntry): boolean => {
+        if (!me?.userId || !enqueueRating(window.localStorage, me.userId, entry)) return false;
+        attemptEventIdsRef.current.delete(itemId);
+        setBusy(false);
+        setRecordedItemId(itemId);
+        pendingGradeRef.current = false;
+        setFrozenFsrs(null);
+        setShowFsrs(false);
+        setPendingGrade(null);
+        settleToast({
+          title: `Rated ${gradeLabel}. Saved on this device.`,
+          description: "It will be sent when you're back online.",
+          tone: "neutral",
+        });
+        return true;
+      };
+      let clientEventId = attemptEventIdsRef.current.get(itemId);
+      if (!clientEventId) {
+        clientEventId = makeClientEventId("studio");
+        attemptEventIdsRef.current.set(itemId, clientEventId);
+      }
+
+      const attemptBody = {
+        clientEventId,
+        itemId,
+        elapsedMinutes: Math.max(1, Math.round(elapsedSecRef.current / 60)),
+        tacticArm: `linucb_arm_${pedagogySelection.armIndex}`,
+        failureTags: solved ? [] : ["wrong_pattern"],
+        // Rating a code drill a miss is the learner's own call, and it has to be recorded even
+        // when a stored submission for the drill passed: without this the server reads the
+        // submission and writes a pass, so the miss never reaches the review queue.
+        selfAssessedMiss: !solved,
+        selfGrade: grade,
+      };
       // The rating is stored as a submission first and /api/attempts derives the outcome from
       // it. If that first write fails, stop here: carrying on would record a miss.
       let submissionBody: Record<string, unknown> | null = null;
@@ -1356,6 +1392,13 @@ function TodayStudioInner() {
             ...submissionBody,
           },
         });
+        // Offline: stop here, or the attempt could be recorded without its submission.
+        const submission = {
+          itemId,
+          hintsUsed: Math.min(2, hintsUnlockedCount),
+          ...submissionBody,
+        };
+        if (sub.status === 0 && keepForLater({ submission, attempt: attemptBody })) return;
         if (!sub.ok && solved) {
           setBusy(false);
           rollback(sub.error ?? "Couldn't save that rating. Rate it again.");
@@ -1369,12 +1412,6 @@ function TodayStudioInner() {
         }
       }
 
-      let clientEventId = attemptEventIdsRef.current.get(itemId);
-      if (!clientEventId) {
-        clientEventId = makeClientEventId("studio");
-        attemptEventIdsRef.current.set(itemId, clientEventId);
-      }
-
       // Optimistic queue progress update
       if (solved) optimisticCompletePlanItem(itemId);
 
@@ -1386,19 +1423,11 @@ function TodayStudioInner() {
         }
       >("/api/attempts", {
         method: "POST",
-        body: {
-          clientEventId,
-          itemId,
-          elapsedMinutes: Math.max(1, Math.round(elapsedSecRef.current / 60)),
-          tacticArm: `linucb_arm_${pedagogySelection.armIndex}`,
-          failureTags: solved ? [] : ["wrong_pattern"],
-          // Rating a code drill a miss is the learner's own call, and it has to be recorded even
-          // when a stored submission for the drill passed: without this the server reads the
-          // submission and writes a pass, so the miss never reaches the review queue.
-          selfAssessedMiss: !solved,
-          selfGrade: grade,
-        },
+        body: attemptBody,
       });
+      if (res.status === 0 && keepForLater({ submission: null, attempt: attemptBody })) {
+        return;
+      }
       setBusy(false);
 
       if (res.status === 402) {
@@ -1519,6 +1548,7 @@ function TodayStudioInner() {
       busy,
       codeBuffer,
       editorLang,
+      me?.userId,
       hintsUnlockedCount,
       optimisticCompletePlanItem,
       revertOptimisticCompletePlanItem,
