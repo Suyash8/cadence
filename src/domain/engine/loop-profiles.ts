@@ -7,7 +7,7 @@ export interface LoopProfileSummary {
   readonly description: string;
 }
 
-export const LOOP_PROFILES: readonly LoopProfileSummary[] = [
+export const LOOP_PROFILES: readonly [LoopProfileSummary, ...LoopProfileSummary[]] = [
   {
     id: "standard-swe-loop",
     name: "Standard SWE",
