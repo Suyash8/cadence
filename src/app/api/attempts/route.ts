@@ -49,7 +49,7 @@ const LogAttemptBodySchema = z
   .object({
     clientEventId: z.string().min(1).max(200),
     itemId: z.string().min(1).max(200),
-    subskills: z.array(z.string().min(1)).min(1).optional(),
+    subskills: z.array(z.string().min(1).max(200)).min(1).max(20).optional(),
     archetype: z.string().min(1).optional(),
     difficultyElo: z.number().int().min(800).max(2400).optional(),
     parMinutes: z.number().positive().max(240).optional(),
@@ -62,7 +62,7 @@ const LogAttemptBodySchema = z
       .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
       .nullable()
       .optional(),
-    failureTags: z.array(FailureTagSchema).optional(),
+    failureTags: z.array(FailureTagSchema).max(20).optional(),
     patternCorrect: z.boolean().nullable().optional(),
     tacticArm: z.string().min(1).nullable().optional(),
     sessionId: z.string().min(1).nullable().optional(),
@@ -373,8 +373,9 @@ async function handlePost(req: Request): Promise<Response> {
         orderedNodeIds: cachedDagOrder.orderedNodeIds,
         prerequisitesByNode: cachedDagOrder.prerequisitesByNode,
       });
-    } catch {
-      // Non-blocking fallback when 0004 CQRS migration is not yet applied
+    } catch (err) {
+      // Non-blocking, but not silent: the transcript reads this state, so a failure shows up there.
+      console.error("[cadence] v3 state sync failed", err instanceof Error ? err.message : err);
       engineV3Sync = null;
     }
 
