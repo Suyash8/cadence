@@ -171,20 +171,15 @@ export default function BillingSettingsPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/settings"
-            className="cadence-btn-secondary inline-flex h-9 items-center px-3.5 text-caption no-underline"
-          >
-            Back
-          </Link>
-          <Link
-            href="/pricing"
-            data-cta="primary"
-            className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-caption no-underline"
-          >
-            Compare plans
-            <ArrowRight size={13} />
-          </Link>
+          <Button asChild variant="secondary" size="md">
+            <Link href="/settings">Back</Link>
+          </Button>
+          <Button asChild variant="primary" size="md">
+            <Link href="/pricing">
+              Compare plans
+              <ArrowRight size={14} />
+            </Link>
+          </Button>
         </div>
       </div>
 

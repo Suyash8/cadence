@@ -821,14 +821,12 @@ function RoadmapDagInner() {
         modal={false}
         footer={
           selectedNode && (
-            <Link
-              href={`/today?skill=${encodeURIComponent(selectedNode.node.id)}`}
-              data-cta="primary"
-              className="cadence-btn-primary inline-flex h-9 w-full items-center justify-center gap-2 text-caption no-underline"
-            >
-              {WORKSPACE_COPY["dag.inspector.cta"]}
-              <ArrowRight size={14} />
-            </Link>
+            <Button asChild variant="primary" size="md" full>
+              <Link href={`/today?skill=${encodeURIComponent(selectedNode.node.id)}`}>
+                {WORKSPACE_COPY["dag.inspector.cta"]}
+                <ArrowRight size={16} />
+              </Link>
+            </Button>
           )
         }
       >

@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
+import { Button } from "@/components/ui/Button";
 
 export default function NotFound() {
   return (
@@ -12,20 +13,15 @@ export default function NotFound() {
           {WORKSPACE_COPY["err.notFound"]}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-2">
-          <Link
-            href="/today"
-            data-cta="primary"
-            className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-caption no-underline"
-          >
-            Open today&apos;s queue
-            <ArrowRight size={13} />
-          </Link>
-          <Link
-            href="/roadmap"
-            className="cadence-btn-secondary inline-flex h-8 items-center px-3 text-caption no-underline"
-          >
-            Open the skill graph
-          </Link>
+          <Button asChild variant="primary" size="sm">
+            <Link href="/today">
+              Open today&apos;s queue
+              <ArrowRight size={14} />
+            </Link>
+          </Button>
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/roadmap">Open the skill graph</Link>
+          </Button>
         </div>
       </div>
     </div>

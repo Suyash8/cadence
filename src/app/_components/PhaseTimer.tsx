@@ -3,6 +3,7 @@
 import { Pause, Play, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, makeClientEventId } from "./api-client";
+import { Button } from "@/components/ui/Button";
 
 export interface TimerSessionDto {
   id: string;
@@ -190,40 +191,40 @@ export function PhaseTimer({
         </span>
 
         {!session && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => void sendAction("phase_start", "think")}
-            className="cadence-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
             title="Start timer (Space)"
           >
-            <Play size={12} strokeWidth={2} />
+            <Play size={14} strokeWidth={2} />
             Start
-          </button>
+          </Button>
         )}
         {session && session.completedAt === null && session.pausedAt === null && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => void sendAction("pause")}
-            className="cadence-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
             title="Pause timer (Space)"
           >
-            <Pause size={12} strokeWidth={2} />
+            <Pause size={14} strokeWidth={2} />
             Pause
-          </button>
+          </Button>
         )}
         {session && session.completedAt === null && session.pausedAt !== null && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => void sendAction("resume")}
-            className="cadence-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
             title="Resume timer (Space)"
           >
-            <Play size={12} strokeWidth={2} />
+            <Play size={14} strokeWidth={2} />
             Resume
-          </button>
+          </Button>
         )}
         {session && session.completedAt === null && (
           <button

@@ -1692,12 +1692,11 @@ function TodayStudioInner() {
                           {activeCatalogItem.requiredTier === "elite" ? "Elite" : "Pro"} set.
                           Upgrading shows the full statement and runs the hidden tests.
                         </p>
-                        <Link
-                          href={`/pricing?plan=${activeCatalogItem.requiredTier ?? "pro"}`}
-                          className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-caption no-underline"
-                        >
-                          See plans
-                        </Link>
+                        <Button asChild variant="primary" size="sm">
+                          <Link href={`/pricing?plan=${activeCatalogItem.requiredTier ?? "pro"}`}>
+                            See plans
+                          </Link>
+                        </Button>
                       </div>
                     ) : (
                       <div className="plate pt-4 space-y-3 text-body leading-normal text-ink-soft">

@@ -7,6 +7,7 @@ import { getPaymentCapabilities } from "../api/capabilities/route";
 import { CadenceMark } from "../_components/CadenceMark";
 import { ThemeToggle } from "../_components/ThemeToggle";
 import { PricingClient } from "./PricingClient";
+import { Button } from "@/components/ui/Button";
 
 export default async function PricingPage() {
   const hdrs = await headers();
@@ -33,12 +34,9 @@ export default async function PricingPage() {
           </Link>
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Link
-              href="/today"
-              className="cadence-btn-secondary inline-flex h-7 items-center px-2.5 text-caption no-underline"
-            >
-              Workspace
-            </Link>
+            <Button asChild variant="secondary" size="sm">
+              <Link href="/today">Workspace</Link>
+            </Button>
           </div>
         </div>
       </header>

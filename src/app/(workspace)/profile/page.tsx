@@ -19,6 +19,7 @@ import { WorkspaceSkeleton } from "../../_components/Skeleton";
 import { useToast } from "../../_components/ToastProvider";
 import { formatFailureTag } from "../../_components/ui-labels";
 import { useWorkspace } from "../../_components/WorkspaceContext";
+import { Button } from "@/components/ui/Button";
 
 const SERVER_LOOP_PROFILES = LOOP_PROFILES;
 
@@ -272,8 +273,9 @@ export default function ProfileReadinessPage() {
             tabs={SERVER_LOOP_PROFILES.map((t) => ({ id: t.id, label: t.name }))}
           />
           {entitlementTier === "elite" ? (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
               disabled={!transcriptConfigured || transcriptBusy}
               title={
                 transcriptConfigured
@@ -281,20 +283,15 @@ export default function ProfileReadinessPage() {
                   : "Transcript export is not set up on this deployment"
               }
               onClick={() => void handleExportTranscript()}
-              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-caption cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Download size={13} />
+              <Download size={14} />
               {transcriptBusy ? "Exporting..." : "Export transcript"}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              onClick={handleExportTranscript}
-              className="cadence-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-caption text-ink-muted cursor-pointer"
-            >
-              <Lock size={12} />
+            <Button variant="quiet" size="md" onClick={handleExportTranscript}>
+              <Lock size={14} />
               Transcript PDF (Elite)
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -352,14 +349,12 @@ export default function ProfileReadinessPage() {
                     ) : null}
                   </div>
                 )}
-                <Link
-                  href="/today"
-                  data-cta="primary"
-                  className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-caption no-underline"
-                >
-                  Continue the check
-                  <ArrowRight size={14} />
-                </Link>
+                <Button asChild variant="primary" size="md">
+                  <Link href="/today">
+                    Continue the check
+                    <ArrowRight size={16} />
+                  </Link>
+                </Button>
               </div>
             </>
           ) : (
@@ -390,14 +385,12 @@ export default function ProfileReadinessPage() {
                     </strong>
                     , {serverSim?.rounds.length ?? 0} rounds.
                   </div>
-                  <Link
-                    href="/today"
-                    data-cta="primary"
-                    className="cadence-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-caption no-underline"
-                  >
-                    Practice the biggest gap
-                    <ArrowRight size={14} />
-                  </Link>
+                  <Button asChild variant="primary" size="md">
+                    <Link href="/today">
+                      Practice the biggest gap
+                      <ArrowRight size={16} />
+                    </Link>
+                  </Button>
                   {topLevers.length > 0 && (
                     <div className="pt-1 space-y-1">
                       <div className="type-micro text-ink-muted">What moves your odds most</div>
@@ -432,8 +425,9 @@ export default function ProfileReadinessPage() {
               <p className="m-0 max-w-sm text-caption text-ink-soft">
                 Round-by-round pass odds are a Pro feature.
               </p>
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() =>
                   setUpgradeModal({
                     open: true,
@@ -443,12 +437,10 @@ export default function ProfileReadinessPage() {
                       "Pro and Elite simulate a full loop round by round, using your skill estimates and how they correlate.",
                   })
                 }
-                data-cta="primary"
-                className="cadence-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-caption cursor-pointer"
               >
                 See Pro
-                <ArrowRight size={13} />
-              </button>
+                <ArrowRight size={14} />
+              </Button>
             </div>
           )}
           <div className="flex items-center justify-between">

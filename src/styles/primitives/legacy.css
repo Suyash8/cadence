@@ -6,63 +6,6 @@
  * Route code still renders these names. They resolve to the same tokens, so
  * the pages move with the system until phase 2 migrates them.
  */
-.cadence-btn-primary {
-  background-color: var(--action);
-  color: var(--on-action);
-  border: 1px solid var(--action);
-  border-radius: var(--r-pill);
-  font-weight: 800;
-  box-shadow: var(--lift-2);
-  cursor: pointer;
-  transition:
-    transform var(--d-1) var(--e-out),
-    background-color var(--d-1) var(--e-out),
-    border-color var(--d-1) var(--e-out);
-}
-
-.cadence-btn-primary:hover:not(:disabled) {
-  border-color: var(--action-deep);
-}
-
-.cadence-btn-primary:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--action-deep);
-}
-
-.cadence-btn-primary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-.cadence-btn-secondary {
-  background-color: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  font-weight: 700;
-  box-shadow: var(--lift-3);
-  cursor: pointer;
-  transition:
-    transform var(--d-1) var(--e-out),
-    border-color var(--d-1) var(--e-out);
-}
-
-.cadence-btn-secondary:hover:not(:disabled) {
-  border-color: var(--ink-soft);
-}
-
-.cadence-btn-secondary:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--line-strong);
-}
-
-.cadence-btn-secondary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
 .cadence-pill {
   display: inline-flex;
   align-items: center;

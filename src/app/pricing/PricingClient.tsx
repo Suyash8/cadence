@@ -15,6 +15,7 @@ import {
 } from "@/domain/engine/entitlements";
 import { getDisplayPrice } from "@/lib/ux/pricingDisplay";
 import { apiFetch } from "../_components/api-client";
+import { Button } from "@/components/ui/Button";
 
 interface CheckoutStatus {
   tier: PlanTier;
@@ -194,19 +195,20 @@ export function PricingClient({
   function renderPlanCta(tierKey: PlanTier, isPro: boolean) {
     if (tierKey === "starter") {
       return (
-        <Link
-          href="/signup"
-          className="cadence-btn-secondary inline-flex h-8 w-full items-center justify-center gap-1.5 text-caption no-underline"
-        >
-          Start free
-          <ArrowRight size={13} />
-        </Link>
+        <Button asChild variant="secondary" size="sm" full>
+          <Link href="/signup">
+            Start free
+            <ArrowRight size={14} />
+          </Link>
+        </Button>
       );
     }
     return (
       <div className="space-y-1">
-        <button
-          type="button"
+        <Button
+          variant={isPro ? "primary" : "secondary"}
+          size="sm"
+          full
           disabled={busyTier === tierKey || !providerReady}
           title={
             providerReady
@@ -217,10 +219,6 @@ export function PricingClient({
             if (!providerReady) return;
             void handleCheckout(tierKey);
           }}
-          data-cta={isPro ? "primary" : undefined}
-          className={`${
-            isPro ? "cadence-btn-primary" : "cadence-btn-secondary"
-          } inline-flex h-8 w-full items-center justify-center gap-1.5 text-caption cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           {!providerReady
             ? "Checkout not set up"
@@ -229,7 +227,7 @@ export function PricingClient({
               : currency === "INR"
                 ? "Pay with UPI"
                 : "Pay by card"}
-        </button>
+        </Button>
         {!providerReady && (
           <p className="m-0 font-mono-tabular text-micro text-ink-muted">
             {currency === "INR" ? "UPI" : "Card"} checkout is not set up on this deployment.

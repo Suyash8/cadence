@@ -422,13 +422,12 @@ function PracticeHubInner() {
                                       : "No attempts yet."}
                                   </div>
                                 </div>
-                                <Link
-                                  href={`/today?skill=${encodeURIComponent(r.node.id)}`}
-                                  className="cadence-btn-primary inline-flex h-7 items-center gap-1.5 px-2.5 text-caption no-underline"
-                                >
-                                  Practice
-                                  <ArrowRight size={12} />
-                                </Link>
+                                <Button asChild variant="primary" size="sm">
+                                  <Link href={`/today?skill=${encodeURIComponent(r.node.id)}`}>
+                                    Practice
+                                    <ArrowRight size={14} />
+                                  </Link>
+                                </Button>
                               </div>
                             </td>
                           </tr>

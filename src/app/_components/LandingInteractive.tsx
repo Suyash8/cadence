@@ -9,6 +9,7 @@ import { SegmentedTabs } from "@/components/ui/Tabs";
 import { PLAN_CATALOG } from "@/domain/engine/entitlements";
 import { WORKSPACE_COPY } from "@/lib/copy/dictionary";
 import { getDisplayPrice } from "@/lib/ux/pricingDisplay";
+import { Button } from "@/components/ui/Button";
 
 type WorkbenchTab = "queue" | "dag" | "sql";
 
@@ -215,13 +216,9 @@ export function LandingInteractivePreview() {
           <div className="space-y-3 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="type-micro">Department Top Three Salaries · PostgreSQL 16</span>
-              <button
-                type="button"
-                onClick={() => setUseDenseRank((v) => !v)}
-                className="cadence-btn-secondary inline-flex h-7 items-center px-2.5 font-mono-tabular text-micro"
-              >
+              <Button variant="secondary" size="sm" onClick={() => setUseDenseRank((v) => !v)}>
                 {useDenseRank ? "Back to RANK()" : "Use DENSE_RANK()"}
-              </button>
+              </Button>
             </div>
 
             {/* Monospace SQL Snippet */}
@@ -424,13 +421,12 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                     / mo
                   </div>
                   <div className="mt-3">
-                    <Link
-                      href={hasSession ? "/today" : "/signup"}
-                      className="cadence-btn-secondary inline-flex h-8 w-full items-center justify-center gap-1.5 text-caption no-underline"
-                    >
-                      {hasSession ? "Open workspace" : "Start free"}
-                      <ArrowRight size={13} />
-                    </Link>
+                    <Button asChild variant="secondary" size="sm" full>
+                      <Link href={hasSession ? "/today" : "/signup"}>
+                        {hasSession ? "Open workspace" : "Start free"}
+                        <ArrowRight size={14} />
+                      </Link>
+                    </Button>
                   </div>
                 </th>
                 <th
@@ -450,14 +446,12 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                     / mo · {getDisplayPrice("pro", currency, "sprint_90d").formatted} / 90d
                   </div>
                   <div className="mt-3">
-                    <Link
-                      href="/pricing?plan=pro"
-                      data-cta="primary"
-                      className="cadence-btn-primary inline-flex h-8 w-full items-center justify-center gap-1.5 text-caption no-underline"
-                    >
-                      {currency === "INR" ? "Get Pro with UPI" : "Get Pro"}
-                      <ArrowRight size={13} />
-                    </Link>
+                    <Button asChild variant="primary" size="sm" full>
+                      <Link href="/pricing?plan=pro">
+                        {currency === "INR" ? "Get Pro with UPI" : "Get Pro"}
+                        <ArrowRight size={14} />
+                      </Link>
+                    </Button>
                   </div>
                 </th>
                 <th scope="col" className="l-bar-22 align-top py-4 normal-case tracking-normal font-sans">
@@ -472,13 +466,12 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                     / mo · {getDisplayPrice("elite", currency, "sprint_90d").formatted} / 90d
                   </div>
                   <div className="mt-3">
-                    <Link
-                      href="/pricing?plan=elite"
-                      className="cadence-btn-secondary inline-flex h-8 w-full items-center justify-center gap-1.5 text-caption no-underline"
-                    >
-                      See Elite
-                      <ArrowRight size={13} />
-                    </Link>
+                    <Button asChild variant="secondary" size="sm" full>
+                      <Link href="/pricing?plan=elite">
+                        See Elite
+                        <ArrowRight size={14} />
+                      </Link>
+                    </Button>
                   </div>
                 </th>
               </tr>
@@ -565,16 +558,12 @@ export function LandingPricingSection({ hasSession }: { hasSession: boolean }) {
                   </li>
                 ))}
               </ul>
-              <Link
-                href={plan.href}
-                data-cta={plan.primary ? "primary" : undefined}
-                className={`${
-                  plan.primary ? "cadence-btn-primary" : "cadence-btn-secondary"
-                } inline-flex h-10 w-full items-center justify-center gap-1.5 text-caption no-underline`}
-              >
-                {plan.cta}
-                <ArrowRight size={13} />
-              </Link>
+              <Button asChild variant={plan.primary ? "primary" : "secondary"} size="md" full>
+                <Link href={plan.href}>
+                  {plan.cta}
+                  <ArrowRight size={16} />
+                </Link>
+              </Button>
             </div>
           ))}
         </div>

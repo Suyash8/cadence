@@ -46,13 +46,11 @@ export function PeakEndModal({
       size="wide"
       footer={
         <>
-          <Link
-            href="/roadmap"
-            onClick={onClose}
-            className="cadence-btn-secondary inline-flex h-9 items-center px-3.5 text-caption no-underline"
-          >
-            {WORKSPACE_COPY["peakend.cta2"]}
-          </Link>
+          <Button asChild variant="secondary" size="md">
+            <Link href="/roadmap" onClick={onClose}>
+              {WORKSPACE_COPY["peakend.cta2"]}
+            </Link>
+          </Button>
           <Button variant="primary" size="md" loading={pulling} onClick={onPullBonus}>
             {WORKSPACE_COPY["peakend.cta1"]}
             <ArrowRight size={14} />
