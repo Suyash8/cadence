@@ -1,0 +1,27 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies & build output
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs & local DB artifacts
+*.log
+npm-debug.log*
+*.dump
+*.sql.dump
+*.db
+*.sqlite
+.pglite/
+pgdata/
+
+# OS
+.DS_Store
+.humanized-clock
+.humanized-clock.log
