@@ -1,0 +1,79 @@
+{
+  "id": "fast-track-startup-loop",
+  "name": "Practical Startup Engineering Loop",
+  "description": "Compact 3-round loop mixing practical coding, SQL data queries, and runtime/networking fundamentals.",
+  "version": "1.0.0",
+  "rounds": [
+    {
+      "id": "practical-coding",
+      "name": "Practical Problem Solving",
+      "sections": [
+        {
+          "domain": "dsa",
+          "subskill_ids": [
+            "ah.frequency_maps",
+            "ah.grouping_encoding",
+            "sw.variable_longest",
+            "gi.intervals"
+          ],
+          "item_count": 2,
+          "difficulty_range": [1250, 1700],
+          "time_budget_minutes": 45
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 2
+      }
+    },
+    {
+      "id": "data-and-apis",
+      "name": "Data Modeling, SQL & HTTP",
+      "sections": [
+        {
+          "domain": "sql",
+          "subskill_ids": ["sql.joins", "sql.aggregation_groupby", "sql.dml_constraints"],
+          "item_count": 2,
+          "difficulty_range": [1300, 1700],
+          "time_budget_minutes": 25
+        },
+        {
+          "domain": "core_cs",
+          "subskill_ids": ["cn.http_tls_dns", "dbms.transactions_acid"],
+          "item_count": 2,
+          "difficulty_range": [1250, 1650],
+          "time_budget_minutes": 20
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 3
+      }
+    },
+    {
+      "id": "debugging-runtime",
+      "name": "Trees, Graphs & Runtime Internals",
+      "sections": [
+        {
+          "domain": "dsa",
+          "subskill_ids": ["tr.traversals", "gr.traversal_grid", "bs.classic_boundaries"],
+          "item_count": 1,
+          "difficulty_range": [1400, 1800],
+          "time_budget_minutes": 25
+        },
+        {
+          "domain": "core_cs",
+          "subskill_ids": ["lang.memory_model", "lang.runtime_gc", "conc.threads_locks"],
+          "item_count": 2,
+          "difficulty_range": [1350, 1750],
+          "time_budget_minutes": 20
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 2
+      }
+    }
+  ],
+  "overall_pass_rule": {
+    "min_rounds_passed": 2,
+    "required_round_ids": ["practical-coding"]
+  }
+}

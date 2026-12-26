@@ -1,0 +1,101 @@
+{
+  "id": "standard-swe-loop",
+  "name": "Standard SWE Onsite Loop",
+  "description": "1 technical phone screen followed by 3 DSA rounds and 1 Core CS & SQL fundamentals round.",
+  "version": "1.0.0",
+  "rounds": [
+    {
+      "id": "phone-screen",
+      "name": "Technical Phone Screen",
+      "sections": [
+        {
+          "domain": "dsa",
+          "item_count": 2,
+          "difficulty_range": [1250, 1650],
+          "time_budget_minutes": 45
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 2
+      }
+    },
+    {
+      "id": "onsite-dsa-1",
+      "name": "Onsite Coding I (Data Structures)",
+      "sections": [
+        {
+          "domain": "dsa",
+          "subskill_ids": ["ah.frequency_maps", "sw.variable_longest", "tr.traversals", "hp.top_k"],
+          "item_count": 2,
+          "difficulty_range": [1400, 1800],
+          "time_budget_minutes": 45
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 1
+      }
+    },
+    {
+      "id": "onsite-dsa-2",
+      "name": "Onsite Coding II (Graphs & Recursion)",
+      "sections": [
+        {
+          "domain": "dsa",
+          "subskill_ids": [
+            "gr.traversal_grid",
+            "gr.topo_sort",
+            "gr.shortest_path",
+            "bt.subsets_perms"
+          ],
+          "item_count": 2,
+          "difficulty_range": [1500, 1950],
+          "time_budget_minutes": 45
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 1
+      }
+    },
+    {
+      "id": "onsite-dsa-3",
+      "name": "Onsite Coding III (DP & Optimization)",
+      "sections": [
+        {
+          "domain": "dsa",
+          "subskill_ids": ["dp.one_d", "dp.knapsack", "bs.answer_space", "gi.intervals"],
+          "item_count": 2,
+          "difficulty_range": [1500, 2000],
+          "time_budget_minutes": 45
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 1
+      }
+    },
+    {
+      "id": "onsite-cs-sql",
+      "name": "Core CS & Data Fundamentals",
+      "sections": [
+        {
+          "domain": "core_cs",
+          "item_count": 3,
+          "difficulty_range": [1300, 1750],
+          "time_budget_minutes": 30
+        },
+        {
+          "domain": "sql",
+          "item_count": 1,
+          "difficulty_range": [1350, 1750],
+          "time_budget_minutes": 15
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 3
+      }
+    }
+  ],
+  "overall_pass_rule": {
+    "min_rounds_passed": 4,
+    "required_round_ids": ["phone-screen"]
+  }
+}

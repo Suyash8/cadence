@@ -1,0 +1,99 @@
+{
+  "id": "systems-backend-loop",
+  "name": "Systems & Backend Onsite Loop",
+  "description": "Backend-focused loop emphasizing algorithms, concurrency, OS/DBMS internals, and SQL query plans.",
+  "version": "1.0.0",
+  "rounds": [
+    {
+      "id": "backend-screen",
+      "name": "Backend Technical Screen",
+      "sections": [
+        {
+          "domain": "dsa",
+          "item_count": 1,
+          "difficulty_range": [1350, 1700],
+          "time_budget_minutes": 25
+        },
+        {
+          "domain": "core_cs",
+          "subskill_ids": ["os.sync_deadlocks", "dbms.transactions_acid", "cn.tcp_mechanics"],
+          "item_count": 2,
+          "difficulty_range": [1350, 1750],
+          "time_budget_minutes": 20
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 2
+      }
+    },
+    {
+      "id": "algorithms-graphs",
+      "name": "Algorithms & Graph Systems",
+      "sections": [
+        {
+          "domain": "dsa",
+          "subskill_ids": ["gr.topo_sort", "gr.shortest_path", "hp.k_way_merge", "ll.cycle_merge"],
+          "item_count": 2,
+          "difficulty_range": [1500, 1950],
+          "time_budget_minutes": 45
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 1
+      }
+    },
+    {
+      "id": "concurrency-os",
+      "name": "Concurrency & OS Internals",
+      "sections": [
+        {
+          "domain": "core_cs",
+          "subskill_ids": [
+            "conc.threads_locks",
+            "conc.producer_consumer",
+            "conc.thread_pools",
+            "os.memory_virtual",
+            "os.io_filesystems"
+          ],
+          "item_count": 4,
+          "difficulty_range": [1450, 1900],
+          "time_budget_minutes": 45
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 3
+      }
+    },
+    {
+      "id": "storage-sql",
+      "name": "Databases, Storage & SQL",
+      "sections": [
+        {
+          "domain": "core_cs",
+          "subskill_ids": [
+            "dbms.indexing_storage",
+            "dbms.concurrency_control",
+            "dbms.query_execution"
+          ],
+          "item_count": 2,
+          "difficulty_range": [1450, 1900],
+          "time_budget_minutes": 20
+        },
+        {
+          "domain": "sql",
+          "subskill_ids": ["sql.joins", "sql.window_functions", "sql.indexing_plans"],
+          "item_count": 2,
+          "difficulty_range": [1450, 1850],
+          "time_budget_minutes": 25
+        }
+      ],
+      "pass_rule": {
+        "min_items_passed": 3
+      }
+    }
+  ],
+  "overall_pass_rule": {
+    "min_rounds_passed": 3,
+    "required_round_ids": ["backend-screen", "concurrency-os"]
+  }
+}
