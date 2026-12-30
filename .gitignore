@@ -25,3 +25,4 @@ pgdata/
 .DS_Store
 .humanized-clock
 .humanized-clock.log
+cadence-git.sh
